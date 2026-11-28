@@ -29,8 +29,6 @@ export function useStatementRows(
   backend: BackendConfig | undefined,
   query: Record<string, string>,
   rawData: unknown,
-  /** A card bound to a Statement template also wants each row's fiscal period as two dates. */
-  bounds = false,
 ): { data: unknown; asReported: boolean } {
   const periodParam = widget?.params.find((p) => p.paramName === "period");
   const statement = periodParam !== undefined && isStatementPeriodParam(periodParam);
@@ -56,9 +54,11 @@ export function useStatementRows(
   const annual = useAnnualYearEnds(statement ? backend : undefined, widget, query, unresolved);
   return useMemo(() => {
     if (rows === null || known === null || annual.pending) return { data: rawData, asReported: false };
-    const out = correctStatementRows(rows, period, knownYearEnds(annual.months, known), statementSymbols, false, bounds);
+    // With the bound fields: each labelled row also says who reported, FY or FQ, and its period's two dates, which
+    // is what a Statement template binds (statementModel/autoBind.ts) and what makes an exported row self-describing.
+    const out = correctStatementRows(rows, period, knownYearEnds(annual.months, known), statementSymbols, false, true);
     const data = out.rows === rows ? rawData : envelope ? { ...envelope, rows: out.rows } : out.rows;
     return { data, asReported: out.asReported };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rawData, rows, envelope, known, annual.months, annual.pending, period, symbolsKey, bounds]);
+  }, [rawData, rows, envelope, known, annual.months, annual.pending, period, symbolsKey]);
 }
