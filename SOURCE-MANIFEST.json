@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v4.0.0",
-  "baseCommit": "94dc4c7c55bba75ed0a283639af0bdaeaa98fb98",
-  "sourceId": "80bb7f1411c89a2bf3692272f7117b023ca3601ee1b4f104a52daf23e38afa14",
+  "baseCommit": "59fab4a47a410af30178cbf35f44e1526ba4b95a",
+  "sourceId": "51f0d20c892ca6702b5b1d4557114b00a7a7d4cb62af8871b35d250480f8067a",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3605,7 +3605,7 @@
       "type": "file",
       "mode": 420,
       "size": 5590,
-      "sha256": "72070dd0aecee040d59916b4e7c1d617685e452c92329db95c020957584d647c"
+      "sha256": "18f3fa293cb4b4feda616d0db0af29fbd137f4c4ed98897e70632aa07cd31354"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -11613,7 +11613,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "56f45ae225f3bbb971d598f6807a7995fd9b04207d74dfd3d2988c419df4c2c6"
+      "sha256": "9b1097d4b7c21c713b58cacd3a92fe2dc878142ce3f477587d02814fa42b32f8"
     },
     {
       "path": "source_bundle.py",
@@ -12200,15 +12200,15 @@
       "path": "src/components/WidgetLibrary.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 47093,
-      "sha256": "d725cc8bf9f06a6174d067c6dd45579e2ae5e243d7984ec02a4344e1aff0f2c9"
+      "size": 47727,
+      "sha256": "278e2dc87786e888f32565f073cde0e3e9a887452518891ad9cb76b0c9a4502f"
     },
     {
       "path": "src/components/WidgetLibrary.tsx",
       "type": "file",
       "mode": 420,
-      "size": 18306,
-      "sha256": "6352ab89fff9de8af5a0821a4c4340bb782527e355988055ee3d4e0b137b07f1"
+      "size": 18458,
+      "sha256": "9152b95f21cbf89aa6fa344faf3775f3c54ec824b27983565dadec527ae39590"
     },
     {
       "path": "src/components/WidgetTabs.tsx",
@@ -13621,8 +13621,8 @@
       "path": "src/help/guide/documents-pdf-and-files.md",
       "type": "file",
       "mode": 420,
-      "size": 7431,
-      "sha256": "96d1f5743aad232c8fe4d7cefd008e523113f04a2e80b08dac5709c7c9daee50"
+      "size": 7579,
+      "sha256": "06030b09421fb795ab9aa2215548775b4f830bc2ea83b736a6be143a0ff42576"
     },
     {
       "path": "src/help/guide/example-dashboards.md",
@@ -13775,8 +13775,8 @@
       "path": "src/help/guide/widget-library.md",
       "type": "file",
       "mode": 420,
-      "size": 8115,
-      "sha256": "f85367b0c594cfabeef4842f5c11758ffe0ec7d001553ebe9eca0b79b8945d8f"
+      "size": 8267,
+      "sha256": "348c331e458428367805607827cb113ad96ce1ffaf9129838fd81e76d103b608"
     },
     {
       "path": "src/help/guide.test.ts",
@@ -14363,8 +14363,8 @@
       "path": "src/help/topics/widget-library.md",
       "type": "file",
       "mode": 420,
-      "size": 8326,
-      "sha256": "762a1f6a5dd3757cc851b3439ed928fec2dcc4ff58e7ee71a4a27f17b1f8520a"
+      "size": 8479,
+      "sha256": "b8558b2434314cad2399bb20af5898a1ce65e7703582ecf3dfb113100f7e4443"
     },
     {
       "path": "src/hooks/joinInFlight.ts",
