@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
-  "baseCommit": "719d377a818470c75499000f5b5834822745e43b",
-  "sourceId": "29e7537420436923914647b490c1e6941671cb094cae47c2f43fd10586a31cd6",
+  "baseCommit": "6a3f03e49ef2e3b23f97209807e3fc02f20dbcde",
+  "sourceId": "5ecd879891dfb1d6d6340126dd56ad76e5292262ae032a6178ccbf6187783e00",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3633,7 +3633,7 @@
       "type": "file",
       "mode": 420,
       "size": 4246,
-      "sha256": "ec99520df77be037866b9c852fa806ec7c0bcee88f2f0585b517da9edd9ba173"
+      "sha256": "c8f99ca282fda9a13adc0126001b6d4f4826c5cf9e419f001dcc07aacffad5be"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -24241,7 +24241,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "e80ff721b95c33f43fef8c745c9e1e9424711ab173d0074e035fb16f66e83eaa"
+      "sha256": "083582441d24c58123bd496ff5cada5ee8b0371ed992f62c92b0f5a8645df533"
     },
     {
       "path": "source_bundle.py",
@@ -26802,8 +26802,8 @@
       "path": "src/help/guide/documents-pdf-and-files.md",
       "type": "file",
       "mode": 420,
-      "size": 6916,
-      "sha256": "b9de218de14799c4f1d2c5f6b29e5c4005dc32527998b4d6425acc78dc4ae502"
+      "size": 7064,
+      "sha256": "41a36154e8479d603c9a616acaa9752e87c9773d1d8963bdf3b54285ed927809"
     },
     {
       "path": "src/help/guide/eodhd-data-provider.md",
