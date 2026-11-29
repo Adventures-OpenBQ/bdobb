@@ -53,3 +53,22 @@ Published and verified on 28 November 2026: release `agpl-v5.0.0-468321428e7b` t
 ## Note for whoever merges this record
 
 `SOURCE-MANIFEST.json` lists every file under `docs/`. Adding this file changes the branch's tree, so after merging, the branch tip will no longer match its bound source identity until the source offer is re-bound and a new source release is published. The published release above stays valid for the commit it targets.
+
+## Addendum, 29 November 2026: changes after pull request #95
+
+Everything above describes `release/v5` as pull request #95 left it. The branch has moved since.
+
+Pull request #109 merged on 29 November 2026 (content commit `8ff464c1`). It changed product source:
+
+- `src/components/WidgetLibrary.tsx`: vendors whose key is optional (CFTC, EconDB) now show the plain Library badge, as v8 and later already did.
+- `src/components/WidgetLibrary.test.tsx`: two tests for that behaviour.
+- Help text: the Widget Library guide and topic, and one sentence in the Documents guide naming Open externally.
+
+**This change has not been walked.** Its evidence is the pull request's CI run, which passed build (typecheck, lint, unit and web tests), e2e, pivot, reference, scrub and public-content. No registered-key, native, device or inference check was run on it, and no installer was built from it. The reader lane and the retained evidence described above predate it and say nothing about the badge.
+
+### Corresponding source after these changes
+
+- The source release named above remains valid for the merge commit of pull request #95. It is not the source of the current branch.
+- Pull request #109 re-bound the source offer but did not publish it.
+- Merging this record changes the tree again. The commit that follows this one re-binds the offer to the tree that includes this record; `source-offer.json` on the branch holds that identity. It is prepared, not published. One source release for that final identity is still owed for this line.
+- Any note above about re-binding after merge is met by that commit.
