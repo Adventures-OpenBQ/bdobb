@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
-  "baseCommit": "2dfbf2d3a8a7cb4af4550f54e2f09a75c899c526",
-  "sourceId": "d650db7fee1e4858fcb56c0a9c0bc9a0fc5ffec79794eda00403fe902b78e46b",
+  "baseCommit": "35c29817292d84f8bc2429921474e507c434354a",
+  "sourceId": "ea098ca4f5772178da3f978b297ef01fa45678526d31c99ede65d667c6045f06",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3633,7 +3633,7 @@
       "type": "file",
       "mode": 420,
       "size": 4246,
-      "sha256": "5e5755b9378d0630875fed8a3f70c2ec88632ee46af086e594d1e7e22a9df713"
+      "sha256": "87101e7127f50339a9d0d87b3012352831c709dcf9e21c94ce0f8bfe4766757c"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -22476,8 +22476,8 @@
       "path": "e2e/linked-kpi.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 15931,
-      "sha256": "0493cce598d39d2349e0a833d518e4143b8d3e5148854469d42289d21f738cac"
+      "size": 16511,
+      "sha256": "caa18447570fcf35e651e88d89267d8fe1aecb82d0ea9927f0d5b654fbd3fc03"
     },
     {
       "path": "e2e/live-return-summary.spec.ts",
@@ -22553,8 +22553,8 @@
       "path": "e2e/ownership-snapshot.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 21101,
-      "sha256": "7961fc468aeaf60b70bee3b680db4a1ec8db4328efc81b28dbd441d1601e5880"
+      "size": 21332,
+      "sha256": "67d7846e3bbb44a23a9bdb38c05017b074067c2f05ee0960c10a701568dbc7e0"
     },
     {
       "path": "e2e/params.spec.ts",
@@ -24241,7 +24241,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "ed90d8ad2da4b14c1f2b7677b1970088a873cf36aa90e95cee865a9edf67aba1"
+      "sha256": "5d36eb55cc70bd06c2aea35487a49ce5dad07847e65d57f67fb65b97225d7527"
     },
     {
       "path": "source_bundle.py",
