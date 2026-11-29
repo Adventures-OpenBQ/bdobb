@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "8968662e07ef67903d79393a34e08ea0dc30be54",
-  "sourceId": "2ebdc56c0cd4570af97c52736625dcb70951e6588267d6a968e762b6a0f87181",
+  "baseCommit": "9f6a690f6b915d38100f5d927f12c4b1e719c4bb",
+  "sourceId": "7beb4a953349c1b2842fc7fb37aaca20e2977fbbc2812b60432395e693cc79a4",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3633,7 +3633,7 @@
       "type": "file",
       "mode": 420,
       "size": 4776,
-      "sha256": "5e81cd205c4f635e8dc5a0de8b080f66f5e81fa8133a397d244f6025f4667e92"
+      "sha256": "f94b86964426bdf5d47d9c97325ddc06882fcd89ac035514ba4e270b988bd2fa"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -21577,6 +21577,13 @@
       "sha256": "73d0da47a08daca2a8a5252192b3a985fbaf907e400d72d013734c0b51b5c20d"
     },
     {
+      "path": "docs/superpowers/plans/2026-11-28-libre-statement-pivot.md",
+      "type": "file",
+      "mode": 420,
+      "size": 22013,
+      "sha256": "ed797c9aae4e0a2150307ad073d97f8574f99e8ebf460d5de0ec40086170a8b1"
+    },
+    {
       "path": "docs/superpowers/specs/2026-10-07-bdobb-clean-v6-client-design.md",
       "type": "file",
       "mode": 420,
@@ -21820,6 +21827,13 @@
       "mode": 420,
       "size": 12059,
       "sha256": "ac8d5c6e45e8ea84276fa3e6d46a5d30b5c38584bb5fb254b552747718e6c0c4"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-28-libre-statement-pivot-design.md",
+      "type": "file",
+      "mode": 420,
+      "size": 22986,
+      "sha256": "4d393d15ccfbc5cd2eed3a4bbe24aa2284630bb06a45e5c2b07cd5f10f3c0063"
     },
     {
       "path": "docs/test-environment.md",
@@ -24304,7 +24318,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "09987e8cf0c507bac0e01670c0aeb2db4a49b5fa7d389e51253033b14f8a83ed"
+      "sha256": "773884f2684b58fc308fc7f06a8db0faf7869fdb83db13f54063eb5646bca538"
     },
     {
       "path": "source_bundle.py",
@@ -26155,6 +26169,13 @@
       "sha256": "758049939092a8e0401c0ec0d07ad4879737aab9607b28216ddc0ed233c6d80f"
     },
     {
+      "path": "src/components/renderers/StatementRenderer.repeats.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 2199,
+      "sha256": "11a4f5d464dc30d8a2c48b60b8e49f472e847fc8da68d732d1755add7407f0e5"
+    },
+    {
       "path": "src/components/renderers/StatementRenderer.test.tsx",
       "type": "file",
       "mode": 420,
@@ -26165,8 +26186,8 @@
       "path": "src/components/renderers/StatementRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 3283,
-      "sha256": "b54d8c18506e9803f46a9afbe0916e79ffe65285f2f621f74cd39447494eb4a6"
+      "size": 4318,
+      "sha256": "55baa4df1d4c1045a8904f239a8398df7a369b33b7e819e4fe53a383d5da487b"
     },
     {
       "path": "src/components/renderers/StatementWorkerView.test.tsx",
@@ -26554,6 +26575,13 @@
       "sha256": "3959553d60e82aa0942e96b42f7a911d62c4375a42efcafd223394eafcedf1bf"
     },
     {
+      "path": "src/components/renderers/table-model/StatementPanel.proposal.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 5546,
+      "sha256": "ec9876e3da9a1c6c755fc76ff9ad32cd97f8e707a9ab597bc54082ee878ff7b7"
+    },
+    {
       "path": "src/components/renderers/table-model/StatementPanel.test.tsx",
       "type": "file",
       "mode": 420,
@@ -26564,8 +26592,8 @@
       "path": "src/components/renderers/table-model/StatementPanel.tsx",
       "type": "file",
       "mode": 420,
-      "size": 20957,
-      "sha256": "21f7e463939a638b9cfe0b6f15645eb5f4bb66339671ba7634380caf16e89834"
+      "size": 22555,
+      "sha256": "11788050f9a6034fb210a204c53f955c783f6ec2329cb9a2f16e6901eb338eb4"
     },
     {
       "path": "src/components/renderers/table-model/TotalRows.test.tsx",
@@ -27761,15 +27789,15 @@
       "path": "src/help/topics/connections.md",
       "type": "file",
       "mode": 420,
-      "size": 5313,
-      "sha256": "e8852c6be09bb2e7f4a898ff7e06cc9a6ee11ce414e685cbf739c52d410e7271"
+      "size": 6743,
+      "sha256": "ebfb37fa441e171242df98bea668ffa3c45cc1c3cc18c2c1aaa47941dd381254"
     },
     {
       "path": "src/help/topics/credits.md",
       "type": "file",
       "mode": 420,
-      "size": 4320,
-      "sha256": "81a74f7bc269d05d4ef4c4d93e2734d84c36569963710af890f4e3b133b3d22c"
+      "size": 4526,
+      "sha256": "92aeed58fee11ca89ab4440829c069a05f46b8139645b46389c3a12926106ac1"
     },
     {
       "path": "src/help/topics/dashboard-tabs.md",
@@ -27894,8 +27922,8 @@
       "path": "src/help/topics/statement-view.md",
       "type": "file",
       "mode": 420,
-      "size": 4769,
-      "sha256": "b8d27b8712d657d0ae53a62d722299eb977f7d7d40776b4a740c06e8111e4d89"
+      "size": 7639,
+      "sha256": "17bbb994cbbddaed05dad723e32d610f0f953a32421ae0f4fc6d6b2730fb63f6"
     },
     {
       "path": "src/help/topics/tables.md",
@@ -28304,18 +28332,25 @@
       "sha256": "c4b359ce8facda20756c6dbe67b72f81818859af2308ac1d32e7dfca8546b1aa"
     },
     {
+      "path": "src/hooks/useStatementRows.rows.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 5501,
+      "sha256": "f4a8cc8eab2bc41463672911b2207df8279141a3e2d599da5185c8027f1ca6bf"
+    },
+    {
       "path": "src/hooks/useStatementRows.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 2379,
-      "sha256": "cfa67affb9c83c48ad7f83cc1b153063c7cf3a069865974bf9a757dada766d5a"
+      "size": 2580,
+      "sha256": "d962d71f7b1b5848fe6b4e60512b8d9368d0fddf3c64f828a27299fa19fff22e"
     },
     {
       "path": "src/hooks/useStatementRows.ts",
       "type": "file",
       "mode": 420,
-      "size": 2386,
-      "sha256": "9a29bf8ca321a91c89550e80fbe2f4da05adc771316901db66d65ee89a56d87a"
+      "size": 3951,
+      "sha256": "54df0e9540794c1fa385c6877f24af437f956d3c0800c3112933216fd9bab17b"
     },
     {
       "path": "src/hooks/useStatementYearEnds.test.tsx",
@@ -28328,8 +28363,8 @@
       "path": "src/hooks/useStatementYearEnds.ts",
       "type": "file",
       "mode": 420,
-      "size": 3204,
-      "sha256": "2915106f87bd0a2389770b224e0ec0a7682905dc216238fe1f005343201a8cb2"
+      "size": 5973,
+      "sha256": "29b0dd3ff65997a2bfaf221aa533c38a53c4e12edc6fe8ebf2113330731d2282"
     },
     {
       "path": "src/hooks/useTableCommit.test.ts",
@@ -28412,8 +28447,8 @@
       "path": "src/hooks/useWidgetData.ts",
       "type": "file",
       "mode": 420,
-      "size": 44376,
-      "sha256": "864aae8769a32b3287830d1bac628804739dab014bad09aec52ce632a5e95ebb"
+      "size": 44590,
+      "sha256": "2b717341e1e1eec1af36d37ee21708819305e620a1b8b8b7d03ff932eb63e4e0"
     },
     {
       "path": "src/hooks/useWindowMenuPins.test.tsx",
@@ -28706,8 +28741,8 @@
       "path": "src/lib/agent/tableModel/candidate.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 21966,
-      "sha256": "d56d8ed37e6bd81700d5263d119edb7ef77cfac2f5ee5ec46a175870c9b950ef"
+      "size": 21982,
+      "sha256": "9788e09926f1db4f5de9f4d298d2ee5838c6e19b560285a5b86e095b97c1b941"
     },
     {
       "path": "src/lib/agent/tableModel/candidate.ts",
@@ -28825,8 +28860,8 @@
       "path": "src/lib/agent/tableModel/statement.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 3461,
-      "sha256": "be7ee88c57c8afd7602e210bb5874fd262e5c66c6abe6a10b08e9c74cc931bba"
+      "size": 3477,
+      "sha256": "e3dbd225b8210759851d98aa76562260edb33bcf06524293b28cfe0fa69fb1ef"
     },
     {
       "path": "src/lib/agent/tableModel/statement.ts",
@@ -30817,6 +30852,13 @@
       "sha256": "c0f08f1452617f9c62315e7fd756e7beb3549af7e0b28614022268f85a63a778"
     },
     {
+      "path": "src/lib/statementFiscal.rows.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 7395,
+      "sha256": "cfc860a4a6e24008a1ec75ff2cde8144c93059dab419d0044d571f89a2b106d7"
+    },
+    {
       "path": "src/lib/statementFiscal.test.ts",
       "type": "file",
       "mode": 420,
@@ -30827,8 +30869,8 @@
       "path": "src/lib/statementFiscal.ts",
       "type": "file",
       "mode": 420,
-      "size": 6997,
-      "sha256": "94cdfc539e1af877626f6a113bc16647dd17c734417c0ff92ed28cb8a244ad6a"
+      "size": 10512,
+      "sha256": "a5758a46e0c47cdde7e4b7b908726eeb3d0d12d57fbf9ceba8c6ac1a55f93582"
     },
     {
       "path": "src/lib/statementModel/__snapshots__/compile.test.ts.snap",
@@ -30836,6 +30878,20 @@
       "mode": 420,
       "size": 37910,
       "sha256": "0365e4e19779b424745dec4dc6ef995e04b2d48fcffe5542ce8abc7bebd48ac9"
+    },
+    {
+      "path": "src/lib/statementModel/autoBind.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 8438,
+      "sha256": "f15ee90a75a759a02ea8d82249178897fdbd47b6a05ab9850a85a4602f938ed7"
+    },
+    {
+      "path": "src/lib/statementModel/autoBind.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5323,
+      "sha256": "2fb54bcca39883d979b67b61a06d126e210f3c57fcf89b6ac71d43fb6bd5f3e0"
     },
     {
       "path": "src/lib/statementModel/catalog.test.ts",
@@ -30848,8 +30904,15 @@
       "path": "src/lib/statementModel/catalog.ts",
       "type": "file",
       "mode": 420,
-      "size": 2837,
-      "sha256": "cdbefea04f5a3bba8cdc2ad1a853bba8362fa1e6dfecc995dbc2562b1cb2d782"
+      "size": 4021,
+      "sha256": "1a8d1ee30b897f6bf17a3d2e6e5061f1bb14de2b41f257fb8590cd6605c7a8ae"
+    },
+    {
+      "path": "src/lib/statementModel/catalog.v110.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 4790,
+      "sha256": "4a7e1ddfcee9d28ad85b0d6a4acb8dd3156fb288bd8574ecb63478cc54f5f9fe"
     },
     {
       "path": "src/lib/statementModel/compile.test.ts",
@@ -30862,8 +30925,8 @@
       "path": "src/lib/statementModel/compile.ts",
       "type": "file",
       "mode": 420,
-      "size": 12704,
-      "sha256": "bff5f6bf17a9e3a7f2b82f5435464479ca522ed6ceeaa7654669a58b878ef77c"
+      "size": 13359,
+      "sha256": "2f98def6ddb740c4875cb48ed8eb6c316ede0bad78d22a1dadab993631ad4d37"
     },
     {
       "path": "src/lib/statementModel/compileFixtures.ts",
@@ -30880,6 +30943,391 @@
       "sha256": "f5d09bd6ddd4818a2b160370224538e7792d3c39afecef0fee3a6c49771842a0"
     },
     {
+      "path": "src/lib/statementModel/duplicates.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 2201,
+      "sha256": "04cace601afd4c62bd1599cf85797fb7379772599b6d4f34d17981d0424c4677"
+    },
+    {
+      "path": "src/lib/statementModel/duplicates.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1919,
+      "sha256": "f8e3e4700d33bf66ce646b45d86f29bcf86cc39a6f653c2cb160072d709ea688"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-sec-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7743,
+      "sha256": "4ee2123363f984700d569fdfad84116069d4b7d5c6a120c5035fa604e0be91df"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-sec-balance-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6581,
+      "sha256": "966afbb42368872c587b95690c2e81f7bfa1b39786de1192db74c0ba3861e956"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-sec-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7630,
+      "sha256": "59b6e3b8c5cc77a1d115c47615dc7df9235377e1bfb0858463e8648abdf3b8b9"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-sec-cash-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7249,
+      "sha256": "9c535e81df9d875a3b4de7cde5e2b0c63954b08f5d7095cddade57c27857d9e7"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-sec-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 5420,
+      "sha256": "8b21ce8374d17498b70b00cd970486267cf528596eb5352a7bc7b09dcc13a521"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-sec-income-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 5064,
+      "sha256": "da36e960a7a556d6261fbf33844c8e2bb930d22603ba3d9f2ce976d180da6779"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-yfinance-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 11473,
+      "sha256": "30fb7564e83844164e3a654c59f8c7f26ab2de5117bccaf4708ee13dea0467ae"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-yfinance-balance-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 10374,
+      "sha256": "f655ab81b63ecad6cc971ddb85056c2191fa7882675e66f5cbea2c52b4458bce"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-yfinance-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 8976,
+      "sha256": "17716babd32fb68cbf754a9ec7063304157ef317be155ff86044429d72fcfc44"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-yfinance-cash-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 8226,
+      "sha256": "aa9f81ba249151d9dd81d318f8dddfe8cb76b4ed049bc2adc1471ec986a74d15"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-yfinance-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6709,
+      "sha256": "d16b4c3557f0e740f134db46b67b443ae1171da776bce97a0597e8e8eab73790"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/aapl-yfinance-income-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 5784,
+      "sha256": "c6bf032e1560b77daa3a6bab3b811273d2b47f4b11490052979798bec2c422f9"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/jpm-sec-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6074,
+      "sha256": "e6bd2842f631eee73dade25ef055a39f647b15bc5814beb60cd2228c76d78498"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/jpm-sec-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7820,
+      "sha256": "78cd64548a95b3c50168b6a7ee8acafb7348612cbca1ee650c7af8c0d10c8fdd"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/jpm-sec-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 8916,
+      "sha256": "60ee7122c7ae92b414d084f85a3164ffd802cd3332039b5425e01eb49f4578ed"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/jpm-yfinance-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 8033,
+      "sha256": "631c8acb743a260d35aad39bac07287a9b4a65fed79d20134655e543cd704cf6"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/jpm-yfinance-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 9242,
+      "sha256": "142b6ee5d041959c594f766389219b976b768eca5e5b1ea760d66a2b7f8dd262"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/jpm-yfinance-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6913,
+      "sha256": "09183e971d242456e0f71b4fcb446965f16b0792598c86d270849752e024be37"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-sec-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 8661,
+      "sha256": "e987d0987c3516a77f163805aa2ce093a08bd8534b29523f710b1f7292312805"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-sec-balance-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7744,
+      "sha256": "435a9eec97d3553a2a8e191a06dedf38380a8a941647a0c55d65712fdba682d8"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-sec-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7065,
+      "sha256": "49b1ba8837454f2f5038f134e204a207da748ee4db093057075525f64d988296"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-sec-cash-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6127,
+      "sha256": "f8eee35d4dcfe2d0e21e5ad32ddbc947b98451e29932adbf7e68b5718d4c186f"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-sec-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6805,
+      "sha256": "6a76f8360858329adde7e7afdd99d1d4d232ffa797cb6206dece3b9dc17b201f"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-sec-income-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6105,
+      "sha256": "1d3f13305b02f5e2294936f935a3ed00a873e3e8db68306cc40262358c77b75c"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-yfinance-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 10783,
+      "sha256": "733fe2946d106b20e06226030f17cf890312d6ac300ab73e0aee33fddd576806"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-yfinance-balance-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 9991,
+      "sha256": "952aed3bf8de568fd87ebfcd948e2b0a370e7f5734c501203dda57ae67fd6333"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-yfinance-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 9844,
+      "sha256": "5d2652fbd550edd3c70955b9d47b56f3e755e28b9e12d4475af0f87530b984fa"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-yfinance-cash-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 8251,
+      "sha256": "7f459ae320088b6b828f52e1141578d7724711e538500f3eb4d97d5e907f4bd8"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-yfinance-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7448,
+      "sha256": "693c280eb09bfc61bd6c0e7a989697dffa839f09b6778ad167b3933454fd4143"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/wmt-yfinance-income-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6364,
+      "sha256": "bdb82388b8c0a741b5379d7d96ee61917ba22fea9caf0e852edf64aefd0dbfaa"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/xom-sec-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7377,
+      "sha256": "a01d0e1a92aefc63b840fc9d1d1c9b98708169d6c15f857223f07c158a537140"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/xom-sec-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 6540,
+      "sha256": "41b8f617534a469963f5fcf8efcad0cd743cf0b56ff898f1905f825ac990e34a"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/xom-sec-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 5445,
+      "sha256": "3425fa6ef8efdcd5b8de0d9b787a669b1cbee5fd402b43dc623ff7c0b8c692a2"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/xom-yfinance-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 11899,
+      "sha256": "037c396706d505eb74b5ba5c19208a7e02ac71dcb30dfc33092b3fdcea052c62"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/xom-yfinance-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 9144,
+      "sha256": "8b33063c91d4d32f7fc90d3518b43d04cf6d5838752904019685d3f0b288a2cf"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/libre/xom-yfinance-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 7096,
+      "sha256": "28960636b05b7315e4ba555307dfd2b8ba151cc62158bd4ef58b904e04d76b1a"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/load.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1666,
+      "sha256": "ace2b56225ab8880f1c60bc98007309d6c75773d184882dcc26ba808fe704e75"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/load.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1522,
+      "sha256": "89c976e76731a4b614440290fef3198967e4575a0040bf08f275b536d8b33655"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/aapl-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 33040,
+      "sha256": "696b2e89c4d08b6c2bf7ab1db939d17c2b02cd187efb2b758acad078ea6b3ad9"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/aapl-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 24147,
+      "sha256": "d66ee9fcca5b5ec8e0b03662376810e9875182d9ffc4b541f7c8f2796b4e838d"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/aapl-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 18036,
+      "sha256": "e35213f32b69acf4fccf00f0223c9dda34bc6973c8db16ea943685462b9a9ece"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/jpm-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 22744,
+      "sha256": "056d12ba4516699cffdcc7589968570d31099f9e79014566e7a8b9ce79747cd0"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/jpm-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 24621,
+      "sha256": "6be5e8764955d64ab47d43a25d02bb788fed87cf394a25363313724c198ffa5f"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/jpm-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 17516,
+      "sha256": "451e2f4b3b2cd51baf2d7d6a45c9e714e6313a596972ecc255de91f239259b39"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/wmt-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 30238,
+      "sha256": "5c7d63b17ac25a1e78c71ee76519861266b6ba5498e518ac61577434a1eb25d6"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/wmt-balance-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 28494,
+      "sha256": "40ae92b45626f56ae70b6db0c566d39cce91649b9aa1ce6c944bbd00d0b760ef"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/wmt-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 26611,
+      "sha256": "8b829158c7a263741dd834bc7346b201bb793f3ffbb2fa0e160cbe361e83eaea"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/wmt-cash-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 22510,
+      "sha256": "fec2745e7ce69ee32c36fb698eb3fbc1ac2aba69a94ea48ae1ce1b13550d2d9a"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/wmt-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 20151,
+      "sha256": "a29cce5fb3aee130497eb467912af3e0e1b2ecb978616b558c436e99a8c5f3a7"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/wmt-income-quarter.json",
+      "type": "file",
+      "mode": 420,
+      "size": 17719,
+      "sha256": "5e559d99b59c1d35c97b90391fd5ce2bdffd52ae0f07afc39a979be9d64bea03"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/xom-balance-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 33154,
+      "sha256": "e83f95c7079bdeb5558b33f9e3c9614b67e2e8b06e52395daadfb9c1273834fd"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/xom-cash-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 24411,
+      "sha256": "a580d8f037fb1b72dbf360073f89b630b4939d2227d84f88fffad0c538dd6ddb"
+    },
+    {
+      "path": "src/lib/statementModel/fixtures/openbqYfinance/xom-income-annual.json",
+      "type": "file",
+      "mode": 420,
+      "size": 19199,
+      "sha256": "1457ab546476f3c067a385ec75fdc7b29161e8a8ccb1614b3d6dd973ab6ccd25"
+    },
+    {
       "path": "src/lib/statementModel/formats.test.ts",
       "type": "file",
       "mode": 420,
@@ -30892,6 +31340,13 @@
       "mode": 420,
       "size": 5416,
       "sha256": "37f4f650ed535a1aaad2612852b8d5161918f471bf49a6a05f78572e8226fe00"
+    },
+    {
+      "path": "src/lib/statementModel/layout.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5681,
+      "sha256": "aa35767a4c455014664aad4e2f689de12d65681c85e00bc7687caf75f9005cca"
     },
     {
       "path": "src/lib/statementModel/linePolicy.test.ts",
@@ -30995,8 +31450,8 @@
       "path": "src/lib/statementModel/types.ts",
       "type": "file",
       "mode": 420,
-      "size": 2696,
-      "sha256": "f347e98b1e41c67fdab450393ec00a6bbf3b48f6b6a9a458433b1e3b679aa32d"
+      "size": 3533,
+      "sha256": "01c33f80326fa38080c1d6fde84adeef694e532faddee83010625529c8d74a47"
     },
     {
       "path": "src/lib/statementModel/updates.test.ts",
@@ -31023,8 +31478,22 @@
       "path": "src/lib/statementModel/validation.ts",
       "type": "file",
       "mode": 420,
-      "size": 15105,
-      "sha256": "70a50ae651f8d3fd124413d30694f59dc1482d8ce652780bf49a2769304a0650"
+      "size": 15734,
+      "sha256": "29ace222081b7a11c13801a98917f934538a5176c12f1724292358d3ec278b8e"
+    },
+    {
+      "path": "src/lib/statementModel/vocabulary.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 3746,
+      "sha256": "0e14e2cac3b655dfd79863fc203e1a683bc6c318c47cbec6f3e17b5404d7bd81"
+    },
+    {
+      "path": "src/lib/statementModel/vocabulary.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 34046,
+      "sha256": "3a4524c75a7a4e9032e406af592cd75c8dc4a6788fe751cd871a9ed183437b44"
     },
     {
       "path": "src/lib/statementPresentation.test.ts",
@@ -31041,6 +31510,13 @@
       "sha256": "502655caf7e8e6071f501cfd8cdbb863a863f4efb0420cc002a5b6125deb6280"
     },
     {
+      "path": "src/lib/statementRows.fixtures.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1672,
+      "sha256": "3a3f282eb2dc9d631cd42cfb912e5bac875b8c90fc3953ab4a8d045290b3ec86"
+    },
+    {
       "path": "src/lib/statementRows.test.ts",
       "type": "file",
       "mode": 420,
@@ -31051,22 +31527,36 @@
       "path": "src/lib/statementRows.ts",
       "type": "file",
       "mode": 420,
-      "size": 9064,
-      "sha256": "8fc752679f4ec1d1d48a1360c13f7b98ff5b9e4716cee86ca36107cc73993e8f"
+      "size": 9415,
+      "sha256": "bcfcf9b7278c867381b9f3fc4c0cb9b9d20736ed5ea58c337e83d204996cbb6f"
+    },
+    {
+      "path": "src/lib/statementSource.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 10200,
+      "sha256": "8a3f8e9be05b0f3f4aa8e11d3a798a1bdd79b8b7cf9e1f0d6486487f30735f24"
+    },
+    {
+      "path": "src/lib/statementSource.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5215,
+      "sha256": "2b2630fceec5d9471715d9eac3068842171372c77c44e33f2c5818be040d03f6"
     },
     {
       "path": "src/lib/statementTaxonomy.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 5186,
-      "sha256": "2a92098b2f08a125d0b564b2feb5d366d15aa55416b41c41b9b1d7f4c68e469e"
+      "size": 5210,
+      "sha256": "76c447dcda4de371ef2cd43c996b40193a4176622f05d3935e84615783069714"
     },
     {
       "path": "src/lib/statementTaxonomy.ts",
       "type": "file",
       "mode": 420,
-      "size": 9778,
-      "sha256": "66f66b221852f441ed769b6febd90b5cd0dfcced6941b31f068844d5db0e8b83"
+      "size": 2503,
+      "sha256": "6832f2349f3ce31787546da99be548fdd830bdf07220413f2bf0b09c47d75710"
     },
     {
       "path": "src/lib/tableColumns.test.ts",
@@ -31135,8 +31625,8 @@
       "path": "src/lib/tableExecution/engine.ts",
       "type": "file",
       "mode": 420,
-      "size": 24432,
-      "sha256": "f753189abcbe8a5e5f18a553caf991a85ed17c0bbadd5307b0f2fe454b81c380"
+      "size": 24581,
+      "sha256": "1b07d6c52ff15581c0c6f31008d0a83cc09b7570e520d5c1499935bf43a7868d"
     },
     {
       "path": "src/lib/tableExecution/finalReview.test.ts",
