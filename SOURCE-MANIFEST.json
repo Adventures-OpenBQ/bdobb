@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v7.0.0",
-  "baseCommit": "2c6c8130c470db6c64437b50f4c05bd0513d7b04",
-  "sourceId": "5d04bb5656db0f67c11e433c819d79d3a9bb2468b1b09501379a27c947619be5",
+  "baseCommit": "ff57a9234f473b7b52fb96411fab0dea905fa7a2",
+  "sourceId": "e9ab21badf99aad5c61a1380bcf04735720a17146cbdb11b17464373bb241bba",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3619,7 +3619,7 @@
       "type": "file",
       "mode": 420,
       "size": 5033,
-      "sha256": "3b9f1219c9538b526bee32c60d1238d19bc4173ad4f9990c276bc71f2e6b4cfa"
+      "sha256": "21445a3b9450f00e3b5e99a74f49518c869d3e799f86f20ef1f97085830b4c60"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -21252,7 +21252,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "f94b81720151a4b9099f949b482f6572937935efcc4f350f628e3daf911991dc"
+      "sha256": "3e090a02692c11601d0dc8b68c140e1331e147952a8f50bd64fc6e2c3204a994"
     },
     {
       "path": "source_bundle.py",
@@ -21867,15 +21867,15 @@
       "path": "src/components/WidgetLibrary.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 47093,
-      "sha256": "d725cc8bf9f06a6174d067c6dd45579e2ae5e243d7984ec02a4344e1aff0f2c9"
+      "size": 47727,
+      "sha256": "278e2dc87786e888f32565f073cde0e3e9a887452518891ad9cb76b0c9a4502f"
     },
     {
       "path": "src/components/WidgetLibrary.tsx",
       "type": "file",
       "mode": 420,
-      "size": 18316,
-      "sha256": "0059a75b4100a79836db3a2002c5b87b52a5c7eba6f2d74dcaa91fb0a771ef1f"
+      "size": 18468,
+      "sha256": "3f9d295e17db68b3b47a868474436014d902c0c7dcceb4a71b6b958167ece54f"
     },
     {
       "path": "src/components/WidgetTabs.tsx",
@@ -23603,8 +23603,8 @@
       "path": "src/help/guide/documents-pdf-and-files.md",
       "type": "file",
       "mode": 420,
-      "size": 6916,
-      "sha256": "4d96217e8fb11e676c8f572dc879c306b3d8f09cc6925aafe3774fd49ec90837"
+      "size": 7064,
+      "sha256": "be9c8faba9842fa8bb453234fef8ed4afe55d67449a8225a4368f209c7067e69"
     },
     {
       "path": "src/help/guide/example-dashboards.md",
@@ -23792,8 +23792,8 @@
       "path": "src/help/guide/widget-library.md",
       "type": "file",
       "mode": 420,
-      "size": 7726,
-      "sha256": "63b8f99ac597705d06dadde1c428fd00df5b09d42f7f210fd9a6dad2bfa8d55f"
+      "size": 7878,
+      "sha256": "0dcae73751e65d3ce55d576c2626e7a1c7a07ead6858e0f9cc6bea3a155eb4c2"
     },
     {
       "path": "src/help/guide/workspaces.md",
@@ -24485,8 +24485,8 @@
       "path": "src/help/topics/widget-library.md",
       "type": "file",
       "mode": 420,
-      "size": 7938,
-      "sha256": "acd043309c3a1b95c00c8f6b8f2ba7ee98a4962175d220bd10ac64618e746ae9"
+      "size": 8091,
+      "sha256": "1267e92791baebb5dec9c12877db81183e2342d0b1d66452c841fb7fa7092138"
     },
     {
       "path": "src/help/topics/workspaces.md",
