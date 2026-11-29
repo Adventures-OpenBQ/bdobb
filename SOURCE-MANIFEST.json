@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v3.0.0",
-  "baseCommit": "ec1a6c01e817245106f4b2bc6dfd0c7c419f744c",
-  "sourceId": "05df8f94e3e2a0c793775373f395e8debe5d7e594905ff9c096d431ed52f317a",
+  "baseCommit": "f66ca5ab0292836110f88d7cc4ac02e4f881d68c",
+  "sourceId": "4d6e03294cb3f781f642ca5545e02296e7d8c89febaa297169c8f2b008191441",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3556,7 +3556,7 @@
       "type": "file",
       "mode": 420,
       "size": 5814,
-      "sha256": "ab1f313af4dd58e5675a1431be27e8709d75d256e7d82b41db8098db6a1ce08b"
+      "sha256": "72201560b8c3a3433cfbe99eaada1e623a437bb0be5411acd34a18d92eadaf1a"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -5725,15 +5725,15 @@
       "path": "scripts/scrub-check.sh",
       "type": "file",
       "mode": 493,
-      "size": 5213,
-      "sha256": "53de31f2aee6313fa3a284f8cbc3e2cecdb155b228f56ea53a79763b04e658a6"
+      "size": 7858,
+      "sha256": "395c6bf1a4380b54a094a8113b8c7cec23053b4d9ef7226c7f03bbd4fc3bd161"
     },
     {
       "path": "scripts/scrub-check.test.mjs",
       "type": "file",
       "mode": 420,
-      "size": 4203,
-      "sha256": "26beec8490d0a2d06ac58218ecdb791acccbe4927559a0d08baf4c54323f6146"
+      "size": 7984,
+      "sha256": "244b4029ee534dd12e44a3f9d9ce0c9ed229e090e65333dd1e4060390b4fbd8e"
     },
     {
       "path": "scripts/smoke.mjs",
@@ -5880,7 +5880,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "303fec58b8fc46cb339af9178fca6ab2547e3fe6363f92a456a9f87fb646181b"
+      "sha256": "8229b368cd1e6914835f6c5ccca10c6ebe6dc344fff27928c4dbe1660f31c204"
     },
     {
       "path": "source_bundle.py",
@@ -7111,8 +7111,8 @@
       "path": "src/help/guide/documents-pdf-and-files.md",
       "type": "file",
       "mode": 420,
-      "size": 6916,
-      "sha256": "e85af2c527abd48f095b4901805754100d4ca195ea8ee9a9c79ce77d55f600c3"
+      "size": 7064,
+      "sha256": "60ea86bebf5709331852f8d8a0084e77d026bd54f91537e9d9b07529cc5bed23"
     },
     {
       "path": "src/help/guide/example-dashboards.md",
