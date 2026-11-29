@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "fc900cabe87edbcb8a5f36c7e0078aed504f8f5f",
-  "sourceId": "2fc4afa4893fbc46a1b369be6d09b965979e0e3e66febef9b2d7d4072fd02745",
+  "baseCommit": "318bea14296a4a36ac73417ee18822f684e840d4",
+  "sourceId": "19f7cd43c8cf1f36da77e22af1ab61f3ad35f52714d77e0a66843cedd890ffe7",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -22736,7 +22736,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "ed9709a9cfbebfed02e06a3fcf10ed2a75b909fe002332621e4cfd7a2d4fd3af"
+      "sha256": "0573aee16a0b4bf09a654a9676b392e40e33c2525a92154326bd0acce5e9ff6f"
     },
     {
       "path": "source_bundle.py",
@@ -25493,8 +25493,8 @@
       "path": "src/help/guide/documents-pdf-and-files.md",
       "type": "file",
       "mode": 420,
-      "size": 6917,
-      "sha256": "9c87e91eb21397b61610892fa20bf315c3cdc44e7c59bf624e38bba22978c1af"
+      "size": 7065,
+      "sha256": "18db1b5f5cb6d69e9e772ad5e5094e2cc650a0ce3fc048022db4771a190a6bf7"
     },
     {
       "path": "src/help/guide/eodhd-data-provider.md",
@@ -25738,8 +25738,8 @@
       "path": "src/help/guide/widget-library.md",
       "type": "file",
       "mode": 420,
-      "size": 8091,
-      "sha256": "8fa33e5678850a438a95b69ce3b5a3848cf834a2db8c854a59f13d487e3db3d0"
+      "size": 8243,
+      "sha256": "6597d9fc46ab3ae28621032ce524be9ee77dc3fd2ba205cdf8b2dfb768cbdbec"
     },
     {
       "path": "src/help/guide/workspaces.md",
@@ -26501,8 +26501,8 @@
       "path": "src/help/topics/widget-library.md",
       "type": "file",
       "mode": 420,
-      "size": 8247,
-      "sha256": "f68b38551568593b99a3c49e4cd961014254b4d62dcb0e1c1ceccd5ab4b9a20a"
+      "size": 8400,
+      "sha256": "d8f75661639bddd00843ebdbd00e43e97b04a1691ae9ca3e706dc5cd676f8c35"
     },
     {
       "path": "src/help/topics/workspaces.md",
