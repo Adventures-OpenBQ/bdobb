@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v8.0.0",
-  "baseCommit": "101730ba639f6ab0f411bce98280ba3d13f760c1",
-  "sourceId": "d9bd872f5729d000c615d96fec5f07fcff5dbcaa8d4e94a454f310f7ebdd2a76",
+  "baseCommit": "fc7e48cf8f1e37a1bb069603bde06ee37b75340e",
+  "sourceId": "d23ef9bf45d1a526a7d5127bef4e2decbe3ecddcdd17a77dc2ff89ad3ff2f73b",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3626,7 +3626,7 @@
       "type": "file",
       "mode": 420,
       "size": 5004,
-      "sha256": "ffdc2e6829f5361a810a9e4928709b96ba7acbc97e9602066bf26ae759c91a10"
+      "sha256": "4f62fdfce93ca1cabf9ed286a413789e5e65c1ff9bae39ee28e6d605c33140b3"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -5174,6 +5174,13 @@
       "mode": 420,
       "size": 76099,
       "sha256": "89fa99546ce2daa877e9242c7dfce0537c3ac2e066d5bfa1a2ea7202c464c08e"
+    },
+    {
+      "path": "docs/releases/v8-backend-pairing-walk.md",
+      "type": "file",
+      "mode": 420,
+      "size": 5397,
+      "sha256": "6fd6d647322bbd2bd3bc8331b5dee5e5d217560ab0041ae5154f3b13323d2d31"
     },
     {
       "path": "docs/releases/v8-delta-manifest.tsv",
@@ -22155,7 +22162,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "9c413e810ce8705ae1c21af16e7351164ac55deeeadc667c8dcad2b20ca3c0ae"
+      "sha256": "551245cb0dbee9f64618b65f91db93158f2b8ce468056c425136f42d34afec83"
     },
     {
       "path": "source_bundle.py",
