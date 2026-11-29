@@ -1,7 +1,7 @@
 # Source for the v6.0.0 AGPL edition
 
 Base repository: Adventures-OpenBQ/bdobb
-Base commit: 1766425e99a8204a85827d8b3c1bcb4967795f02
+Base commit: 7030a45c67936fa674ff9cba8fea7ffbaa95b837
 Application licensing: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This source tree includes the AGPL edition, revision-specific Help
