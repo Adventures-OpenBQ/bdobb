@@ -1,7 +1,7 @@
 # Source for the proposed v10.0.0 AGPL edition
 
 Base repository: Adventures-OpenBQ/bdobb
-Base commit: 10967da1cefbf9b7d7bee3f5766d620bac12a303
+Base commit: 8968662e07ef67903d79393a34e08ea0dc30be54
 Application licensing: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This source tree includes the proposed AGPL migration, revision-specific Help

@@ -103,8 +103,12 @@ test('default card selects a certified headline explicitly and imports a fresh a
   } });
   await importQuestion(fresh, text);
   await expect(value(card(fresh, metricName))).toHaveText('0.7%');
-  // A request superseded during startup is cancelled before it is sent, so an
-  // imported card can send fewer requests than a seeded one, never more.
+  // The import reacquires from the backend. How many identical requests leave is
+  // timing: a request superseded before it is sent is cancelled, so the count can
+  // be lower than the seeded page's, never higher, and never zero. Let it settle
+  // (two readings 300 ms apart agree) so the no-refetch check below is exact.
+  let seen = -1;
+  await expect.poll(() => { const settled = fetched.length === seen; seen = fetched.length; return settled; }, { intervals: [300] }).toBe(true);
   const reacquired = fetched.length;
   expect(reacquired).toBeGreaterThan(0);
   expect(reacquired).toBeLessThanOrEqual(baseline);
