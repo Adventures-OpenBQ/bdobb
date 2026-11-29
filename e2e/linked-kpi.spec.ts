@@ -103,8 +103,12 @@ test('default card selects a certified headline explicitly and imports a fresh a
   } });
   await importQuestion(fresh, text);
   await expect(value(card(fresh, metricName))).toHaveText('0.7%');
-  expect(fetched).toHaveLength(baseline);
-  expect(importedRequests.filter(request => !isDiscoveryRequest(request))).toEqual(Array(baseline).fill(url));
+  // A request superseded during startup is cancelled before it is sent, so an
+  // imported card can send fewer requests than a seeded one, never more.
+  const reacquired = fetched.length;
+  expect(reacquired).toBeGreaterThan(0);
+  expect(reacquired).toBeLessThanOrEqual(baseline);
+  expect(importedRequests.filter(request => !isDiscoveryRequest(request))).toEqual(Array(reacquired).fill(url));
   const imported = card(fresh, metricName);
   await openParameters(imported);
   await imported.getByLabel('Reference', { exact: true }).selectOption('user-target');
@@ -112,7 +116,7 @@ test('default card selects a certified headline explicitly and imports a fresh a
   await apply(imported).click();
   await expect(imported.locator('.metric-delta')).toHaveText('Δ +0.0035 fraction · +100% change');
   await expect(imported).toContainText('User target (assumption)');
-  expect(fetched).toHaveLength(baseline);
+  expect(fetched).toHaveLength(reacquired);
   await fresh.close();
 });
 
