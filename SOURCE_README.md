@@ -1,7 +1,7 @@
 # Corresponding source for v8.0.0
 
 Base repository: Adventures-OpenBQ/bdobb
-Base commit: 258ca0abd6984465eef082dde41005ce8e54598f
+Base commit: 101730ba639f6ab0f411bce98280ba3d13f760c1
 Application licensing: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This source tree includes the AGPL edition, revision-specific Help
