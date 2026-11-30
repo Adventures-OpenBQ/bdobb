@@ -7,6 +7,7 @@ import { compileAnalyticalModel } from '../tableModel/calculate';
 import { pivotValueKey } from '../pivotKeys';
 import { validateStatementIntent } from './validation';
 import { displayedSections } from './placement';
+import { availableLineIds } from './availability';
 import { proveIncomeBindings } from './incomeChartProof';
 import { statementTemplate } from './catalog';
 import { statementOwnedIds, type EffectiveStatement, type StatementIntent } from './types';
@@ -105,12 +106,11 @@ export function compileStatement(raw: StatementIntent, columns: readonly Dataset
     const scopeMembers = intent.template.lines.flatMap(line => line.formula
         ? [{ formulaId: line.formula.id, selectors: selectorsForLine(line.id) }]
         : []);
-    const mappedIds = new Set(b.mappings.map(mapping => mapping.lineId));
+    const availableIds = availableLineIds(intent.template, b);
     const hiddenIds = new Set(intent.overrides.hiddenIds);
     const outputMembers = lines.flatMap(id => {
         const line = lineById.get(id)!;
-        const available = b.shape === 'long' || mappedIds.has(id) || line.required || line.formula;
-        if (!available || intent.checklists.some(selection => selection.categoryId === ids.item && !selection.memberKeys.includes(id)) || hiddenIds.has(id) || hiddenIds.has(sectionByLine.get(id)!)) return [];
+        if (!availableIds.has(id) || intent.checklists.some(selection => selection.categoryId === ids.item && !selection.memberKeys.includes(id)) || hiddenIds.has(id) || hiddenIds.has(sectionByLine.get(id)!)) return [];
         const authoredFormat = (line.formula ? formulas.find(f => f.id === line.formula!.id)?.format : undefined) ?? line.format;
         // Statement formula/template percent denotes a ratio. Source formats retain
         // their existing backend/XLS semantics without global formatter changes.
