@@ -29,8 +29,16 @@ test.describe('against a running Libre Terminal', () => {
     const card = page.getByRole('article');
     await expect(card.getByRole('columnheader', { name: /^FY\d{4}$/ }).first()).toBeVisible({ timeout: 120_000 });
     await expect(card).not.toContainText('Fiscal labels as reported');
-    // Every line Libre sends has a section: nothing falls through to Other.
-    await expect(card.getByRole('button', { name: /Other/ })).toHaveCount(0);
+    // Every statement line Libre sends has a section. Yahoo's `tax_rate_for_calcs` is a rate it computes, not a
+    // line of the statement, and is the one field left under Other.
+    const unplaced = await card.evaluate((element) => {
+      const rows = [...element.querySelectorAll('tbody tr')];
+      const at = rows.findIndex((r) => r.classList.contains('statement-section') && /(^|\s)Other$/.test((r.textContent ?? '').trim()));
+      if (at < 0) return [];
+      const end = rows.findIndex((r, i) => i > at && r.classList.contains('statement-section'));
+      return rows.slice(at + 1, end < 0 ? undefined : end).map((r) => r.querySelector('td.statement-label')?.textContent ?? '');
+    });
+    expect(unplaced.filter((label) => label !== 'Tax Rate For Calcs')).toEqual([]);
     await expect(card.getByRole('button', { name: 'Change on year', exact: true })).toBeVisible();
   });
 
