@@ -19,7 +19,8 @@ describe("MarkdownRenderer", () => {
   });
 
   it("says so rather than throwing when the payload is not a string", () => {
-    render(<MarkdownRenderer data={{ content: "x" }} />);
+    // An object's `content` text is now read (NewsfeedRenderer.wire.test.tsx); one with no text is still refused.
+    render(<MarkdownRenderer data={{ rows: ["x"] }} />);
     expect(screen.getByText(/not markdown/i)).toBeInTheDocument();
   });
 
