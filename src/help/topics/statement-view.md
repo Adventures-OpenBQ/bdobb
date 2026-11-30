@@ -21,6 +21,14 @@ Sections are filled from one list of line names covering the FMP and EODHD spell
 
 A provider can report one figure under two names. When a line's figures match an earlier line's in every period shown, the foot of the Statement offers **Hide repeated lines** with their count; the same button shows them again. A total or subtotal is never counted as a repeat. The choice is not saved with the card.
 
+## Readings and the line filter
+
+Above the Statement are its readings. **Reported** is the figures as supplied. **% of Total Revenue** on an income statement, or **% of Total Assets** on a balance sheet, shows each money line as a share of that base in the same period; per-share figures and share counts have no share and stay empty, and a cash flow statement offers none. **Change on year** sets each line against the same line one fiscal year earlier for the same company. A quarter is compared with the same quarter a year before, so a card needs at least five quarters to show one. A cell is empty where there is no earlier figure, where the earlier figure is zero, or where the sign changed, because a move from a loss to a profit has no percentage. A reading is offered only when the rows can give it.
+
+**Filter lines** keeps the lines whose name contains what you type and says how many remain. A section left with none is not shown.
+
+Neither is saved with the card. Exports, and a Statement template made from the card, always use the reported figures.
+
 ## Several companies on one card
 
 Type several symbols, separated by commas, in a statement card's **Symbol**. A backend that takes the list answers it in one request. One that takes a single symbol per request, as OpenBB's own statement routes do, is asked for each in turn, up to eight; the rows are put together with a `symbol` on each. A symbol that cannot be had is named in the card's notices and the others still show. Each company is relabelled from its own fiscal year end.
@@ -34,6 +42,8 @@ A relabelled row also carries `period_kind` (`FY` or `FQ`) and the fiscal period
 ## A Statement template without mapping by hand
 
 Open **Pivot** on a statement card in Table view, then **Saved → Statement template**. When the rows are relabelled, a new Statement opens already bound: the template for the statement the columns are, the company, the fiscal fields, and one source column for each line whose name it knows. The panel says how many columns it mapped and names any it did not. Calculate a preview and apply, as with any template. Where the fiscal labels are as reported the panel says so and proposes nothing; map by hand as before.
+
+The panel lists the lines the card has a column for, with any required line and the formulas. Each section offers **Show unmapped lines** with their count, for mapping a column by hand; a line you change there stays in view. A template 1.0.0 Statement lists every line.
 
 **Layout** chooses what goes across. *Lines down, periods across* is the statement as printed. *Lines down, companies across* puts the companies side by side under each fiscal period, and is read in Table view. Companies are matched by fiscal year, so the card says when one company's year covers different months from another's. Lines always run down: a statement's totals and formulas are worked out along each line.
 

@@ -52,6 +52,12 @@ export type StatementRows = {
   sections: StatementSection[];
   /** The export shape: one row per item, Section + Line item + one key per header. */
   rows: Row[];
+  /**
+   * For each header, the column holding the same reporter's same period one
+   * fiscal year earlier, where the rows carry it. Absent on a statement whose
+   * columns are not rows (a template Statement): it then has no change reading.
+   */
+  priorYear?: (number | undefined)[];
 };
 
 /**
@@ -106,7 +112,7 @@ export function statementRows(served: Row[], spec?: TableSpec, isError?: (row: n
     return { field, label: label(field), format: formats.get(field) ?? valueFormat, values: rows.map((row) => read(row, field)) };
   }
 
-  return { statement, headers, columns: [SECTION_COLUMN, ITEM_COLUMN, ...headers], sections, rows: exportRows(sections, headers) };
+  return { statement, headers, columns: [SECTION_COLUMN, ITEM_COLUMN, ...headers], sections, rows: exportRows(sections, headers), priorYear: priorYearColumns(rows, symbolOf) };
 }
 
 /** The export shape: one row per item, Section + Line item + one key per header; an error cell exports as errorCell. */
@@ -157,6 +163,30 @@ function isNumericLine(rows: Row[], field: string, isError?: (row: number, field
     any = true;
   }
   return any;
+}
+
+/**
+ * A row's place in its reporter's calendar: which slot of the year (the fiscal
+ * year itself, a fiscal quarter, the trailing twelve months, or failing fiscal
+ * labels the month its period ends in) and which year. Null when it says neither.
+ */
+function yearSlot(row: Row): { slot: string; year: number } | null {
+  const year = /^(?:FY)?(\d{4})$/.exec(String(read(row, "fiscal_year") ?? ""));
+  const period = read(row, "fiscal_period");
+  if (year && typeof period === "string" && period !== "") {
+    const quarter = /^F?Q([1-4])$/i.exec(period);
+    return { slot: quarter ? `Q${quarter[1]}` : period.toUpperCase(), year: Number(year[1]) };
+  }
+  const end = /^(\d{4})-(\d{2})/.exec(String(read(row, "period_ending") ?? ""));
+  return end ? { slot: `M${end[2]}`, year: Number(end[1]) } : null;
+}
+
+/** For each row, the index of the same reporter's row one year earlier in the same slot, if there is one. */
+function priorYearColumns(rows: Row[], symbolOf: (row: Row) => string | undefined): (number | undefined)[] {
+  const key = (row: Row, back: number) => { const at = yearSlot(row); return at === null ? null : JSON.stringify([symbolOf(row) ?? null, at.slot, at.year - back]); };
+  const index = new Map<string, number>();
+  rows.forEach((row, i) => { const own = key(row, 0); if (own !== null && !index.has(own)) index.set(own, i); });
+  return rows.map((row) => { const earlier = key(row, 1); return earlier === null ? undefined : index.get(earlier); });
 }
 
 /** `FY2026-Q3`, `FY2026-TTM`, `FY2025` for an annual row, else the period-ending date, else an em dash. */
