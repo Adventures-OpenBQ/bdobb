@@ -22,7 +22,7 @@ describe("a newsfeed of headlines with addresses", () => {
     const headline = screen.getByRole("button", { name: /Rates held/ });
     expect(headline).not.toHaveAttribute("aria-expanded");
     fireEvent.click(headline);
-    expect(openUrl).toHaveBeenCalledExactlyOnceWith("https://news.example/rates-held");
+    expect(openUrl.mock.calls).toEqual([["https://news.example/rates-held"]]);
   });
 
   it("prefers the documented author, and shows only the day of a time with no zone", () => {
@@ -42,7 +42,7 @@ describe("a newsfeed of headlines with addresses", () => {
     expect(openUrl).not.toHaveBeenCalled();
     expect(screen.getByText("The full text.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open article" }));
-    expect(openUrl).toHaveBeenCalledExactlyOnceWith("https://news.example/rates-held");
+    expect(openUrl.mock.calls).toEqual([["https://news.example/rates-held"]]);
   });
 });
 
