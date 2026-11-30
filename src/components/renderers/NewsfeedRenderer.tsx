@@ -2,18 +2,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useState } from "react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { safeUrl } from "../../lib/safeUrl";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 
-type Article = { title?: string; date?: string; author?: string; excerpt?: string; body?: string };
+/**
+ * OpenBB's newsfeed item is title, date, author, excerpt and body. A wire of
+ * headlines has no body to show and names its publisher and its article
+ * instead (Libre Terminal's news view: `source` and `url`); both are read
+ * where the documented field is absent.
+ */
+type Article = { title?: string; date?: string; author?: string; excerpt?: string; body?: string; source?: string; url?: string };
 
 function str(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
-/** The article's calendar day. Kept as the ISO date so it is locale- and
- *  timezone-stable; a feed does not need a clock. */
+/** The article's calendar day, and its minute where the date states UTC. Kept
+ *  as the ISO text so it is locale- and timezone-stable: a time with no zone
+ *  could be anyone's clock, so only its day is shown. */
 function day(date: string | undefined): string | undefined {
   if (date === undefined) return undefined;
+  const utc = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|\+00:00)$/.exec(date);
+  if (utc) return `${utc[1]} ${utc[2]} UTC`;
   const iso = /^(\d{4}-\d{2}-\d{2})/.exec(date);
   return iso ? iso[1] : date;
 }
@@ -23,15 +34,18 @@ function articlesOf(data: unknown): Article[] {
   return data.filter((a): a is Article => typeof a === "object" && a !== null);
 }
 
-/** One article row: a byline and excerpt, and -- when the article carries a
- *  body -- an expandable headline that reveals it as markdown. There is no
- *  external link in this payload, so the body IS the article. */
+/** One article row: a byline and excerpt. An article with a body has an
+ *  expandable headline that reveals it as markdown. One with no body but an
+ *  http(s) address opens that address in the system browser instead; the
+ *  address reaches nothing but `openUrl`, as the RSS card's links do. */
 function Item({ article }: { article: Article }) {
   const [open, setOpen] = useState(false);
   const title = str(article.title) ?? "Untitled";
-  const meta = [day(str(article.date)), str(article.author)].filter((v) => v !== undefined).join(" · ");
+  const meta = [day(str(article.date)), str(article.author) ?? str(article.source)].filter((v) => v !== undefined).join(" · ");
   const excerpt = str(article.excerpt);
   const body = str(article.body);
+  const address = str(article.url);
+  const link = address === undefined ? null : safeUrl(address);
 
   const head = (
     <>
@@ -51,6 +65,10 @@ function Item({ article }: { article: Article }) {
         >
           {head}
         </button>
+      ) : link !== null ? (
+        <button type="button" className="newsfeed-head" title={link} onClick={() => void openUrl(link)}>
+          {head}
+        </button>
       ) : (
         <div className="newsfeed-head newsfeed-head-static">{head}</div>
       )}
@@ -58,6 +76,11 @@ function Item({ article }: { article: Article }) {
       {open && body !== undefined ? (
         <div className="newsfeed-body">
           <MarkdownRenderer data={body} />
+          {link !== null ? (
+            <button type="button" className="newsfeed-open" title={link} onClick={() => void openUrl(link)}>
+              Open article
+            </button>
+          ) : null}
         </div>
       ) : null}
     </li>
