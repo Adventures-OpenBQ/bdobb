@@ -7,6 +7,7 @@ import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financia
 import { fetchesData } from "../lib/builtins";
 import { peekWidgetCalendars } from "../lib/calendars/bundles";
 import { fetchWidgetData, retryAfterSeconds, THEMED_TYPES } from "../lib/dataClient";
+import type { AnswerProvenance } from "../lib/dataClient";
 import { fetchStatementData } from "../lib/statementSource";
 import { cronMatches, cronNext, parseCron, type Cron } from "../lib/cron";
 import { logError } from "../lib/logger";
@@ -149,6 +150,8 @@ export function useWidgetData(
   const [heldBounds, setHeldBounds] = useState<{ min: Date; max: Date } | undefined>(undefined);
   // OBBject warnings from the last successful fetch (e.g. a truncated result).
   const [warnings, setWarnings] = useState<string[]>([]);
+  // What the last successful answer said of its own sources and date (an answer envelope); undefined when it said nothing.
+  const [provenance, setProvenance] = useState<AnswerProvenance | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   /**
@@ -717,6 +720,7 @@ export function useWidgetData(
       try {
         let received: string[] = [];
         let completedAcquisition: BackendAcquisition | undefined;
+        let origins: AnswerProvenance | undefined;
         // A statement card naming several symbols may need one request each (statementSource.ts); anything else is the one request.
         const result = await fetchStatementData(fetchWidgetData, backend, widget, fetchParams, {
           fiscalYearEnd: fetchFiscal,
@@ -725,10 +729,12 @@ export function useWidgetData(
           exchange,
           bounds,
         }, signal, (w) => { received = w; }, (context) => { completedAcquisition = context; },
-          request ? (url, headers) => tableExecutionStore.identifyBackendRequest(request, url, headers, widget.dataKey) : undefined);
+          request ? (url, headers) => tableExecutionStore.identifyBackendRequest(request, url, headers, widget.dataKey) : undefined,
+          (said) => { origins = said; });
         if (signal.aborted) return;
         setCompletedRequest(request);
         setWarnings(received);
+        setProvenance(origins);
         setPayload({ data: result, acquisition: completedAcquisition });
         if (wantsBounds && bounds === undefined) {
           const nextBounds = dataBounds(result);
@@ -746,6 +752,7 @@ export function useWidgetData(
         const message = err instanceof Error ? err.message : String(err);
         setError(message);
         setWarnings([]);
+        setProvenance(undefined);
         setStatus("error");
         const wait = retryAfterSeconds(message);
         setRetryNotBefore(wait === undefined ? null : Date.now() + wait * 1000);
@@ -888,6 +895,7 @@ export function useWidgetData(
     acquisition: status === "error" ? undefined : acquisition,
     error,
     warnings,
+    provenance,
     retry,
     attempt,
     run: runButton ? run : retry,

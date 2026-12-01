@@ -135,8 +135,13 @@ not reach — as notices, and says so when an answer is marked partial, stale or
 a fallback and gives no reason. A text view shows its text. A news view names
 each headline's publisher and its minute, and a headline opens its article in
 your browser. When a view asks for a wait before retrying, the card's
-**Retry** counts it down. The sources and as-of date a view reports are not
-shown yet.
+**Retry** counts it down.
+
+Under the card, a line names the view's sources and the date of its newest
+figure, in the view's own words: *Sources: Federal Reserve, ECB, Bundesbank
++7 more* and *As of 2026-11-30*. A source with an address opens it in your
+browser; hover over a name for what it supplied. A view with no dated figure,
+such as a status page, reads *Not dated*, with its reason in the hover text.
 
 ---
 

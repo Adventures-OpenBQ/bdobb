@@ -88,6 +88,7 @@ import {releaseNow} from "../lib/pictureInPicture";
 import {PIP_GRAB_MARKER} from "../lib/youtubePlayback";
 import { PictureInPictureMute, PictureInPictureRenderer } from "./renderers/PictureInPictureRenderer";
 import { NewsfeedRenderer } from "./renderers/NewsfeedRenderer";
+import { CardProvenance } from "./CardProvenance";
 import { DayChartRenderer } from "./renderers/DayChartRenderer";
 import { LiveChartRenderer } from "./renderers/LiveChartRenderer";
 import { LiveGridRenderer } from "./renderers/LiveGridRenderer";
@@ -439,7 +440,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // false until discovery resolves it — which is exactly the render on which
   // the hook arms its first fetch.
   const backendTable = isBackendTable(card);
-  const { status, data: rawData, acquisition, completedRequest, error, warnings, retry, attempt, run, stale, intervalMs, completedAt, stalePastInterval, dataStale, retryIn } =
+  const { status, data: rawData, acquisition, completedRequest, error, warnings, provenance, retry, attempt, run, stale, intervalMs, completedAt, stalePastInterval, dataStale, retryIn } =
     useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, backendTable ? dashboard : undefined);
   // Statement fiscal relabelling (useStatementRows says why). Named `fiscalRows`:
   // `fiscal` above is the card's own FY-ends lookup.
@@ -2372,6 +2373,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           </div>
         </div>
       )}
+      {/* What the answer says of its own sources and date (an answer envelope), under the body like the note below. */}
+      {!minimized && status === "ready" && provenance ? <CardProvenance provenance={provenance} /> : null}
       {/* Under the body, a sibling of it: the renderers size to 100% of
           .card-body, so a line INSIDE the body would push them past it. */}
       {!minimized && (fiscalNote || localFiscal) ? (
