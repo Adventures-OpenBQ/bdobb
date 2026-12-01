@@ -177,3 +177,26 @@ export async function tickChartMeasures(page: Page, scope: Page | Locator, ...na
   await list.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(list).toBeHidden();
 }
+
+/** Wait for initial grid sizing before measuring a card's own layout changes. */
+export async function waitForCardLayout(card: Locator): Promise<void> {
+  let previous = "";
+  await expect.poll(async () => {
+    const current = await card.evaluate((node) => {
+      const item = node.closest<HTMLElement>(".react-grid-item");
+      if (!item) return null;
+      const box = item.getBoundingClientRect();
+      return {
+        x: box.x, y: box.y, width: box.width, height: box.height,
+        targetWidth: Number.parseFloat(item.style.width),
+        animating: item.getAnimations().some((animation) => animation.pending || animation.playState === "running"),
+      };
+    });
+    const signature = JSON.stringify(current);
+    const ready = current !== null && Number.isFinite(current.targetWidth) &&
+      current.width > 0 && Math.abs(current.width - current.targetWidth) < 0.01 &&
+      !current.animating && signature === previous;
+    previous = signature;
+    return ready;
+  }, { message: "initial grid sizing must settle before the header baseline", timeout: 5_000, intervals: [16, 32, 50] }).toBe(true);
+}

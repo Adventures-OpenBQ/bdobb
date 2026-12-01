@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { BUILTIN_WIDGETS, LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID } from "./builtins";
 import { importApps, isAppsJson, type App } from "./appsJson";
 import type { WidgetDef } from "./types";
+import { GRID_COLS } from "../stores/dashboardStore";
 
 /**
  * Every file under docs/examples is served to users: `pnpm apps:sync` writes
@@ -193,6 +194,15 @@ describe("docs/examples", () => {
 
   // The description is what the Apps card shows: a reader's summary, not
   // implementation notes (those live in the comments above).
+  it.each(files)("%s keeps every example card inside the app grid", (file) => {
+    for (const app of load(file).apps) for (const tab of Object.values(app.tabs)) for (const card of tab.layout) {
+      expect(Number.isInteger(card.x) && Number.isInteger(card.w)).toBe(true);
+      expect(Number(card.x)).toBeGreaterThanOrEqual(0);
+      expect(Number(card.w)).toBeGreaterThan(0);
+      expect(Number(card.x) + Number(card.w)).toBeLessThanOrEqual(GRID_COLS);
+    }
+  });
+
   it.each(files)("%s describes itself in a few sentences", (file) => {
     for (const app of load(file).apps) expect(app.description.length).toBeLessThanOrEqual(400);
   });

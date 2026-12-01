@@ -29,7 +29,10 @@
             "y": 8,
             "w": 14,
             "h": 6,
-            "groups": ["Symbol", "Year"],
+            "groups": [
+              "Symbol",
+              "Year"
+            ],
             "state": {
               "params": {
                 "date": "T"
@@ -42,7 +45,10 @@
             "y": 8,
             "w": 14,
             "h": 6,
-            "groups": ["Symbol", "Year"],
+            "groups": [
+              "Symbol",
+              "Year"
+            ],
             "state": {
               "params": {
                 "date": "T-1bd"
@@ -73,7 +79,9 @@
             "y": 8,
             "w": 20,
             "h": 8,
-            "groups": ["Quarter"],
+            "groups": [
+              "Quarter"
+            ],
             "state": {
               "params": {
                 "fy_end": "December"
@@ -86,7 +94,9 @@
             "y": 8,
             "w": 20,
             "h": 8,
-            "groups": ["Quarter"],
+            "groups": [
+              "Quarter"
+            ],
             "state": {
               "params": {
                 "fy_end": "September"
@@ -103,7 +113,7 @@
             "i": "note",
             "x": 0,
             "y": 0,
-            "w": 42,
+            "w": 40,
             "h": 8,
             "state": {
               "params": {
@@ -115,7 +125,7 @@
             "i": "date_probe",
             "x": 0,
             "y": 8,
-            "w": 14,
+            "w": 13,
             "h": 7,
             "state": {
               "params": {
@@ -125,7 +135,7 @@
           },
           {
             "i": "date_probe",
-            "x": 14,
+            "x": 13,
             "y": 8,
             "w": 14,
             "h": 7,
@@ -137,9 +147,9 @@
           },
           {
             "i": "date_probe",
-            "x": 28,
+            "x": 27,
             "y": 8,
-            "w": 14,
+            "w": 13,
             "h": 7,
             "state": {
               "params": {
@@ -151,7 +161,7 @@
             "i": "date_probe",
             "x": 0,
             "y": 15,
-            "w": 14,
+            "w": 13,
             "h": 7,
             "state": {
               "params": {
@@ -161,7 +171,7 @@
           },
           {
             "i": "date_probe",
-            "x": 14,
+            "x": 13,
             "y": 15,
             "w": 14,
             "h": 7,
@@ -174,9 +184,9 @@
           },
           {
             "i": "date_probe",
-            "x": 28,
+            "x": 27,
             "y": 15,
-            "w": 14,
+            "w": 13,
             "h": 7,
             "state": {
               "params": {
@@ -188,9 +198,25 @@
       }
     },
     "groups": [
-      { "name": "Symbol", "type": "param", "paramName": "ticker", "defaultValue": "AAPL", "groupType": "symbol" },
-      { "name": "Year", "type": "param", "paramName": "year", "defaultValue": "2024" },
-      { "name": "Quarter", "type": "param", "paramName": "quarter", "defaultValue": "T" }
+      {
+        "name": "Symbol",
+        "type": "param",
+        "paramName": "ticker",
+        "defaultValue": "AAPL",
+        "groupType": "symbol"
+      },
+      {
+        "name": "Year",
+        "type": "param",
+        "paramName": "year",
+        "defaultValue": "2024"
+      },
+      {
+        "name": "Quarter",
+        "type": "param",
+        "paramName": "quarter",
+        "defaultValue": "T"
+      }
     ],
     "prompts": []
   }
