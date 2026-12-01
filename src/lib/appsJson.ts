@@ -20,6 +20,7 @@ import type { Dashboard, DashboardCard, DashboardTab, ParamGroup, Preset, Widget
 import { seedParams } from "./params";
 import { paramString } from "./widgetsJson";
 import type { WidgetIssue } from "./widgetsJson";
+import { renamedWidgetId } from "./widgetIdRenames";
 
 /**
  * The backendId an imported card carries when no connected backend serves its
@@ -694,8 +695,12 @@ function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
 
       for (const [itemIndex, rawItem] of layout.entries()) {
         if (!isRecord(rawItem)) continue;
-        const widgetId = rawItem.i;
-        if (typeof widgetId !== "string") continue;
+        const namedId = rawItem.i;
+        if (typeof namedId !== "string") continue;
+        // An app exported before its backend installed the OpenBB domain extensions
+        // names the old id; take the renamed one when only that is served.
+        const renamedId = servedById.has(namedId) ? undefined : renamedWidgetId(namedId);
+        const widgetId = renamedId !== undefined && servedById.has(renamedId) ? renamedId : namedId;
 
         const state = isRecord(rawItem.state) ? rawItem.state : undefined;
         const chartView = state && isRecord(state.chartView) ? state.chartView : undefined;
@@ -786,9 +791,10 @@ function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
       const paramName = typeof rawGroup.paramName === "string" ? rawGroup.paramName : "";
       if (paramName === "" || reservedPivotName(paramName)) continue;
       const name = typeof rawGroup.name === "string" ? rawGroup.name : paramName;
-      const widgetIds = Array.isArray(rawGroup.widgetIds)
+      // A member the import renamed (widgetIdRenames) is listed here by its old id too.
+      const widgetIds = (Array.isArray(rawGroup.widgetIds)
         ? rawGroup.widgetIds.filter((x): x is string => typeof x === "string")
-        : [];
+        : []).flatMap((id) => [id, renamedWidgetId(id) ?? id]);
       // The union of both sources: the entry's own claim (what Workspace
       // writes) and widgetIds (what some hand-written files carry).
       const members = appCards.filter(
@@ -899,6 +905,15 @@ function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
  */
 export function pinResolvedBackends(dashboard: Dashboard, registry: WidgetDef[]): Dashboard {
   const resolve = (card: DashboardCard): DashboardCard => {
+    // A card naming a widget its backend has since renamed (see widgetIdRenames)
+    // takes the new id, once that backend serves it and no longer serves the old.
+    const renamed = renamedWidgetId(card.widgetId);
+    if (renamed !== undefined) {
+      const servedAs = (id: string) =>
+        registry.find((w) => w.id === id && (card.backendId === UNRESOLVED_BACKEND_ID || w.backendId === card.backendId));
+      const now = servedAs(renamed);
+      if (now && !servedAs(card.widgetId)) return { ...card, widgetId: renamed, backendId: now.backendId };
+    }
     if (card.backendId !== UNRESOLVED_BACKEND_ID) return card;
     const served = registry.find((w) => w.id === card.widgetId);
     return served ? { ...card, backendId: served.backendId } : card;
