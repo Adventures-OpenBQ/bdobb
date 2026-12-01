@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test } from "@playwright/test";
-import { seedApp, seedCards } from "./fixtures";
+import { seedApp, seedCards, waitForCardLayout } from "./fixtures";
 
 // HEADER_WEBKIT=1 runs the same layout contract in the iPadOS rendering engine.
 test.use({ browserName: process.env.HEADER_WEBKIT ? "webkit" : "chromium", viewport: { width: 1024, height: 768 }, hasTouch: true });
@@ -19,6 +19,7 @@ test("header parameters scroll without wrapping or moving the title and actions"
   await expect.poll(() => chips.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await expect(card.locator("tbody tr[data-index]").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await waitForCardLayout(card);
   const title = await card.locator(".card-title").boundingBox();
   const actions = await card.locator(".card-controls").boundingBox();
   const fields = await chips.locator(".param-field").evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
