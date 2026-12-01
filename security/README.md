@@ -87,6 +87,27 @@ Historical tags retain their historical workflow files. Do not trigger a backfil
 
 The pre-push hook scans objects introduced by each pushed ref against commits advertised by the actual destination. It does a full scan for a new remote and fails if it cannot read that remote. CI and release history checks still scan full ancestry, including existing findings.
 
+## Source-map scanning and public source provenance
+
+JavaScript/CSS v3 source maps are parsed before scanning. Decoded source content,
+symbol names and all remaining metadata (including unknown extension fields,
+source paths and ignore lists) are scanned. Ignore lists never exempt content;
+duplicate keys, unsupported indexed maps and malformed schemas fail closed.
+The scanner never fetches source URLs. This also exposes credentials hidden by
+JSON Unicode escapes to the existing rules.
+
+An individual decoded source has the computed review identity
+`source-map/sha256/<raw UTF-8 source SHA256>`. Existing exact rule/content
+fixture reviews and exact rule/line privacy reviews may use that identity.
+The source's declared path cannot choose it. Before adding a review, retrieve
+the pinned official package independently, verify its registry/lock integrity,
+and prove exact source-byte equality. Record the public URL and reason. This
+does not exempt a map, bundle, vendor directory, other rules, changed source,
+symbols or metadata. Findings still identify the originating map and source
+index. The V9/V10 reviews cover public Plotly/Tauri source code and one SheetJS
+OpenDocument section citation; the corresponding independent package checks
+are retained with the release-walk evidence.
+
 ## Exact scientific vendor WAV reviews
 
 `image-archive` can consume `--reviewed-vendor-media /path/to/reviews.json`

@@ -34,5 +34,17 @@
     "rule": "generic-api-key",
     "content_sha256": "2fe846f2ad2ef578a7c84e4471243e7c2f6186d22be925b4321953ee7f0a3c97",
     "reason": "Reviewed canonical chart-stream protocol examples from Adventures-OpenBQ/bdobb codex/v10-day-chart f49e61e4. Six flagged view_key values are 64-lowercase-hex SHA256 view-identity digests repeated across snapshot/change/resume frames, not access credentials. The entire normalized fixture is bound by this exact content hash; any modification requires fresh review."
+  },
+  {
+    "path": "source-map/sha256/7753d7557d0928743100cf1845615aa8be186b031a44b96a54cb642ae59bd897",
+    "rule": "generic-api-key",
+    "content_sha256": "7753d7557d0928743100cf1845615aa8be186b031a44b96a54cb642ae59bd897",
+    "reason": "Independently downloaded public plotly.js 3.7.0 source package/src/traces/sankey/render.js from https://registry.npmjs.org/plotly.js/-/plotly.js-3.7.0.tgz, registry integrity verified, exact source SHA256 7753d7557d0928743100cf1845615aa8be186b031a44b96a54cb642ae59bd897. The generic pattern matches public JavaScript code/identifiers, not a private credential. Only this exact complete source block and generic-api-key rule; changed source bytes, all other rules and every other map field remain scanned."
+  },
+  {
+    "path": "source-map/sha256/956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0",
+    "rule": "generic-api-key",
+    "content_sha256": "956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0",
+    "reason": "Independently downloaded public @tauri-apps/api 2.12.4 source package/core.js from https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz, registry integrity verified, exact source SHA256 956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0. The generic pattern matches public JavaScript code/identifiers, not a private credential. Only this exact complete source block and generic-api-key rule; changed source bytes, all other rules and every other map field remain scanned."
   }
 ]
