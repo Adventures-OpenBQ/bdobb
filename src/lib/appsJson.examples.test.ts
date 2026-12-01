@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { BUILTIN_WIDGETS, LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID } from "./builtins";
 import { importApps, isAppsJson, type App } from "./appsJson";
 import type { WidgetDef } from "./types";
+import { GRID_COLS } from "../stores/dashboardStore";
 
 /**
  * Every file under docs/examples is served to users: `pnpm apps:sync` writes
@@ -54,6 +55,15 @@ function load(file: string): { apps: App[]; ids: string[] } {
 }
 
 describe("docs/examples", () => {
+  it.each(files)("%s keeps every example card inside the app grid", (file) => {
+    for (const app of load(file).apps) for (const tab of Object.values(app.tabs)) for (const card of tab.layout) {
+      expect(Number.isInteger(card.x) && Number.isInteger(card.w)).toBe(true);
+      expect(Number(card.x)).toBeGreaterThanOrEqual(0);
+      expect(Number(card.w)).toBeGreaterThan(0);
+      expect(Number(card.x) + Number(card.w)).toBeLessThanOrEqual(GRID_COLS);
+    }
+  });
+
   // REVIEW (user ruling 2026-10-14, openbq-docker pairing): was "ships at
   // least the three known examples". Renamed; the arrayContaining check is
   // unchanged, and the list must now name every example file, so a new one is
