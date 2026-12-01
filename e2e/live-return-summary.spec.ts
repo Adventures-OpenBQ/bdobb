@@ -272,7 +272,15 @@ for (const pinned of [false, true]) {
     expect(acquisitions.every(url => url.searchParams.get('start_date') === fixedQuery.start_date)).toBe(true);
 
     const pane = page.getByRole('complementary', { name: 'Rita AI pane' });
-    await pane.hover();
+    // The pane can still be 380px wide during its delayed collapse. Its
+    // center moves out from under the pointer as it closes; the right edge
+    // stays inside both the expanded pane and its 28px collapsed tab.
+    const hoverRita = async () => {
+      const bounds = (await pane.boundingBox())!;
+      await page.mouse.move(bounds.x + bounds.width - 4, bounds.y + bounds.height / 2);
+      await expect(pane.getByRole('button', { name: 'Lock', exact: true })).toBeVisible();
+    };
+    await hoverRita();
     await pane.getByRole('button', { name: 'Lock' }).click();
     async function ask(start: string, firstPrices: { symbol?: string; adjusted_close: number }[], input?: Record<string, string>) {
       const before = acquisitions.length;
@@ -303,7 +311,7 @@ for (const pinned of [false, true]) {
     await tab(page, 'Returns');
     await expect(listings(graph)).toHaveText([/MCD\.US.*N = 27/, /AAPL\.US.*N = 27/]);
     await expect(widget.getByText(scope, { exact: true })).toBeVisible();
-    await pane.hover();
+    await hoverRita();
     await pane.getByRole('button', { name: 'Lock', exact: true }).click();
     await expect(pane.getByRole('button', { name: 'Lock', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await ask('2026-10-13', [{ symbol: 'AAPL.US', adjusted_close: 108 }, { symbol: 'MCD.US', adjusted_close: 105 }]);
