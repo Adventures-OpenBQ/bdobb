@@ -1,7 +1,7 @@
 [
   {
     "name": "Example Dashboard - Version 5.0.0 - Treasury Auctions",
-    "description": "Episode 5 uses the Calendar view (from v4): U.S. Treasury auctions on a month grid, one event per auction, titled by term and coloured by security type (Bill, Note, Bond). Upcoming auctions on the left; on the right, results from six weeks ago to today, a relative start date that moves with every render. Both cards are openbb-api's own U.S. Treasury widgets and need no API key.",
+    "description": "Episode 5 uses Calendar view for U.S. Treasury auctions, titled by term and coloured by security type (Bill, Note, Bond). The latest upcoming-auction snapshot on the left can retain past dates. Results from six weeks ago to today are on the right; relative dates resolve on refresh. Both API widgets need no key.",
     "img": "",
     "img_dark": "",
     "img_light": "",
