@@ -28,5 +28,17 @@
     "rule": "generic-api-key",
     "content_sha256": "33f4d380b7fd3069df644077920151ea4ca9003ebe6fccf4da96cce64e217f23",
     "reason": "Historical source integrity manifest, not credential configuration: exactly1007 unique project-relative paths map only to64-lowercase-hex SHA256 digest strings. Checked unchanged at public clean V5 commit c9c0e57ae2f51c4d76178e0d12e2fb3d8e543917, Git blob 88cbab1b462a0c487154313c414dd0280085bfab, independently retrieved anonymously from Adventures-OpenBQ/bdobb and byte-identical. The generic detector is triggered by path names containing auth/key terms next to source-content hashes; there are no credential-valued fields or other value types. Only this exact path + generic-api-key rule + complete canonical normalized file SHA is reviewed; changed bytes, other paths and other rules remain scanned. Historical qualification wording is not a claim of current release acceptance."
+  },
+  {
+    "path": "source-map/sha256/7753d7557d0928743100cf1845615aa8be186b031a44b96a54cb642ae59bd897",
+    "rule": "generic-api-key",
+    "content_sha256": "7753d7557d0928743100cf1845615aa8be186b031a44b96a54cb642ae59bd897",
+    "reason": "Independently downloaded public plotly.js 3.7.0 source package/src/traces/sankey/render.js from https://registry.npmjs.org/plotly.js/-/plotly.js-3.7.0.tgz, registry integrity verified, exact source SHA256 7753d7557d0928743100cf1845615aa8be186b031a44b96a54cb642ae59bd897. The generic pattern matches public JavaScript code/identifiers, not a private credential. Only this exact complete source block and generic-api-key rule; changed source bytes, all other rules and every other map field remain scanned."
+  },
+  {
+    "path": "source-map/sha256/956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0",
+    "rule": "generic-api-key",
+    "content_sha256": "956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0",
+    "reason": "Independently downloaded public @tauri-apps/api 2.12.4 source package/core.js from https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz, registry integrity verified, exact source SHA256 956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0. The generic pattern matches public JavaScript code/identifiers, not a private credential. Only this exact complete source block and generic-api-key rule; changed source bytes, all other rules and every other map field remain scanned."
   }
 ]

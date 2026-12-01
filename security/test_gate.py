@@ -54,6 +54,87 @@ class GateTests(unittest.TestCase):
                 self.assert_blocked(result, 'tailscale-credential')
                 self.assertNotIn(token, result.stdout + result.stderr)
 
+    def source_map(self, source, **fields):
+        doc={'version':3,'file':'bundle.js','sources':['public.js'],
+             'sourcesContent':[source],'names':[],'mappings':''}
+        doc.update(fields)
+        path=self.root/'bundle.js.map';path.write_text(json.dumps(doc))
+        return path
+
+    def source_review(self, source, rule='generic-api-key'):
+        policy=self.repo/'security';policy.mkdir(exist_ok=True)
+        identity='source-map/sha256/'+hashlib.sha256(source.encode()).hexdigest()
+        row={'path':identity,'rule':rule,'content_sha256':hashlib.sha256(source.encode()).hexdigest(),
+             'reason':'Synthetic exact public-source review; only this complete source and rule.'}
+        (policy/'reviewed-fixtures.json').write_text(json.dumps([row]))
+        return identity
+
+    def test_source_map_exact_public_module_review_is_not_a_bundle_exception(self):
+        source='const key'+' = d3SankeyCircular;\n'
+        self.source_review(source)
+        path=self.source_map(source)
+        result=self.run_gate('artifacts',path)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        changed=source+'const auth = "tskey-'+'auth-'+'Ab12Cd34'*5+'";\n'
+        self.assert_blocked(self.run_gate('artifacts',self.source_map(changed)),'tailscale-credential')
+        generic=source+'const api_key = "'+base64.b64encode(os.urandom(32)).decode()+'";\n'
+        self.assert_blocked(self.run_gate('artifacts',self.source_map(generic)),'generic-api-key')
+
+    def test_source_map_review_never_hides_other_rules_in_same_source(self):
+        source='const key'+' = d3SankeyCircular;\nconst host = '+json.dumps('.'.join(map(str,(100,101,102,103))))+';\n'
+        self.source_review(source)
+        self.assert_blocked(self.run_gate('artifacts',self.source_map(source)),'private-ip')
+
+    def test_source_map_exact_public_section_line_still_checks_other_lines(self):
+        source='// '+'.'.join(map(str,(10,4,6,2)))+' <draw:object>\nconst host = '+json.dumps('.'.join(map(str,(100,101,102,103))))+';\n'
+        identity='source-map/sha256/'+hashlib.sha256(source.encode()).hexdigest()
+        policy=self.repo/'security';policy.mkdir(exist_ok=True)
+        row={'path':identity,'rule':'private-ip','line_sha256':hashlib.sha256(source.splitlines()[0].encode()).hexdigest(),
+             'reason':'Synthetic document section citation; only this exact source and line.'}
+        (policy/'privacy-exceptions.json').write_text(json.dumps([row]))
+        report=self.root/'report.json'
+        result=self.run_gate('--report',report,'artifacts',self.source_map(source))
+        self.assert_blocked(result,'private-ip')
+        findings=json.loads(report.read_text())['findings']
+        self.assertEqual([r['line'] for r in findings if r['rule']=='private-ip'],[2])
+
+    def test_source_map_decodes_escaped_private_addresses(self):
+        address='.'.join(map(str,(100,101,102,103)))
+        path=self.source_map('const host = '+json.dumps(address)+';')
+        path.write_text(path.read_text().replace(address,r'\u0031\u0030\u0030\u002e101.102.103'))
+        self.assert_blocked(self.run_gate('artifacts',path),'private-ip')
+
+    def test_source_map_unknown_metadata_and_names_remain_scanned(self):
+        token='tskey-'+'auth-'+'Ab12Cd34'*5
+        for fields in [{'names':[token]},{'x_private':{'auth':token}},{'sources':['https://host.'+'operator-tailnet'+'.ts.net/source.js']}]:
+            with self.subTest(fields=list(fields)):
+                self.assert_blocked(self.run_gate('artifacts',self.source_map('// public',**fields)))
+
+    def test_source_map_ignore_lists_and_claimed_source_names_never_exempt_content(self):
+        public='const key'+' = d3SankeyCircular;\n'
+        identity=self.source_review(public)
+        token='tskey-'+'auth-'+'Ab12Cd34'*5
+        path=self.source_map(token,sources=[identity],ignoreList=[0],x_google_ignoreList=[0])
+        self.assert_blocked(self.run_gate('artifacts',path),'tailscale-credential')
+
+    def test_source_map_decoded_metadata_controls_cannot_hide_private_addresses(self):
+        address='.'.join(map(str,(100,101,102,103)))
+        for prefix in ['\n','\t','\r']:
+            for value in [prefix+address,{'nested':[prefix+address]},{prefix+address:None}]:
+                with self.subTest(prefix=repr(prefix),kind=type(value).__name__):
+                    self.assert_blocked(self.run_gate('artifacts',self.source_map('// public',x_private=value)),'private-ip')
+
+    def test_source_map_duplicate_keys_and_malformed_schema_fail_closed(self):
+        path=self.source_map('// public')
+        invalid=['{"version":3,"version":3}', 'not-json',
+                 json.dumps({'version':3,'sources':['x'],'names':[],'mappings':'','sourcesContent':['a','b']}),
+                 json.dumps({'version':3,'sources':['x'],'names':[{}],'mappings':'','sourcesContent':['a']}),
+                 json.dumps({'version':3,'sections':[]})]
+        for text in invalid:
+            with self.subTest(text=text):
+                path.write_text(text)
+                self.assertEqual(self.run_gate('artifacts',path).returncode,2)
+
     def test_legacy_tailscale_auth_and_private_state_keys(self):
         for token in ['tskey-'+'Ab12Cd34'*5,'privkey:'+('a1b2c3d4'*8)]:
             with self.subTest(format=token.split(':')[0][:7]):
