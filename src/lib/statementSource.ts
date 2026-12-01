@@ -57,13 +57,13 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
  * its ordinary error. Over STATEMENT_SYMBOL_LIMIT nothing is asked one by one.
  */
 export async function fetchStatementData(fetchOne: FetchOne, ...args: Parameters<FetchOne>): Promise<unknown> {
-  const [backend, widget, params, ctx, signal, onWarnings, onAcquisition, onRequest] = args;
+  const [backend, widget, params, ctx, signal, onWarnings, onAcquisition, onRequest, onProvenance] = args;
   const symbols = statementSymbolList(widget, params);
   if (symbols === null) return fetchOne(...args);
 
   let wholeError: unknown;
   try {
-    const whole = await fetchOne(backend, widget, params, ctx, signal, onWarnings, onAcquisition, onRequest);
+    const whole = await fetchOne(backend, widget, params, ctx, signal, onWarnings, onAcquisition, onRequest, onProvenance);
     const rows = tableRows(whole);
     // Rows are the backend's answer to the list. So is anything that is not a row list.
     if (rows === null || rows.length > 0) return whole;

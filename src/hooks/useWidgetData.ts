@@ -8,6 +8,7 @@ import { peekWidgetCalendars } from "../lib/calendars/bundles";
 import {tableExecutionStore,type BackendRowsRequest} from "../stores/tableExecutionStore";
 import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
 import { fetchWidgetData, retryAfterSeconds, THEMED_TYPES } from "../lib/dataClient";
+import type { AnswerProvenance } from "../lib/dataClient";
 import { fetchStatementData } from "../lib/statementSource";
 import { cronMatches, cronNext, parseCron, type Cron } from "../lib/cron";
 import { logError } from "../lib/logger";
@@ -167,6 +168,8 @@ export function useWidgetData(
   const [heldBounds, setHeldBounds] = useState<{ min: Date; max: Date } | undefined>(initialQuestion?.progress.bounds);
   // OBBject warnings from the last successful fetch (e.g. a truncated result).
   const [warnings, setWarnings] = useState<string[]>([]);
+  // What the last successful answer said of its own sources and date (an answer envelope); undefined when it said nothing.
+  const [provenance, setProvenance] = useState<AnswerProvenance | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [retryNotBefore, setRetryNotBefore] = useState<number | null>(null);
@@ -698,6 +701,7 @@ export function useWidgetData(
         const request=backendRequest.current;
         let received: string[] = [];
         let acquisition: BackendAcquisition | undefined;
+        let origins: AnswerProvenance | undefined;
         // A statement card naming several symbols may need one request each (statementSource.ts); anything else is the one request.
         const result = await fetchStatementData(fetchWidgetData, backend, widget, fetchParams, {
           fiscalYearEnd: fetchFiscal,
@@ -705,9 +709,10 @@ export function useWidgetData(
           calendars: sendMap,
           exchange,
           bounds,
-        }, controller.signal, (w) => { received = w; }, next => { acquisition = next; });
+        }, controller.signal, (w) => { received = w; }, next => { acquisition = next; }, undefined, (said) => { origins = said; });
         if (cancelled) return;
         setWarnings(received);
+        setProvenance(origins);
         setPublication({data:result, acquisition, request});
         if (wantsBounds && bounds === undefined) {
           const nextBounds = dataBounds(result);
@@ -724,6 +729,7 @@ export function useWidgetData(
         const message = err instanceof Error ? err.message : String(err);
         setError(message);
         setWarnings([]);
+        setProvenance(undefined);
         setStatus("error");
         const wait = retryAfterSeconds(message);
         setRetryNotBefore(wait === undefined ? null : Date.now() + wait * 1000);
@@ -899,6 +905,7 @@ export function useWidgetData(
     backendRequest: status==='ready'?publication.request:backendRequest.current,
     error,
     warnings,
+    provenance,
     retry,
     attempt,
     run: runButton ? run : retry,
