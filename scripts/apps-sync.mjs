@@ -35,6 +35,10 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SERVED = {
+  // Paired V10 EODHD views; linked chart state stays in the app definition.
+  "v10-live-price-views": true,
+  // Also served by live-grid itself; the description requires its connection.
+  "v10.0.0-live-grid": true,
   // Imported with its separate static fixture connection; those four ids are local to the example.
   "v9-chart-expansion": false,
   // These dashboards import against their companion fixture connections.
