@@ -61,7 +61,7 @@
         "name": "Search",
         "layout": [
           {
-            "i": "bls_search_bls_obb",
+            "i": "economy_survey_bls_search_bls_obb",
             "x": 0,
             "y": 0,
             "w": 40,
@@ -75,7 +75,7 @@
             }
           },
           {
-            "i": "bls_series_bls_obb",
+            "i": "economy_survey_bls_series_bls_obb",
             "x": 0,
             "y": 8,
             "w": 40,
@@ -108,7 +108,7 @@
         "name": "indicators",
         "layout": [
           {
-            "i": "imf_available_indicators_imf_obb",
+            "i": "economy_available_indicators_imf_obb",
             "x": 0,
             "y": 2,
             "w": 40,
@@ -122,7 +122,7 @@
             }
           },
           {
-            "i": "imf_indicators_imf_obb",
+            "i": "economy_indicators_imf_obb",
             "x": 0,
             "y": 17,
             "w": 40,
@@ -148,7 +148,7 @@
         "name": "direction-of-trade",
         "layout": [
           {
-            "i": "imf_direction_of_trade_imf_obb",
+            "i": "economy_direction_of_trade_imf_obb",
             "x": 0,
             "y": 2,
             "w": 40,
@@ -171,7 +171,7 @@
         "name": "port-watch",
         "layout": [
           {
-            "i": "imf_chokepoint_volume_imf_obb",
+            "i": "economy_shipping_chokepoint_volume_imf_obb",
             "x": 0,
             "y": 2,
             "w": 40,
@@ -187,7 +187,7 @@
             }
           },
           {
-            "i": "imf_port_info_imf_obb",
+            "i": "economy_shipping_port_info_imf_obb",
             "x": 0,
             "y": 18,
             "w": 40,
@@ -201,7 +201,7 @@
             }
           },
           {
-            "i": "imf_port_volume_imf_obb",
+            "i": "economy_shipping_port_volume_imf_obb",
             "x": 0,
             "y": 32,
             "w": 40,
