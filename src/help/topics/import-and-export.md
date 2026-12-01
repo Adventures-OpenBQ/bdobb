@@ -41,6 +41,11 @@ unresolved widget ids are named.
 not discarded — it reads *Widget `<id>` is not on any connected backend.* and
 comes alive by itself the moment a backend serving that id connects.
 
+A file that names a provider widget by the id it had before its backend installed
+the OpenBB domain extensions (`tmx_equity_quote_tmx_obb`) imports onto the renamed
+widget (`equity_price_quote_tmx_obb`) when only that one is served, with its
+groups intact.
+
 An app's `mcp_servers` are added to **AI Library ▸ MCP Servers**, switched
 off, skipping any URL you already have. The notice adds *Added 1 MCP server
 from the imported file. Turn it on in AI Library → MCP Servers.*
