@@ -289,6 +289,12 @@ export function describeHttpError(status: number, body: string): string {
     if (parts.length > 0) text = parts.join("; ");
   }
   if (!text) return base;
+  // A typed error can carry its wait as a number (`error.retry_after`, seconds: Libre Terminal's views).
+  // Said the way the retry countdown reads it, at the end, unless the text already says so.
+  const wait = (JSON.parse(body) as { error?: { retry_after?: unknown } } | null)?.error?.retry_after;
+  if (typeof wait === "number" && Number.isInteger(wait) && wait >= 1 && wait <= 300 && !RETRY_AFTER.test(text)) {
+    text = `${text.trimEnd()} Retry after ${wait} s.`;
+  }
 
   const full = `${base}: ${text}`;
   if (full.length <= MAX_ERROR_CHARS) return full;
@@ -606,6 +612,31 @@ function fieldErrors(body: string): Record<string, string> | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
+const ENVELOPE_STATUS: Record<string, string | undefined> = {
+  ok: undefined,
+  partial: "The backend marked this answer partial.",
+  stale: "The backend marked this answer stale.",
+  fallback: "The backend answered from a fallback source.",
+};
+
+/**
+ * What an answer envelope says about itself, as card notices. Libre Terminal's
+ * computed views wrap every answer as `{ ..., sources: [...], status, notes }`:
+ * `notes` is plain text (stale, cached, delayed, which feed was missing) and
+ * `status` is ok, partial, stale or fallback. Read only where BOTH `sources`
+ * and a known `status` are present, so another backend's own `notes` field is
+ * never mistaken for one. The notes say why; the status line stands in only
+ * when a degraded answer carries none.
+ */
+export function envelopeNotices(payload: unknown): string[] {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return [];
+  const { sources, status, notes } = payload as { sources?: unknown; status?: unknown; notes?: unknown };
+  if (!Array.isArray(sources) || typeof status !== "string" || !Object.hasOwn(ENVELOPE_STATUS, status)) return [];
+  const said = (Array.isArray(notes) ? notes : []).filter((note): note is string => typeof note === "string" && note.trim() !== "");
+  const degraded = ENVELOPE_STATUS[status];
+  return said.length > 0 || degraded === undefined ? said : [degraded];
+}
+
 /** An OBBject's `warnings` ([{category, message}]) as text; [] when it carries none. */
 export function obbjectWarnings(payload: unknown): string[] {
   const warnings = (payload as { warnings?: unknown } | null)?.warnings;
@@ -699,7 +730,7 @@ export async function fetchWidgetData(
       ...(!captured?.['daily-price'] && requestsDailyPriceSource(url, payload) ? { dailyPriceRejected: true } : {}),
       ...(financial && selectedRows === financial.rows ? { financialEvidence: financial.evidence } : {}) });
   }
-  onWarnings?.(obbjectWarnings(payload));
+  onWarnings?.([...obbjectWarnings(payload), ...envelopeNotices(payload)]);
   // A keys panel renders from the whole `{ tier, rows }` envelope — `tier`
   // decides whether edit controls show — so key-maint's own
   // `data.dataKey: "rows"` must not strip it.
