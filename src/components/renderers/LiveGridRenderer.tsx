@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { buildWidgetWsUrl, fetchWidgetData, fetchWidgetPath, stripQuery, ticketedWsUrl, wantsSocketTicket } from "../../lib/dataClient";
+import { paramsKey } from "../../lib/params";
 import { useBackendScope } from "../../hooks/useBackendScope";
 import { useReconnectingSocket, type SocketStatus } from "../../hooks/useReconnectingSocket";
 import { isRecord } from "../../lib/isRecord";
@@ -100,7 +101,10 @@ function symbolSet(raw: string | undefined): Set<string> {
  */
 export function LiveGridRenderer(props: Parameters<typeof ScopedLiveGridRenderer>[0]) {
   const scope = useBackendScope(props.backend);
-  return <ScopedLiveGridRenderer key={scope} {...props} />;
+  // A different feed or row identity cannot inherit the previous feed's rows.
+  // Auth scope is opaque: credentials never enter this React key.
+  const source = JSON.stringify([scope, props.widget.id, props.widget.endpoint, props.widget.wsEndpoint, props.widget.wsRowIdColumn ?? "symbol"]);
+  return <ScopedLiveGridRenderer key={source} {...props} />;
 }
 
 function ScopedLiveGridRenderer({
@@ -154,7 +158,17 @@ function ScopedLiveGridRenderer({
     [onLive],
   );
 
-  // Snapshot, re-fetched when the symbol selection changes, on Retry and on Refresh.
+  // Discovery may replace backend/widget objects while a socket is already
+  // streaming. Only request semantics invalidate its snapshot; presentation
+  // metadata (names, columns, logos) must not roll a newer tick back to seed.
+  // Backend source/auth changes remount this component through its outer key.
+  const requestKey = JSON.stringify([
+    widget.type, widget.dataKey, widget.exchange, widget.calendarBinding, widget.calendarResolutionPolicy,
+    (widget.params ?? []).map(({ paramName, type, rangeEnd, exchange }) => [paramName, type, rangeEnd, exchange]),
+    paramsKey(params),
+  ]);
+
+  // Snapshot, re-fetched when request inputs change, on Retry and on Refresh.
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -187,11 +201,10 @@ function ScopedLiveGridRenderer({
     return () => {
       controller.abort();
     };
-    // Keyed on the symbol only (and Retry's and Refresh's counts): params is a
-    // fresh object each render, and the backend/widget identities do not
-    // change while a card is mounted.
+    // The request key captures inputs by value. Use the current backend,
+    // widget and params when it changes, without treating new objects as Refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend, widget, symbol, attempt, refreshKey]);
+  }, [requestKey, attempt, refreshKey]);
 
   // A symbol removed from the param loses its streamed row instead of
   // freezing on screen at its last price (donor fa96f72c). Only when rows are
