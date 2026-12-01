@@ -5,6 +5,7 @@ import { Fragment, useMemo, useState } from "react";
 import { repeatedLines } from "../../lib/statementModel/duplicates";
 import { formatCell } from "../../lib/format";
 import { ITEM_COLUMN, type StatementRows } from "../../lib/statementRows";
+import { measureStatement, shareBase, statementMeasures, type StatementMeasure } from "../../lib/statementAnalysis";
 import { useSettingsStore } from "../../stores/settingsStore";
 
 /**
@@ -16,6 +17,11 @@ import { useSettingsStore } from "../../stores/settingsStore";
  * filter, pins or resize -- the columns are the data's own periods, not
  * columns the toolkit knows. A collapsed section's rows are not rendered at
  * all rather than hidden: a statement is a few dozen lines, no virtualiser.
+ *
+ * Above the grid: the reading (reported figures, each line's share of the
+ * statement's base, or its change on the year before -- statementAnalysis.ts)
+ * and a filter on line names. Both are this view's own and are not saved: the
+ * card's export and its Statement template stay the reported figures.
  */
 export function StatementRenderer({
   statement,
@@ -32,8 +38,32 @@ export function StatementRenderer({
   // agreeing figures are evidence that two names mean one thing, not proof.
   const repeats = useMemo(() => repeatedLines(statement.sections), [statement.sections]);
   const [hideRepeats, setHideRepeats] = useState(false);
+  const measures = useMemo(() => statementMeasures(statement), [statement]);
+  const [chosen, setMeasure] = useState<StatementMeasure>("values");
+  // A statement that cannot give the chosen reading (another card's rows arrived) shows its reported figures.
+  const measure = measures.includes(chosen) ? chosen : "values";
+  const shown = useMemo(() => measureStatement(statement, measure), [statement, measure]);
+  const base = useMemo(() => shareBase(statement), [statement]);
+  const reading: Record<StatementMeasure, string> = { values: "Reported", share: `% of ${base?.label ?? "base"}`, change: "Change on year" };
+  const [filter, setFilter] = useState("");
+  const wanted = filter.trim().toLowerCase();
+  const total = statement.sections.reduce((n, section) => n + section.items.length, 0);
+  const matching = wanted === "" ? total : statement.sections.reduce((n, section) => n + section.items.filter((item) => item.label.toLowerCase().includes(wanted)).length, 0);
   return (
     <div className="table-scroll">
+      <div className="statement-tools">
+        {measures.length > 1 ? (
+          <span role="group" aria-label="Reading" className="statement-readings">
+            {measures.map((m) => (
+              <button key={m} type="button" aria-pressed={measure === m} onClick={() => setMeasure(m)}>
+                {reading[m]}
+              </button>
+            ))}
+          </span>
+        ) : null}
+        <input type="search" aria-label="Filter lines" placeholder="Filter lines" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        {wanted !== "" ? <span role="status">{matching} of {total} lines</span> : null}
+      </div>
       <table className="widget-table plain statement">
         <thead>
           <tr>
@@ -47,21 +77,24 @@ export function StatementRenderer({
           </tr>
         </thead>
         <tbody>
-          {statement.sections.map((section) => {
+          {shown.sections.map((section) => {
             const sectionKey = section.id ?? section.name;
             const open = !collapsed.has(sectionKey);
+            const items = section.items.filter((item) => !(hideRepeats && repeats.has(item.field)) && (wanted === "" || item.label.toLowerCase().includes(wanted)));
+            // A filter that leaves a section nothing leaves no heading for it either.
+            if (wanted !== "" && items.length === 0) return null;
             return (
               <Fragment key={sectionKey}>
                 <tr className="statement-section">
                   <td colSpan={span}>
                     <button type="button" aria-expanded={open} onClick={() => onToggle(sectionKey)}>
                       <span className="statement-section-label"><span aria-hidden="true">{open ? "▾" : "▸"}</span> {section.name}
-                      {open ? "" : ` (${section.items.length})`}</span>
+                      {open ? "" : ` (${items.length})`}</span>
                     </button>
                   </td>
                 </tr>
                 {open
-                  ? section.items.filter((item) => !(hideRepeats && repeats.has(item.field))).map((item) => (
+                  ? items.map((item) => (
                       <tr key={item.field}>
                         <td className="statement-label">{item.emphasis ? <strong>{item.label}</strong> : item.label}</td>
                         {item.values.map((value, i) => (
