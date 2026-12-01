@@ -6,6 +6,7 @@ import { type App, UNRESOLVED_BACKEND_ID } from "../lib/appsJson";
 import { BUILTIN_BACKEND_ID, BUILTIN_WIDGETS } from "../lib/builtins";
 import type { DiscoveryResult } from "../lib/discovery";
 import type { WidgetDef } from "../lib/types";
+import { renamedWidgetId } from "../lib/widgetIdRenames";
 
 /** One backend's app, tagged with the backend that served it — an app has no
  * id of its own, so nothing else says where it came from or which registry
@@ -62,10 +63,22 @@ export const useWidgetRegistryStore = create<RegistryState>((set, get) => ({
   // it connects; dashboardStore's pinResolvedBackends then writes that
   // backendId onto the card on the dashboard's next save, so the answer
   // cannot differ between sessions once it has been given.
-  find: (backendId, widgetId) =>
-    backendId === UNRESOLVED_BACKEND_ID
-      ? get().widgets.find((w) => w.id === widgetId)
-      : get().widgets.find((w) => w.backendId === backendId && w.id === widgetId),
+  //
+  // A card saved before its backend installed the OpenBB domain extensions names
+  // the widget's old id; that backend now serves it under the renamed id. Finding
+  // it there keeps the card working, and pinResolvedBackends writes the new id
+  // onto the card on the dashboard's next save.
+  find: (backendId, widgetId) => {
+    const widgets = get().widgets;
+    const served = (id: string) =>
+      backendId === UNRESOLVED_BACKEND_ID
+        ? widgets.find((w) => w.id === id)
+        : widgets.find((w) => w.backendId === backendId && w.id === id);
+    const found = served(widgetId);
+    if (found) return found;
+    const renamed = renamedWidgetId(widgetId);
+    return renamed === undefined ? undefined : served(renamed);
+  },
 
   /** Idempotent: App's effect can run twice under StrictMode in dev. */
   seedBuiltins: () => {

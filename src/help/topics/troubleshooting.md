@@ -61,6 +61,13 @@ A card whose widget no backend currently serves reads
 *Widget `<id>` is not on any connected backend.* — usually an import from
 someone else's machine. It fixes itself when a backend serving that id connects.
 
+An OpenBB backend that installs the OpenBB domain extensions (openbb-equity,
+-economy, -fixedincome and the rest) renames many provider widgets, for example
+`tmx_equity_quote_tmx_obb` to `equity_price_quote_tmx_obb`. BDOBB knows those
+renames: a card that names the old id finds the new one on the same backend,
+and the dashboard's next save stores the new id. A backend that still serves
+the old id keeps it.
+
 ## A card is empty but nothing looks wrong
 
 *No data for these parameters.* is a correct answer with nothing in it — the
