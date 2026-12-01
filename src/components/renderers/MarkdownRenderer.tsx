@@ -98,8 +98,23 @@ function InlineImageOnly({ src, alt }: ImgHTMLAttributes<HTMLImageElement>) {
 }
 
 /**
+ * The markdown a payload carries. OpenBB's contract is the text itself; a
+ * backend that wraps its answers (Libre Terminal's views: the text under
+ * `content`, beside the answer's sources and status) and declares no dataKey
+ * arrives as that object, and its text is still the thing to show.
+ */
+export function markdownText(data: unknown): unknown {
+  if (typeof data === "object" && data !== null && !Array.isArray(data)) {
+    const content = (data as { content?: unknown }).content;
+    if (typeof content === "string") return content;
+  }
+  return data;
+}
+
+/**
  * `data` has already had the widget's dataKey applied, so a markdown widget
- * declaring `dataKey: "results.content"` arrives here as the string itself.
+ * declaring `dataKey: "results.content"` arrives here as the string itself;
+ * an undeclared `{ content }` envelope is read by markdownText.
  * Anything else says so rather than throwing — a card must never go blank.
  *
  * `resolveImage` and `onHelpLink` are optional and only the help dialog passes
@@ -122,13 +137,14 @@ export function MarkdownRenderer({
     const a = onHelpLink ? linkThrough(onHelpLink) : ExternalLink;
     return { a, img: resolveImage ? imageThrough(resolveImage) : InlineImageOnly };
   }, [resolveImage, onHelpLink]);
-  if (typeof data !== "string") {
+  const text = markdownText(data);
+  if (typeof text !== "string") {
     return <p className="empty-state">This payload is not markdown.</p>;
   }
   return (
     <div className="markdown-body">
       <Markdown components={components} remarkPlugins={PLUGINS} urlTransform={urlTransform}>
-        {data}
+        {text}
       </Markdown>
     </div>
   );

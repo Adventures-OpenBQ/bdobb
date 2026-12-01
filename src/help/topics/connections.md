@@ -129,6 +129,15 @@ frame's request carries no origin for Libre Terminal to match. Its statement
 routes take one symbol per request; a statement card naming several asks for
 each in turn — see **Statement view**.
 
+Libre Terminal's computed views wrap each answer with what it knows about it.
+A card shows the answer's own notes — stale, cached, delayed, a feed it could
+not reach — as notices, and says so when an answer is marked partial, stale or
+a fallback and gives no reason. A text view shows its text. A news view names
+each headline's publisher and its minute, and a headline opens its article in
+your browser. When a view asks for a wait before retrying, the card's
+**Retry** counts it down. The sources and as-of date a view reports are not
+shown yet.
+
 ---
 
 Copyright © 2026 SecretoftheUniverse.com LLC. Original documentation is separately restricted under the [Documentation Terms](https://github.com/Adventures-OpenBQ/bdobb/blob/v10.0.0/DOCUMENTATION_TERMS.md). Software, code examples, third-party licenses, and previously granted rights are excluded. Full terms are also included in Quick Help’s Getting started and the Reference Manual’s home page.
