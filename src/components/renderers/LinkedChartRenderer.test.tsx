@@ -262,6 +262,9 @@ it('offers 100% stacked and series-from only for the types that use them', async
     render(<LinkedChartRenderer {...withSettings(store, { type: 'waterfall' })}/>);
     expect(screen.queryByLabelText('Display')).toBeNull(); expect(screen.queryByLabelText('Series from')).toBeNull();
     expect(screen.getByRole('option', { name: 'Waterfall' })).toHaveValue('waterfall');
+    cleanup();
+    render(<LinkedChartRenderer {...withSettings(store, { type: 'surface' })}/>);
+    expect(screen.queryByLabelText('Series from')).toBeNull();
     cleanup(); store.disposeDashboard('d');
 });
 it('switching to waterfall drops series-from and 100% stacked', async () => {
