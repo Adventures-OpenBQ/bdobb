@@ -16,5 +16,11 @@
     "rule": "tailscale-credential",
     "content_sha256": "cbc2c8d8d683f84be649b3f39ebff9830da5f6962eadc3aab98b873a13b5556d",
     "reason": "Reviewed V4 committed example template. TS_AUTHKEY contains exactly twelve uppercase X characters with an explicit placeholder comment, not a usable Tailscale credential. Exact full-file hash only; any actual-value substitution changes the bound bytes."
+  },
+  {
+    "path": "source-map/sha256/956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0",
+    "rule": "generic-api-key",
+    "content_sha256": "956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0",
+    "reason": "Independently downloaded public @tauri-apps/api 2.12.4 source package/core.js from https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz, registry integrity verified, exact source SHA256 956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0. The generic pattern matches public JavaScript code/identifiers, not a private credential. Only this exact complete source block and generic-api-key rule; changed source bytes, all other rules and every other map field remain scanned."
   }
 ]
