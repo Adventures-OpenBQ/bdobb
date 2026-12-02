@@ -5,14 +5,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchWidgetData, putProviderKey, testProviderKey } from "../../lib/dataClient";
 import { logError } from "../../lib/logger";
 import { seedParams } from "../../lib/params";
-import { deriveProvider, type View } from "../../lib/providerAvailability";
-import type { KeyCheck } from "../../lib/providerKeys";
+import { deriveProvider, normalizeCheck, normalizeChecks, type View } from "../../lib/providerAvailability";
+import type { KeysRow } from "../../lib/providerKeys";
+import { isRecord } from "../../lib/isRecord";
 import { useBackendsStore } from "../../stores/backendsStore";
 import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
 import { ProviderDashboard } from "../keys/ProviderDashboard";
 import { ProviderDetailsDialog } from "../keys/ProviderDetailsDialog";
 import { ErrorState } from "../renderers/ErrorState";
-import { isKeysPayload, keysRows, type DiagnosticCode } from "../renderers/KeysRenderer";
+import { isKeysPayload, keysRows } from "../renderers/KeysRenderer";
 
 type Status = "loading" | "ready" | "error";
 
@@ -56,6 +57,7 @@ export function KeysPanel({ backendId }: { backendId: string }) {
     widget: typeof widget;
     controller?: AbortController;
     tests: Map<string, symbol>;
+    overrides: Map<string, Pick<KeysRow, "test" | "checks">>;
   } | null>(null);
   // Whether ANY load has ever reached "ready". Only the first load has
   // nothing to fall back to — see the catch branch below.
@@ -66,6 +68,7 @@ export function KeysPanel({ backendId }: { backendId: string }) {
       const owner = readOwner.current;
       if (!widget || !backend || !owner || owner.backend !== backend || owner.widget !== widget) return;
       owner.tests.clear();
+      owner.overrides.clear();
       owner.controller?.abort();
       const controller = new AbortController();
       owner.controller = controller;
@@ -74,7 +77,11 @@ export function KeysPanel({ backendId }: { backendId: string }) {
       try {
         const payload = await fetchWidgetData(backend, widget, params, undefined, { signal });
         if (signal.aborted) return;
-        setData(payload);
+        const rows = keysRows(payload)?.map((row) => {
+          const override = owner.overrides.get(row.env_var);
+          return override ? { ...row, ...override } : row;
+        });
+        setData(rows && isKeysPayload(payload) ? { ...payload, rows } : payload);
         setStatus("ready");
         setError(null);
         setRefreshFailed(false);
@@ -100,7 +107,7 @@ export function KeysPanel({ backendId }: { backendId: string }) {
   // Plain GET /keys: key-maint reads its own environment, no vendor is
   // contacted. Re-runs (fresh) if the key-maint backend changes while open.
   useEffect(() => {
-    const owner: NonNullable<typeof readOwner.current> = { backend, widget, tests: new Map() };
+    const owner: NonNullable<typeof readOwner.current> = { backend, widget, tests: new Map(), overrides: new Map() };
     readOwner.current = owner;
     hasLoaded.current = false;
     setStatus("loading");
@@ -119,49 +126,22 @@ export function KeysPanel({ backendId }: { backendId: string }) {
   async function testKey(envVar: string) {
     const owner = readOwner.current;
     if (!widget || !backend || !owner || owner.backend !== backend || owner.widget !== widget) return;
-    owner.controller?.abort();
     const request = Symbol();
     owner.tests.set(envVar, request);
     const current = () => readOwner.current === owner && owner.tests.get(envVar) === request;
     try {
-      const reply = (await testProviderKey(backend, widget, envVar)) as {
-        result?: string;
-        detail?: string;
-        kind?: "credential" | "connectivity";
-        code?: string;
-        checked_at?: string;
-        test?: unknown;
-        checks?: unknown;
-      };
-      if (!current()) return;
-      // key-maint answers {checks, test}; an older backend answered one flat
-      // check. Either way only this row changes.
-      const flat = typeof reply.test === "object" && reply.test !== null ? (reply.test as typeof reply) : reply;
-      const checks = Array.isArray(reply.checks)
-        ? (reply.checks.filter((c) => typeof c === "object" && c !== null) as KeyCheck[])
-        : undefined;
+      const reply = await testProviderKey(backend, widget, envVar);
+      if (!current() || !isRecord(reply)) return;
+      const checks = normalizeChecks(reply.checks);
+      // A legacy flat reply replaces only the summary; keep the full read's check list.
+      const test = normalizeCheck(isRecord(reply.test) ? reply.test : reply);
+      const update = { test, ...(checks !== undefined ? { checks } : {}) };
+      owner.overrides.set(envVar, update);
       setData((prev: unknown) => {
         if (!current() || !isKeysPayload(prev)) return prev;
         return {
           ...prev,
-          rows: (keysRows(prev) ?? []).map((row) =>
-            row.env_var === envVar
-              ? {
-                  ...row,
-                  test: {
-                    result: flat.result ?? "",
-                    detail: flat.detail ?? "",
-                    kind: flat.kind,
-                    // An unrecognised code is dropped by deriveProvider's guard, so
-                    // this cast never widens a bad value onto the screen.
-                    code: flat.code as DiagnosticCode | undefined,
-                    checked_at: flat.checked_at,
-                  },
-                  // A flat reply carries no checks: keep the row's, as before.
-                  ...(checks !== undefined ? { checks } : {}),
-                }
-              : row,
-          ),
+          rows: (keysRows(prev) ?? []).map((row) => row.env_var === envVar ? { ...row, ...update } : row),
         };
       });
     } catch (err) {

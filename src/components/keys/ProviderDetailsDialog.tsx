@@ -159,7 +159,7 @@ export function ProviderDetailsDialog({ provider, tier, backendName, onClose, on
         <div className="bd-provider-diagnostic">
           {checks.map((c, i) => (
             <p key={`${c.kind}-${i}`} className="bd-muted">
-              {`${c.kind === "credential" ? "Credential" : "Connectivity"} check · ${checkLabel(c)}${c.checked_at !== undefined ? ` · ${formatCheckedAt(c.checked_at)}` : ""}`}
+              {`${c.kind === "credential" ? "Credential" : c.kind === "connectivity" ? "Connectivity" : "Service"} check · ${checkLabel(c)}${c.checked_at !== undefined ? ` · ${formatCheckedAt(c.checked_at)}` : ""}`}
             </p>
           ))}
           {diagBlock}
