@@ -6,16 +6,28 @@ import { fetchWidgetData, putProviderKey, testProviderKey } from "../../lib/data
 import { logError } from "../../lib/logger";
 import { clampLogName } from "../../lib/logNames";
 import { seedParams } from "../../lib/params";
-import { deriveProvider, type View } from "../../lib/providerAvailability";
+import { deriveProvider, normalizeCheck, normalizeChecks, type View } from "../../lib/providerAvailability";
 import { findKeyMaintWidget } from "../../lib/providerKeys";
-import type { KeyCheck } from "../../lib/providerKeys";
+import type { KeysRow } from "../../lib/providerKeys";
+import { isRecord } from "../../lib/isRecord";
 import { useBackendsStore } from "../../stores/backendsStore";
-import { useProviderKeysStore } from "../../stores/providerKeysStore";
+import { useProviderKeysStore, type KeyMaintRow } from "../../stores/providerKeysStore";
 import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
 import { ProviderDashboard } from "../keys/ProviderDashboard";
 import { ProviderDetailsDialog } from "../keys/ProviderDetailsDialog";
 import { ErrorState } from "../renderers/ErrorState";
-import { isKeysPayload, keysRows, type DiagnosticCode } from "../renderers/KeysRenderer";
+import { isKeysPayload, keysRows } from "../renderers/KeysRenderer";
+
+type BadgeBatch = {
+  rows?: KeyMaintRow[];
+  publishedProbe?: ReturnType<typeof useProviderKeysStore.getState>["probe"];
+};
+
+function publishBadgeRows(batch: BadgeBatch, rows: KeyMaintRow[]) {
+  batch.rows = rows;
+  useProviderKeysStore.getState().applyKeyMaintRows(rows);
+  batch.publishedProbe = useProviderKeysStore.getState().probe;
+}
 
 type Status = "loading" | "ready" | "error";
 
@@ -56,6 +68,8 @@ export function KeysPanel({ backendId }: { backendId: string }) {
     widget: typeof widget;
     controller?: AbortController;
     tests: Map<string, symbol>;
+    overrides: Map<string, Pick<KeysRow, "test" | "checks">>;
+    pendingBadges?: BadgeBatch;
   } | null>(null);
   // Whether ANY load has ever reached "ready". Only the first load has
   // nothing to fall back to — see the catch branch below.
@@ -66,6 +80,9 @@ export function KeysPanel({ backendId }: { backendId: string }) {
       const owner = readOwner.current;
       if (!widget || !backend || !owner || owner.backend !== backend || owner.widget !== widget) return;
       owner.tests.clear();
+      owner.overrides.clear();
+      const badgeBatch: BadgeBatch | undefined = runTests ? {} : undefined;
+      owner.pendingBadges = badgeBatch;
       owner.controller?.abort();
       const controller = new AbortController();
       owner.controller = controller;
@@ -74,39 +91,22 @@ export function KeysPanel({ backendId }: { backendId: string }) {
       try {
         const payload = await fetchWidgetData(backend, widget, params, undefined, signal);
         if (signal.aborted) return;
-        setData(payload);
+        const rows = keysRows(payload)?.map((row) => {
+          const override = owner.overrides.get(row.env_var);
+          return override ? { ...row, ...override } : row;
+        });
+        setData(rows && isKeysPayload(payload) ? { ...payload, rows } : payload);
         setStatus("ready");
         setError(null);
         setRefreshFailed(false);
         hasLoaded.current = true;
-        // The Library's provider badges take their colour from
-        // providerKeysStore's probe map (design D4), so a probe run from here
-        // has to reach it too -- otherwise the badges keep showing whatever
-        // the last app start found. The rows just fetched ARE the probe
-        // results, so they are handed over directly: asking the store to
-        // refresh instead would send every vendor through a second fan-out
-        // for an answer already on this screen. Only on a run that contacted
-        // the vendors -- the plain status fetch has no probe result to pass
-        // on -- and only for a payload that really is the keys shape. Rows
-        // are re-mapped to the five safe fields here, not passed through: a
-        // tier-3 row carries a plaintext `value` that must never reach the
-        // store, structurally and not just by type declaration.
-        // keysRows, not payload.rows: `rows` being an array says nothing
-        // about what is in it, and destructuring a null element threw a
-        // TypeError into the catch below — turning a probe that WORKED into
-        // "keys status fetch failed", with the badges never updated. One bad
-        // row is skipped; the rest still colour the Library.
-        const rows = runTests ? keysRows(payload) : null;
-        if (rows) {
-          useProviderKeysStore.getState().applyKeyMaintRows(
-            rows.map(({ provider, env_var, status, demo, test }) => ({
-              provider,
-              env_var,
-              status,
-              demo,
-              test,
-            })),
-          );
+        // Only the five badge fields leave Settings. Project the nested test as
+        // well: key-maint can include additional fields on a tier-3 reply.
+        if (badgeBatch && rows) {
+          publishBadgeRows(badgeBatch, rows.map(({ provider, env_var, status, demo, test }) => {
+            const summary = normalizeCheck(test);
+            return { provider, env_var, status, demo, test: summary && { result: summary.result } };
+          }));
         }
       } catch (err) {
         if (signal.aborted) return;
@@ -123,6 +123,8 @@ export function KeysPanel({ backendId }: { backendId: string }) {
         } else {
           setRefreshFailed(true);
         }
+      } finally {
+        if (owner.pendingBadges === badgeBatch) owner.pendingBadges = undefined;
       }
     },
     [widget, backend],
@@ -131,7 +133,7 @@ export function KeysPanel({ backendId }: { backendId: string }) {
   // Plain GET /keys: key-maint reads its own environment, no vendor is
   // contacted. Re-runs (fresh) if the key-maint backend changes while open.
   useEffect(() => {
-    const owner: NonNullable<typeof readOwner.current> = { backend, widget, tests: new Map() };
+    const owner: NonNullable<typeof readOwner.current> = { backend, widget, tests: new Map(), overrides: new Map() };
     readOwner.current = owner;
     hasLoaded.current = false;
     setStatus("loading");
@@ -148,51 +150,32 @@ export function KeysPanel({ backendId }: { backendId: string }) {
   async function testKey(envVar: string) {
     const owner = readOwner.current;
     if (!widget || !backend || !owner || owner.backend !== backend || owner.widget !== widget) return;
-    owner.controller?.abort();
+    const badgeBatch = owner.pendingBadges;
     const request = Symbol();
     owner.tests.set(envVar, request);
     const current = () => readOwner.current === owner && owner.tests.get(envVar) === request;
     try {
-      const reply = (await testProviderKey(backend, widget, envVar)) as {
-        result?: string;
-        detail?: string;
-        kind?: "credential" | "connectivity";
-        code?: string;
-        checked_at?: string;
-        test?: unknown;
-        checks?: unknown;
-      };
-      if (!current()) return;
-      // key-maint answers {checks, test}; an older backend answered one flat
-      // check. Either way only this row changes.
-      const flat = typeof reply.test === "object" && reply.test !== null ? (reply.test as typeof reply) : reply;
-      const checks = Array.isArray(reply.checks)
-        ? (reply.checks.filter((c) => typeof c === "object" && c !== null) as KeyCheck[])
-        : undefined;
+      const reply = await testProviderKey(backend, widget, envVar);
+      if (!current() || !isRecord(reply)) return;
+      const checks = normalizeChecks(reply.checks);
+      // A legacy flat reply replaces only the summary; keep the full read's check list.
+      const test = normalizeCheck(isRecord(reply.test) ? reply.test : reply);
+      const update = { test, ...(checks !== undefined ? { checks } : {}) };
+      owner.overrides.set(envVar, update);
       setData((prev: unknown) => {
         if (!current() || !isKeysPayload(prev)) return prev;
         return {
           ...prev,
-          rows: (keysRows(prev) ?? []).map((row) =>
-            row.env_var === envVar
-              ? {
-                  ...row,
-                  test: {
-                    result: flat.result ?? "",
-                    detail: flat.detail ?? "",
-                    kind: flat.kind,
-                    // An unrecognised code is dropped by deriveProvider's guard, so
-                    // this cast never widens a bad value onto the screen.
-                    code: flat.code as DiagnosticCode | undefined,
-                    checked_at: flat.checked_at,
-                  },
-                  // A flat reply carries no checks: keep the row's, as before.
-                  ...(checks !== undefined ? { checks } : {}),
-                }
-              : row,
-          ),
+          rows: (keysRows(prev) ?? []).map((row) => row.env_var === envVar ? { ...row, ...update } : row),
         };
       });
+      // If the overlapping bulk result already published, bring that same badge
+      // snapshot up to date. A different panel may since have published its own.
+      if (badgeBatch?.rows && badgeBatch.publishedProbe === useProviderKeysStore.getState().probe) {
+        publishBadgeRows(badgeBatch, badgeBatch.rows.map((row) =>
+          row.env_var === envVar ? { ...row, test: test && { result: test.result } } : row,
+        ));
+      }
     } catch (err) {
       await logError(`key test failed for ${clampLogName(envVar)}: ${err}`);
     }
