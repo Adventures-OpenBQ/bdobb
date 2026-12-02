@@ -448,6 +448,7 @@ export function useWidgetData(
     if (linked) {
       setStatus("ready");
       setPayload({ data: null });
+      setProvenance(undefined);
       setError(undefined);
       return;
     }
@@ -472,6 +473,7 @@ export function useWidgetData(
     if (!fetchesData(widget)) {
       setStatus("ready");
       setPayload({ data: null });
+      setProvenance(undefined);
       setError(undefined);
       return;
     }
@@ -488,6 +490,7 @@ export function useWidgetData(
         lastKeyRef.current = paramsKey(committed?.params ?? params);
         setCompletedRequest(undefined);
         setPayload({ data: null });
+        setProvenance(undefined);
         setHeldBounds(committed?.progress.bounds);
         setWireStale(false);
         return;
@@ -501,6 +504,7 @@ export function useWidgetData(
       setCompletedRequest(beginRequest());
       setStatus("incomplete");
       setPayload({ data: null });
+      setProvenance(undefined);
       setError(`Enter ${missing.join(", ")} to load this widget.`);
       return;
     }
@@ -520,6 +524,7 @@ export function useWidgetData(
     if (lastKeyRef.current !== key) {
       lastKeyRef.current = key;
       setPayload({ data: null });
+      setProvenance(undefined);
       setHeldBounds(undefined);
       // `bounds` is still the cleared rows' -- this render computed it before
       // the clear. Sending now would ask the new question with the old data's

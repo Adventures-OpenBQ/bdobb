@@ -305,6 +305,21 @@ describe("useWidgetData", () => {
     expect(result.current.data).toEqual([{ close: 1 }]);
   });
 
+  it.each(["iframe", "linked"])("retires answer provenance when the card becomes %s content", async (kind) => {
+    await serve({ "/equity/price": { results: [{ close: 1 }], status: "ok", sources: [{ name: "Original answer" }], as_of: "2026-12-01" } });
+    registerWidget();
+    const view = renderHook(({ selected }) => useWidgetData(selected, selected.params), { initialProps: { selected: card } });
+    await waitFor(() => expect(view.result.current.provenance).toEqual({ sources: [{ name: "Original answer" }], asOf: "2026-12-01" }));
+    if (kind === "iframe") {
+      act(() => useWidgetRegistryStore.setState({ widgets: [makeWidget({ id: "w1", type: "iframe", endpoint: "https://iframe.example/" })] }));
+    } else {
+      view.rerender({ selected: { ...card, linkedSource: { kind: "widget", sourceWidgetId: "other-card" } } });
+    }
+    await waitFor(() => expect(view.result.current.data).toBeNull());
+    expect(view.result.current.status).toBe("ready");
+    expect(view.result.current.provenance).toBeUndefined();
+  });
+
   it("sends the card's params", async () => {
     const server = await serve({ "/equity/price": { results: [] } });
     registerWidget();
