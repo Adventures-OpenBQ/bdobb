@@ -31,18 +31,18 @@ One dashboard, one card per OpenBB provider that answers on openbq-docker v3 wit
 
 | Provider | Key | What the card shows |
 |---|---|---|
-| EIA | public demo key | Short-Term Energy Outlook (`eia_short_term_energy_outlook_eia_obb`) |
+| EIA | public demo key | Short-Term Energy Outlook (`commodity_short_term_energy_outlook_eia_obb`) |
 | Congress.gov | public demo key | Congressional bills of the 119th Congress |
 | BLS | none | A named economic series (`CUUR0000SA0`, CPI-U), through BLS search |
 | CFTC | none | Commitment of Traders |
 | EconDB | none | An economic indicator (real GDP) |
-| Nasdaq | none | Historical EPS for `IBM` (`nasdaq_equity_fundamental_historical_eps_nasdaq_obb`). Earlier releases used Alpha Vantage here, whose demo key answers only its own example calls; Nasdaq needs no key at all |
+| Nasdaq | none | Historical EPS for `IBM` (`equity_fundamental_historical_eps_nasdaq_obb`). Earlier releases used Alpha Vantage here, whose demo key answers only its own example calls; Nasdaq needs no key at all |
 
 The demo keys come from openbq-docker's committed `credentials.demo.env`, which holds public demo keys (EIA, Congress.gov and EODHD); Compose loads it before `credentials.env`, so your own keys there override them. The demo keys are rate-limited (api.data.gov's `DEMO_KEY` allows 30 requests an hour and 50 a day per IP address). Nothing here is app state, and BDOBB itself carries no provider keys; its Provider API Keys panel only reads and writes the stack's (see [[provider-keys|Provider Keys]]). The full survey of which providers answer keyless and why is in the reference-validation testing notes the app repository carries alongside the reference backend.
 
 ## OpenBB Workspace dashboards
 
-Four dashboards from OpenBB Workspace's own gallery, each re-keyed to the widget ids openbq-docker serves. Its API runs openbb-core 2, which names a provider's widgets under that provider (`bls_search_bls_obb`), so a card saved under OpenBB Platform 4's shared routers (`economy_survey_bls_search_bls_obb`) would import as unresolved. All three use providers that need no key.
+Four dashboards from OpenBB Workspace's own gallery, each keyed to the widget ids openbq-docker serves. With the OpenBB domain extensions installed, openbq-docker serves a provider's standard commands on the standard routes (`economy_survey_bls_search_bls_obb`) rather than under the provider's own name (`bls_search_bls_obb`); a dashboard saved with the older ids still opens, because BDOBB maps each old id to its new one. All three use providers that need no key.
 
 | Dashboard | Cards |
 |---|---|
