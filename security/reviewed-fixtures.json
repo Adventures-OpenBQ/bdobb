@@ -148,5 +148,11 @@
     "rule": "private-key",
     "content_sha256": "2254748a5ef105aeafebe9ec469ec98fce2ef4f596d882da0ec521158283bb53",
     "reason": "Exact bundled GnuTLS3.7.3-4ubuntu1.9 public-key self-test fixture library. All10 complete PEM blobs exactly match public crypto-selftests-pk.c declarations and drive gnutls_pk_self_test known-answer/sign/encryption checks; no unknown or operator key. Official Ubuntu .text/.rodata byte equality independently verified for this architecture. Whole normalized file hash + exact path/rule only; no directory/vendor/material wildcard."
+  },
+  {
+    "path": "source-map/sha256/956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0",
+    "rule": "generic-api-key",
+    "content_sha256": "956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0",
+    "reason": "Independently downloaded public @tauri-apps/api 2.12.4 source package/core.js from https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz, registry integrity verified, exact source SHA256 956eba26ffeb23576f29f70813c272c2915722b3b19bf00f86718c335b313da0. The generic pattern matches public JavaScript code/identifiers, not a private credential. Only this exact complete source block and generic-api-key rule; changed source bytes, all other rules and every other map field remain scanned."
   }
 ]
