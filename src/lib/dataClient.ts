@@ -615,6 +615,49 @@ function fieldErrors(body: string): Record<string, string> | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/** One origin an answer names for itself. `url` is whatever the backend sent: check it before opening it. */
+export type AnswerSource = { name: string; detail?: string; url?: string };
+/**
+ * Where an answer says it came from and how current it is. `asOf` is the
+ * backend's own text (an ISO date or datetime); `undated` is its stated reason
+ * for having none.
+ */
+export type AnswerProvenance = { sources: AnswerSource[]; asOf?: string; undated?: string };
+
+/** More names than a card can show are a list to read elsewhere, not a line under a chart. */
+const MAX_SOURCES = 50;
+
+/** The envelope, when the payload is one: BOTH `sources` and a known `status` (see envelopeNotices). */
+function answerEnvelope(payload: unknown): { sources: unknown[]; status: string; notes?: unknown; as_of?: unknown; as_of_na?: unknown } | undefined {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return undefined;
+  const { sources, status } = payload as { sources?: unknown; status?: unknown };
+  if (!Array.isArray(sources) || typeof status !== "string" || !Object.hasOwn(ENVELOPE_STATUS, status)) return undefined;
+  return payload as { sources: unknown[]; status: string };
+}
+
+/**
+ * What an answer envelope says of its origins: each source's name, what it
+ * supplied and its address, and the date of the newest figure -- or why there
+ * is none (a status page, a calculator). Undefined for a payload that is not
+ * an envelope, or one that names nothing.
+ */
+export function envelopeProvenance(payload: unknown): AnswerProvenance | undefined {
+  const envelope = answerEnvelope(payload);
+  if (envelope === undefined) return undefined;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
+  const sources = envelope.sources.slice(0, MAX_SOURCES).flatMap((source): AnswerSource[] => {
+    if (typeof source !== "object" || source === null) return [];
+    const { name, detail, url } = source as { name?: unknown; detail?: unknown; url?: unknown };
+    const named = text(name);
+    if (named === undefined) return [];
+    const said = text(detail), address = text(url);
+    return [{ name: named, ...(said !== undefined ? { detail: said } : {}), ...(address !== undefined ? { url: address } : {}) }];
+  });
+  const asOf = text(envelope.as_of), undated = asOf === undefined ? text(envelope.as_of_na) : undefined;
+  if (sources.length === 0 && asOf === undefined && undated === undefined) return undefined;
+  return { sources, ...(asOf !== undefined ? { asOf } : {}), ...(undated !== undefined ? { undated } : {}) };
+}
+
 const ENVELOPE_STATUS: Record<string, string | undefined> = {
   ok: undefined,
   partial: "The backend marked this answer partial.",
@@ -632,9 +675,9 @@ const ENVELOPE_STATUS: Record<string, string | undefined> = {
  * when a degraded answer carries none.
  */
 export function envelopeNotices(payload: unknown): string[] {
-  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return [];
-  const { sources, status, notes } = payload as { sources?: unknown; status?: unknown; notes?: unknown };
-  if (!Array.isArray(sources) || typeof status !== "string" || !Object.hasOwn(ENVELOPE_STATUS, status)) return [];
+  const envelope = answerEnvelope(payload);
+  if (envelope === undefined) return [];
+  const { status, notes } = envelope;
   const said = (Array.isArray(notes) ? notes : []).filter((note): note is string => typeof note === "string" && note.trim() !== "");
   const degraded = ENVELOPE_STATUS[status];
   return said.length > 0 || degraded === undefined ? said : [degraded];
@@ -679,6 +722,8 @@ export async function fetchWidgetData(
   onWarnings?: (warnings: string[]) => void,
   onAcquisition?: (acquisition: BackendAcquisition) => void,
   onRequest?: (url: string, headers: Record<string, string>) => void,
+  // What the answer says of its own origins (envelopeProvenance); undefined when it says nothing.
+  onProvenance?: (provenance: AnswerProvenance | undefined) => void,
 ): Promise<unknown> {
   // Hookless callers (including Rita's synchronous card facade) may supply the legacy map while still needing
   // overnight bundles. Keep that map and load missing bundle calendars through the hooks' shared cache. A supplied
@@ -733,6 +778,7 @@ export async function fetchWidgetData(
       ...(financial && selectedRows === financial.rows ? { financialEvidence: financial.evidence } : {}) });
   }
   onWarnings?.([...obbjectWarnings(payload), ...envelopeNotices(payload)]);
+  onProvenance?.(envelopeProvenance(payload));
   // A keys panel renders from the whole `{ tier, rows }` envelope — `tier`
   // decides whether edit controls show — so key-maint's own
   // `data.dataKey: "rows"` must not strip it.
