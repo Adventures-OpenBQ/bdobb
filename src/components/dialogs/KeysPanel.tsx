@@ -55,6 +55,7 @@ export function KeysPanel({ backendId }: { backendId: string }) {
     backend: typeof backend;
     widget: typeof widget;
     controller?: AbortController;
+    tests: Map<string, symbol>;
   } | null>(null);
   // Whether ANY load has ever reached "ready". Only the first load has
   // nothing to fall back to — see the catch branch below.
@@ -64,6 +65,7 @@ export function KeysPanel({ backendId }: { backendId: string }) {
     async (runTests: boolean) => {
       const owner = readOwner.current;
       if (!widget || !backend || !owner || owner.backend !== backend || owner.widget !== widget) return;
+      owner.tests.clear();
       owner.controller?.abort();
       const controller = new AbortController();
       owner.controller = controller;
@@ -129,7 +131,7 @@ export function KeysPanel({ backendId }: { backendId: string }) {
   // Plain GET /keys: key-maint reads its own environment, no vendor is
   // contacted. Re-runs (fresh) if the key-maint backend changes while open.
   useEffect(() => {
-    const owner: NonNullable<typeof readOwner.current> = { backend, widget };
+    const owner: NonNullable<typeof readOwner.current> = { backend, widget, tests: new Map() };
     readOwner.current = owner;
     hasLoaded.current = false;
     setStatus("loading");
@@ -144,7 +146,12 @@ export function KeysPanel({ backendId }: { backendId: string }) {
   // that row's test result in place, so Test this service never fans out to
   // every other vendor the way a full probe does.
   async function testKey(envVar: string) {
-    if (!widget || !backend) return;
+    const owner = readOwner.current;
+    if (!widget || !backend || !owner || owner.backend !== backend || owner.widget !== widget) return;
+    owner.controller?.abort();
+    const request = Symbol();
+    owner.tests.set(envVar, request);
+    const current = () => readOwner.current === owner && owner.tests.get(envVar) === request;
     try {
       const reply = (await testProviderKey(backend, widget, envVar)) as {
         result?: string;
@@ -155,6 +162,7 @@ export function KeysPanel({ backendId }: { backendId: string }) {
         test?: unknown;
         checks?: unknown;
       };
+      if (!current()) return;
       // key-maint answers {checks, test}; an older backend answered one flat
       // check. Either way only this row changes.
       const flat = typeof reply.test === "object" && reply.test !== null ? (reply.test as typeof reply) : reply;
@@ -162,10 +170,10 @@ export function KeysPanel({ backendId }: { backendId: string }) {
         ? (reply.checks.filter((c) => typeof c === "object" && c !== null) as KeyCheck[])
         : undefined;
       setData((prev: unknown) => {
-        if (!isKeysPayload(prev)) return prev;
+        if (!current() || !isKeysPayload(prev)) return prev;
         return {
           ...prev,
-          rows: prev.rows.map((row) =>
+          rows: (keysRows(prev) ?? []).map((row) =>
             row.env_var === envVar
               ? {
                   ...row,

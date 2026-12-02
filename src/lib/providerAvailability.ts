@@ -120,6 +120,9 @@ export function deriveProvider(row: KeysRow): Provider {
   // never means "Not configured".
   const keyless = row.auth === "not_required" || row.auth === "optional";
   const notInstalled = row.supported === false || code === "not_installed";
+  const checks = Array.isArray(row.checks)
+    ? row.checks.filter((check) => typeof check === "object" && check !== null)
+    : undefined;
   const base = {
     id: row.provider_id ?? row.env_var,
     envVar: row.env_var,
@@ -130,8 +133,8 @@ export function deriveProvider(row: KeysRow): Provider {
     testable: !notInstalled,
     code,
     checkedAt: test?.checked_at,
-    checks: row.checks,
-    usage: credentialUsage(row.checks),
+    checks,
+    usage: credentialUsage(checks),
   } as const;
 
   const out = (category: Category, statusLabel: string, explanation = test?.detail ?? "") => ({ ...base, category, statusLabel, explanation });

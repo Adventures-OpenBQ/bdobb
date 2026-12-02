@@ -18,6 +18,12 @@ describe("credentialUsage", () => {
     expect(credentialUsage([c])).toBeUndefined();
   });
 
+  it("ignores malformed check lists from the backend", () => {
+    for (const malformed of [null, {}, "not a check list", 42]) {
+      expect(credentialUsage(malformed as unknown as KeyCheck[])).toBeUndefined();
+    }
+  });
+
   it("is undefined without checks or usage", () => {
     expect(credentialUsage(undefined)).toBeUndefined();
     expect(credentialUsage([cred(undefined)])).toBeUndefined();
