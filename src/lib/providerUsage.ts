@@ -22,7 +22,10 @@ const isCount = (v: unknown): v is number => typeof v === "number" && Number.isF
  */
 export function credentialUsage(checks: KeyCheck[] | undefined): Usage | undefined {
   if (!Array.isArray(checks)) return undefined;
-  const raw: unknown = checks?.find((c) => c?.kind === "credential")?.usage;
+  return validatedUsage(checks.find((c) => c?.kind === "credential")?.usage);
+}
+
+export function validatedUsage(raw: unknown): Usage | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const { used, limit, window, resets_at, extra } = raw as Record<string, unknown>;
   if (!isCount(used) || !isCount(limit) || limit === 0) return undefined;
