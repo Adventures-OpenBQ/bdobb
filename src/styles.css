@@ -2434,6 +2434,18 @@ body {
    so this un-hides it and gives it room next to the control. */
 .card-params-panel .param-label-hidden { position: static; width: auto; height: auto; clip: auto; overflow: visible; }
 
+/* What an answer says of its own sources and date: one quiet line under the body. */
+.card-provenance {
+  display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 3px 8px;
+  border-top: 1px solid var(--border); color: var(--text-muted); font-size: var(--font-size-11);
+}
+.card-provenance-date { margin-left: auto; white-space: nowrap; }
+.card-provenance button {
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--border);
+}
+.card-provenance button:hover, .card-provenance button:focus-visible { color: var(--text); }
+
 .card-notice {
   padding: 4px 8px;
   border-bottom: 1px solid var(--border);
