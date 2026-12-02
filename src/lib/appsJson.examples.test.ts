@@ -82,8 +82,8 @@ describe("docs/examples", () => {
   });
 
   // The Demo providers cards are openbq-docker's widget ids (its /widgets.json
-  // as BDOBB's v6 regression run captured it): EIA and BLS search under their
-  // openbq-docker names, and Nasdaq's keyless historical EPS where Alpha
+  // with the domain extensions installed): EIA, BLS search and Nasdaq's keyless
+  // historical EPS on the standard routes, the EPS card where Alpha
   // Vantage's demo-key card was; EconDB and Videos are the extensions
   // openbq-docker v3 adds.
   // REVIEW (2026-10-15, EconDB card): the pinned EconDB id was
@@ -98,17 +98,17 @@ describe("docs/examples", () => {
     const { apps, ids } = load("v3.1.0-demo-providers.apps.json");
     expect(apps.map((a) => a.name)).toEqual(["Demo providers"]);
     expect(ids).toEqual([
-      "eia_short_term_energy_outlook_eia_obb",
+      "commodity_short_term_energy_outlook_eia_obb",
       "uscongress_bills_congress_gov_obb",
-      "bls_search_bls_obb",
+      "economy_survey_bls_search_bls_obb",
       "cftc_cot_cftc_obb",
       "econdb_economy_indicators_econdb_obb",
-      "nasdaq_equity_fundamental_historical_eps_nasdaq_obb",
+      "equity_fundamental_historical_eps_nasdaq_obb",
       "videos_video_custom_obb",
     ]);
     const layout = Object.values(apps[0].tabs).flatMap((t) => t.layout);
-    expect(layout.find((l) => l.i === "nasdaq_equity_fundamental_historical_eps_nasdaq_obb")?.state?.params).toEqual({ symbol: "IBM" });
-    expect(layout.find((l) => l.i === "bls_search_bls_obb")?.state?.params).toEqual({ category: "cpi", query: "CUUR0000SA0" });
+    expect(layout.find((l) => l.i === "equity_fundamental_historical_eps_nasdaq_obb")?.state?.params).toEqual({ symbol: "IBM" });
+    expect(layout.find((l) => l.i === "economy_survey_bls_search_bls_obb")?.state?.params).toEqual({ category: "cpi", query: "CUUR0000SA0" });
     expect(layout.find((l) => l.i === "econdb_economy_indicators_econdb_obb")?.state?.params).toEqual({ symbol: "RGDP", country: "US" });
     // The COT card needs a market code to load at all; 067651 is WTI crude oil (NYMEX). An unset date
     // param opens on today, and a one-day COT window is empty (204), so the card pins its start date.
@@ -137,8 +137,8 @@ describe("docs/examples", () => {
   });
 
   // OpenBB Workspace's CFTC, BLS and IMF dashboards (bdobb-v2 docs/examples/openbb-workspace),
-  // re-keyed to openbq-docker's openbb-core 2 provider-namespaced ids: an ODP 4 shared-router id
-  // ("economy_...") is not served and would import unresolved. Workspace's navigation_bar strip and
+  // re-keyed to the standard routes served with the domain extensions.
+  // Old saved ids remain covered separately by widgetIdRenames.test.ts. Workspace's navigation_bar strip and
   // the OpenBB-hosted imf_utils_* custom widgets are dropped. The chokepoint-volume card is an
   // ssrm_table; v3 could not draw it, so it joins at v4, where SsrmTableRenderer arrives.
   it("v3.1.0-openbb-workspace: CFTC, BLS and IMF on openbq-docker's widget ids", () => {
@@ -151,14 +151,14 @@ describe("docs/examples", () => {
     expect(ids).toEqual([
       "cftc_cot_cftc_obb",
       "cftc_cot_search_cftc_obb",
-      "bls_search_bls_obb",
-      "bls_series_bls_obb",
-      "imf_available_indicators_imf_obb",
-      "imf_indicators_imf_obb",
-      "imf_direction_of_trade_imf_obb",
-      "imf_chokepoint_volume_imf_obb",
-      "imf_port_info_imf_obb",
-      "imf_port_volume_imf_obb",
+      "economy_survey_bls_search_bls_obb",
+      "economy_survey_bls_series_bls_obb",
+      "economy_available_indicators_imf_obb",
+      "economy_indicators_imf_obb",
+      "economy_direction_of_trade_imf_obb",
+      "economy_shipping_chokepoint_volume_imf_obb",
+      "economy_shipping_port_info_imf_obb",
+      "economy_shipping_port_volume_imf_obb",
     ]);
     for (const app of apps) expect(app.description).not.toContain("openbb-docker");
   });
