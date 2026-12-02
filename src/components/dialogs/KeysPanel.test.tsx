@@ -395,6 +395,65 @@ describe("KeysPanel", () => {
     expect(screen.getByRole("button", { name: "Retest" })).toBeInTheDocument();
   });
 
+  it("does not apply a pending Test to a changed backend connection", async () => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue(keysPayload);
+    let finish: (reply: unknown) => void = () => {};
+    testProviderKey.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    const credential = { result: "ok", detail: "HTTP 200", kind: "credential", usage: { used: 5, limit: 100, window: "day" } };
+    fetchWidgetData.mockResolvedValue({ ...keysPayload, rows: [{ ...keysPayload.rows[0], checks: [credential] }] });
+    act(() => useBackendsStore.setState({ backends: [{ ...keysBackend, baseUrl: "http://other-key-maint.local" }] }));
+    await screen.findByText("5 of 100 calls today (5.0%)");
+    const stale = { ...credential, usage: { used: 99, limit: 100, window: "day" } };
+    await act(async () => { finish({ checks: [stale], test: stale }); });
+    expect(screen.getByText("5 of 100 calls today (5.0%)")).toBeInTheDocument();
+    expect(screen.queryByText("99 of 100 calls today (99.0%)")).not.toBeInTheDocument();
+  });
+
+  it("keeps the newest per-provider Test when replies finish out of order", async () => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue(keysPayload);
+    let finish: (reply: unknown) => void = () => {};
+    testProviderKey.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    const newer = { result: "ok", detail: "HTTP 200", kind: "credential", usage: { used: 7, limit: 100, window: "day" } };
+    testProviderKey.mockResolvedValueOnce({ checks: [newer], test: newer });
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    await screen.findByText("7 of 100 calls today (7.0%)");
+    const stale = { ...newer, usage: { used: 99, limit: 100, window: "day" } };
+    await act(async () => { finish({ checks: [stale], test: stale }); });
+    expect(screen.getByText("7 of 100 calls today (7.0%)")).toBeInTheDocument();
+  });
+
+  it("updates the valid provider when the backend includes a null sibling row", async () => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue({ ...keysPayload, rows: [null, ...keysPayload.rows] });
+    const credential = { result: "ok", detail: "HTTP 200", kind: "credential", usage: { used: 42, limit: 100, window: "day" } };
+    testProviderKey.mockResolvedValue({ checks: [credential], test: credential });
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    expect(await screen.findByText("42 of 100 calls today (42.0%)")).toBeInTheDocument();
+  });
+
+  it.each(["not a list", [null]])("opens provider Details safely with malformed checks: %j", async (checks) => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue({ ...keysPayload, rows: [{ ...keysPayload.rows[0], checks }] });
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    expect(screen.getByRole("button", { name: "Test" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "API usage" })).not.toBeInTheDocument();
+  });
+
   // Review-Focus-pinned invariant: a tier-3 row's `value` is the plaintext
   // credential. Nothing in the dashboard or Details ever reads `row.value`,
   // so it must never surface anywhere in the rendered DOM -- not as text,
