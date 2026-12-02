@@ -305,9 +305,9 @@ describe("v8 guide pages", () => {
   it("lists pin_card among Rita's tools", () => {
     expect(page("rita-ai-agent-setup")).toContain("| `pin_card` |");
   });
-  it("describes openbq-docker v8's web profile and the vendoring source", () => {
+  it("describes the paired openbq-docker web profile and the vendoring source", () => {
     const stack = page("openbq-docker-stack");
-    for (const s of ["openbq-docker v8.0.0", "`web` compose profile", "funnel-gateway", "rss-ticker", "**`/api`**", "**`/news`**", "**`/state`**", "no `/ai`", "`OPENBQ_DOCKER_DIR`", "`openbqDocker`"]) {
+    for (const s of ["openbq-docker v10.0.0", "`web` compose profile", "funnel-gateway", "rss-ticker", "**`/api`**", "**`/news`**", "**`/state`**", "**`/grid`**", "`OPENBQ_DOCKER_DIR`", "`openbqDocker`"]) {
       expect(stack).toContain(s);
     }
     expect(stack).toContain("`docker compose up -d rss-ticker`");
@@ -316,7 +316,13 @@ describe("v8 guide pages", () => {
     expect(page("about-this-guide")).toContain("`scripts/gateway-vendor.mjs`");
     expect(page("about-this-guide")).not.toContain("There is no news wire");
     const preview = page("web-preview");
-    expect(preview).toContain("openbq-docker v8.0.0");
+    expect(preview).toContain("openbq-docker v10.0.0");
+    for (const guide of [stack, preview]) {
+      expect(guide).toContain("The paired gateway has no `/ai` or `/mcp` routes.");
+      expect(guide).toContain("private Tailscale endpoints");
+      expect(guide).not.toContain("PREVIEW_RITA=true");
+      expect(guide).not.toContain("PREVIEW_MCP=true");
+    }
     expect(preview).not.toContain("no socket route yet");
     expect(preview).not.toContain("exactly one origin");
     expect(preview).not.toContain("openbb-api");
