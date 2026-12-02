@@ -349,7 +349,7 @@ class Scan:
         self.vendor_media=set(vendor_media)
         self.no_exceptions=set()
         self.inputs=work/'inputs'; self.inputs.mkdir()
-        self.mapping={}; self.blobs={}; self.findings=[]; self.total=0; self.count=0
+        self.mapping={}; self.blobs={}; self.review_paths={}; self.findings=[]; self.total=0; self.count=0
         self.container_archive=False
         self.private_patterns=[]
         # CI can inject this ignored file; no private literals enter tracked policy.
@@ -372,7 +372,7 @@ class Scan:
         if blob: item['blob']=blob
         self.findings.append(item)
 
-    def add_text(self, data, label, allow_exceptions=True):
+    def add_text(self, data, label, allow_exceptions=True, review_identity=None):
         self.total += len(data); self.count += 1
         if len(data)>MAX_FILE or self.total>MAX_TOTAL or self.count>MAX_FILES:
             raise GateError('scan budget exceeded; publication blocked')
@@ -383,16 +383,71 @@ class Scan:
         # Reviewed fixture hashes bind these normalized bytes on every OS.
         dest=self.inputs/f'{self.count:08d}.txt'; dest.write_text(text,encoding='utf-8',newline='\n')
         self.mapping[dest.name]=label
+        if review_identity is not None:
+            self.review_paths[dest.name]=review_identity
         if not allow_exceptions:
             self.no_exceptions.add(dest.name)
         for n,line in enumerate(text.splitlines(),1):
             for rule in privacy(line,self.private_patterns):
                 # Match exact source paths or exact archive member paths; never strip
                 # arbitrary directories or match just a basename/glob.
-                candidates={label}
+                candidates={label,review_identity}
                 digest=hashlib.sha256(line.encode()).hexdigest()
                 if not allow_exceptions or not any((path,rule,digest) in self.allow for path in candidates):
                     self.finding(label,rule,n)
+
+    def source_map(self, path, label):
+        """Scan decoded v3 source blocks, symbols and all remaining metadata.
+
+        Reviews bind a complete source's actual bytes, never its claimed name,
+        bundle, enclosing map or ignoreList. All other rules remain active.
+        """
+        if path.stat().st_size>MAX_FILE:
+            raise GateError('source map exceeds scan size budget')
+        def unique(pairs):
+            result={}
+            for key,value in pairs:
+                if key in result:raise GateError('duplicate source map key')
+                result[key]=value
+            return result
+        try:
+            doc=json.loads(path.read_text(encoding='utf-8'),object_pairs_hook=unique)
+            if (not isinstance(doc,dict) or doc.get('version')!=3 or 'sections' in doc
+                    or not isinstance(doc.get('sources'),list)
+                    or not all(isinstance(v,str) for v in doc['sources'])
+                    or not isinstance(doc.get('names'),list)
+                    or not all(isinstance(v,str) for v in doc['names'])
+                    or not isinstance(doc.get('mappings'),str)):
+                raise GateError('unsupported or malformed source map')
+            content=doc.pop('sourcesContent',None)
+            if content is not None and (not isinstance(content,list)
+                    or len(content)!=len(doc['sources'])
+                    or not all(v is None or isinstance(v,str) for v in content)):
+                raise GateError('invalid source map content')
+            names=doc.pop('names')
+            # A symbol list is data, not assignments formed by JSON serialization.
+            self.add_text('\n'.join(names).encode('utf-8'),label+'!names')
+            # Include unknown extension fields, source paths and ignore lists.
+            # No source URL is fetched and no ignoreList suppresses scanning.
+            self.add_text(json.dumps(doc,ensure_ascii=False).encode('utf-8'),label+'!metadata')
+            def strings(value):
+                if isinstance(value,str):yield value
+                elif isinstance(value,list):
+                    for item in value:yield from strings(item)
+                elif isinstance(value,dict):
+                    for key,item in value.items():
+                        yield key
+                        yield from strings(item)
+            # JSON serialization re-escapes control characters. Scan decoded
+            # strings too, so a preceding escaped newline cannot hide an IP.
+            self.add_text('\n'.join(strings(doc)).encode('utf-8'),label+'!decodedMetadata')
+            for index,source in enumerate(content or []):
+                if source is None:continue
+                data=source.encode('utf-8')
+                identity='source-map/sha256/'+hashlib.sha256(data).hexdigest()
+                self.add_text(data,label+f'!sourcesContent-{index}',review_identity=identity)
+        except (UnicodeError,ValueError,RecursionError):
+            raise GateError('unreadable source map; publication blocked') from None
 
     def gif(self, path, label):
         # Leptonica rejects animated GIFs. Decode every composited frame to PNG
@@ -491,6 +546,8 @@ class Scan:
             else:
                 self.add_text(command(['tesseract',path,'stdout']),label+'!ocr')
                 self.add_text(path.read_bytes(),label+'!metadata')
+        elif path.name.lower().endswith(('.js.map','.mjs.map','.cjs.map','.css.map')):
+            self.source_map(path,label)
         elif publication and suffix in {'.mp4','.mov','.webm','.mp3','.wav','.flac','.ogg','.iso','.deb','.rpm'}:
             if self.container_archive and suffix=='.wav' and path.stat().st_size<=MAX_FILE:
                 data=path.read_bytes()
@@ -638,13 +695,13 @@ class Scan:
             label=self.mapping.get(name,'unknown')
             if self.fixture_allow and name not in self.no_exceptions:
                 digest=hashlib.sha256((self.inputs/name).read_bytes()).hexdigest()
-                candidates={label}
+                candidates={label,self.review_paths.get(name)}
                 if any((path,row['RuleID'],digest) in self.fixture_allow for path in candidates): continue
             self.finding(label,row['RuleID'],row['StartLine'],blob=self.blobs.get(name))
 
     def history(self, exe, revision, remote_commits=()):
         for p in self.inputs.iterdir(): p.unlink()
-        self.mapping.clear();self.blobs.clear()
+        self.mapping.clear();self.blobs.clear();self.review_paths.clear()
         if revision!='--all': command(['git','-C',self.repo,'rev-parse','--verify',revision+'^{commit}'])
         # Scan every reachable blob once, including removed files, binary names,
         # lockfiles, vendor paths and merge-only changes. No default path exclusions.

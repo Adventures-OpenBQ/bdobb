@@ -220,5 +220,11 @@
     "rule": "private-ip",
     "line_sha256": "7b6f8a4f9d6adfecd7583b1b6e0a6fb0566736a5b1a406b98c73c051a5e8defa",
     "reason": "Exact complete normalized Windows source-map line contains byte-identical checksum-pinned official SheetJS 0.20.3 xlsx.mjs (SHA256 1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db). The sole private-IP-shaped text is the OpenDocument specification section number in its parser comment, not an operator endpoint. Exact path and whole-line hash only; every credential and other privacy rule remains active."
+  },
+  {
+    "path": "source-map/sha256/1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db",
+    "rule": "private-ip",
+    "line_sha256": "488123ff5947ca9d4f359128cbd537192f2bff2d8889b86e7af598f58335846c",
+    "reason": "OpenDocument specification section citation in independently retrieved SheetJS0.20.3 xlsx.mjs, raw source SHA256 1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db; official archive https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz, pinned lock integrity verified. Only this exact whole-source identity and exact citation line. Other lines, changed bytes, credential rules and enclosing source maps remain scanned."
   }
 ]
