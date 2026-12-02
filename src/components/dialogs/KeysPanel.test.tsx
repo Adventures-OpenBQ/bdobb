@@ -353,6 +353,23 @@ describe("KeysPanel", () => {
     expect(fetchWidgetData).not.toHaveBeenCalled();
   });
 
+  it("merges key-maint's {checks, test} reply so a Retest refreshes checks and usage", async () => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue(keysPayload);
+    const usage = { used: 42, limit: 100000, window: "day" };
+    const credential = { result: "ok", detail: "HTTP 200", kind: "credential", checked_at: "2026-10-17T14:48:00Z", usage };
+    testProviderKey.mockResolvedValue({ checks: [credential], test: credential });
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+
+    expect(await screen.findByText(`42 of ${(100000).toLocaleString()} calls today (0.0%)`)).toBeInTheDocument();
+    expect(screen.getByText(/Credential check · /)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retest" })).toBeInTheDocument();
+  });
+
   // --- Review Focus invariants -------------------------------------------
 
   // Invariant 1: no rendered DOM text anywhere carries a tier-3 `value`, not

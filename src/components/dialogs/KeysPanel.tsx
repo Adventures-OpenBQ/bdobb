@@ -6,6 +6,7 @@ import { fetchWidgetData, putProviderKey, testProviderKey } from "../../lib/data
 import { logError } from "../../lib/logger";
 import { seedParams } from "../../lib/params";
 import { deriveProvider, type View } from "../../lib/providerAvailability";
+import type { KeyCheck } from "../../lib/providerKeys";
 import { useBackendsStore } from "../../stores/backendsStore";
 import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
 import { ProviderDashboard } from "../keys/ProviderDashboard";
@@ -116,13 +117,21 @@ export function KeysPanel({ backendId }: { backendId: string }) {
   async function testKey(envVar: string) {
     if (!widget || !backend) return;
     try {
-      const result = (await testProviderKey(backend, widget, envVar)) as {
+      const reply = (await testProviderKey(backend, widget, envVar)) as {
         result?: string;
         detail?: string;
         kind?: "credential" | "connectivity";
         code?: string;
         checked_at?: string;
+        test?: unknown;
+        checks?: unknown;
       };
+      // key-maint answers {checks, test}; an older backend answered one flat
+      // check. Either way only this row changes.
+      const flat = typeof reply.test === "object" && reply.test !== null ? (reply.test as typeof reply) : reply;
+      const checks = Array.isArray(reply.checks)
+        ? (reply.checks.filter((c) => typeof c === "object" && c !== null) as KeyCheck[])
+        : undefined;
       setData((prev: unknown) => {
         if (!isKeysPayload(prev)) return prev;
         return {
@@ -132,14 +141,16 @@ export function KeysPanel({ backendId }: { backendId: string }) {
               ? {
                   ...row,
                   test: {
-                    result: result.result ?? "",
-                    detail: result.detail ?? "",
-                    kind: result.kind,
+                    result: flat.result ?? "",
+                    detail: flat.detail ?? "",
+                    kind: flat.kind,
                     // An unrecognised code is dropped by deriveProvider's guard, so
                     // this cast never widens a bad value onto the screen.
-                    code: result.code as DiagnosticCode | undefined,
-                    checked_at: result.checked_at,
+                    code: flat.code as DiagnosticCode | undefined,
+                    checked_at: flat.checked_at,
                   },
+                  // A flat reply carries no checks: keep the row's, as before.
+                  ...(checks !== undefined ? { checks } : {}),
                 }
               : row,
           ),

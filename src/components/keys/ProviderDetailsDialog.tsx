@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { DiagnosticCode } from "../renderers/KeysRenderer";
 import { checkLabel, CREDENTIAL_LABEL, type Provider } from "../../lib/providerAvailability";
+import { usageResetLine, usageSummary } from "../../lib/providerUsage";
 import { useChildDialog } from "../../hooks/useChildDialog";
 import { DialogShell } from "../dialogs/DialogShell";
 
@@ -170,6 +171,21 @@ export function ProviderDetailsDialog({ provider, tier, backendName, onClose, on
         </div>
       ) : provider.keyRequired === false ? (
         <p className="bd-notice">This provider needs no credential. Availability still depends on the latest service test.</p>
+      ) : null}
+      {provider.usage !== undefined ? (
+        // From the credential check; as old as that check (spec: refreshed only
+        // when a test runs).
+        <div className="bd-provider-diagnostic">
+          <h3>API usage</h3>
+          <p>{usageSummary(provider.usage)}</p>
+          {usageResetLine(provider.usage) !== undefined ? (
+            <p className="bd-muted">{usageResetLine(provider.usage)}</p>
+          ) : null}
+          {provider.usage.extra !== undefined && provider.usage.extra > 0 ? (
+            <p className="bd-muted">{`Extra calls remaining: ${provider.usage.extra.toLocaleString()}`}</p>
+          ) : null}
+          <p className="bd-muted">{`As of ${formatCheckedAt(provider.checks?.find((c) => c.kind === "credential")?.checked_at)}`}</p>
+        </div>
       ) : null}
       {manageOpen && tier === 3 ? (
         <form

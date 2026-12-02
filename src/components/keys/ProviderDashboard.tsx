@@ -15,6 +15,7 @@ import {
   type Sort,
   type View,
 } from "../../lib/providerAvailability";
+import { usageCardLine } from "../../lib/providerUsage";
 
 type ProviderDashboardProps = {
   rows: KeysRow[];
@@ -117,6 +118,7 @@ export function ProviderDashboard({ rows, view, onViewChange, onProbe, onOpenDet
                 </span>
               </div>
               <p className="bd-muted">{`Credential: ${CREDENTIAL_LABEL[p.credential]}`}</p>
+              {p.usage !== undefined ? <p className="bd-muted">{usageCardLine(p.usage)}</p> : null}
               <div className="bd-provider-card-bottom">
                 <span className="bd-muted">{p.explanation}</span>
                 <button

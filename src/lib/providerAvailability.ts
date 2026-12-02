@@ -7,7 +7,9 @@ import {
   type KeyCheck,
   type KeysRow,
   type ProbeResultName,
+  type Usage,
 } from "./providerKeys";
+import { credentialUsage } from "./providerUsage";
 
 export type Category = "available" | "attention" | "not_configured" | "not_checked";
 export type Credential = "own" | "demo" | "none_required" | "optional" | "not_set" | "unknown";
@@ -30,6 +32,7 @@ export type Provider = {
   code?: DiagnosticCode;
   checkedAt?: string;
   checks?: Check[];
+  usage?: Usage;
 };
 
 /** The card status label for a code; also the short label a summary uses. */
@@ -128,6 +131,7 @@ export function deriveProvider(row: KeysRow): Provider {
     code,
     checkedAt: test?.checked_at,
     checks: row.checks,
+    usage: credentialUsage(row.checks),
   } as const;
 
   // A credential the registry knows but the backend has not installed: no test

@@ -192,3 +192,20 @@ describe("sortProviders", () => {
     expect(sortProviders(rows, "attention-first").map((p) => p.category)).toEqual(["attention", "not_configured", "available"]);
   });
 });
+
+describe("deriveProvider — usage", () => {
+  it("exposes the credential check's usage", () => {
+    const usage = { used: 5, limit: 50, window: "period" as const };
+    const p = deriveProvider(row({
+      provider: "Intrinio", env_var: "INTRINIO_API_KEY", status: "set",
+      test: { result: "ok", detail: "HTTP 200" },
+      checks: [{ result: "ok", detail: "HTTP 200", kind: "credential", usage }],
+    }));
+    expect(p.usage).toEqual(usage);
+  });
+
+  it("has no usage when no check carries it", () => {
+    const p = deriveProvider(row({ provider: "FMP", env_var: "FMP_API_KEY", status: "set", test: { result: "ok", detail: "HTTP 200" } }));
+    expect(p.usage).toBeUndefined();
+  });
+});

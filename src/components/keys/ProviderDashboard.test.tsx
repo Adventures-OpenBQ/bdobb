@@ -95,4 +95,15 @@ describe("ProviderDashboard", () => {
     const { container } = render(<ProviderDashboard rows={rows} view={view} onViewChange={vi.fn()} onProbe={vi.fn()} onOpenDetails={vi.fn()} />);
     expect(container.textContent).not.toContain("sk-SECRET");
   });
+
+  it("shows an API usage line only on cards whose credential check reports usage", () => {
+    const withUsage: KeysRow[] = [
+      { provider: "EODHD", env_var: "EODHD_API_KEY", status: "set", test: { result: "ok", detail: "HTTP 200" },
+        checks: [{ result: "ok", detail: "HTTP 200", kind: "credential", usage: { used: 1234, limit: 100000, window: "day" } }] },
+      { provider: "FRED", env_var: "FRED_API_KEY", status: "set", test: { result: "ok", detail: "HTTP 200" } },
+    ];
+    setup({ rows: withUsage });
+    expect(screen.getByText(`API calls: ${(1234).toLocaleString()} / ${(100000).toLocaleString()} today`)).toBeInTheDocument();
+    expect(screen.getAllByText(/^API calls:/)).toHaveLength(1);
+  });
 });

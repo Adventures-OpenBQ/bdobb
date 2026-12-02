@@ -143,12 +143,19 @@ export type DiagnosticCode =
   | "http_auth" | "rate_limited" | "upstream_error" | "unexpected_response"
   | "egress_policy_denied" | "not_installed";
 
+export type UsageWindow = "day" | "hour" | "minute" | "period";
+
+/** A vendor's API usage, as key-maint reports it on the credential check. */
+export type Usage = { used: number; limit: number; window: UsageWindow; resets_at?: string; extra?: number };
+
 export type KeyCheck = {
   result: string;
   detail: string;
   kind?: "credential" | "connectivity";
   code?: DiagnosticCode;
   checked_at?: string;
+  /** Untrusted until credentialUsage (lib/providerUsage) has checked it. */
+  usage?: Usage;
 };
 
 export type KeysRow = {

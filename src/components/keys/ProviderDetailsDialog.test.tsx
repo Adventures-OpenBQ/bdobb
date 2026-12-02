@@ -175,4 +175,43 @@ describe("ProviderDetailsDialog", () => {
     expect(screen.queryByRole("dialog", { name: "P" })).toBeNull();
     expect(screen.getByText("settings-body")).toBeInTheDocument();
   });
+
+  it("shows the API usage block with reset, extra balance and as-of time", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-17T14:48:00Z"));
+    try {
+      const checkedAt = "2026-10-17T14:48:00Z";
+      const p = derive({
+        provider: "EODHD", env_var: "EODHD_API_KEY", status: "set",
+        test: { result: "ok", detail: "HTTP 200", checked_at: checkedAt },
+        checks: [{ result: "ok", detail: "HTTP 200", kind: "credential", checked_at: checkedAt,
+          usage: { used: 1234, limit: 100000, window: "day", resets_at: "2026-10-18T00:00:00Z", extra: 5000 } }],
+      });
+      render(<ProviderDetailsDialog provider={p} tier={2} backendName="key-maint" onClose={vi.fn()} onTest={vi.fn()} onSubmit={vi.fn()} />);
+      expect(screen.getByText("API usage")).toBeInTheDocument();
+      expect(screen.getByText(`${(1234).toLocaleString()} of ${(100000).toLocaleString()} calls today (1.2%)`)).toBeInTheDocument();
+      expect(screen.getByText("Resets 00:00 UTC · in 9h 12m")).toBeInTheDocument();
+      expect(screen.getByText(`Extra calls remaining: ${(5000).toLocaleString()}`)).toBeInTheDocument();
+      expect(screen.getByText(`As of ${new Date(checkedAt).toLocaleString()}`)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("omits the optional usage lines and the whole block when absent", () => {
+    const p = derive({
+      provider: "EIA", env_var: "EIA_API_KEY", status: "set", test: { result: "ok", detail: "HTTP 200" },
+      checks: [{ result: "ok", detail: "HTTP 200", kind: "credential", usage: { used: 1, limit: 1000, window: "hour", extra: 0 } }],
+    });
+    const { unmount } = render(<ProviderDetailsDialog provider={p} tier={2} backendName="km" onClose={vi.fn()} onTest={vi.fn()} onSubmit={vi.fn()} />);
+    expect(screen.getByText(`1 of ${(1000).toLocaleString()} calls this hour (0.1%)`)).toBeInTheDocument();
+    expect(screen.queryByText(/^Resets/)).toBeNull();
+    expect(screen.queryByText(/^Extra calls/)).toBeNull();
+    expect(screen.getByText("As of time not recorded")).toBeInTheDocument();
+    unmount();
+
+    const none = derive({ provider: "FRED", env_var: "FRED_API_KEY", status: "set", test: { result: "ok", detail: "HTTP 200" } });
+    render(<ProviderDetailsDialog provider={none} tier={2} backendName="km" onClose={vi.fn()} onTest={vi.fn()} onSubmit={vi.fn()} />);
+    expect(screen.queryByText("API usage")).toBeNull();
+  });
 });
