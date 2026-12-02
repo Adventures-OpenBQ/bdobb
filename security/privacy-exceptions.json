@@ -208,5 +208,11 @@
     "rule": "private-tailnet",
     "line_sha256": "8021308c2dbba3a31754598cc3659c2de2afbd2fd18167d16bbc6ed0c8afef7a",
     "reason": "Root-reviewed V6 synthetic private-network test input; exact path/rule/line SHA only. Tests private-host warning and import/default preservation; no operator endpoint."
+  },
+  {
+    "path": "source-map/sha256/1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db",
+    "rule": "private-ip",
+    "line_sha256": "488123ff5947ca9d4f359128cbd537192f2bff2d8889b86e7af598f58335846c",
+    "reason": "OpenDocument specification section citation in independently retrieved SheetJS0.20.3 xlsx.mjs, raw source SHA256 1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db; official archive https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz, pinned lock integrity verified. Only this exact whole-source identity and exact citation line. Other lines, changed bytes, credential rules and enclosing source maps remain scanned."
   }
 ]
