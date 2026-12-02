@@ -21,6 +21,7 @@ const isCount = (v: unknown): v is number => typeof v === "number" && Number.isF
  * drops that field.
  */
 export function credentialUsage(checks: KeyCheck[] | undefined): Usage | undefined {
+  if (!Array.isArray(checks)) return undefined;
   const raw: unknown = checks?.find((c) => c?.kind === "credential")?.usage;
   if (typeof raw !== "object" || raw === null) return undefined;
   const { used, limit, window, resets_at, extra } = raw as Record<string, unknown>;
