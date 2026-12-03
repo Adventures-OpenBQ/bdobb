@@ -12,5 +12,6 @@ test("built package is accepted by the real host manifest validator and stays of
   expect(entry.length).toBeGreaterThan(100000);expect(worker.length).toBeGreaterThan(100000);
   expect(worker).not.toMatch(/\bimport\s+["'{*]/);
   expect(await readFile(join(dir,'entry.css'),'utf8')).toContain('.maplibregl-map');
-  expect(await readFile(join(dir,'THIRD_PARTY_NOTICES.txt'),'utf8')).toContain('MapLibre');
+  const notices=await readFile(join(dir,'THIRD_PARTY_NOTICES.txt'),'utf8');
+  for(const name of ['MapLibre','@tmcw/togeojson','fflate','shpjs','proj4'])expect(notices).toContain(name);
 });
