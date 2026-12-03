@@ -696,6 +696,8 @@ export type DashboardCard = {
    * Saved with the card like `minimized`; not exported to apps.json.
    */
   hideTitleParams?: boolean;
+  /** A plugin-drawn card's own settings and module state, saved with the card. */
+  plugin?: { config?: Record<string, unknown>; state?: unknown };
   /**
    * v5.5.1 (user ruling 2026-09-30): is the card's Parameters panel docked
    * open? The title bar's ▸/▾ chevron (and the ⋯ menu's Parameters item)

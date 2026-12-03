@@ -1,0 +1,70 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+import { beforeEach, describe, expect, test } from "vitest";
+import { getPluginVizTypes, resolvePluginType, usePluginRegistryStore, type InstalledPlugin, type PluginWidgetDef } from "./registry";
+import { buildTraitState } from "./traits";
+
+function widget(over: Partial<PluginWidgetDef> = {}): PluginWidgetDef {
+  return { id: "fig", handles: [{ type: "plotly" }], permissions: [], grid: { w: 6, h: 4 }, ...over };
+}
+function plugin(over: Partial<InstalledPlugin> = {}): InstalledPlugin {
+  return { id: "plotly", version: "1.0.0", entry: { module: "entry.js", styles: [] }, files: {}, widgets: [widget()], ...over };
+}
+
+beforeEach(() => usePluginRegistryStore.getState().setInstalled([]));
+
+describe("registry", () => {
+  test("resolvePluginType returns the handler for an installed type and null for an unknown one", () => {
+    const p = plugin();
+    usePluginRegistryStore.getState().setInstalled([p]);
+    expect(resolvePluginType("plotly")).toEqual({ plugin: p, widget: p.widgets[0] });
+    expect(resolvePluginType("nope")).toBeNull();
+    expect(resolvePluginType(undefined)).toBeNull();
+  });
+
+  test("getPluginVizTypes reflects setInstalled", () => {
+    expect(getPluginVizTypes()).toEqual(new Set());
+    usePluginRegistryStore.getState().setInstalled([plugin()]);
+    expect(getPluginVizTypes()).toEqual(new Set(["plotly"]));
+    expect(usePluginRegistryStore.getState().vizHandlers).toEqual({ plotly: { pluginId: "plotly", widgetId: "fig" } });
+  });
+
+  test("a native type is never resolved to a plugin", () => {
+    usePluginRegistryStore.getState().setInstalled([plugin({ widgets: [widget({ handles: [{ type: "chart" }, { type: "table" }] })] })]);
+    expect(resolvePluginType("chart")).toBeNull();
+    expect(resolvePluginType("table")).toBeNull();
+    expect(getPluginVizTypes()).toEqual(new Set());
+  });
+});
+
+describe("buildTraitState", () => {
+  const base = {
+    data: [1],
+    params: { filter: "x", other: "y" },
+    theme: { mode: "dark" },
+    config: { k: 1 },
+    state: { s: 2 },
+    capabilities: ["core:ui:notify"],
+  };
+
+  test("with no model.traits the six base traits pass through, none writable", () => {
+    expect(buildTraitState(widget(), base)).toEqual({ state: base, writable: [] });
+  });
+
+  test("a param:filter binding maps to params.filter and readwrite marks it writable", () => {
+    const w = widget({
+      model: {
+        traits: {
+          filter: { bind: "param:filter", access: "readwrite" },
+          k: { bind: "config:k", access: "read" },
+          rows: { bind: "data", access: "read" },
+          look: { bind: "theme", access: "readwrite" },
+        },
+      },
+    });
+    expect(buildTraitState(w, base)).toEqual({
+      state: { filter: "x", k: 1, rows: [1], look: { mode: "dark" } },
+      writable: ["filter"],
+    });
+  });
+});

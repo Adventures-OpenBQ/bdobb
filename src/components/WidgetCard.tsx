@@ -103,6 +103,8 @@ import { NewsFeedsDialog } from "./dialogs/NewsFeedsDialog";
 import { TradingViewRenderer } from "./renderers/TradingViewRenderer";
 import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
+import { PluginRenderer } from "./renderers/PluginRenderer";
+import { resolvePluginType } from "../lib/plugins/registry";
 import { RawRequestView } from "./renderers/RawRequestView";
 import {
   TableRenderer,
@@ -1548,9 +1550,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       // "iframe", "note" and "clock" are handled by the early returns above,
       // before any of the fetch-status/raw/chart gates — none reaches this switch.
       // An unexpected shape or an unrecognised type lands here — never a
-      // blank card.
-      default:
+      // blank card. An installed plugin draws a type no case above claims
+      // (resolvePluginType never answers for RENDERED_TYPES).
+      default: {
+        const plugin = resolvePluginType(type);
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} />;
         return <RawJsonView data={data} />;
+      }
     }
   }
 
