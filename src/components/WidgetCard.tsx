@@ -438,7 +438,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const forms = widget ? bodyParams(widget, "form") : [];
   const hasControls = widget ? visibleParams(widget).length > 0 : false;
   const hasChartParameters = !viewer && Boolean(card.linkedChart && card.linkedSource);
-  const hasParameters = hasControls || hasChartParameters;
+  const hasPluginSettings = !!resolvePluginType(widget?.type)?.widget.settings;
+  const hasParameters = hasControls || hasChartParameters || hasPluginSettings;
   // Does the ◷ do anything on this card? Yes when the hook has a request to
   // repeat (fetchesData), or when the renderer takes `refreshKey` and does
   // its own reload. Otherwise -- a framed page, a note, the clock, the keys
@@ -1377,7 +1378,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       // (resolvePluginType never answers for RENDERED_TYPES).
       default: {
         const plugin = resolvePluginType(type);
-        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} />;
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
         return <RawJsonView data={data} />;
       }
     }
@@ -1927,7 +1928,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             .card-params-panel). A child of <header>, after .card-controls,
             on a line of its own under the bar (the header wraps). Docked,
             not floating, since v5.5.1 -- see paramsOpen. */}
-        {paramsOpen && !minimized && (hasControls && controlProps || hasChartParameters) ? (
+        {paramsOpen && !minimized && (hasControls && controlProps || hasChartParameters || hasPluginSettings) ? (
           <div className="card-params-panel" role="region" aria-label="Parameters" ref={setParamsHost}>
             {hasControls && controlProps ? <>
             <ParamControls

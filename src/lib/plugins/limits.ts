@@ -25,3 +25,17 @@ export const EXPORT_TIMEOUTS_MS: Record<ExportMember, number> = {
 // BDOBB additions (not in upstream): caps on a card's persisted plugin trait writes.
 export const MAX_STATE_BYTES = 64 * 1024;
 export const MAX_CONFIG_BYTES = 32 * 1024;
+
+/** A value's size as it is saved (UTF-8 JSON); Infinity when JSON cannot carry it (a cycle, a BigInt). */
+export function persistedBytes(value: unknown): number {
+  try {
+    return new TextEncoder().encode(JSON.stringify(value) ?? "").length;
+  } catch {
+    return Infinity;
+  }
+}
+
+/** Whether a card's plugin `config`/`state` write is within its cap; a null or absent part always is. */
+export function pluginWriteFits(patch: { config?: unknown; state?: unknown }): boolean {
+  return (patch.config == null || persistedBytes(patch.config) <= MAX_CONFIG_BYTES) && (patch.state == null || persistedBytes(patch.state) <= MAX_STATE_BYTES);
+}

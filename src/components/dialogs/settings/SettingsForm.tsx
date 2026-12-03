@@ -184,7 +184,7 @@ export function SettingsForm({ backend, widget }: { backend: BackendConfig; widg
   );
 }
 
-function FieldRow({
+export function FieldRow({
   field,
   uid,
   draft,
