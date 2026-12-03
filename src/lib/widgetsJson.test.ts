@@ -1,7 +1,9 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import type { InstalledPlugin } from "./plugins/manifest";
+import { usePluginRegistryStore } from "./plugins/registry";
 import { normalizeWidgets, toOptions } from "./widgetsJson";
 
 const raw = {
@@ -1130,5 +1132,33 @@ describe("staleTime and dataUpdateDisplay", () => {
     );
     expect(widgets.map((w) => w.dataUpdateDisplay)).toEqual(["0 10 * * *", undefined, undefined]);
     expect(issues).toEqual([]);
+  });
+});
+describe("normalizeWidgets plugin data", () => {
+  const claim = (type: string) =>
+    usePluginRegistryStore.getState().setInstalled([
+      {
+        id: "p", version: "1.0.0", name: "P", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+        widgets: [{ id: "w", name: "W", description: "", params: [], handles: [{ type }], permissions: [], grid: { w: 6, h: 4 } }],
+      } as InstalledPlugin,
+    ]);
+  afterEach(() => usePluginRegistryStore.getState().setInstalled([]));
+
+  it("keeps the raw data block for a plugin-handled type", () => {
+    claim("plotly");
+    const data = { plotly: { figure: {} }, dataKey: "plotly.figure" };
+    expect(normalizeWidgets({ f: { type: "plotly", data } }, "b1").widgets[0].pluginData).toEqual(data);
+  });
+  it("gives a non-plugin widget no pluginData", () => {
+    claim("plotly");
+    expect(normalizeWidgets({ t: { type: "table", data: { table: {} } } }, "b1").widgets[0].pluginData).toBeUndefined();
+  });
+  it("gives a plugin type with a non-object data block no pluginData", () => {
+    claim("plotly");
+    expect(normalizeWidgets({ f: { type: "plotly", data: "x" } }, "b1").widgets[0].pluginData).toBeUndefined();
+  });
+  it("never keeps pluginData for a natively rendered type, even if a plugin claims it", () => {
+    claim("table");
+    expect(normalizeWidgets({ t: { type: "table", data: { table: {} } } }, "b1").widgets[0].pluginData).toBeUndefined();
   });
 });
