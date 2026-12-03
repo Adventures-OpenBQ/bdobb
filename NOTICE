@@ -15,6 +15,10 @@ Interface icons drawn from third-party artwork, credited in
 src/assets/icons/LICENSE.md and THIRD_PARTY_NOTICES.md:
   - "connection" by Muh Syafri, from the Noun Project (CC BY 3.0)
 
+Vendored plugin shell: src-tauri/plugin-shell/shell.js is FINOS Workspace
+frontend/src/plugins/shell/shell.js (Apache-2.0, Copyright 2026 OpenBB, Inc., FINOS and
+BrightQuery), unmodified, SHA-256 a3727a99121edc7a6a315dec3a3a31434b815c659c89c2cea7b1b9e02ca28291; see src-tauri/plugin-shell/NOTICE.
+
 OpenBB and the OpenBB "BB" mark are trademarks of OpenBB Inc.; the mark is used
 only to identify OpenBB connections.
 

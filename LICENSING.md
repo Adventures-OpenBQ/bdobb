@@ -19,6 +19,9 @@ and artwork retain their existing licenses; this change does not assert new
 ownership of imported content or grant trademark or market-data rights.
 See NOTICE, THIRD_PARTY_NOTICES.md and src/assets/icons/LICENSE.md.
 
+src-tauri/plugin-shell/shell.js is the vendored FINOS Workspace plugin shell
+(`frontend/src/plugins/shell/shell.js`), Apache-2.0, unmodified, SHA-256 `a3727a99121edc7a6a315dec3a3a31434b815c659c89c2cea7b1b9e02ca28291`.
+
 ## Distribution and hosting
 
 When distributing covered binaries, provide their Corresponding Source in
