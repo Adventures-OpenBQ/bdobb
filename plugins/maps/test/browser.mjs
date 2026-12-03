@@ -65,6 +65,45 @@ try{
   }
   checked.add(JSON.stringify({id:c.id,params:c.params}));scenarios.push({id,param,status:text});await page.screenshot({path:join(output,`${id}-${param}.png`)});
  }
+ // Compare actual WebGL pixels with the legend using known interior locations.
+ const states=structuredClone(fixtures.find(f=>f.id==="maps_regions" && f.params.level==="states"));
+ const rates={CA:0,TX:5,ND:10,WY:null};
+ for(const item of states.payload.regions.items)item.value=Object.hasOwn(rates,item.code)?rates[item.code]:5;
+ for(const [theme,width] of [["dark",650],["light",320]]) {
+   await page.locator("iframe").evaluate((el,w)=>el.style.width=w+"px",width);
+   await frame.evaluate(({states,theme})=>{
+     window.changeInput("theme",{mode:theme});
+     window.replaceInput(states.payload,states.mapping,states.params);
+   },{states,theme});
+   await frame.waitForFunction(()=>document.querySelector(".bdobb-maps")?.getAttribute("aria-busy")==="false");
+   assert.deepEqual(await frame.locator(".bdobb-maps-ticks span").allTextContents(),["0","5","10"]);
+   assert(await frame.getByText("No value",{exact:true}).isVisible());
+   const positions=await frame.evaluate(()=>{
+     const center=el=>{const r=el.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];};
+     const labels=[...document.querySelectorAll(".bdobb-maps-inset-label")];
+     if(labels[0].getBoundingClientRect().right+2>labels[1].getBoundingClientRect().left)throw Error("Inset labels overlap");
+     const [ak,hi]=labels.map(center);
+     const map=document.querySelector(".maplibregl-canvas").getBoundingClientRect();
+     const controls=document.querySelector(".bdobb-maps-layers").getBoundingClientRect();
+     const status=document.querySelector(".bdobb-maps-status").getBoundingClientRect();
+     if(controls.bottom>map.top+1 || status.top<map.bottom-1)throw Error("Panel overlaps map");
+     const pixelsPerDegree=(hi[0]-ak[0])/8;
+     const y=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
+     return [[-120,37],[-99,31],[-100,47],[-107.5,43]].map(([lon,lat])=>[
+       Math.round(ak[0]+(lon+120)*pixelsPerDegree),Math.round(ak[1]-(y(lat)-y(24.9))*pixelsPerDegree)]);
+   });
+   const png=await page.locator("iframe").screenshot({path:join(output,"state-scale-"+theme+".png")});
+   const pixels=await page.evaluate(async({positions,encoded})=>{
+     const img=new Image();img.src="data:image/png;base64,"+encoded;await img.decode();
+     const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+     const ctx=c.getContext("2d");ctx.drawImage(img,0,0);
+     return positions.map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data).slice(0,3));
+   },{positions,encoded:png.toString("base64")});
+   const expected=[[255,241,184],[217,138,119],[178,34,54],[100,116,139]];
+   assert(pixels.every((rgb,i)=>rgb.every((v,j)=>Math.abs(v-expected[i][j])<=3)),JSON.stringify({theme,positions,pixels}));
+   scenarios.push({id:"state-scale",theme,width,pixels});
+ }
+ await page.locator("iframe").evaluate(el=>el.style.width="650px");
  const timeline=fixtures.find(f=>f.id==='maps_time');checked.add(JSON.stringify({id:timeline.id,params:timeline.params}));
  await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),timeline);
  await frame.getByLabel('Map time').waitFor({timeout:10000});
@@ -74,7 +113,7 @@ try{
  assert.equal(await frame.evaluate(()=>window.testModel.get('state').time),2020);
  scenarios.push({id:'maps_time',param:'2020',status:await frame.locator('.bdobb-maps-status').textContent()});
  await page.screenshot({path:join(output,'maps_time-2020.png')});
- const legendColors=await frame.locator('.bdobb-maps-legend i').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).backgroundColor));assert(new Set(legendColors).size>=2);
+ const ticks=await frame.locator('.bdobb-maps-ticks span').allTextContents();assert.equal(new Set(ticks).size,3);
  await frame.getByRole('checkbox').first().uncheck();
  await frame.getByRole('button',{name:'Zoom in',exact:true}).click();
  await frame.waitForFunction(()=>window.testModel.get('state').viewport?.zoom>0,undefined,{timeout:10000});
@@ -84,7 +123,7 @@ try{
  assert.equal(await frame.getByLabel('Map time').inputValue(),'2020');assert.equal(await frame.getByRole('checkbox').first().isChecked(),false);
  await frame.getByRole('button',{name:'Zoom in',exact:true}).click();
  await frame.waitForFunction(z=>window.testModel.get('state').viewport?.zoom>z+0.7,savedZoom,{timeout:10000});
- scenarios.push({id:'maps_time',param:'rerender-state',visibility_restored:true,year_restored:true,viewport_restored:true,distinct_legend_colors:legendColors.length});
+ scenarios.push({id:'maps_time',param:'rerender-state',visibility_restored:true,year_restored:true,viewport_restored:true,distinct_legend_ticks:ticks.length});
  await page.screenshot({path:join(output,'maps_time-restored-state.png')});
  if(bridge){
   for(const param of ['none','demo-temperature','demo-terrain','demo-districts','demo-radar','demo-grid']){

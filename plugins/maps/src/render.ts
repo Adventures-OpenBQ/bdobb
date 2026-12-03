@@ -5,7 +5,7 @@ import { readMapFile } from "./formats";
 import { Geography } from "./geography";
 import { readState,stateForSelection,stateSelection,selectionParams,type MapState } from "./interaction";
 import { filterTime } from "./timeline";
-import {layerColor,layerLegend} from "./colors";
+import {layerColor,layerLegend,quantitativeRamp} from "./colors";
 import {resourceProtocol,embeddedOverlay} from "./sources";
 import {installSourceControls} from "./source-controls";
 import { PackageResources, type Invoke } from "./resources";
@@ -13,7 +13,7 @@ import type { MapFeature, MapLayer, RecordValue } from "./model";
 export type Model={get:(key:string)=>unknown;set:(key:string,value:unknown)=>void;save_changes:()=>void;on:(event:string,listener:()=>void)=>void;off:(event:string,listener:()=>void)=>void};
 type Input={model:Model;el:HTMLElement;signal?:AbortSignal;experimental:{invoke:Invoke}};
 const palette=["#38bdf8","#fbbf24","#a78bfa","#34d399","#fb7185","#f97316"];
-const featureCollection=(features:MapFeature[])=>({type:"FeatureCollection" as const,features:features.filter(f=>f.geometry).map(f=>({type:"Feature" as const,id:f.id,geometry:f.geometry,properties:{...f.properties,__map:f.display}}))});
+const featureCollection=(features:MapFeature[])=>({type:"FeatureCollection" as const,features:features.filter(f=>f.geometry).map(f=>({type:"Feature" as const,id:f.id,geometry:f.geometry,properties:{...f.properties,__mapValue:f.display.value,__map:f.display}}))});
 function coordinates(value:unknown,out:number[][]=[]) {
   if(Array.isArray(value)) {
     if(typeof value[0]==="number" && typeof value[1]==="number")out.push(value as number[]);
@@ -32,7 +32,7 @@ export async function render({model,el,signal,experimental}:Input) {
   const canvas=document.createElement("div");canvas.className="bdobb-maps-canvas";
   const controls=document.createElement("div");controls.className="bdobb-maps-layers";controls.setAttribute("aria-label","Map layers");
   const status=document.createElement("output");status.className="bdobb-maps-status";status.setAttribute("aria-live","polite");
-  root.append(canvas,controls,status);el.replaceChildren(root);
+  root.append(controls,canvas,status);el.replaceChildren(root);
   const saveState=(patch:Partial<MapState>)=>{model.set("state",readState({...readState(model.get("state")),...patch}));model.save_changes();};
   const select=(properties:RecordValue)=>{
     const params=model.get("params");if(!params || typeof params!=="object")return;
@@ -72,19 +72,27 @@ export async function render({model,el,signal,experimental}:Input) {
       }
       const selection = stateSelection(params);
       const saved = model.get("state");
-      const ui = stateForSelection(saved, selection);
+      let ui = stateForSelection(saved, selection);
       if (!ui.viewport && readState(saved).viewport) {
         model.set("state", ui);
         model.save_changes();
       }
       const timed=filterTime(d,ui.time);d=timed.map;
       const resolved=geography.apply(d);d=resolved.map;warnings.push(...resolved.warnings);
+      // Reframe a legacy natural-geography camera when the data now uses US insets.
+      const geographicUi=stateForSelection(ui,selection,{stateInsets:d.stateInsets});
+      if(ui.viewport && !geographicUi.viewport) {
+        model.set("state",geographicUi);
+        model.save_changes();
+      }
+      ui=geographicUi;
       const known=d.layers.flatMap(l=>l.features),points=featurePoints(known);
       const count=known.filter(f=>f.geometry).length;
       const unresolved=known.filter(f=>!f.geometry).length;
       if(unresolved)warnings.push(`${unresolved} named locations are unavailable in the offline index.`);
       declaredSources=d.sources;
       const dark=(model.get("theme") as {mode?:unknown}|undefined)?.mode!=="light";
+      root.dataset.theme=dark ? "dark" : "light";
       const active=new LibreMap({container:canvas,style:{version:8,sources:{},layers:[{id:"background",type:"background",paint:{"background-color":dark ? "#172131" : "#e5edf5"}}]},center:[-96,38],zoom:2,pitch:known.some(f=>typeof f.display.height==="number") ? 50 : 0,attributionControl:{compact:true,customAttribution:geography.attribution},renderWorldCopies:false});
       map=active;active.addControl(new NavigationControl(),"top-right");
       active.on("idle",()=>{if(!dead && current===generation)root.setAttribute("aria-busy","false");});
@@ -92,9 +100,18 @@ export async function render({model,el,signal,experimental}:Input) {
       active.on("load",()=>{
         if(dead || current!==generation)return;
         try {
-          active.addSource("base-countries",{type:"geojson",data:geography.outlines()} as GeoJSONSourceSpecification);
-          active.addLayer({id:"base-fill",type:"fill",source:"base-countries",paint:{"fill-color":dark ? "#27374c" : "#d1dae5","fill-opacity":0.8}});
-          active.addLayer({id:"base-outline",type:"line",source:"base-countries",paint:{"line-color":dark ? "#52647b" : "#8b9bad","line-width":0.6}});
+          if(d.stateInsets) {
+            for(const [name,lon] of [["Alaska",-120],["Hawaii",-112]] as const) {
+              if(!known.some(f=>f.properties.code===(name==="Alaska" ? "AK" : "HI")))continue;
+              const element=document.createElement("span");
+              element.className="bdobb-maps-inset-label";element.textContent=name;
+              markers.push(new Marker({element}).setLngLat([lon,24.9]).addTo(active));
+            }
+          } else {
+            active.addSource("base-countries",{type:"geojson",data:geography.outlines()} as GeoJSONSourceSpecification);
+            active.addLayer({id:"base-fill",type:"fill",source:"base-countries",paint:{"fill-color":dark ? "#27374c" : "#d1dae5","fill-opacity":0.8}});
+            active.addLayer({id:"base-outline",type:"line",source:"base-countries",paint:{"line-color":dark ? "#52647b" : "#8b9bad","line-width":0.6}});
+          }
           const selected=new Set(d.layers.filter(l=>l.source && l.visible).map(l=>l.source!));if(d.basemap)selected.add(d.basemap);
           installSourceControls(active,d.sources,selected,ui.visibility,controls,(key,value)=>saveState({visibility:{...readState(model.get("state")).visibility,[key]:value}}),message=>{status.textContent=message;});
           const embeddedLayerIds=new Map<string,string>();
@@ -113,8 +130,8 @@ export async function render({model,el,signal,experimental}:Input) {
             const add=(spec:unknown)=>{active.addLayer(spec as LayerSpecification);ids.push((spec as LayerSpecification).id);};
             if(layer.kind==="heat")add({id:`${layer.id}-heat`,type:"heatmap",source,paint:{"heatmap-opacity":layer.opacity,"heatmap-radius":25}});
             else {
-              add({id:`${layer.id}-fill`,type:"fill",source,filter:["==",["geometry-type"],"Polygon"],paint:{"fill-color":layerColor(layer),"fill-opacity":0.35*layer.opacity}});
-              add({id:`${layer.id}-line`,type:"line",source,filter:["in",["geometry-type"],["literal",["LineString","Polygon"]]],paint:{"line-color":palette[1],"line-width":2,"line-opacity":layer.opacity}});
+              add({id:`${layer.id}-fill`,type:"fill",source,filter:["==",["geometry-type"],"Polygon"],paint:{"fill-color":layerColor(layer),"fill-opacity":layer.kind==="regions" ? layer.opacity : 0.35*layer.opacity}});
+              add({id:`${layer.id}-line`,type:"line",source,filter:["in",["geometry-type"],["literal",["LineString","Polygon"]]],paint:{"line-color":layer.kind==="regions" ? "#546171" : palette[1],"line-width":layer.kind==="regions" ? 0.7 : 2,"line-opacity":layer.opacity}});
               const height=features.some(f=>typeof f.display.height==="number");
               if(height)add({id:`${layer.id}-height`,type:"fill-extrusion",source,filter:["==",["geometry-type"],"Polygon"],paint:{"fill-extrusion-color":layerColor(layer),"fill-extrusion-height":["coalesce",["get","height",["get","__map"]],0],"fill-extrusion-opacity":layer.opacity}});
               add({id:`${layer.id}-points`,type:"circle",source,filter:["==",["geometry-type"],"Point"],paint:{"circle-color":layerColor(layer),"circle-radius":["case",["==",["typeof",["get","size",["get","__map"]]],"number"],["interpolate",["linear"],["get","size",["get","__map"]],0,5,500,14],6],"circle-stroke-color":"#ffffff","circle-stroke-width":1,"circle-opacity":layer.opacity}} as LayerSpecification);
@@ -123,7 +140,19 @@ export async function render({model,el,signal,experimental}:Input) {
             const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=ui.visibility[layer.id]??layer.visible;
             const label=document.createElement("label");label.append(toggle,document.createTextNode(layer.name+(layer.valueLabel ? ` · ${layer.valueLabel}` : "")));controls.append(label);
             const legend=document.createElement("div");legend.className="bdobb-maps-legend";
-            for(const entry of layerLegend(layer)){const span=document.createElement("span"),swatch=document.createElement("i");swatch.style.backgroundColor=entry.color;span.append(swatch,document.createTextNode(entry.label));legend.append(span);}controls.append(legend);
+            const ramp=quantitativeRamp(layer);
+            if(ramp) {
+              const scale=document.createElement("div");scale.className="bdobb-maps-scale";
+              scale.setAttribute("role","group");scale.setAttribute("aria-label",layer.valueLabel || layer.name);
+              const strip=document.createElement("div");strip.className="bdobb-maps-gradient";
+              strip.style.backgroundImage=`linear-gradient(to right, ${ramp.low}, ${ramp.high})`;
+              const ticks=document.createElement("div");ticks.className="bdobb-maps-ticks";
+              for(const value of [ramp.min,ramp.min/2+ramp.max/2,ramp.max]){
+                const tick=document.createElement("span");tick.textContent=String(Number(value.toPrecision(7)));ticks.append(tick);
+              }
+              scale.append(strip,ticks);legend.append(scale);
+            }
+            for(const entry of layerLegend(layer).filter(e=>!ramp || e.label==="No value")){const span=document.createElement("span"),swatch=document.createElement("i");swatch.style.backgroundColor=entry.color;span.append(swatch,document.createTextNode(entry.label));legend.append(span);}controls.append(legend);
             const visibility=()=>{for(const id of ids)active.setLayoutProperty(id,"visibility",toggle.checked ? "visible" : "none");};toggle.addEventListener("change",()=>{visibility();saveState({visibility:{...readState(model.get("state")).visibility,[layer.id]:toggle.checked}});});visibility();
             for(const f of features)if(f.geometry?.type==="Point" && (f.display.tag!=null || f.display.marker!=null)) {
               const element=document.createElement("span");element.style.cssText="background:#fbbf24;color:#111827;padding:2px 4px;border-radius:4px;font:11px system-ui";
@@ -142,13 +171,14 @@ export async function render({model,el,signal,experimental}:Input) {
           if(v.bounds)active.fitBounds(v.bounds as [number,number,number,number],{padding:25,duration:0});
           if(v.center)active.jumpTo({center:v.center as [number,number],zoom:v.zoom as number|undefined,bearing:v.bearing as number|undefined,pitch:v.pitch as number|undefined});
           else if(v.pitch!==undefined)active.setPitch(v.pitch as number);
-          if(ui.viewport)active.jumpTo(ui.viewport);
-          active.on("moveend",()=>{if(dead || current!==generation)return;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing()}});});
+          // Keep the canonical normalized selection scope and the donor's layout scope.
+          if(ui.viewport && ui.viewport.stateInsets===d.stateInsets)active.jumpTo(ui.viewport);
+          active.on("moveend",()=>{if(dead || current!==generation)return;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing(),...(d.stateInsets && {stateInsets:true as const})}});});
           if(v.place)warnings.push(`Opening place “${String(v.place)}” is unavailable in the offline index.`);
           status.textContent=[`${count} features · ${d.layers.length} layers`,...warnings].join("\n");
           active.on("click",event=>{
             const f=active.queryRenderedFeatures(event.point).find(f=>f.layer.id!=="background" && !f.layer.id.startsWith("base-"));
-            if(f){const {__map,...properties}=f.properties;select(properties);new Popup().setLngLat(event.lngLat).setText(JSON.stringify(properties,null,2)).addTo(active);}
+            if(f){const {__map,__mapValue,...properties}=f.properties;select(properties);new Popup().setLngLat(event.lngLat).setText(JSON.stringify(properties,null,2)).addTo(active);}
           });
         } catch(error) {status.textContent=error instanceof Error ? error.message : "Map could not draw this payload.";}
       });
