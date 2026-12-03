@@ -88,6 +88,7 @@ fn set_window_pin(app: tauri::AppHandle, id: String, checked: bool, enabled: boo
     Ok(())
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = plugin_scheme::register(tauri::Builder::default())
         .plugin(tauri_plugin_opener::init())

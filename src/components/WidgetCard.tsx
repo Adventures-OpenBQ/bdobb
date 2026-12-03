@@ -77,6 +77,8 @@ import { YouTubeRenderer } from "./renderers/YouTubeRenderer";
 import { NewsfeedRenderer } from "./renderers/NewsfeedRenderer";
 import { LiveGridRenderer } from "./renderers/LiveGridRenderer";
 import { OmniRenderer } from "./renderers/OmniRenderer";
+import { bundledVega } from "../lib/plugins/bundledVega";
+import { isTauri } from "@tauri-apps/api/core";
 import { vegaLiteToPlotly } from "../lib/vegaLite";
 import { highchartsToPlotly } from "../lib/highcharts";
 import { RssRenderer } from "./renderers/RssRenderer";
@@ -1399,8 +1401,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         return <NewsfeedRenderer data={data} />;
       case "chart-vegalite":
       case "chart-highcharts": {
-        // Translated to Plotly rather than given a Vega renderer; an
-        // unmappable spec falls back to the raw view (see vegaLite.ts).
+        if (type === "chart-vegalite" && isTauri()) {
+          return <PluginRenderer widget={widget!} data={data} card={card} resolved={bundledVega} params={params} onApplyParams={applyPluginParams} />;
+        }
         const figure = (type === "chart-vegalite" ? vegaLiteToPlotly : highchartsToPlotly)(data, chartTheme);
         return figure ? (
           <ChartRenderer data={figure} uirevision={paramsKey(query)} />
