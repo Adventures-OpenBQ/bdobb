@@ -78,6 +78,12 @@ export class Geography {
      }
      features.push({id:`${layer.id}-${item.code}-${i}`,geometry:structuredClone(geometry),properties:structuredClone(item),display,...(map.timeline && {time:item[map.timeline.field]})});
     }
+    // For a complete national choropleth, open on the contiguous states.
+    // Alaska and Hawaii retain their real coordinates and remain pannable.
+    if(region.set==='us-states' && map.layers.length===1 && !layer.features.length &&
+       !Object.keys(map.view).length && new Set(features.map(f=>f.properties.code)).size===51) {
+     map.view.bounds=[-125,24,-66,50];
+    }
     delete layer.regions;
    }
    if(layer.flows) {
