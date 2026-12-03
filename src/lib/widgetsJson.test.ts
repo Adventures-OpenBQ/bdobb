@@ -1372,6 +1372,13 @@ describe("normalizeWidgets plugin data", () => {
     const data = { plotly: { figure: {} }, dataKey: "plotly.figure" };
     expect(normalizeWidgets({ f: { type: "plotly", data } }, "b1").widgets[0].pluginData).toEqual(data);
   });
+  it("retains map declarations discovered before the add-in is installed", () => {
+    usePluginRegistryStore.getState().setInstalled([]);
+    const data = { map: { latitude: "lat", longitude: "lon" } };
+    const widget = normalizeWidgets({ m: { type: "map", data } }, "b1").widgets[0];
+    claim("map");
+    expect(widget.pluginData).toEqual(data);
+  });
   it("gives a non-plugin widget no pluginData", () => {
     claim("plotly");
     expect(normalizeWidgets({ t: { type: "table", data: { table: {} } } }, "b1").widgets[0].pluginData).toBeUndefined();

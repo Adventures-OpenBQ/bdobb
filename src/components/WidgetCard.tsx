@@ -618,6 +618,23 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
   /** A note card's one param. */
   const setText = (text: string) => apply({ cardParams: { ...card.params, text }, groupEdits: [] });
 
+  async function applyPluginParams(changes: Record<string, string>) {
+    if (!widget) return;
+    // Read current state for every selection: two writes can precede React's
+    // next render, including a group change immediately followed by a reversal.
+    const active = useDashboardStore.getState().activeDashboard();
+    if (!active) return;
+    const target = active.tabs.flatMap((t) => t.cards).find((c) => c.id === card.id);
+    if (!target) return;
+    const declared = new Set(widget.params.map((p) => p.paramName));
+    const effective = effectiveParams(target, active.groups, widget, active.groupsDisabled);
+    const accepted = Object.fromEntries(Object.entries(changes).filter(
+      ([name, value]) => declared.has(name) && typeof value === "string" && effective[name] !== value,
+    ));
+    if (!Object.keys(accepted).length) return;
+    await apply(splitParamEdit(accepted, target, active.groups, widget, active.groupsDisabled));
+  }
+
   /**
    * A cellOnClick cell was clicked: assign its value to the named parameter.
    *
@@ -1327,7 +1344,7 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
       // (resolvePluginType never answers for RENDERED_TYPES).
       default: {
         const plugin = resolvePluginType(type);
-        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} params={params} onApplyParams={applyPluginParams} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
         return <RawJsonView data={data} />;
       }
     }

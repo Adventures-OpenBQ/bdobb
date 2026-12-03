@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 // The Export menu goes through the native save dialog. Nothing else on this
@@ -45,6 +45,21 @@ vi.mock("../lib/dataClient", async (importOriginal) => ({
  */
 const cellClick = { paramName: "symbol", value: "MSFT", forceUpdate: false };
 const CELL_CLICK_DEFAULT = { ...cellClick };
+
+// The renderer's protocol has its own tests; expose a map selection here to
+// exercise the real card/store/group path rather than jsdom iframe isolation.
+vi.mock("./renderers/PluginRenderer", () => ({
+  PluginRenderer: (props: { params: Record<string, string>; onApplyParams: (edits: Record<string, string>) => Promise<void> }) => (
+    <div>
+      <span data-testid="map-effective-params">{JSON.stringify(props.params)}</span>
+      <button aria-label="Select map point" onClick={() => void props.onApplyParams({ symbol: "MSFT", undeclared: "ignored" })} />
+      <button aria-label="Select and clear map point" onClick={() => {
+        void props.onApplyParams({ symbol: "MSFT" });
+        void props.onApplyParams({ symbol: "AAPL" });
+      }} />
+    </div>
+  ),
+}));
 
 // Wraps the REAL renderer -- every other test in this file still exercises the
 // genuine one, table.widget-table included -- and adds the one thing jsdom
@@ -4966,5 +4981,49 @@ describe('title scrollbar overflow lifecycle', () => {
       f.rendered.unmount();
       expect(f.observers.every(o => o.targets.size === 0)).toBe(true);
     } finally {f.dispose();}
+  });
+});
+
+describe("WidgetCard plugin parameter groups", () => {
+  beforeEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([{
+      id: "maps", version: "1.0.0", name: "Maps", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+      widgets: [{ id: "map", name: "Map", description: "", params: [], handles: [{ type: "map" }], permissions: [], grid: { w: 20, h: 9 } }],
+    }]);
+    register({ type: "map", params: [{ paramName: "symbol", label: "Symbol", type: "text" }] });
+    useWidgetRegistryStore.setState(s => ({ widgets: [...s.widgets, makeWidget({ id: "w2", params: [{ paramName: "symbol", label: "Symbol", type: "text" }] })] }));
+    const bindings = [{ groupId: "g1", paramName: "symbol" }];
+    useDashboardStore.setState({
+      dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [
+        { ...card, id: "c1", params: { symbol: "IBM" }, bindings },
+        { ...card, id: "c2", widgetId: "w2", params: { symbol: "ORCL" }, bindings },
+      ] }], groups: [{ id: "g1", name: "Company", paramName: "symbol", groupType: "symbol", value: "AAPL" }] }],
+      activeId: "d1", activeTabId: "t1",
+    });
+  });
+  afterEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([]);
+  });
+  function Cards() {
+    const cards = useDashboardStore(s => s.dashboards[0].tabs[0].cards);
+    return <>{cards.map(c => <WidgetCard key={c.id} card={c} onRemove={vi.fn()} />)}</>;
+  }
+  it("gives the plugin effective values and routes its selection to the shared group", async () => {
+    render(<Cards />);
+    expect(screen.getByTestId("map-effective-params").textContent).toBe('{"symbol":"AAPL"}');
+    await userEvent.click(screen.getByRole("button", { name: "Select map point" }));
+    await waitFor(() => expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("MSFT"));
+    const cards = useDashboardStore.getState().dashboards[0].tabs[0].cards;
+    expect(cards.map(c => c.params)).toEqual([{ symbol: "IBM" }, { symbol: "ORCL" }]);
+    expect(useWidgetData.mock.calls.filter(([c]) => c.id === "c2").at(-1)![1]).toEqual({ symbol: "MSFT" });
+    expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(1);
+  });
+  it("preserves a rapid group change and reversal before React renders again", async () => {
+    render(<Cards />);
+    await userEvent.click(screen.getByRole("button", { name: "Select and clear map point" }));
+    await waitFor(() => expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(2));
+    expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("AAPL");
   });
 });
