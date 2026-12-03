@@ -103,6 +103,9 @@ import { NewsFeedsDialog } from "./dialogs/NewsFeedsDialog";
 import { TradingViewRenderer } from "./renderers/TradingViewRenderer";
 import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
+import { PluginRenderer } from "./renderers/PluginRenderer";
+import { resolvePluginType, usePluginRegistryStore } from "../lib/plugins/registry";
+import { pluginExportEntries, runPluginExport, usePluginHandles, type PluginExportOption } from "../lib/plugins/exports";
 import { RawRequestView } from "./renderers/RawRequestView";
 import {
   TableRenderer,
@@ -185,6 +188,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // Everything the viewer window hides, a locked card hides too.
   const readOnly = viewer || locked;
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
+  // Re-render when plugins finish loading at startup: the body's resolvePluginType reads the registry directly.
+  usePluginRegistryStore((s) => s.vizHandlers);
   // ParamControls fetches this card's optionsEndpoint param options, so it
   // needs the BackendConfig the card is bound to. useWidgetData resolves the
   // same one internally for its own fetch; this is the only other place the
@@ -282,6 +287,18 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * Escape/outside-press dismissal.
    */
   const [exportSubOpen, setExportSubOpen] = useState(false);
+  // A plugin card's running frame (none until its module loads) and the export options it offers, asked each time Export ▸ opens.
+  const pluginLive = usePluginHandles((s) => s.live[card.id]);
+  const [pluginOptions, setPluginOptions] = useState<PluginExportOption[]>([]);
+  useEffect(() => {
+    setPluginOptions([]);
+    if (!exportSubOpen || !pluginLive) return;
+    let live = true;
+    void pluginExportEntries(pluginLive.handle, resolvePluginType(widget?.type)?.widget.permissions ?? [], pluginLive.exports).then((options) => live && setPluginOptions(options));
+    return () => {
+      live = false;
+    };
+  }, [exportSubOpen, pluginLive, widget?.type]);
   const [columnsSubOpen, setColumnsSubOpen] = useState(false);
   /** Copy to ▸: which dashboard/tab list is expanded. Same in-place-section
    * contract as exportSubOpen/columnsSubOpen above. */
@@ -513,11 +530,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const forms = widget ? bodyParams(widget, "form") : [];
   const hasControls = widget ? visibleParams(widget).length > 0 : false;
   const hasVideoParameters = !readOnly && widget?.type === "youtube";
+  // A plugin widget with settings draws its form into the Parameters panel, as a YouTube card draws its controls.
+  const hasPluginSettings = !readOnly && !!resolvePluginType(widget?.type)?.widget.settings;
   const hasChartParameters = !readOnly && Boolean(card.linkedChart && card.linkedSource);
   const linkedMetric = isLinkedMetricCard(card);
   const linkedPresentation = linkedMetric || (!!card.linkedSource && !!card.linkedChart);
   const hasLinkedParameters = linkedPresentation && !!dashboard && !readOnly;
-  const hasParameters = hasLinkedParameters || (!linkedPresentation && (hasControls || hasVideoParameters) && !locked);
+  const hasParameters = hasLinkedParameters || (!linkedPresentation && (hasControls || hasVideoParameters || hasPluginSettings) && !locked);
   // Does the ◷ do anything on this card? Yes when the hook has a request to
   // repeat (fetchesData), or when the renderer takes `refreshKey` and does
   // its own reload. Otherwise -- a framed page, a note, the clock, the keys
@@ -977,8 +996,17 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * writers. Named for the card's title (the dropped file's name), with no
    * params: a local card's only param is the stored copy's id.
    */
-  async function runExport(kind: ExportKind) {
+  async function runExport(kind: ExportKind | PluginExportOption) {
     const name = widget?.name ?? card.widgetId;
+    if (typeof kind === "object") {
+      const option = kind;
+      const handle = pluginLive?.handle;
+      // runPluginExport never throws: its failures reach the card through setExportNotice.
+      await menuAction("Export", `widget ${clampLogName(name)} plugin export`, async () => {
+        if (handle) await runPluginExport(handle, option, name, query, setExportNotice);
+      });
+      return;
+    }
     // The widget's name and the error, never a row, a cell or a param
     // value: a payload can carry anything the backend holds.
     // The name is the WIDGET's, which came from whatever backend the user
@@ -1548,9 +1576,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       // "iframe", "note" and "clock" are handled by the early returns above,
       // before any of the fetch-status/raw/chart gates — none reaches this switch.
       // An unexpected shape or an unrecognised type lands here — never a
-      // blank card.
-      default:
+      // blank card. An installed plugin draws a type no case above claims
+      // (resolvePluginType never answers for RENDERED_TYPES).
+      default: {
+        const plugin = resolvePluginType(type);
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} settingsHost={paramsOpen && !readOnly ? paramsHost : null} />;
         return <RawJsonView data={data} />;
+      }
     }
   }
 
@@ -1927,6 +1959,11 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                                 </button>
                               );
                             })}
+                            {pluginOptions.map((option) => (
+                              <button key={`plugin:${option.id}`} type="button" role="menuitem" onClick={() => void runExport(option)}>
+                                {option.label}
+                              </button>
+                            ))}
                           </div>
                         ) : null}
                       </>
@@ -2227,7 +2264,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             .card-params-panel). A child of <header>, after .card-controls,
             on a line of its own under the bar (the header wraps). Docked,
             not floating, since v5.5.1 -- see paramsOpen. */}
-        {linkedPresentation ? linkedParametersPanel : paramsOpen && !minimized && (hasControls && controlProps || hasVideoParameters) ? (
+        {linkedPresentation ? linkedParametersPanel : paramsOpen && !minimized && (hasControls && controlProps || hasVideoParameters || hasPluginSettings) ? (
           <div className="card-params-panel" role="region" aria-label="Parameters" ref={linkedParamsRef}>
             {hasControls && controlProps ? <>
             <ParamControls

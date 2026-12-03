@@ -31,6 +31,8 @@ import { bootstrap, viewerIdFromLocation } from "./lib/bootstrap";
 import { onDashboardChanged } from "./lib/dashboardSync";
 import { DOCKS_ID } from "./lib/dashboardsFile";
 import { logError, logInfo } from "./lib/logger";
+import { refreshInstalledPlugins } from "./lib/plugins/packages";
+import { isPluginHostPlatform } from "./lib/plugins/platform";
 import { servedTemporalApp } from "./lib/temporal/portable";
 import { firstDashboardInReadingOrder, focusDashboardInWorkspace } from "./lib/workspaceFocus";
 import { useAgentDiscovery } from "./stores/agentDiscoveryStore";
@@ -516,6 +518,12 @@ export default function App() {
     // viewerId comes from useState, so it is stable for the component's life
     // and each live effect subscribes to this mount's one startup promise.
   }, [viewerId]);
+
+  // Installed plugins, desktop only: the web build has no plugin folder. A failure costs the plugins, never startup.
+  useEffect(() => {
+    if (isPluginHostPlatform())
+      void refreshInstalledPlugins().catch((err: unknown) => logError(`failed to load installed plugins: ${err}`));
+  }, []);
 
   // The viewer's only way to hear about the main window's writes. Without it
   // the window is a snapshot taken when it opened, so a parameter shared

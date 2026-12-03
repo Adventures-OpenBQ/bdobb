@@ -43,9 +43,10 @@ import { runAppsImport } from "../runAppsImport";
 import { DialogShell } from "./DialogShell";
 import { DialogTabs } from "./DialogTabs";
 import { RangeRow } from "./RangeRow";
+import { PluginsSection } from "./settings/PluginsSection";
 import { ServiceSection } from "./settings/ServiceSection";
 
-type SettingsTab = "general" | "widget" | "layout" | "locked" | "logs";
+type SettingsTab = "general" | "widget" | "layout" | "locked" | "plugins" | "logs";
 
 // The app's own sections. Since v3.0.3 the Provider keys tab is not one of
 // them: it is a service section (below), there only when a backend runs
@@ -55,6 +56,7 @@ const TABS: Array<[SettingsTab, string]> = [
   ["widget", "Widget"],
   ["layout", "Layout"],
   ["locked", "Locked Widgets"],
+  ["plugins", "Plugins"],
   ["logs", "Logs"],
 ];
 
@@ -207,11 +209,11 @@ export function SettingsDialog({
   const backends = useBackendsStore((s) => s.backends);
   // Service sections are whatever the connected backends advertise right now
   // (docs/settings-widgets.md), already sorted by backend name then label, so
-  // they are rebuilt when discovery changes either. They sit between Layout
-  // and Logs; Logs stays last.
+  // they are rebuilt when discovery changes either. They sit between Locked
+  // Widgets and Plugins; Plugins and Logs stay last.
   const services = useMemo(() => serviceSettingsEntries(widgets, backends), [widgets, backends]);
   const items = useMemo<Array<[string, string]>>(
-    () => [...TABS.slice(0, -1), ...services.map((e): [string, string] => [e.id, e.label]), TABS[TABS.length - 1]],
+    () => [...TABS.slice(0, -2), ...services.map((e): [string, string] => [e.id, e.label]), ...TABS.slice(-2)],
     [services],
   );
 
@@ -940,6 +942,13 @@ export function SettingsDialog({
               </>
             }
           />
+        </>
+      ) : null}
+
+      {active === "plugins" ? (
+        <>
+          <Heading title="Plugins" description="Add widget types from plugin packages." />
+          <PluginsSection />
         </>
       ) : null}
 

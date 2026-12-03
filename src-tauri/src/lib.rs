@@ -6,6 +6,7 @@ mod save_panel;
 mod video_wrapper;
 mod youtube_pip;
 mod picture_in_picture;
+mod plugin_scheme;
 
 use tauri::Manager;
 
@@ -152,7 +153,7 @@ fn cover_screen_edges(window: &tauri::WebviewWindow) {
 // and must not be removed as unused. Inert on desktop.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default()
+    let builder = plugin_scheme::register(tauri::Builder::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
