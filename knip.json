@@ -14,7 +14,8 @@
   "ignore": [
     "LICENSES/**",
     "scripts/*.d.mts",
-    "src/lib/reportModelActivation.ts"
+    "src/lib/reportModelActivation.ts",
+    "src-tauri/plugin-shell/**"
   ],
   "ignoreBinaries": [
     "openssl"

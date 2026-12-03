@@ -13,3 +13,8 @@
 export async function invoke<T>(cmd: string, _args?: Record<string, unknown>): Promise<T> {
   throw new Error(`browser-shim: no handler for invoke("${cmd}")`);
 }
+
+/** The browser build is never the native app (the plugin host is desktop only). */
+export function isTauri(): boolean {
+  return false;
+}
