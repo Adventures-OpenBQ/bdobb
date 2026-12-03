@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { isValidCurrency } from "./format";
 import { isFoldersFile, type FoldersFile } from "./foldersFile";
 import { importRefusal } from "./importLimits";
 import { isRecord } from "./isRecord";
@@ -38,6 +39,7 @@ export const BUNDLE_SETTINGS_KEYS = [
   "fontSize",
   "matchDashboardSymbol",
   "maxDecimalPlaces",
+  "defaultCurrency",
   "minimizeButton",
   "collapseWidgetControls",
   "cornerDragHandles",
@@ -126,6 +128,7 @@ const LABELS: Record<string, string> = {
   defaultTicker: "Default ticker",
   matchDashboardSymbol: "Match dashboard symbol",
   maxDecimalPlaces: "Maximum decimal places",
+  defaultCurrency: "Default currency",
   minimizeButton: "Minimize button",
   collapseWidgetControls: "Collapse widget controls",
   cornerDragHandles: "Corner drag handles",
@@ -163,6 +166,10 @@ function validateField(key: string, raw: unknown): FieldResult {
       return (VALID_MAX_DECIMALS as readonly number[]).includes(raw as number)
         ? { ok: true, value: raw }
         : { ok: false, refusal: "maxDecimalPlaces must be a whole number from 0 to 5." };
+    case "defaultCurrency":
+      return isValidCurrency(raw)
+        ? { ok: true, value: raw }
+        : { ok: false, refusal: "defaultCurrency must be a 3-letter ISO currency code." };
     case "railWidth":
       return typeof raw === "number" && Number.isInteger(raw) && raw >= RAIL_WIDTH_MIN && raw <= RAIL_WIDTH_MAX
         ? { ok: true, value: raw }

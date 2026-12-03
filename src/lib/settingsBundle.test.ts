@@ -37,6 +37,7 @@ test("export writes kind, version, the 11 keys, and null for absent optionals", 
       "fontSize",
       "matchDashboardSymbol",
       "maxDecimalPlaces",
+      "defaultCurrency",
       "minimizeButton",
       "collapseWidgetControls",
       "cornerDragHandles",
@@ -229,4 +230,16 @@ test("settings storage describes this machine: never exported, ignored on import
     expect(plan.patch).toEqual({ theme: "light" });
     expect(plan.warnings).toContain("Ignored unknown fields: settingsStorage.");
   }
+});
+
+test("defaultCurrency round-trips; a bad code is rejected", () => {
+  const text = exportBundle({ ...CURRENT, defaultCurrency: "GBP" }, makeEmptyFolders());
+  const ok = planSettingsImport(text, bytes(text), CURRENT);
+  expect(ok.ok).toBe(true);
+  if (ok.ok) expect(ok.patch.defaultCurrency).toBe("GBP");
+
+  const bad = JSON.stringify({ kind: "bdobb-settings", version: 1, settings: { defaultCurrency: "nope" } });
+  const plan = planSettingsImport(bad, bytes(bad), CURRENT);
+  if (plan.ok) expect(plan.patch).not.toHaveProperty("defaultCurrency");
+  else expect(plan.refusal).toContain("defaultCurrency");
 });

@@ -275,6 +275,7 @@ describe("resolveSymbolOverride", () => {
     fontSize: "medium",
     matchDashboardSymbol: false,
     maxDecimalPlaces: 2,
+    defaultCurrency: "USD",
     minimizeButton: false,
     collapseWidgetControls: false,
     cornerDragHandles: false,

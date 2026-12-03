@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { isValidCurrency } from "./format";
 import { isRecord } from "./isRecord";
 import { ABSENT, loadJson, saveJson } from "./jsonStore";
 import type { Settings } from "./types";
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: "medium",
   matchDashboardSymbol: false,
   maxDecimalPlaces: 2,
+  defaultCurrency: "USD",
   minimizeButton: false,
   collapseWidgetControls: false,
   cornerDragHandles: false,
@@ -75,6 +77,9 @@ export function withDefaults(loaded: Partial<Settings>): Settings {
     )
       ? (loaded.maxDecimalPlaces as Settings["maxDecimalPlaces"])
       : DEFAULT_SETTINGS.maxDecimalPlaces,
+    defaultCurrency: isValidCurrency(loaded.defaultCurrency)
+      ? loaded.defaultCurrency.toUpperCase()
+      : DEFAULT_SETTINGS.defaultCurrency,
     // Clamped, not downgraded: an out-of-range slider value is still the
     // user's intent, and the nearest legal width honours it. Non-finite
     // (which JSON cannot express, so only an in-process caller can supply)

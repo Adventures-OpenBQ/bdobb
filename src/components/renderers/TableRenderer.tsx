@@ -213,6 +213,7 @@ const PlainTable = memo(function PlainTable({
   columns: string[];
 }) {
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
+  const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   return (
     <div className="table-scroll">
       {/* `plain` only turns off what the toolkit's header offers -- the
@@ -241,6 +242,9 @@ const PlainTable = memo(function PlainTable({
                     Object.hasOwn(row, field) ? row[field] : undefined,
                     field,
                     maxDecimalPlaces,
+                    undefined,
+                    undefined,
+                    defaultCurrency,
                   )}
                 </td>
               ))}
@@ -286,6 +290,7 @@ function VirtualTable({
   // unknown }, so the persisted array IS a ColumnFiltersState.
   const columnFilters = tableState.columnFilters ?? NO_FILTERS;
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
+  const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   /**
    * The field a header drag started on. Kept here as well as on the event
    * because dataTransfer.getData() is not readable during dragover, which is
@@ -507,7 +512,7 @@ function VirtualTable({
             const nums = sparklineValues(value, column.sparkline);
             if (nums.length > 0) return <SparklineCell values={nums} config={column.sparkline} />;
           }
-          const text = formatCell(value, column.field, maxDecimalPlaces, undefined, column.format);
+          const text = formatCell(value, column.field, maxDecimalPlaces, undefined, column.format, defaultCurrency);
           const shown = column.renderFn.includes("titleCase") ? titleCase(text) : text;
           if (!column.hoverCard) return shown;
           const original = ctx.row.original;
@@ -515,7 +520,7 @@ function VirtualTable({
           return <HoverCardCell text={shown} card={column.hoverCard} source={source} />;
         },
       })),
-    [columns, filterKinds, maxDecimalPlaces, sorting],
+    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting],
   );
 
   const table = useReactTable({
