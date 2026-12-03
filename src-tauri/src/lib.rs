@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 mod migrate;
+mod plugin_scheme;
 mod save_panel;
 mod video_wrapper;
 
 use tauri::Manager;
 
 pub fn run() {
-    let builder = tauri::Builder::default()
+    let builder = plugin_scheme::register(tauri::Builder::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
