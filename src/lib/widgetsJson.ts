@@ -8,8 +8,9 @@ import { asRecord, isRecord } from "./isRecord";
 import { logOnce } from "./logger";
 import { parseFyEndMonth } from "./periods";
 import { safeUrl } from "./safeUrl";
-import { AGG_NAMES, HINT_STATUSES, UDF_COLOR_KEYS } from "./types";
+import { BUCKETS, AGG_NAMES, HINT_STATUSES, UDF_COLOR_KEYS } from "./types";
 import type {
+  PivotConfig,
   AggregationHint,
   CandleColors,
   ColumnFormatterFn,
@@ -299,7 +300,7 @@ function toParams(
   return { params, dropped: total - parsed.length, wrongShape: false, shadowed };
 }
 
-const CELL_DATA_TYPES = new Set(["text", "number", "boolean", "date", "dateString", "object"]);
+export const CELL_DATA_TYPES = new Set(["text", "number", "boolean", "date", "dateString", "object"]);
 
 const FORMATTER_FNS = new Set([
   "int",
@@ -396,6 +397,59 @@ function toTable(data: Record<string, unknown> | undefined): TableSpec | undefin
   const formatterFn = toFormatterFn(table.formatterFn);
   if (formatterFn) spec.formatterFn = formatterFn;
   return spec;
+}
+
+/**
+ * `data.table.pivot`. The manifest is untrusted JSON, so every part is checked
+ * and a bad part is DROPPED, never coerced — and the widget is never rejected
+ * for it: a wrong preset costs the preset, not the card.
+ *
+ * A field listed in both group lists keeps its first placement (one list
+ * only), and duplicates within a list collapse; neither counts as malformed
+ * beyond the duplicate itself.
+ *
+ * `enabled` defaults to true: an author who wrote a preset meant it to show.
+ */
+export function toPivot(data: Record<string, unknown> | undefined): PivotConfig | undefined {
+  const table = isRecord(data?.table) ? data.table : null;
+  const raw = table && Object.hasOwn(table, "pivot") && isRecord(table.pivot) ? table.pivot : null;
+  if (!raw) return undefined;
+
+  const taken = new Set<string>();
+  const list = (value: unknown): string[] => {
+    if (!Array.isArray(value)) return [];
+    const out: string[] = [];
+    for (const item of value) {
+      if (typeof item !== "string" || item === "" || taken.has(item)) continue;
+      taken.add(item);
+      out.push(item);
+    }
+    return out;
+  };
+  // fromEntries, never a spread with a computed key: a field named
+  // "__proto__" must land as an own property, as everywhere else here.
+  const map = <T extends string>(value: unknown, allowed: readonly T[]): Record<string, T> | undefined => {
+    if (value === undefined) return undefined;
+    if (!isRecord(value)) return undefined;
+    const entries: [string, T][] = [];
+    for (const [field, name] of Object.entries(value)) {
+      if ((allowed as readonly unknown[]).includes(name)) entries.push([field, name as T]);
+    }
+    return entries.length > 0 ? (Object.fromEntries(entries) as Record<string, T>) : undefined;
+  };
+
+  const grouping = list(raw.grouping);
+  const split = list(raw.split);
+  const buckets = map(raw.buckets, BUCKETS);
+  const aggregationFns = map(raw.aggregationFns, AGG_NAMES);
+  const enabled = typeof raw.enabled === "boolean" ? raw.enabled : true;
+
+  // Nothing to group or split by is no preset at all.
+  if (grouping.length === 0 && split.length === 0) return undefined;
+  const pivot: PivotConfig = { enabled, grouping, split };
+  if (buckets) pivot.buckets = buckets;
+  if (aggregationFns) pivot.aggregationFns = aggregationFns;
+  return pivot;
 }
 
 /**
