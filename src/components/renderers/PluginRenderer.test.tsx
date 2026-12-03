@@ -17,6 +17,8 @@ import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import type { DashboardCard, WidgetDef } from "../../lib/types";
 import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
 import { useSettingsStore } from "../../stores/settingsStore";
+import { useDashboardStore } from "../../stores/dashboardStore";
+import { MAX_CONFIG_BYTES } from "../../lib/plugins/limits";
 
 // Synchronous stand-in for MessageChannel, as in host.test.ts.
 class FakePort {
@@ -205,6 +207,90 @@ describe("PluginRenderer", () => {
     ]);
     expect(container.querySelector("iframe")).toBe(frame);
     expect(sent("dispose")).toEqual([]);
+  });
+
+  describe("config/state writes", () => {
+    const rw: ResolvedPluginWidget = {
+      ...resolved,
+      widget: {
+        ...resolved.widget,
+        settings: { schema: { properties: { mode: { enum: ["a", "b"] } } }, defaults: {} },
+        model: { traits: { config: { bind: "config", access: "readwrite" }, zoom: { bind: "config:zoom", access: "readwrite" }, state: { bind: "state", access: "readwrite" } } },
+      },
+    };
+    const rwCard = { ...card, plugin: { config: { mode: "a" }, state: { s: 1 } } } as DashboardCard;
+    let patch: ReturnType<typeof vi.fn>;
+    const realPatch = useDashboardStore.getState().patchCardField;
+    beforeEach(() => {
+      patch = vi.fn().mockResolvedValue(undefined);
+      useDashboardStore.setState({ patchCardField: patch as never });
+    });
+    afterEach(() => useDashboardStore.setState({ patchCardField: realPatch }));
+    async function running(ui = <PluginRenderer widget={widgetDef} data={[1]} card={rwCard} resolved={rw} />) {
+      const result = await render(ui);
+      ready();
+      send(HELLO);
+      send({ t: "loaded", exports: [] });
+      return result;
+    }
+
+    test("a config write persists on the card and is echoed as accepted", async () => {
+      await running();
+      send({ t: "write", traits: { config: { mode: "b" } } });
+      expect(patch).toHaveBeenCalledWith("c1", "plugin", { config: { mode: "b" } });
+      expect(sent("echo").at(-1)).toEqual({ t: "echo", traits: { config: { mode: "b" } } });
+    });
+
+    test("a config:key write merges into the card's config; a state write persists state", async () => {
+      await running();
+      send({ t: "write", traits: { zoom: 3, state: { s: 2 } } });
+      expect(patch).toHaveBeenCalledWith("c1", "plugin", { config: { mode: "a", zoom: 3 }, state: { s: 2 } });
+      expect(sent("echo").at(-1)).toEqual({ t: "echo", traits: { zoom: 3, state: { s: 2 } } });
+    });
+
+    test("an oversized write is not persisted and the previous value is echoed back", async () => {
+      await running();
+      send({ t: "write", traits: { config: { big: "x".repeat(MAX_CONFIG_BYTES) } } });
+      expect(patch).not.toHaveBeenCalled();
+      expect(sent("echo").at(-1)).toEqual({ t: "echo", traits: { config: { mode: "a" } } });
+    });
+
+    test("a settings change reaches the running frame as a push, without restarting the host", async () => {
+      const { container, rerender } = await running();
+      const frame = container.querySelector("iframe");
+      rerender(<PluginRenderer widget={widgetDef} data={[1]} card={{ ...rwCard, plugin: { ...rwCard.plugin, config: { mode: "b" } } }} resolved={rw} />);
+      expect(sent("push").at(-1)).toMatchObject({ traits: { config: { mode: "b" } } });
+      expect(container.querySelector("iframe")).toBe(frame);
+      expect(sent("dispose")).toEqual([]);
+      expect(sent("load")).toHaveLength(1);
+    });
+
+    test("the settings form draws into the card's settings host and writes {config}", async () => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      await running(<PluginRenderer widget={widgetDef} data={[1]} card={rwCard} resolved={rw} settingsHost={host} />);
+      const select = host.querySelector("select")!;
+      act(() => {
+        select.value = "1";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(patch).toHaveBeenCalledWith("c1", "plugin", { config: { mode: "b" } });
+      host.remove();
+    });
+
+    test("a settings save the store refuses shows the reason in the form", async () => {
+      patch.mockRejectedValue(new RangeError("too big"));
+      const host = document.createElement("div");
+      document.body.append(host);
+      await running(<PluginRenderer widget={widgetDef} data={[1]} card={rwCard} resolved={rw} settingsHost={host} />);
+      const select = host.querySelector("select")!;
+      await act(async () => {
+        select.value = "1";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/not saved/i);
+      host.remove();
+    });
   });
 
   test("unmount disposes the host", async () => {

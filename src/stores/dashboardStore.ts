@@ -36,6 +36,7 @@ import type {
   TableCardState,
   WidgetDef,
 } from "../lib/types";
+import { pluginWriteFits } from "../lib/plugins/limits";
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
 
 export type TableCommitGuard = {
@@ -268,6 +269,11 @@ type CardFieldPatch = {
   /** v5.5.1: the Parameters panel is docked open; `null` (closed) deletes it. */
   paramsOpen: boolean;
   calendar: Partial<import("../lib/types").CalendarCardState>;
+  /**
+   * A plugin card's config and module state, merged onto `card.plugin` (a null part deletes it). A part over
+   * MAX_CONFIG_BYTES / MAX_STATE_BYTES is refused: the call rejects with a RangeError and nothing is written.
+   */
+  plugin: { config?: Record<string, unknown> | null; state?: unknown };
 };
 type CardField = keyof CardFieldPatch;
 
@@ -1361,6 +1367,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
     },
 
     patchCardField: async (cardId, field, value) => {
+      if (field === "plugin" && value !== null && !pluginWriteFits(value as CardFieldPatch["plugin"]))
+        throw new RangeError("The plugin's settings or state are too large to save with the card.");
       await mutateActive((d) =>
         updateCardInDashboard(d, cardId, (c) => {
           const next = { ...c };
@@ -1374,6 +1382,11 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
             if (field === "table" && next.tableDefinition) next.tableDefinition = { ...next.tableDefinition, table: {} };
           } else if (field === "table") next.table = { ...c.table, ...(value as Partial<TableCardState>) };
           else if (field === "calendar") next.calendar = { ...c.calendar, ...(value as Partial<import("../lib/types").CalendarCardState>) };
+          else if (field === "plugin") {
+            const plugin: Record<string, unknown> = { ...c.plugin, ...(value as CardFieldPatch["plugin"]) };
+            for (const part of ["config", "state"]) if (plugin[part] === null) delete plugin[part];
+            next.plugin = plugin;
+          }
           else Object.assign(next, { [field]: value });
           return next;
         }),
