@@ -1,6 +1,6 @@
 # FINOS Workspace plugin host in BDOBB — design (draft)
 
-Date: 2026-12-02. Repo: Adventures-OpenBQ/bdobb. Status: draft, reviewed once by a fresh reader (2026-12-03), not approved.
+Date: 2026-12-02. Repo: Adventures-OpenBQ/bdobb. Status: approved by the user on 2026-12-03 with the six proposed calls; gating spike passed on macOS.
 Compared against: `finos-labs/finos-workspace` default branch and BDOBB
 `origin/main` (adf7b494, 11.0.0).
 
@@ -157,6 +157,29 @@ for a plugin-handled type, as the AG Grid adapter does for its two types.
   it does for its asset protocol. Check in the same spike.
 - Whether `normalizeWidgets` keeps the raw `data.<type>` block today; the
   reviewer could not confirm it.
+
+## Spike result (2026-12-03)
+
+A throwaway Tauri app with BDOBB's pinned versions (tauri 2.11.5, wry 0.55.1)
+and BDOBB's packaged content policy plus `frame-src ... bdobb-plugin:` was run
+on macOS. Source kept until this work is done at
+`~/Developer/_builds/finos-plugin-spike` (`src/main.rs`, `dist/main.js`).
+
+- `register_uri_scheme_protocol("bdobb-plugin", ...)` serving the shell page
+  with the policy as a response header works. The frame `src` is
+  `bdobb-plugin://localhost/`; the parent sees its origin as `"null"`.
+- The unchanged upstream `shell.js` completed the handshake: runtime 1, AFM
+  0.11, all ten checks passed (six sandbox checks and the four policy probes),
+  so the header policy is in force and Tauri did not replace it.
+- `load` with a module's bytes reached `loaded`: `import()` of a `blob:` URL
+  works in this webview's opaque-origin frame. A classic worker started from a
+  typed `blob:` URL also ran.
+- The parent could not read the frame's document.
+- Oddity: the frame's `eval` probe also raises a `securitypolicyviolation`
+  event on the parent document (`script-src eval`). Harmless, but the host
+  must not treat parent-side violation events as its own.
+- Not tested: Windows and Linux webviews, where the scheme's address is
+  `http://bdobb-plugin.localhost/`; WebAssembly inside the frame.
 
 ## Success criteria
 
