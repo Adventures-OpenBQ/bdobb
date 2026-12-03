@@ -28,14 +28,14 @@
 
 ### Task 1: Host metadata and grouped parameter contract
 
-**Files:** Modify `src/lib/plugins/traits.ts`, `src/components/renderers/PluginRenderer.tsx`, `src/components/WidgetCard.tsx`; extend their existing tests.
+**Files:** Modify `src/lib/plugins/traits.ts`, `src/components/renderers/PluginRenderer.tsx`, `src/components/WidgetCard.tsx`; extend their existing tests. Also retain non-native metadata in `widgetsJson.ts` so discovery before installation does not lose it.
 
 **Interfaces:** Read-only `BaseTraits.widgetData: unknown`; `PluginRenderer` receives effective parameters and an `onApplyParams(edits: Record<string,string>): Promise<void>` callback implemented with existing splitParamEdit/apply. Never expose BackendConfig as a trait.
 
-- [ ] Add failing tests: read-only metadata arrives, unknown writes rejected, an effective grouped state differs from stale card.params, selection changes its group and sibling card.
-- [ ] Run targeted tests and retain RED output.
-- [ ] Implement the additive trait and shared edit callback.
-- [ ] Run plugin traits/renderer/WidgetCard and grouping tests; retain GREEN output and commit only this task.
+- [x] Add failing tests: read-only metadata arrives, unknown writes rejected, an effective grouped state differs from stale card.params, selection changes its group and sibling card.
+- [x] Run targeted tests and retain RED output.
+- [x] Implement the additive trait and shared edit callback.
+- [x] Run plugin traits/renderer/WidgetCard and grouping tests; retain GREEN output and commit only this task.
 
 ### Task 2: Bounded map resource capability
 
@@ -80,4 +80,4 @@
 
 ## Execution state
 
-Engine selection is approved. Design/plan capture discovered host requirements; no Maps product implementation has started. Main overnight regression remains active. Avoid treating this plan as proof that file readers, resources, or mobile hosting already work.
+Task 1 is implemented and covered by unit/integration tests: read-only widget declarations, effective group values, declared-parameter callbacks, sibling propagation and rapid reversal. Discovery retains non-native metadata before add-in installation. This is host contract work only; the Maps package, bounded resource command, native install/rendering and mobile hosting are still pending. The main overnight regression remains active.
