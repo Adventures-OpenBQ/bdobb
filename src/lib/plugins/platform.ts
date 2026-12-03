@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTauri } from "@tauri-apps/api/core";
 
-/** Plugins run only in the packaged desktop app: the bdobb-plugin: scheme exists nowhere else. */
+/** Packaged desktop and iOS apps register the sandboxed plugin frame scheme. */
 export function isPluginHostPlatform(): boolean {
   const platform = import.meta.env.TAURI_ENV_PLATFORM;
-  return isTauri() && platform !== "ios" && platform !== "android";
+  return isTauri() && platform !== "android";
 }

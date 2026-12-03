@@ -3,7 +3,7 @@
 import { confirm, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import type { InstalledPlugin } from "../../../lib/plugins/manifest";
-import { installPackageFromFolder, listInstalledPlugins, refreshInstalledPlugins, removePlugin } from "../../../lib/plugins/packages";
+import { installPackageFromFolder, installPackageFromZip, listInstalledPlugins, refreshInstalledPlugins, removePlugin } from "../../../lib/plugins/packages";
 import { isPluginHostPlatform } from "../../../lib/plugins/platform";
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -31,16 +31,19 @@ export function PluginsSection() {
     if (onPlatform) void reload();
   }, [onPlatform, reload]);
 
-  if (!onPlatform) return <p className="bd-muted">Plugins are available on the desktop app.</p>;
+  if (!onPlatform) return <p className="bd-muted">Plugins are available in the desktop and iPad apps.</p>;
 
-  async function install() {
+  async function install(archive: boolean) {
     setReasons([]);
     // recursive: without it the picked package's subfolders fall outside the fs scope.
-    const dir = await open({ directory: true, recursive: true });
-    if (typeof dir !== "string") return;
     setInstalling(true);
     try {
-      await installPackageFromFolder(dir);
+      const path = await open(archive
+        ? { multiple: false, filters: [{ name: "Widget extension", extensions: ["zip"] }] }
+        : { directory: true, recursive: true });
+      if (typeof path !== "string") return;
+      if (archive) await installPackageFromZip(path);
+      else await installPackageFromFolder(path);
       await refreshInstalledPlugins();
       await reload();
     } catch (err) {
@@ -72,9 +75,10 @@ export function PluginsSection() {
     <>
       <p className="bd-muted">Plugins add widget types. Installing a plugin trusts it: only install packages you got from a source you trust.</p>
       <div className="bd-inline">
-        <button type="button" className="bd-button" disabled={installing} onClick={() => void install()}>
+        <button type="button" className="bd-button" disabled={installing} onClick={() => void install(true)}>Install from file…</button>
+        {import.meta.env.TAURI_ENV_PLATFORM !== "ios" && <button type="button" className="bd-button" disabled={installing} onClick={() => void install(false)}>
           Install from folder…
-        </button>
+        </button>}
         {installing ? <span className="bd-muted" role="status">Installing…</span> : null}
       </div>
       {reasons.length > 0 ? (
