@@ -85,6 +85,7 @@ import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
 import { PluginRenderer } from "./renderers/PluginRenderer";
 import { resolvePluginType, usePluginRegistryStore } from "../lib/plugins/registry";
+import { pluginExportEntries, runPluginExport, usePluginHandles, type PluginExportOption } from "../lib/plugins/exports";
 import { RawRequestView } from "./renderers/RawRequestView";
 import {
   TableRenderer,
@@ -243,6 +244,18 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * Escape/outside-press dismissal.
    */
   const [exportSubOpen, setExportSubOpen] = useState(false);
+  // A plugin card's running frame (none until its module loads) and the export options it offers, asked each time Export ▸ opens.
+  const pluginLive = usePluginHandles((s) => s.live[card.id]);
+  const [pluginOptions, setPluginOptions] = useState<PluginExportOption[]>([]);
+  useEffect(() => {
+    setPluginOptions([]);
+    if (!exportSubOpen || !pluginLive) return;
+    let live = true;
+    void pluginExportEntries(pluginLive.handle, resolvePluginType(widget?.type)?.widget.permissions ?? [], pluginLive.exports).then((options) => live && setPluginOptions(options));
+    return () => {
+      live = false;
+    };
+  }, [exportSubOpen, pluginLive, widget?.type]);
   const [columnsSubOpen, setColumnsSubOpen] = useState(false);
   /** Copy to ▸: which dashboard/tab list is expanded. Same in-place-section
    * contract as exportSubOpen/columnsSubOpen above. */
@@ -866,8 +879,15 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * writers. Named for the card's title (the dropped file's name), with no
    * params: a local card's only param is the stored copy's id.
    */
-  async function runExport(kind: ExportKind) {
+  async function runExport(kind: ExportKind | PluginExportOption) {
     const name = widget?.name ?? card.widgetId;
+    if (typeof kind === "object") {
+      setExportOpen(false);
+      setExportNotice(null);
+      const handle = pluginLive?.handle;
+      if (handle) await runPluginExport(handle, kind, name, query, setExportNotice);
+      return;
+    }
     // The widget's name and the error, never a row, a cell or a param
     // value: a payload can carry anything the backend holds.
     // The name is the WIDGET's, which came from whatever backend the user
@@ -1859,6 +1879,11 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                                 {"Excel pivot table"}
                               </button>
                             ) : null}
+                            {pluginOptions.map((option) => (
+                              <button key={`plugin:${option.id}`} type="button" role="menuitem" onClick={() => void runExport(option)}>
+                                {option.label}
+                              </button>
+                            ))}
                           </div>
                         ) : null}
                       </>

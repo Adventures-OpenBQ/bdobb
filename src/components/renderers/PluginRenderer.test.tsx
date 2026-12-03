@@ -19,6 +19,7 @@ import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useDashboardStore } from "../../stores/dashboardStore";
 import { MAX_CONFIG_BYTES } from "../../lib/plugins/limits";
+import { usePluginHandles } from "../../lib/plugins/exports";
 
 // Synchronous stand-in for MessageChannel, as in host.test.ts.
 class FakePort {
@@ -298,5 +299,18 @@ describe("PluginRenderer", () => {
     ready();
     unmount();
     expect(sent("dispose")).toHaveLength(1);
+  });
+
+  test("the live host is shared per card once the module loads, and removed on unmount", async () => {
+    const { unmount } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    ready();
+    send(HELLO);
+    expect(usePluginHandles.getState().live[card.id]).toBeUndefined();
+    send({ t: "loaded", exports: ["exportOptions", "exportData"] });
+    const live = usePluginHandles.getState().live[card.id];
+    expect(live?.exports).toEqual(["exportOptions", "exportData"]);
+    expect(typeof live?.handle.callExport).toBe("function");
+    unmount();
+    expect(usePluginHandles.getState().live[card.id]).toBeUndefined();
   });
 });

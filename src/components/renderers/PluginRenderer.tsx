@@ -9,6 +9,7 @@ import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { capabilitiesTrait, dispatchCommand, RateLimiter } from "../../lib/plugins/commands";
+import { usePluginHandles } from "../../lib/plugins/exports";
 import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
@@ -143,7 +144,8 @@ export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
         return accepted;
       },
       onError: (_phase, message) => setError(message),
-      onLoaded: () => {},
+      // Shared with the card's Export menu, which calls the module's exports on this running frame.
+      onLoaded: (exports) => usePluginHandles.setState((s) => ({ live: { ...s.live, [start.card.id]: { handle, exports } } })),
       onLog: () => {},
       onCsp: () => {},
     });
@@ -152,6 +154,11 @@ export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
     return () => {
       handle.dispose();
       hostRef.current = null;
+      usePluginHandles.setState((s) => {
+        if (s.live[start.card.id]?.handle !== handle) return s;
+        const { [start.card.id]: _gone, ...live } = s.live;
+        return { live };
+      });
     };
   }, [onPlatform, bundle, pluginId, version, widgetId]);
 
