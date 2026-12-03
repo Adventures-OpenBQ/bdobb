@@ -40,7 +40,7 @@ async function digestOf(files: Files): Promise<string> {
 }
 
 /** A package path: relative, "/"-separated, no empty, "." or ".." segment, no backslash, colon or NUL. */
-const isSafePath = (path: string) =>
+export const isSafePath = (path: string) =>
   path.length > 0 && !/[\\:\0]/.test(path) && path.split("/").every((s) => s !== "" && s !== "." && s !== "..");
 const isName = (s: string) => isSafePath(s) && !s.includes("/");
 
