@@ -31,7 +31,7 @@ vi.mock("./TableRenderer", () => ({
 
 import { NOTHING_TO_TRANSPOSE } from "../../lib/transpose";
 import { __reset, __seed, writeFile } from "../../test/memfs";
-import { dataFromBytes, LocalTableRenderer } from "./LocalTableRenderer";
+import { dataFromBytes, LocalTableRenderer, schemaColumns } from "./LocalTableRenderer";
 
 const CSV = "11111111-1111-4111-8111-111111111111.csv";
 const JSON_FILE = "22222222-2222-4222-8222-222222222222.json";
@@ -166,4 +166,11 @@ it('execution identity uses runtime status without legacy file parsing', () => {
  render(<LocalTableRenderer executionIdentity={{dashboardId:'runtime',widgetId:'card'}} file={CSV} label="File" refreshKey={0}/>);
  expect(screen.getByText('Table unavailable')).toBeInTheDocument();
  expect(screen.queryByTestId('table-data')).not.toBeInTheDocument();
+});
+
+it('schemaColumns passes a declared static groupPath through and gives it no source', () => {
+ const cols = [{ id: 'revenue', label: 'Revenue', dtype: 'number' }] as never;
+ const [col] = schemaColumns(cols, { columns: [{ field: 'revenue', groupPath: ['Prices'] }] });
+ expect(col.groupPath).toEqual(['Prices']);
+ expect((col as { source?: string }).source).toBeUndefined();
 });

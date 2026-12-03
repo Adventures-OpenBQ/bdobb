@@ -213,6 +213,8 @@ export type ColumnSpec = {
   abbreviate?: boolean;
   /** ISO 4217 code for a `currency` column; absent falls back to the Default currency setting. */
   currency?: string;
+  /** Static column-group headers (outermost first); set by the AG translator, never by the reference manifest. */
+  groupPath?: string[];
   prefix?: string;
   suffix?: string;
   pinned?: "left" | "right";

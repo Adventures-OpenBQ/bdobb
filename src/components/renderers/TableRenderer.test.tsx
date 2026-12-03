@@ -2581,6 +2581,40 @@ describe("integrated date bucket strip", () => {
   });
 });
 
+describe("static column groups", () => {
+  const data = [
+    { sector: "Tech", symbol: "AAPL", revenue: 10, cost: 4 },
+    { sector: "Energy", symbol: "XOM", revenue: 7, cost: 3 },
+  ];
+  const spec: TableSpec = {
+    columns: [
+      { field: "sector" },
+      { field: "revenue", groupPath: ["Prices"] },
+      { field: "cost", groupPath: ["Prices"] },
+    ],
+  };
+
+  it("draws a spanning header with no split active and keeps the filter row", () => {
+    const { container } = render(<TableRenderer data={data} spec={spec} filterRow />);
+    const group = screen.getByRole("columnheader", { name: "Prices" });
+    expect(group).toHaveAttribute("colspan", "2");
+    expect(container.querySelector(".filter-row")).not.toBeNull();
+  });
+
+  it("drops the static group when a pivot split replaces the columns", () => {
+    const state = { pivot: { enabled: true, grouping: ["sector"], split: ["symbol"], aggregationFns: { revenue: "sum" as const, cost: "sum" as const } } };
+    const { container } = render(<TableRenderer data={data} spec={spec} filterRow state={state} onStateChange={() => {}} />);
+    expect(screen.getByRole("columnheader", { name: "AAPL" })).toHaveAttribute("scope", "colgroup");
+    expect(screen.queryByRole("columnheader", { name: "Prices" })).toBeNull();
+    expect(container.querySelector(".filter-row")).toBeNull();
+  });
+
+  it("keeps Row Groups working on a table with a static group", () => {
+    render(<TableRenderer data={data} spec={spec} state={{ pivot: { enabled: true, grouping: ["sector"], split: [] } }} onStateChange={() => {}} />);
+    expect(screen.getAllByRole("row").some((r) => r.textContent?.includes("Energy"))).toBe(true);
+  });
+});
+
 describe("column filters under a split", () => {
   const data = [
     { sector: "Tech", symbol: "AAPL", revenue: 10 },

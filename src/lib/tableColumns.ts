@@ -54,6 +54,8 @@ export type TableColumn = {
   rangeMeter?: unknown;
   percentKey?: string;
   field: string;
+  /** Static column-group headers, outermost first; a pivot split sets its own on PivotColumn. */
+  groupPath?: string[];
   /** headerName ?? field, wrapped in the spec's prefix and suffix. */
   header: string;
   tooltip?: string;
@@ -158,6 +160,7 @@ function declared(column: ColumnSpec, spec: TableSpec): TableColumn {
   const colorValueKey = column.renderFnParams?.colorValueKey;
   return {
     field: column.field,
+    groupPath: column.groupPath,
     header: `${column.prefix ?? ""}${column.headerName ?? column.field}${column.suffix ?? ""}`,
     tooltip: column.headerTooltip,
     cellDataType: column.cellDataType,
