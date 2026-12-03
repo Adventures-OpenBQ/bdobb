@@ -123,14 +123,23 @@ export function ParamInput({
     );
   }
 
-  return (
+  const unsetDate = kind === "date" && value === "";
+  const input = (
     <input
       id={id}
       type={kind === "date" ? "date" : kind === "number" ? "number" : "text"}
+      aria-describedby={unsetDate ? id + "-unset" : undefined}
       disabled={disabled}
       onBlur={onBlur}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />
+  );
+  if (kind !== "date") return input;
+  return (
+    <span className="param-date">
+      {input}
+      {unsetDate && <span className="param-date-unset" id={id + "-unset"}>Unset</span>}
+    </span>
   );
 }

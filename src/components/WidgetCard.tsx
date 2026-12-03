@@ -49,6 +49,8 @@ import { YouTubeRenderer } from "./renderers/YouTubeRenderer";
 import { NewsfeedRenderer } from "./renderers/NewsfeedRenderer";
 import { LiveGridRenderer } from "./renderers/LiveGridRenderer";
 import { OmniRenderer } from "./renderers/OmniRenderer";
+import { bundledVega } from "../lib/plugins/bundledVega";
+import { isTauri } from "@tauri-apps/api/core";
 import { vegaLiteToPlotly } from "../lib/vegaLite";
 import { highchartsToPlotly } from "../lib/highcharts";
 import { RssRenderer } from "./renderers/RssRenderer";
@@ -485,6 +487,23 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
     } catch (err) {
       await logError(`failed to apply params for card ${card.id}: ${err}`);
     }
+  }
+
+  async function applyPluginParams(changes: Record<string, string>) {
+    if (!widget) return;
+    // Read current state for every selection: two writes can precede React's
+    // next render, including a group change immediately followed by a reversal.
+    const active = useDashboardStore.getState().activeDashboard();
+    if (!active) return;
+    const target = active.tabs.flatMap((t) => t.cards).find((c) => c.id === card.id);
+    if (!target) return;
+    const declared = new Set(widget.params.map((p) => p.paramName));
+    const effective = effectiveParams(target, active.groups, widget, active.groupsDisabled);
+    const accepted = Object.fromEntries(Object.entries(changes).filter(
+      ([name, value]) => declared.has(name) && typeof value === "string" && effective[name] !== value,
+    ));
+    if (!Object.keys(accepted).length) return;
+    await apply(splitParamEdit(accepted, target, active.groups, widget, active.groupsDisabled));
   }
 
   /**
@@ -1117,8 +1136,9 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
         return <NewsfeedRenderer data={data} />;
       case "chart-vegalite":
       case "chart-highcharts": {
-        // Translated to Plotly rather than given a Vega renderer; an
-        // unmappable spec falls back to the raw view (see vegaLite.ts).
+        if (type === "chart-vegalite" && isTauri()) {
+          return <PluginRenderer widget={widget!} data={data} card={card} resolved={bundledVega} params={params} onApplyParams={applyPluginParams} />;
+        }
         const figure = (type === "chart-vegalite" ? vegaLiteToPlotly : highchartsToPlotly)(data, chartTheme);
         return figure ? (
           <ChartRenderer data={figure} uirevision={paramsKey(query)} />
@@ -1133,7 +1153,7 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
       // (resolvePluginType never answers for RENDERED_TYPES).
       default: {
         const plugin = resolvePluginType(type);
-        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} backend={backend} params={params} onApplyParams={applyPluginParams} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
         return <RawJsonView data={data} />;
       }
     }

@@ -5,6 +5,8 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const platform = vi.hoisted(() => ({ on: true }));
+const mapFetch = vi.hoisted(() => vi.fn());
+vi.mock("@tauri-apps/plugin-http", () => ({ fetch: mapFetch }));
 vi.mock("../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platform.on }));
 const loadBundle = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/plugins/packages", async (actual) => ({ ...(await actual<object>()), loadBundle }));
@@ -56,7 +58,8 @@ const resolved: ResolvedPluginWidget = {
   widget: { id: "fig", name: "Fig", description: "", params: [], handles: [{ type: "plotly" }], permissions: ["core:ui:notify"], grid: { w: 6, h: 4 } },
 };
 const card = { id: "c1", widgetId: "w", backendId: "b", params: { symbol: "AAPL" } } as unknown as DashboardCard;
-const widgetDef = { id: "w", type: "plotly" } as unknown as WidgetDef;
+const widgetDef = { id: "w", type: "plotly", params: [{ paramName: "symbol", type: "text" }] } as unknown as WidgetDef;
+const applyParams = vi.fn().mockResolvedValue(undefined);
 const bundle = { entry: new TextEncoder().encode("export default {}").buffer, styles: ["a{}"] };
 
 function ready() {
@@ -75,6 +78,8 @@ const sent = (t: string) => received.filter((m) => m.t === t);
 
 beforeEach(() => {
   platform.on = true;
+  applyParams.mockClear();
+  mapFetch.mockReset();
   received = [];
   guest = null;
   frameWindow = {
@@ -97,13 +102,13 @@ afterEach(() => {
 describe("PluginRenderer", () => {
   test("off the desktop it shows the plain message and no iframe", async () => {
     platform.on = false;
-    const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     expect(screen.getByText("This widget type is not available here.")).toBeTruthy();
     expect(container.querySelector("iframe")).toBeNull();
   });
 
   test("on the desktop the iframe loads the plugin scheme in an opaque-origin sandbox", async () => {
-    const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     const frame = container.querySelector("iframe")!;
     expect(frame.getAttribute("src")).toBe(pluginFrameSrc());
     expect(frame.getAttribute("sandbox")).toBe(FRAME_SANDBOX);
@@ -112,20 +117,20 @@ describe("PluginRenderer", () => {
   });
 
   test("the module is read from the installed package through loadBundle", async () => {
-    await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     expect(loadBundle).toHaveBeenCalledWith(resolved.plugin);
   });
 
   test("a package file that fails verification shows a card message naming it and no frame", async () => {
     loadBundle.mockRejectedValue(new BundleIntegrityError("entry.js", "aa", "bb"));
-    const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     expect(screen.getByText(/entry\.js does not match the installed version/)).toBeTruthy();
     expect(container.querySelector("iframe")).toBeNull();
     expect(frameWindow.postMessage).not.toHaveBeenCalled();
   });
 
   test("with a bundle, a valid hello receives load seeded from the card", async () => {
-    await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     ready();
     send(HELLO);
     const [load] = sent("load");
@@ -147,9 +152,69 @@ describe("PluginRenderer", () => {
     expect(load.entry).not.toBe(bundle.entry);
   });
 
+  test("exposes only raw widget declarations and effective grouped params", async () => {
+    const mapping = { map: { latitude: "lat", longitude: "lon" } };
+    const mapped = { ...widgetDef, pluginData: mapping };
+    await render(<PluginRenderer widget={mapped} data={[1]} card={card} resolved={resolved} params={{ symbol: "MSFT" }} onApplyParams={applyParams} />);
+    ready(); send(HELLO);
+    expect(sent("load")[0]).toMatchObject({ state: { widgetData: mapping, params: { symbol: "MSFT" } } });
+    expect(sent("load")[0].state).not.toHaveProperty("backend");
+  });
+
+  test("parameter writes use the supplied group-aware callback and refuse undeclared names", async () => {
+    const mapping = { map: { latitude: "lat" } };
+    const writable = { ...resolved, widget: { ...resolved.widget, model: { traits: {
+      params: { bind: "params", access: "readwrite" as const },
+      selection: { bind: "param:symbol", access: "readwrite" as const },
+      unknown: { bind: "param:undeclared", access: "readwrite" as const },
+      metadata: { bind: "widgetData", access: "readwrite" as const },
+    } } } };
+    const patch = vi.spyOn(useDashboardStore.getState(), "applyCardParams");
+    await render(<PluginRenderer widget={{ ...widgetDef, pluginData: mapping }} data={[1]} card={card} resolved={writable} params={{ symbol: "MSFT" }} onApplyParams={applyParams} />);
+    ready(); send(HELLO); send({ t: "loaded", exports: [] });
+    send({ t: "write", traits: { params: { symbol: "AMD", undeclared: "ignored" }, metadata: { changed: true } } });
+    expect(applyParams).toHaveBeenCalledExactlyOnceWith({ symbol: "AMD" });
+    expect(patch).not.toHaveBeenCalled();
+    expect(sent("echo").at(-1)).toMatchObject({ traits: { params: { symbol: "AMD" }, metadata: mapping } });
+    applyParams.mockClear();
+    send({ t: "write", traits: { selection: "INTC", unknown: "ignored" } });
+    expect(applyParams).toHaveBeenCalledExactlyOnceWith({ symbol: "INTC" });
+    expect(sent("echo").at(-1)).toMatchObject({ traits: { selection: "INTC", unknown: undefined } });
+  });
+
+  test("changed group values and metadata reach the existing frame without remounting", async () => {
+    const { container, rerender } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} params={{ symbol: "MSFT" }} onApplyParams={applyParams} />);
+    const frame = container.querySelector("iframe");
+    ready(); send(HELLO); send({ t: "loaded", exports: [] });
+    const mapping = { map: { latitude: "lat" } };
+    rerender(<PluginRenderer widget={{ ...widgetDef, pluginData: mapping }} data={[1]} card={card} resolved={resolved} params={{ symbol: "AMD" }} onApplyParams={applyParams} />);
+    expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "AMD" }, widgetData: mapping } });
+    expect(container.querySelector("iframe")).toBe(frame);
+    expect(sent("dispose")).toHaveLength(0);
+  });
+
+  test("a parameter change cancels an old map resource even when transport resolves late", async () => {
+    const backend = { id: "b", name: "B", baseUrl: "https://backend.example", authLocation: "header" as const, validateWidgets: true };
+    const mapped = { ...widgetDef, pluginData: { map: { sources: [{ id: "r", kind: "geojson", endpoint: "maps/r.geojson" }] } } };
+    const handler = { ...resolved, widget: { ...resolved.widget, permissions: ["core:map:resource"] } };
+    let finish!: () => void;
+    mapFetch.mockImplementation(() => new Promise<Response>(resolve => { finish = () => resolve(new Response("{}", { headers: { "Content-Type": "application/geo+json" } })); }));
+    const data = [1];
+    const { container, rerender } = await render(<PluginRenderer widget={mapped} backend={backend} data={data} card={card} resolved={handler} params={{ symbol: "MSFT" }} onApplyParams={applyParams} />);
+    const frame = container.querySelector("iframe");
+    ready(); send(HELLO); send({ t: "loaded", exports: [] });
+    await act(async () => guest!.postMessage({ t: "invoke", id: 19, name: "core:map:resource", msg: { id: "r" } }));
+    expect(mapFetch).toHaveBeenCalledOnce();
+    rerender(<PluginRenderer widget={mapped} backend={backend} data={data} card={card} resolved={handler} params={{ symbol: "AMD" }} onApplyParams={applyParams} />);
+    await act(async () => {});
+    await act(async () => finish());
+    expect(sent("result").filter(m => m.id === 19)).toEqual([{ t: "result", id: 19, ok: false, error: { name: "unavailable", message: expect.stringContaining("canceled") } }]);
+    expect(container.querySelector("iframe")).toBe(frame);
+  });
+
   test("a theme change reaches the running frame without remounting it", async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } });
-    const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     const frame = container.querySelector("iframe");
     ready();
     send(HELLO);
@@ -161,10 +226,10 @@ describe("PluginRenderer", () => {
   });
 
   test("a re-render with an equal but fresh resolved object keeps the running host", async () => {
-    const { container, rerender } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { container, rerender } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     const frame = container.querySelector("iframe");
     ready();
-    rerender(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={{ ...resolved }} />);
+    rerender(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={{ ...resolved }} />);
     await act(async () => {});
     expect(loadBundle).toHaveBeenCalledTimes(1);
     expect(container.querySelector("iframe")).toBe(frame);
@@ -174,7 +239,7 @@ describe("PluginRenderer", () => {
   });
 
   test("a module error shows in the card as a plain message", async () => {
-    await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     ready();
     send(HELLO);
     send({ t: "error", phase: "render", message: "boom" });
@@ -182,7 +247,7 @@ describe("PluginRenderer", () => {
   });
 
   test("an invoke is answered through the command dispatcher and a notice shows in the card", async () => {
-    const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     const frame = container.querySelector("iframe");
     ready();
     send(HELLO);
@@ -195,7 +260,7 @@ describe("PluginRenderer", () => {
   });
 
   test("a card notice clears itself after 8 seconds", async () => {
-    await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     ready();
     send(HELLO);
     send({ t: "loaded", exports: [] });
@@ -213,7 +278,7 @@ describe("PluginRenderer", () => {
   });
 
   test("an unavailable or ungranted command is refused and the card stays alive", async () => {
-    const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     const frame = container.querySelector("iframe");
     ready();
     send(HELLO);
@@ -245,7 +310,7 @@ describe("PluginRenderer", () => {
       useDashboardStore.setState({ patchCardField: patch as never });
     });
     afterEach(() => useDashboardStore.setState({ patchCardField: realPatch }));
-    async function running(ui = <PluginRenderer widget={widgetDef} data={[1]} card={rwCard} resolved={rw} />) {
+    async function running(ui = <PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={rwCard} resolved={rw} />) {
       const result = await render(ui);
       ready();
       send(HELLO);
@@ -277,7 +342,7 @@ describe("PluginRenderer", () => {
     test("a settings change reaches the running frame as a push, without restarting the host", async () => {
       const { container, rerender } = await running();
       const frame = container.querySelector("iframe");
-      rerender(<PluginRenderer widget={widgetDef} data={[1]} card={{ ...rwCard, plugin: { ...rwCard.plugin, config: { mode: "b" } } }} resolved={rw} />);
+      rerender(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={{ ...rwCard, plugin: { ...rwCard.plugin, config: { mode: "b" } } }} resolved={rw} />);
       expect(sent("push").at(-1)).toMatchObject({ traits: { config: { mode: "b" } } });
       expect(container.querySelector("iframe")).toBe(frame);
       expect(sent("dispose")).toEqual([]);
@@ -287,7 +352,7 @@ describe("PluginRenderer", () => {
     test("the settings form draws into the card's settings host and writes {config}", async () => {
       const host = document.createElement("div");
       document.body.append(host);
-      await running(<PluginRenderer widget={widgetDef} data={[1]} card={rwCard} resolved={rw} settingsHost={host} />);
+      await running(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={rwCard} resolved={rw} settingsHost={host} />);
       const select = host.querySelector("select")!;
       act(() => {
         select.value = "1";
@@ -301,7 +366,7 @@ describe("PluginRenderer", () => {
       patch.mockRejectedValue(new RangeError("too big"));
       const host = document.createElement("div");
       document.body.append(host);
-      await running(<PluginRenderer widget={widgetDef} data={[1]} card={rwCard} resolved={rw} settingsHost={host} />);
+      await running(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={rwCard} resolved={rw} settingsHost={host} />);
       const select = host.querySelector("select")!;
       await act(async () => {
         select.value = "1";
@@ -313,14 +378,14 @@ describe("PluginRenderer", () => {
   });
 
   test("unmount disposes the host", async () => {
-    const { unmount } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { unmount } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     ready();
     unmount();
     expect(sent("dispose")).toHaveLength(1);
   });
 
   test("the live host is shared per card once the module loads, and removed on unmount", async () => {
-    const { unmount } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const { unmount } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     ready();
     send(HELLO);
     expect(usePluginHandles.getState().live[card.id]).toBeUndefined();

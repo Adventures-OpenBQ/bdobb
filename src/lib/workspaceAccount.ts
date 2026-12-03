@@ -53,7 +53,7 @@ class WorkspaceError extends Error {
   }
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NATIVE_KEYS = new Set(["theme", "fontSize", "defaultTicker", "matchDashboardSymbol", "maxDecimalPlaces", "minimizeButton", "collapseWidgetControls", "cornerDragHandles", "quickAddToolbar", "railWidth", "autoRefreshMinutes"]);
+const NATIVE_KEYS = new Set(["theme", "fontSize", "defaultTicker", "matchDashboardSymbol", "maxDecimalPlaces", "defaultCurrency", "minimizeButton", "collapseWidgetControls", "cornerDragHandles", "quickAddToolbar", "railWidth", "autoRefreshMinutes"]);
 
 function serverAddress(raw: string): string {
   let url: URL;

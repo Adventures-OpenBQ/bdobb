@@ -3,7 +3,7 @@
 
 import { parseCron } from "./cron";
 import { isRecord } from "./isRecord";
-import { getPluginVizTypes } from "./plugins/registry";
+import { RENDERED_TYPES } from "./widgetTypes";
 import { safeUrl } from "./safeUrl";
 import type {
   CandleColors,
@@ -472,6 +472,7 @@ export function normalizeWidgets(
     }
 
     const data = asRecord(w.data);
+    const type = str(w.type, "table");
     const { params, dropped, wrongShape } = toParams(w.params);
     if (wrongShape) issues.push({ id, reason: "params is not an array; all params dropped" });
     else if (dropped > 0) issues.push({ id, reason: `${dropped} malformed params dropped` });
@@ -489,7 +490,7 @@ export function normalizeWidgets(
       backendId,
       name: str(w.name, id),
       description: str(w.description, ""),
-      type: str(w.type, "table"),
+      type,
       category: str(w.category, "Uncategorized"),
       subCategory: str(w.subCategory, ""),
       endpoint: str(w.endpoint, ""),
@@ -501,7 +502,9 @@ export function normalizeWidgets(
       table: toTable(data),
       chartView: toChartView(data),
       udfChart: w.type === "advanced_charting" ? toUdfChart(data) : undefined,
-      pluginData: data && getPluginVizTypes().has(str(w.type, "")) ? data : undefined,
+      // Discovery can finish before installation or startup plugin loading.
+      // Keep non-native declarations so installing an add-in needs no rediscovery.
+      pluginData: data && !RENDERED_TYPES.has(type) ? data : undefined,
       source: toStringArray(w.source),
       // safeUrl is the app's http/https boundary; anything else is dropped.
       imgUrl: typeof w.imgUrl === "string" ? (safeUrl(w.imgUrl) ?? undefined) : undefined,

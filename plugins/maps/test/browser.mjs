@@ -1,0 +1,118 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only
+/* global window, document, getComputedStyle */
+import console from "node:console";
+import process from "node:process";
+import {Buffer} from "node:buffer";
+import {referenceBridge} from "./reference-bridge.mjs";
+import { chromium } from "@playwright/test";
+import { createServer } from "node:http";
+import { readFile,mkdir,writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { dirname,join } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+const root=dirname(fileURLToPath(import.meta.url)),output=process.argv[2],mode=process.argv[3]??"normal";
+if(!output)throw Error("Provide an evidence output directory");await mkdir(output,{recursive:true});
+const fixtures=JSON.parse(await readFile(join(root,"fixtures/reference.json"),"utf8"));
+const fixture=fixtures.find(f=>f.id==="maps_points" && f.params.place_by==="coordinates");
+const entry=(await readFile(join(root,"../dist/entry.js"))).toString("base64"),worker=(await readFile(join(root,"../dist/assets/worker.cjs"))).toString("base64"),css=await readFile(join(root,"../dist/entry.css"),"utf8");
+const geography=(await readFile(join(root,"../dist/assets/geography.json"))).toString("base64");
+let bridge;
+if(process.env.OBQ_MAP_REFERENCE_CONTAINER)bridge=await referenceBridge(fixtures.find(f=>f.id==='maps_sources').mapping.map.sources,process.env.OBQ_MAP_REFERENCE_CONTEXT,process.env.OBQ_MAP_REFERENCE_CONTAINER,process.env.OBQ_MAP_REFERENCE_OWNER);
+const boot=`const unbase=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const state=${JSON.stringify({data:fixture.payload,widgetData:fixture.mapping,params:fixture.params,theme:{mode:"dark"}})};
+const listeners={};window.testModel={get:k=>state[k],set:(k,v)=>state[k]=v,save_changes:()=>{},on:(k,fn)=>(listeners[k]??=[]).push(fn),off:(k,fn)=>listeners[k]=(listeners[k]??[]).filter(x=>x!==fn)};
+window.changeInput=(k,v)=>{state[k]=v;for(const fn of listeners['change:'+k]??[])fn();};
+window.replaceInput=(data,widgetData,params)=>{Object.assign(state,{data,widgetData,params,state:{}});for(const fn of listeners['change:data']??[])fn();};
+const style=document.createElement('style');style.textContent=${JSON.stringify(css)};document.head.append(style);
+try{const module=await import(URL.createObjectURL(new Blob([unbase(${JSON.stringify(entry)})],{type:'text/javascript'})));
+window.disposeMap=await module.render({model:window.testModel,el:document.querySelector('main'),experimental:{invoke:async(name,args)=>{if(name==='core:map:cancel')return [await window.hostMapResource(name,args),[]];if(name==='core:map:resource'){const result=await window.hostMapResource(name,args);const bytes=unbase(result.base64);return [{size:bytes.length},[new DataView(bytes.buffer)]];}if(name!=='core:asset:read'||!['assets/worker.cjs','assets/geography.json'].includes(args.path))throw Error('unexpected host command');const bytes=unbase(args.path==='assets/geography.json' ? ${JSON.stringify(geography)} : ${JSON.stringify(mode==="bad-worker" ? Buffer.from("throw new Error(\"synthetic worker failure\")").toString("base64") : worker)});return [{size:bytes.length},[new DataView(bytes.buffer)]];}}});}catch(e){document.querySelector('main').textContent='BOOT ERROR: '+e.message;}`;
+const hash=createHash("sha256").update(boot).digest("base64");
+const csp=`default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-${hash}' blob:; style-src 'unsafe-inline' blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; worker-src blob:; connect-src 'none'; frame-src 'none'`;
+const inner=`<!doctype html><meta http-equiv="Content-Security-Policy" content="${csp}"><style>html,body,main{height:100%;margin:0}</style><main></main><script type="module">${boot}</script>`;
+const html=`<!doctype html><style>html,body{margin:0}iframe{width:900px;height:600px;border:0}</style><iframe sandbox="allow-scripts" srcdoc="${inner.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')}"></iframe>`;
+const server=createServer((_req,res)=>{res.writeHead(200,{"content-type":"text/html"});res.end(html);});await new Promise(r=>server.listen(0,"127.0.0.1",r));const address=server.address();
+const browser=await chromium.launch({headless:true,args:mode==="no-webgl" ? ["--disable-webgl"] : ["--enable-webgl","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const page=await browser.newPage({viewport:{width:1000,height:700}});const errors=[],requests=[];page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+if(bridge)await page.exposeBinding('hostMapResource',(_source,name,args)=>bridge.invoke(name,args));
+let result={status:"FAIL",errors,requests};
+try{
+ await page.goto(`http://127.0.0.1:${address.port}`);const frame=page.frames().find(f=>f.parentFrame());assert(frame);
+ await frame.waitForSelector('.bdobb-maps-status');
+ if(mode!=="normal") {
+  await frame.waitForFunction(()=>/worker failed|WebGL/i.test(document.querySelector('.bdobb-maps-status')?.textContent??''),undefined,{timeout:15000});
+  assert(!errors.some(e=>e.includes("dispatchEvent")));
+  result={...result,status:'PASS',failure_mode:mode,message:await frame.locator('.bdobb-maps-status').textContent()};
+  await page.screenshot({path:join(output,'expected-failure.png')});
+ } else {
+ await frame.waitForFunction(()=>/features/.test(document.querySelector('.bdobb-maps-status')?.textContent??''),undefined,{timeout:15000});
+ const status=await frame.locator('.bdobb-maps-status').textContent();assert(status.startsWith(fixture.payload.length+' features'));
+ await frame.waitForTimeout(1200);const canvas=frame.locator('.maplibregl-canvas');assert(await canvas.isVisible());await page.screenshot({path:join(output,'points.png')});
+ const before=await canvas.boundingBox();await page.locator('iframe').evaluate(el=>el.style.width='650px');await frame.waitForTimeout(200);const after=await canvas.boundingBox();assert(before.width>after.width);
+ await frame.getByRole('checkbox').first().uncheck();await frame.waitForTimeout(100);await page.screenshot({path:join(output,'hidden.png')});
+ const scenarios=[],checked=new Set([JSON.stringify({id:fixture.id,params:fixture.params})]);
+ for(const [id,param] of [["maps_marks","signs"],["maps_marks","ranks"],["maps_marks","categories"],["maps_flows","lines"],["maps_flows","arrows"],["maps_footprints","off"],["maps_footprints","on"],["maps_density","heat"],["maps_density","clusters"],["maps_layers","tilted"],["maps_file","geojson"],["maps_file","kml"],["maps_file","gpx"],["maps_file","kmz"],["maps_file","shapefile"],["maps_points","city"],["maps_regions","states"],["maps_regions","counties"],["maps_regions","countries"],["maps_regions","provinces"],["maps_flows","flows"],["maps_density","columns"]]) {
+  const c=fixtures.find(f=>f.id===id && Object.values(f.params).includes(param));assert(c);
+  await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),c);
+  await frame.waitForFunction(()=>/features/.test(document.querySelector('.bdobb-maps-status')?.textContent??''),undefined,{timeout:10000});
+  await frame.waitForTimeout(350);const text=await frame.locator('.bdobb-maps-status').textContent();assert(!/failed/i.test(text));
+  const payload=c.payload;
+  const expected=Array.isArray(payload) ? payload.length : payload.features?.length ?? payload.points?.length ?? payload.regions?.items.length ?? (payload.layers ? payload.layers.reduce((n,l)=>n+(l.points?.length??l.shapes?.length??l.flows?.length??l.regions?.items.length??0),0) : ({geojson:17,kml:28,gpx:3,kmz:29,shapefile:12})[param]);
+  assert(text.startsWith(expected+' features'),`${id}/${param}: expected ${expected}, got ${text}`);
+  if(id==='maps_marks' && param==='signs'){
+   const labels=await frame.locator('.maplibregl-marker').allTextContents();
+   assert.deepEqual(labels,payload.filter(row=>row.tag!=null || row.marker!=null).map(row=>String(row.tag??(row.marker==='star'?'★':row.marker))));
+  }
+  checked.add(JSON.stringify({id:c.id,params:c.params}));scenarios.push({id,param,status:text});await page.screenshot({path:join(output,`${id}-${param}.png`)});
+ }
+ const timeline=fixtures.find(f=>f.id==='maps_time');checked.add(JSON.stringify({id:timeline.id,params:timeline.params}));
+ await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),timeline);
+ await frame.getByLabel('Map time').waitFor({timeout:10000});
+ assert.equal(await frame.getByLabel('Map time').inputValue(),'2025');
+ await frame.getByLabel('Map time').selectOption('2020');
+ await frame.waitForFunction(()=>document.querySelector('.bdobb-maps-status')?.textContent.startsWith('51 features'),undefined,{timeout:10000});
+ assert.equal(await frame.evaluate(()=>window.testModel.get('state').time),2020);
+ scenarios.push({id:'maps_time',param:'2020',status:await frame.locator('.bdobb-maps-status').textContent()});
+ await page.screenshot({path:join(output,'maps_time-2020.png')});
+ const legendColors=await frame.locator('.bdobb-maps-legend i').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).backgroundColor));assert(new Set(legendColors).size>=2);
+ await frame.getByRole('checkbox').first().uncheck();
+ await frame.getByRole('button',{name:'Zoom in',exact:true}).click();
+ await frame.waitForFunction(()=>window.testModel.get('state').viewport?.zoom>0,undefined,{timeout:10000});
+ const savedZoom=await frame.evaluate(()=>window.testModel.get('state').viewport.zoom);
+ await frame.evaluate(()=>window.changeInput('theme',{mode:'light'}));
+ await frame.waitForFunction(()=>document.querySelector('.bdobb-maps')?.getAttribute('aria-busy')==='false',undefined,{timeout:15000});
+ assert.equal(await frame.getByLabel('Map time').inputValue(),'2020');assert.equal(await frame.getByRole('checkbox').first().isChecked(),false);
+ await frame.getByRole('button',{name:'Zoom in',exact:true}).click();
+ await frame.waitForFunction(z=>window.testModel.get('state').viewport?.zoom>z+0.7,savedZoom,{timeout:10000});
+ scenarios.push({id:'maps_time',param:'rerender-state',visibility_restored:true,year_restored:true,viewport_restored:true,distinct_legend_colors:legendColors.length});
+ await page.screenshot({path:join(output,'maps_time-restored-state.png')});
+ if(bridge){
+  for(const param of ['none','demo-temperature','demo-terrain','demo-districts','demo-radar','demo-grid']){
+   const c=fixtures.find(f=>f.id==='maps_sources' && f.params.turn_on===param);const before=bridge.calls.length;
+   await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),c);
+   await frame.waitForFunction(()=>/features/.test(document.querySelector('.bdobb-maps-status')?.textContent??''),undefined,{timeout:15000});
+   await frame.waitForFunction(()=>document.querySelector('.bdobb-maps')?.getAttribute('aria-busy')==='false',undefined,{timeout:30000});
+   const calls=bridge.calls.slice(before);if(param==='none')assert.equal(calls.length,0);else assert(calls.some(call=>call.id===param));
+   checked.add(JSON.stringify({id:c.id,params:c.params}));scenarios.push({id:'maps_sources',param,status:await frame.locator('.bdobb-maps-status').textContent(),resources:calls.length});await page.screenshot({path:join(output,'maps_sources-'+param+'.png')});
+  }
+ }
+ for(const c of fixtures){
+  const key=JSON.stringify({id:c.id,params:c.params});if(checked.has(key) || (c.id==='maps_sources' && !bridge))continue;
+  await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),c);
+  await frame.waitForFunction(()=>document.querySelector('.bdobb-maps')?.getAttribute('aria-busy')==='false',undefined,{timeout:15000});
+  const text=await frame.locator('.bdobb-maps-status').textContent(),payload=c.payload;
+  const expected=Array.isArray(payload)?payload.length:payload.layers.reduce((n,l)=>n+(l.points?.length??l.shapes?.length??l.flows?.length??l.regions?.items.length??0),0);
+  assert(text.startsWith(expected+' features'),key+': '+text);assert(!/unavailable|failed|pending/i.test(text));checked.add(key);scenarios.push({id:c.id,params:c.params,status:text});
+ }
+ await frame.evaluate(()=>window.replaceInput({points:[{lat:37,lon:-122,props:{state:'CA'}}]},{},{state:'NY'}));
+ await frame.waitForFunction(()=>document.querySelector('.bdobb-maps')?.getAttribute('aria-busy')==='false',undefined,{timeout:15000});
+ await canvas.click();await frame.waitForFunction(()=>window.testModel.get('params').state==='CA',undefined,{timeout:5000});
+ scenarios.push({id:'selection',declared_state_parameter:'CA'});
+ await frame.evaluate(()=>window.changeInput('data',{points:[{lat:null,lon:0}]}));assert.match(await frame.locator('.bdobb-maps-status').textContent(),/coordinates/);
+ await frame.evaluate(()=>window.disposeMap());assert.equal(await frame.locator('.bdobb-maps').count(),0);
+ assert.equal(requests.filter(u=>/^https?:/.test(u)).length,1);assert.equal(errors.length,0);
+ result={...result,status:'PASS',opaque_sandbox:true,connect_src_none:true,features:fixture.payload.length,resize:true,layer_toggle:true,invalid_input_message:true,disposal:true,reference_variants:checked.size,scenarios};
+ }
+}catch(e){result.error=e.message;await page.screenshot({path:join(output,'failure.png')}).catch(()=>{});process.exitCode=1;}
+finally{bridge?.dispose();await writeFile(join(output,'RESULT.json'),JSON.stringify(result,null,2)+'\n');await browser.close();await new Promise(r=>server.close(r));}
+console.log(JSON.stringify(result));

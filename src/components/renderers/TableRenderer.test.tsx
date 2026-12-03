@@ -286,6 +286,17 @@ describe("TableRenderer with a columnsDefs spec", () => {
     expect(screen.getByText("0.05")).toBeInTheDocument();
   });
 
+  it("a currency column with no code uses the Default currency setting", () => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, defaultCurrency: "GBP" } });
+    render(
+      <TableRenderer
+        data={[{ amt: 1234.5 }]}
+        spec={{ columns: [{ field: "amt", formatterFn: "currency" }] }}
+      />,
+    );
+    expect(document.querySelector('td[data-field="amt"]')?.textContent).toMatch(/^£/);
+  });
+
   it("applies the table-level formatterFn to a column that names none", () => {
     render(
       <TableRenderer

@@ -41,6 +41,7 @@ describe("registry", () => {
 describe("buildTraitState", () => {
   const base = {
     data: [1],
+    widgetData: { map: { latitude: "lat", longitude: "lon" } },
     params: { filter: "x", other: "y" },
     theme: { mode: "dark" },
     config: { k: 1 },
@@ -48,8 +49,13 @@ describe("buildTraitState", () => {
     capabilities: ["core:ui:notify"],
   };
 
-  test("with no model.traits the six base traits pass through, none writable", () => {
+  test("with no model.traits the base traits pass through, none writable", () => {
     expect(buildTraitState(widget(), base)).toEqual({ state: base, writable: [] });
+  });
+
+  test("widget metadata is readable but cannot be granted write access", () => {
+    const w = widget({ model: { traits: { mapping: { bind: "widgetData", access: "readwrite" } } } });
+    expect(buildTraitState(w, base)).toEqual({ state: { mapping: base.widgetData }, writable: [] });
   });
 
   test("a param:filter binding maps to params.filter and readwrite marks it writable", () => {

@@ -7,10 +7,29 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
+import { build as bundleModule } from "esbuild";
 import react from "@vitejs/plugin-react";
 import { configDefaults } from "vitest/config";
 
 const here = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
+
+// Emit the FINOS guest as a single ESM source string. The host loads it into
+// its sandbox on demand, with no runtime imports or CDN resolution.
+function bundledVega(): Plugin {
+  const id = "virtual:bdobb-vega";
+  return {
+    name: "bdobb:bundled-vega",
+    resolveId(name) { if (name === id) return "\0" + id; },
+    async load(name) {
+      if (name !== "\0" + id) return;
+      const entry = here("./plugins/vega/render.mjs");
+      this.addWatchFile(entry);
+      const build = await bundleModule({entryPoints:[entry], bundle:true, write:false,
+        format:"esm", platform:"browser", target:"es2022", minify:true, legalComments:"eof"});
+      return "export default " + JSON.stringify(build.outputFiles[0].text);
+    },
+  };
+}
 
 /** Where PdfView asks pdf.js to fetch them from; see standardFontDataUrl there. */
 const STANDARD_FONTS_PATH = "/standard_fonts/";
@@ -134,7 +153,7 @@ export default defineConfig(({ mode }) => ({
    */
   define: { global: "globalThis" },
 
-  plugins: [react(), pdfStandardFonts(), buildDefaults(mode)],
+  plugins: [bundledVega(), react(), pdfStandardFonts(), buildDefaults(mode)],
   clearScreen: false,
   /**
    * A widget frame with a real `src` is granted `allow-same-origin` so it can

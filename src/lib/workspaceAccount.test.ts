@@ -210,7 +210,8 @@ describe("mergeUpload", () => {
       bdobb: { schemaVersion: 1, profile: "v3", settings: expect.objectContaining({ defaultTicker: "AAPL", autoRefreshMinutes: 5, railWidth: 48 }) },
     });
     const native = (merged.extensions as { bdobb: { settings: Record<string, unknown> } }).bdobb.settings;
-    expect(Object.keys(native)).toHaveLength(11);
+    expect(Object.keys(native)).toHaveLength(12);
+    expect(native.defaultCurrency).toBe(local.defaultCurrency);
     expect(native).not.toHaveProperty("settingsStorage");
   });
   it("applies the gridCorners rule", () => {

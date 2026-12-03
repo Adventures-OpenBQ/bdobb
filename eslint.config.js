@@ -31,6 +31,8 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      // Locally built extension bundles retain generated upstream vendor code.
+      "plugins/*/dist/**",
       // Vercel build output: prebuilt function bundle, not source.
       ".vercel/**",
       "node_modules/**",
@@ -77,7 +79,7 @@ export default tseslint.config(
   {
     files: ["scripts/**/*.{js,mjs}", "e2e/**/*.ts", "*.config.{js,ts}",
       // The Vercel web function and the reference-demo deploy scripts run on Node.
-      "web/**/*.mjs", "deploy/**/*.mjs"],
+      "web/**/*.mjs", "deploy/**/*.mjs", "plugins/*/build.mjs", "plugins/*/*-build.mjs"],
     languageOptions: { globals: { ...globals.node } },
   },
 );

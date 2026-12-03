@@ -141,7 +141,7 @@ export type ColumnFormatterFn =
   | "percent"
   | "normalized"
   | "normalizedPercent"
-  | "dateToYear";
+  | "dateToYear" | "currency";
 
 /**
  * One entry of `data.table.columnsDefs`. Every field is optional except
@@ -161,6 +161,8 @@ export type ColumnSpec = {
   cellDataType?: "text" | "number" | "boolean" | "date" | "dateString" | "object";
   formatterFn?: ColumnFormatterFn;
   decimalPlaces?: number;
+  /** ISO currency code; uses the default currency when absent. */
+  currency?: string;
   prefix?: string;
   suffix?: string;
   pinned?: "left" | "right";
@@ -261,7 +263,7 @@ export type WidgetDef = {
    * src/lib/udf.ts), so nothing here goes through the generic fetch.
    */
   udfChart?: UdfChartSpec;
-  /** The raw `data` block, kept only when an installed plugin handles this widget's type; PluginRenderer reads it. */
+  /** Raw `data` declarations for non-native types, retained before add-in installation. */
   pluginData?: Record<string, unknown>;
   /** Provider name(s). Consumed by the library badges in SP5. */
   source: string[];
@@ -498,6 +500,8 @@ export type Settings = {
   defaultTicker?: string;
   matchDashboardSymbol: boolean;
   maxDecimalPlaces: 0 | 1 | 2 | 3 | 4 | 5;
+  /** ISO 4217 code a currency column falls back to when it names none. */
+  defaultCurrency: string;
   minimizeButton: boolean;
   collapseWidgetControls: boolean;
   cornerDragHandles: boolean;
