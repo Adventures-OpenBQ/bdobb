@@ -620,6 +620,8 @@ pub struct CellFormat {
     pub decimal_places: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub abbreviate: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
