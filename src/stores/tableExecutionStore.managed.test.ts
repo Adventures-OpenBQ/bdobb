@@ -21,6 +21,11 @@ it('opens managed sources explicitly, produces rows, and retains the active resu
  expect(store.readView('d','m').status).toBe('ready');
  expect(source).not.toHaveBeenCalled();expect(executor).not.toHaveBeenCalled();
  expect(open.mock.calls[0][0]).toEqual({kind:'remote',sourceId:'private',snapshotId:'',managed:{version:1,inputRevision:1}});
+ const widthBase=store.readView('d','m').active!;
+ store.updateDefinition('d','m',{search:'',table:{widths:{revenue:210}}},{kind:'none'});await store.settled('d');
+ expect(store.readView('d','m').status).toBe('ready');
+ expect(store.readView('d','m').active!.model).toBe(widthBase.model+1);
+ expect(store.readView('d','m').ready!.inspection.definition.table.widths).toEqual({revenue:210});
  const active=store.readView('d','m').active!;
  expect((await store.readExecutor('d','m')!.rows(active,{offset:0,limit:2,groupPath:[]},new AbortController().signal)).rows).toHaveLength(2);
  store.refresh('d','m');await store.settled('d');

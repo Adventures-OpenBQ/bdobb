@@ -129,9 +129,10 @@ export function calculateTable(input: {
     const evaluated = evaluateSourceFormulas(input.source.rows, compiled);
     const groupResolutions:Record<string,GroupResolution>={};
     const resolvedRuntime:RuntimeParams={};
+    let groupKeys:Map<string,string>|undefined;
     for(const [key,entry] of Object.entries(input.runtimeParams??{})){
       if(entry.source==='viewer'){resolvedRuntime[key]=entry;continue;}
-      const category=activeRuntimeKeys(authored).get(key);if(!category)throw new Error('Unknown or dormant promoted runtime key');
+      const category=(groupKeys??=activeRuntimeKeys(authored)).get(key);if(!category)throw new Error('Unknown or dormant promoted runtime key');
       const result=observedGroupResolution(entry.transportValue,authored,category,evaluated);groupResolutions[key]=result;
       if(result.status==='resolved')resolvedRuntime[key]={source:'viewer',memberKeys:result.keys};
     }

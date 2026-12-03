@@ -10,6 +10,10 @@ import type { CalendarCardState } from "../lib/types";
 import { PivotParamRow } from './PivotParamRow';
 import { PivotToggle } from "./renderers/pivot-drawer/PivotToggle";
 import { PivotIcon } from "./PivotIcon";
+import { useTableView } from "../hooks/useTableView";
+import { CardRefreshControl } from "./CardRefreshControl";
+import { CopyCardTargets } from "./CopyCardTargets";
+import { useCardDashboard, useCardSharingPolicy, resolveCardDashboard } from "../hooks/useCardDashboard";
 
 import { StatementWorkerView } from "./renderers/StatementWorkerView";
 import type { StatementSnapshot } from "../lib/statementExecution";
@@ -29,7 +33,6 @@ import { useCardRequest } from "../hooks/useCardRequest";
 
 import { UNRESOLVED_BACKEND_ID } from "../lib/appsJson";
 import { BUILTIN_BACKEND_ID, SSRM_TYPES, fetchesData, isLinkedMetricCard } from "../lib/builtins";
-import { isCardAgentOffLimits, keyMaintBackendIds } from "../lib/providerKeys";
 import { availableViews } from "../lib/cardViews";
 import { rowsOf } from "../lib/chartShapes";
 import { dataUpdateText } from "../lib/cron";
@@ -45,7 +48,6 @@ import { NEWS_FILE_NAME, parseNewsFile, serializeNewsState } from "../lib/newsFi
 import { bodyParams, paramsKey, visibleParams, wireParams } from "../lib/params";
 import { groupFor, splitParamEdit, type ParamEdit } from "../lib/paramGroups";
 import { parseFyEndMonth } from "../lib/periods";
-import { relativeTime } from "../lib/relativeTime";
 import { FISCAL_AS_REPORTED } from "../lib/statementFiscal";
 import { hiddenFields, orderFields, tableColumns, tableRows } from "../lib/tableColumns";
 import { NOTHING_TO_TRANSPOSE, transposeRows } from "../lib/transpose";
@@ -53,13 +55,12 @@ import type { DashboardCard, NewsCardState, PinEdge, WidgetDef } from "../lib/ty
 import { DOCKS_ID } from "../lib/dashboardsFile";
 import { useBackendsStore } from "../stores/backendsStore";
 import { useChatStore } from "../stores/chatStore";
-import { ownerOfCard, useDashboardStore } from "../stores/dashboardStore";
+import { useDashboardStore } from "../stores/dashboardStore";
 import { usePdfHighlightStore } from "../stores/pdfHighlightStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useWidgetRegistryStore } from "../stores/widgetRegistryStore";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { InlineRename } from "./InlineRename";
-import { RefreshIcon } from "./RefreshIcon";
 import { ChevronIcon } from "./ChevronIcon";
 import { FilterIcon } from "./FilterIcon";
 import { ParamControls } from "./ParamControls";
@@ -196,15 +197,11 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // The card's OWN dashboard -- the docks for a locked card (v8), which is
   // mounted outside the dashboard switch: binding its groups and params to
   // whatever dashboard is on screen would read and change another's.
-  const dashboard = useDashboardStore((s) => {
-    if (explicitDashboardId === DOCKS_ID) return s.docks;
-    if (explicitDashboardId !== undefined) return s.dashboards.find(d => d.id === explicitDashboardId);
-    return ownerOfCard(s, card.id) ?? s.dashboards.find(d => d.id === s.activeId);
-  });
+  const dashboard = useCardDashboard(card.id, explicitDashboardId);
   const dashboardId = dashboard?.id ?? "";
   /** In the docks: locked, or in the Locked Widgets editor. */
   const inDocks = dashboardId === DOCKS_ID;
-  const executionView = useSyncExternalStore(tableExecutionStore.subscribe, () => tableExecutionStore.readView(dashboardId, card.id));
+  const executionView = useTableView(dashboardId, card.id);
   const allBackends = useBackendsStore((s) => s.backends);
   const [chooseSource, setChooseSource] = useState(false);
   const applyCardParams = useDashboardStore((s) => s.applyCardParams);
@@ -225,9 +222,6 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const highlight = usePdfHighlightStore((s) => (s.highlight?.cardId === card.id ? s.highlight : null));
   useEffect(() => () => usePdfHighlightStore.getState().clear(card.id), [card.id]);
   const duplicateCard = useDashboardStore((s) => s.duplicateCard);
-  const copyCardTo = useDashboardStore((s) => s.copyCardTo);
-  // Copy to ▸'s own list — every dashboard's tabs, not just the active one.
-  const dashboards = useDashboardStore((s) => s.dashboards);
   const minimizeButtonEnabled = useSettingsStore((s) => s.settings.minimizeButton);
   const collapseControls = useSettingsStore((s) => s.settings.collapseWidgetControls);
   const contextSharing = useSettingsStore((s) => s.settings.contextSharing);
@@ -439,9 +433,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // `widget` is undefined for the first renders of every card, so this is
   // false until discovery resolves it — which is exactly the render on which
   // the hook arms its first fetch.
+  // Table results do not depend on refresh age. Other renderer families keep
+  // their existing time updates (e.g. date probes and calendar context).
+  const headerOwnsAge = !!card.linkedSource || !!widget &&
+    (SSRM_TYPES.has(widget.type) || ["table", "local_table", "linked_table", "statement", "clock"].includes(widget.type));
   const backendTable = isBackendTable(card);
-  const { status, data: rawData, acquisition, completedRequest, error, warnings, provenance, retry, attempt, run, stale, intervalMs, completedAt, stalePastInterval, dataStale, retryIn } =
-    useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, backendTable ? dashboard : undefined);
+  const { status, data: rawData, acquisition, completedRequest, error, warnings, provenance, retry, attempt, run, stale, intervalMs, completedAt, dataStale, retryIn } =
+    useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, backendTable ? dashboard : undefined, !headerOwnsAge);
   // Statement fiscal relabelling (useStatementRows says why). Named `fiscalRows`:
   // `fiscal` above is the card's own FY-ends lookup.
   const fiscalRows = useStatementRows(widget, backend, query, rawData);
@@ -450,61 +448,6 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // Rows the table runtime holds (local, managed, linked) carry the same "as reported" mark as a diagnostic.
   const fiscalNote = fiscalRows.asReported || !!executionView.ready?.diagnostics.some((d) => d.code === FISCAL_AS_REPORTED.code);
   const localFiscal = widget?.type === "local_table" && (fiscalNote || !!card.params.fiscalYearEndBackend);
-
-  /** A card whose renderer owns its feed and reports through onLive/onStatus. */
-  const liveFeed = widget?.type === "live_grid" || widget?.type === "live_chart";
-  // The timer's tooltip, as the Workspace words it. `stale` (un-run edits) is
-  // the run-button card's message; `stalePastInterval` (an old answer) only
-  // colours the control, it does not change the words.
-  const baseTimerTitle = (() => {
-    // The card never fetches a live_grid or a live_chart (their renderers
-    // do), so completedAt stays null while rows tick; the renderer reports
-    // when it last took data.
-    // A live_chart without a wsEndpoint has no feed: it is a fetched chart,
-    // and its tooltip is an ordinary card's, timed by the renderer's seed
-    // (review F14).
-    if (widget?.type === "day_chart") {
-      return snapshotAt === null
-        ? "Not fetched yet"
-        : `Last snapshot ${relativeTime(snapshotAt)} · ${new Date(snapshotAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
-    }
-    if (widget?.type === "live_chart" && !widget.wsEndpoint && status !== "error") {
-      return liveAt === null
-        ? "Not fetched yet"
-        : `Last refresh ${relativeTime(liveAt)} · ${new Date(liveAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
-    }
-    if (liveFeed && status !== "error") {
-      return liveAt === null
-        ? "Waiting for the feed"
-        : `Live · last update ${relativeTime(liveAt)} · ${new Date(liveAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" })}`;
-    }
-    if (widget?.runButton) {
-      // ⌘/Ctrl-click refreshes without adopting the edited parameters; the
-      // tooltip is the only place that says so.
-      const hint = "⌘-click: hard refresh";
-      if (stale) return `Parameters changed — click to run · ${hint}`;
-      return completedAt === null
-        ? `Click to run · ${hint}`
-        : `Click to run · Last run: ${new Date(completedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · ${hint}`;
-    }
-    if (status === "error") return "Click to retry";
-    if (completedAt === null) return "Not fetched yet";
-    return `Last refresh ${relativeTime(completedAt)} · ${new Date(completedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
-  })();
-  // Then the carried staleTime and dataUpdateDisplay lines, one per line.
-  const timerTitle = [baseTimerTitle, dataStale ? "Data is older than its stale time" : undefined, dataUpdateLine]
-    .filter((line): line is string => line !== undefined)
-    .join("\n");
-  const doneAt = widget?.type === "day_chart" ? snapshotAt : liveFeed ? liveAt : completedAt;
-  // A live grid that has data but no open socket -- retrying, a first connect
-  // still waiting, or minimised -- is stale, whatever its last row's age. So
-  // is a live chart, but only one that has a socket to lose: without a
-  // wsEndpoint it is a seeded chart and its socket is idle by design.
-  const feedDown =
-    (widget?.type === "live_grid" || (widget?.type === "live_chart" && !!widget.wsEndpoint)) &&
-    liveAt !== null &&
-    liveStatus !== "live";
-  const timerTone = status === "error" || stalePastInterval || dataStale || feedDown ? "stale" : doneAt === null ? "idle" : "fresh";
 
   // Declared controls that render in the BODY rather than in the header row:
   // tabs are meant to be seen, and a form is the card's main verb.
@@ -617,9 +560,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // Fix round 2: the whole registry decides it -- a widget on a backend that
   // serves key-maint is off limits too -- so the selector returns a boolean.
   // A linked table built on an off-limits card carries its rows: off limits too.
-  const offLimits = useWidgetRegistryStore((s) =>
-    s.find(card.backendId, card.widgetId) !== undefined &&
-    isCardAgentOffLimits(card, dashboard?.tabs.flatMap((t) => t.cards) ?? [card], s.find, keyMaintBackendIds(s.widgets)));
+  const offLimits = useCardSharingPolicy(card, explicitDashboardId);
   const canShare = !viewer && contextSharing && widget !== undefined && !offLimits;
   const hasMenu = widget !== undefined || workerTable || !!card.linkedSource;
   /**
@@ -1086,8 +1027,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   }, [widget, declaresRange, groups, groupsDisabled, fiscalYearEnd]);
 
   async function createLinked(presentation: LinkedPresentation) {
-    const owner = dashboard;
-    const tabId = useDashboardStore.getState().activeTabIds[dashboardId] ?? dashboard?.tabs[0]?.id ?? null;
+    const state = useDashboardStore.getState();
+    const owner = resolveCardDashboard(state, card.id, explicitDashboardId);
+    const tabId = owner ? state.activeTabIds[owner.id] ?? owner.tabs[0]?.id ?? null : null;
     if (!owner || !tabId) return;
     setExportOpen(false);
     try { await useDashboardStore.getState().addLinkedCard({ dashboardId: owner.id, tabId, sourceWidgetId: card.id, presentation }); }
@@ -1748,23 +1690,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                         </button>
                         {copySubOpen ? (
                           <div role="group" className="card-submenu">
-                            {dashboards.flatMap((d) =>
-                              d.tabs.map((t) => (
-                                <button
-                                  key={t.id}
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={() => {
-                                    setExportOpen(false);
-                                    void copyCardTo(card.id, d.id, t.id).catch((err) =>
-                                      logError(`failed to copy card ${card.id}: ${err}`),
-                                    );
-                                  }}
-                                >
-                                  {d.tabs.length === 1 ? d.name : `${d.name} › ${t.name}`}
-                                </button>
-                              )),
-                            )}
+                            <CopyCardTargets cardId={card.id} onChoose={() => setExportOpen(false)} />
                           </div>
                         ) : null}
                       </>
@@ -2012,28 +1938,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             tooltip says how old it is. It carries `card-stale` while a
             run-button card has un-run edits — the class the e2e reads — so
             the separate dot span below is gone. */}
-        {widget?.runButton || refreshable ? (
-        <button
-          type="button"
-          className={`card-timer${widget?.runButton && stale ? " card-stale" : ""}`}
-          aria-label={widget?.runButton ? "Run" : "Refresh"}
-          aria-describedby={`${card.id}-timer-desc`}
-          title={timerTitle}
-          data-tone={timerTone}
-          onPointerEnter={stampTitle}
-          onFocus={stampTitle}
-          onClick={(e) => (widget?.runButton && !(e.metaKey || e.ctrlKey) ? run() : retry())}
-        >
-          {widget?.runButton ? "▶" : <RefreshIcon />}
-        </button>
-        ) : null}
-        {/* The timer's tooltip, restated for assistive tech: `title` alone
-            never reaches a screen reader. */}
-        {widget?.runButton || refreshable ? (
-          <span id={`${card.id}-timer-desc`} className="sr-only">
-            {timerTitle}
-          </span>
-        ) : null}
+        {widget?.runButton || refreshable ? <CardRefreshControl cardId={card.id} widget={widget}
+          status={status} stale={stale} dataStale={dataStale} completedAt={completedAt}
+          liveAt={liveAt} snapshotAt={snapshotAt} liveStatus={liveStatus} intervalMs={intervalMs} dataUpdateLine={dataUpdateLine}
+          onStamp={stampTitle} onRun={run} onRefresh={retry} ownClock={headerOwnsAge}/> : null}
         {/* v5.5.1 (user ruling 2026-09-30): the Parameters panel's own
             toggle, on every card with parameters. ▸ is closed, ▾ is open;
             the state is saved on the card (see paramsOpen). */}
@@ -2396,7 +2304,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           ) : null}
         </p>
       ) : null}
-      {chooseSource && dashboard ? <LinkedWidgetDialog dashboardId={dashboard.id} tabId={dashboard.tabs.find(t => t.cards.some(c => c.id === card.id))!.id} cardId={card.id} onClose={() => setChooseSource(false)} /> : null}
+      {chooseSource && dashboard ? <CardSourceDialog dashboardId={dashboard.id} cardId={card.id} onClose={() => setChooseSource(false)} /> : null}
     </article>
   );
 }
@@ -2407,7 +2315,7 @@ function LinkedCardBody({ dashboardId, card, refreshKey, filterRow, onStateChang
   onStateChange: (patch: TableStatePatch) => void; chooseSource: () => void; viewer: boolean;
   parametersTarget: HTMLElement | null; onOpenParameters: () => void;
 }) {
-  const view = useSyncExternalStore(tableExecutionStore.subscribe, () => tableExecutionStore.readView(dashboardId, card.id));
+  const view = useTableView(dashboardId, card.id);
   const metric = isLinkedMetricCard(card);
   const sourceId = card.linkedSource?.sourceWidgetId;
   const executor = metric && sourceId ? tableExecutionStore.readExecutor(dashboardId, sourceId) : undefined;
@@ -2479,4 +2387,10 @@ function LinkedCardBody({ dashboardId, card, refreshKey, filterRow, onStateChang
       : <LocalTableRenderer executionIdentity={{ dashboardId, widgetId: card.id }} file="" label={card.title ?? card.widgetId} refreshKey={refreshKey} state={card.table} onStateChange={onStateChange} filterRow={filterRow} />}
   </>;
   return card.linkedChart || metric ? <div className="linked-chart-card">{content}</div> : content;
+}
+
+/** Full dialog source lists stay live only while the chooser is mounted. */
+function CardSourceDialog({ dashboardId, cardId, onClose }: { dashboardId: string; cardId: string; onClose: () => void }) {
+  const tabId = useDashboardStore(s => resolveCardDashboard(s, cardId, dashboardId)?.tabs.find(t => t.cards.some(c => c.id === cardId))?.id);
+  return tabId ? <LinkedWidgetDialog dashboardId={dashboardId} tabId={tabId} cardId={cardId} onClose={onClose} /> : null;
 }

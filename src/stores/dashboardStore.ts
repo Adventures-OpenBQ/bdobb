@@ -3,6 +3,7 @@
 import { validatePivotGroupPlan, type PivotGroupPlan } from '../lib/pivotGroupChange';
 import type { PivotGroupProofContext } from '../lib/tableExecution/pivotGroupProof';
 import { reservedPivotName } from '../lib/paramGroups';
+import { pruneDrawerState } from './pivotDrawerStore';
 
 import type { LinkedChartSettings, LinkedPresentation } from "../lib/widgetData/types";
 import type { LinkedKpiOptions } from "../lib/widgetData/kpi/types";
@@ -680,6 +681,23 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
     };
   };
 
+  /** Saved dashboards, Undo and editor snapshots all retain drawer ownership. */
+  function pruneDrawers(): void {
+    const state = get(), owners = new Map<string, Set<string>>();
+    const retain = (dashboard: Dashboard) => {
+      let cards = owners.get(dashboard.id);
+      if (!cards) { cards = new Set(); owners.set(dashboard.id, cards); }
+      for (const tab of dashboard.tabs) for (const card of tab.cards) cards.add(card.id);
+    };
+    for (const dashboard of [...state.dashboards, state.docks]) retain(dashboard);
+    if (state.dockEdit) retain(state.dockEdit.snapshot);
+    const pending = state.pendingCardRemoval;
+    if (pending && state.dashboards.some(d => d.id === pending.dashboardId && d.tabs.some(t => t.id === pending.tabId)))
+      owners.get(pending.dashboardId)!.add(pending.card.id);
+    pruneDrawerState(owners);
+  }
+
+
   /**
    * The stored-file half of a removal, and the only one there is: a
    * local-table card owns the copy the drop stored, and nothing else will
@@ -692,7 +710,9 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
    * points at it would break that card -- the whole store, every dashboard
    * and every tab, is scanned first.
    */
+
   async function deleteDiscardedFiles(discarded: DashboardCard[]): Promise<void> {
+    pruneDrawers();
     // The viewer window writes nothing, so it must not delete either -- the
     // cards are gone from ITS memory only, and the main window's still read
     // those files.
@@ -758,6 +778,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         previousId: null,
         activeTabId: first?.tabs[0]?.id ?? null,
       });
+      pruneDrawers();
     },
 
     syncDashboard: async (id) => {
@@ -766,6 +787,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         try {
           const fresh = await loadDashboard(id);
           set({ docks: fresh ? asDocks(fresh) : makeDefaultDocks() });
+          pruneDrawers();
         } catch (err) {
           await logError(`failed to sync the locked widgets: ${err}`);
         }
@@ -785,7 +807,10 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       // App already renders an empty state for an activeId that is gone, and
       // inventing a different dashboard to show would be worse than nothing.
       if (!fresh) {
-        set({ dashboards: dashboards.filter((d) => d.id !== id) });
+        const activeTabIds = { ...get().activeTabIds };
+        delete activeTabIds[id];
+        set({ dashboards: dashboards.filter((d) => d.id !== id), activeTabIds });
+        pruneDrawers();
         return;
       }
       // A tab can vanish with the change that arrived, so the held tab id is
@@ -800,6 +825,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         activeTabIds: { ...get().activeTabIds, [id]: nextTab },
         ...(id === get().activeId && !keepsTab ? { activeTabId: nextTab || null } : {}),
       });
+      pruneDrawers();
     },
 
     setActive: (id, opts) => {
@@ -1133,11 +1159,14 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       const nextTab = wasActive && nextActiveId !== null
         ? heldTab(remaining.find((d) => d.id === nextActiveId), get().activeTabIds[nextActiveId])
         : undefined;
+      const activeTabIds = { ...get().activeTabIds };
+      delete activeTabIds[id];
+      if (nextTab !== undefined) activeTabIds[nextActiveId!] = nextTab;
       set({
         dashboards: remaining,
         activeId: nextActiveId,
         activeTabId: wasActive ? (nextTab || null) : activeTabId,
-        ...(nextTab !== undefined ? { activeTabIds: { ...get().activeTabIds, [nextActiveId!]: nextTab } } : {}),
+        activeTabIds,
         // Its maximized card went with it.
         maximizedCardId: wasActive ? null : get().maximizedCardId,
       });
@@ -1496,7 +1525,10 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
           ...t,
           cards: t.cards.map((c) => {
             const l = byId.get(c.id);
-            return l ? { ...c, layout: { x: l.x, y: l.y, w: l.w, h: l.h } } : c;
+            // RGL sends the full grid. Preserve identities for cards whose
+            // geometry did not change so memoized card boundaries can stop here.
+            if (!l || (c.layout.x === l.x && c.layout.y === l.y && c.layout.w === l.w && c.layout.h === l.h)) return c;
+            return { ...c, layout: { x: l.x, y: l.y, w: l.w, h: l.h } };
           }),
         })),
       }));
@@ -1627,11 +1659,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       // ordinary docks write's. The restore is a newer edit than anything the
       // edit wrote meanwhile, so it takes a new revision.
       await mutateDashboard(DOCKS_ID, () => edit.snapshot);
+      pruneDrawers();
     },
 
     commitDockEdit: async () => {
       if (!get().dockEdit) return;
       set({ dockEdit: null });
+      pruneDrawers();
     },
 
     setDockRows: async (edge, rows) => {

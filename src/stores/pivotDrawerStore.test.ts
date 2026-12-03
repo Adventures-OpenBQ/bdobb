@@ -46,3 +46,16 @@ it('keeps newer subscriptions when an older unsubscribe runs twice', () => {
   oldStop(); dispatchDrawer('a', 'card', { kind: 'toggle' });
   expect(listener).toHaveBeenCalledTimes(1); stop();
 });
+
+it('prunes only entries whose authoritative dashboard/card owners disappeared',async()=>{
+ const {pruneDrawerState}=await import('./pivotDrawerStore');
+ dispatchDrawer('a','kept',{kind:'select',section:'pages'});
+ dispatchDrawer('a','removed',{kind:'toggle'});setDismissOnOutside('b','gone',false);
+ const kept=getDrawerState('a','kept'),a=vi.fn(),b=vi.fn();
+ const stopA=subscribeDrawer('a','removed',a),stopB=subscribeDrawer('b','gone',b);
+ pruneDrawerState(new Map([['a',new Set(['kept'])]]));
+ expect(getDrawerState('a','kept')).toBe(kept);expect(getDrawerState('a','removed').open).toBe(false);
+ expect(getDismissOnOutside('b','gone')).toBe(true);expect(a).toHaveBeenCalledTimes(1);expect(b).toHaveBeenCalledTimes(1);
+ pruneDrawerState(new Map([['a',new Set(['kept'])]]));expect(a).toHaveBeenCalledTimes(1);
+ stopA();stopB();
+});

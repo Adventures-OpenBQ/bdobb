@@ -104,7 +104,9 @@ export function useWidgetData(
   calendars?: TradingCalendars & { intent?: string },
   /** v5.4.0: the dashboard's exchange, carried into every wireParams this hook runs. */
   exchange?: string,
-  backendTableDashboard?: Dashboard,
+  backendTableDashboard?: Pick<Dashboard, "id" | "groups" | "groupsDisabled">,
+  /** Card headers may own their age tick separately; other embeddings retain it. */
+  timeUpdates = true,
 ) {
   // The explicit descriptor owns acquisition, even when imported card metadata
   // still names a backend widget. Derived cards only signal their runtime here.
@@ -182,10 +184,13 @@ export function useWidgetData(
    * A once-a-minute tick, only so `stalePastInterval` and the "ago" text are
    * re-read while nothing else about the card changes. On the minute
    * boundary (useMinuteTick), so every card's "ago" moves at the same
-   * instant. Every card keeps it, auto-refreshing or not: the timer's
-   * "Last refresh … ago" tooltip is on all of them.
+   * instant. Local/linked tables with no completion time have no age to
+   * display. A clock renderer owns its own tick. Keep the existing tick for
+   * every other type: date expressions also depend on the current day.
    */
-  const minuteTick = useMinuteTick();
+  const noMinuteDisplay = linked || widget?.type === "local_table" ||
+    widget?.type === "linked_table" || widget?.type === "clock";
+  const minuteTick = useMinuteTick(timeUpdates && (completedAt !== null || !noMinuteDisplay));
   /**
    * runButton only: the params the fetch is keyed on. `null` means "nothing
    * armed yet", and the line below arms it on the first render where the

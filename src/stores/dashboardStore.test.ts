@@ -308,6 +308,42 @@ describe("updateLayouts", () => {
     expect(updated[1].layout).toEqual({ x: 0, y: 6, w: 8, h: 3 });
   });
 
+  it("retains unchanged card identities in the grid's full layout array", async () => {
+    await useDashboardStore.getState().load();
+    await useDashboardStore.getState().addCard(widget());
+    await useDashboardStore.getState().addCard(widget({id:"second"}));
+    const before=useDashboardStore.getState().activeDashboard()!.tabs[0].cards;
+    const unchangedLayout=before[1].layout, movedLayout={...before[0].layout,x:3,w:12};
+    saveSpy.mockClear();
+    await useDashboardStore.getState().updateLayouts([{i:before[0].id,...movedLayout},{i:before[1].id,...unchangedLayout}]);
+    const after=useDashboardStore.getState().activeDashboard()!.tabs[0].cards;
+    expect(after[0]).not.toBe(before[0]);expect(after[0].layout).toEqual(movedLayout);
+    expect(after[0].params).toBe(before[0].params);
+    expect(after[1]).toBe(before[1]);expect(after[1].layout).toBe(unchangedLayout);
+    expect(before[0].layout).not.toEqual(movedLayout);
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    const saved=JSON.parse(__read(`dashboards/${useDashboardStore.getState().activeId}.json`)!);
+    expect(saved.tabs[0].cards[0].layout).toEqual(movedLayout);
+  });
+  it("retains all card identities for an identical layout without changing write semantics", async () => {
+    await useDashboardStore.getState().load();await useDashboardStore.getState().addCard(widget());
+    const before=useDashboardStore.getState().activeDashboard()!.tabs[0].cards;
+    saveSpy.mockClear();
+    await useDashboardStore.getState().updateLayouts(before.map(c=>({i:c.id,...c.layout})));
+    const after=useDashboardStore.getState().activeDashboard()!.tabs[0].cards;
+    expect(after[0]).toBe(before[0]);expect(saveSpy).toHaveBeenCalledTimes(1);
+  });
+  it("preserves optimistic layout failure behavior without replacing unaffected cards", async () => {
+    await useDashboardStore.getState().load();await useDashboardStore.getState().addCard(widget());await useDashboardStore.getState().addCard(widget({id:"second"}));
+    const before=useDashboardStore.getState().activeDashboard()!.tabs[0].cards;
+    __failPath(`dashboards/${useDashboardStore.getState().activeId}.json`);
+    const layout={...before[0].layout,x:7};
+    await expect(useDashboardStore.getState().updateLayouts([{i:before[0].id,...layout},{i:before[1].id,...before[1].layout}])).rejects.toThrow();
+    const after=useDashboardStore.getState().activeDashboard()!.tabs[0].cards;
+    expect(after[0].layout).toEqual(layout);expect(after[1]).toBe(before[1]);
+    expect(before[0].layout.x).not.toBe(7);
+  });
+
   it("ignores layout entries for cards that no longer exist", async () => {
     await useDashboardStore.getState().load();
     await useDashboardStore.getState().addCard(widget());

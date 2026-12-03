@@ -1,0 +1,38 @@
+{
+  "base": "3eccc482",
+  "originalSourceRange": [
+    "2c4062ee",
+    "428d9093"
+  ],
+  "sourceScope": "production src and regression tests only; diagnostic scripts excluded",
+  "validationLogHashes": {
+    "install": "08ccb2bf818b9c498f35d048a515b88aab58862744f17ca06222ed6ad5713584",
+    "wasm": "21ba0988b9808f1efb086c284e1106910b65b892440aa918c915b2a24357bfcf",
+    "baseline-ready": "4f5081c6d6bcf2e3002a3955d4f195d6218cff7c6107765a4221bdb17141e92e",
+    "baseline-typecheck": "5d9f81909b6e0b59166c7258d63aa952dc23751b07710f3fb06eb0271942b083",
+    "focused": "83bf0cf9a4358458e20a3dc8cb2666e70471e14404bbf051cfa754fe14c5b7dc",
+    "suite": "afc4cde99ea24c3c291baad4bd27b6e70b651093cf7e10877c89ec25574b7f11",
+    "typecheck-final": "5d9f81909b6e0b59166c7258d63aa952dc23751b07710f3fb06eb0271942b083",
+    "lint": "bfd258420af0dd4491cb31e6c248719525d24bbcd5a343954cd17fabdc782796",
+    "build": "e13ddd186240ef19d8af4d4d189b6b086b2082d7ddc8a6ed3ca523fd4aa518e7",
+    "scrub-final": "10e22b8efc235f50037c83f788d665ad1261b1612955b605dca6b8aa99cb91c3"
+  },
+  "baseline": {
+    "filesPassed": 606,
+    "filesSkipped": 7,
+    "testsPassed": 11500,
+    "testsSkipped": 48
+  },
+  "port": {
+    "filesPassed": 620,
+    "filesSkipped": 7,
+    "testsPassed": 11704,
+    "testsSkipped": 48
+  },
+  "focused": {
+    "filesPassed": 8,
+    "testsPassed": 154
+  },
+  "review": "independent read-only review; no actionable findings",
+  "performance": "historical evidence only; no new timing collected on this port"
+}

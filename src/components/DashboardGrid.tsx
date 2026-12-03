@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
 import RGL, { WidthProvider } from "react-grid-layout";
 import { useCardRequest } from "../hooks/useCardRequest";
 import { useStatementRows } from "../hooks/useStatementRows";
@@ -35,6 +35,13 @@ const MIN_DOCK_ROWS = 2;
  */
 const DOCK_MAX_SHARE = 0.4;
 
+/** Parent grid edits may replace its element list without changing a card. */
+const GridCard = memo(function GridCard({ card, dashboardId, viewer, onRemove }: {
+  card: DashboardCard; dashboardId: string; viewer: boolean; onRemove: (id: string) => Promise<void>;
+}) {
+  return <WidgetCard card={card} dashboardId={dashboardId} viewer={viewer} onRemove={() => void onRemove(card.id)} />;
+});
+
 export function DashboardGrid({
   dashboardId: explicitDashboardId,
   onOpenLibrary,
@@ -63,6 +70,10 @@ export function DashboardGrid({
   const maximizedCardId = useDashboardStore((s) => s.maximizedCardId);
   const updateLayouts = useDashboardStore((s) => s.updateLayouts);
   const removeCard = useDashboardStore((s) => s.removeCard);
+  const remove = useCallback(async (cardId: string): Promise<void> => {
+    try { await removeCard(cardId); }
+    catch (err) { await logError(`failed to remove card ${cardId}: ${err}`); }
+  }, [removeCard]);
   const cornerDragHandles = useSettingsStore((s) => s.settings.cornerDragHandles);
   const widgetGap = useSettingsStore((s) => selectEffective(s).widgetGap);
   /** A pinned band mid-drag: its card id and the row count under the pointer. */
@@ -174,7 +185,7 @@ export function DashboardGrid({
       >
         {edge === "bottom" ? handle : null}
         <ErrorBoundary label={c.widgetId}>
-          <WidgetCard card={c} dashboardId={dashboardId} viewer={viewer} onRemove={() => void remove(c.id)} />
+          <GridCard card={c} dashboardId={dashboardId} viewer={viewer} onRemove={remove} />
         </ErrorBoundary>
         {edge === "top" ? handle : null}
       </div>
@@ -236,14 +247,6 @@ export function DashboardGrid({
       await updateLayouts(next.map((l) => ({ i: l.i, x: l.x, y: l.y, w: l.w, h: l.h })));
     } catch (err) {
       await logError(`failed to persist layout change: ${err}`);
-    }
-  }
-
-  async function remove(cardId: string): Promise<void> {
-    try {
-      await removeCard(cardId);
-    } catch (err) {
-      await logError(`failed to remove card ${cardId}: ${err}`);
     }
   }
 
@@ -330,11 +333,11 @@ export function DashboardGrid({
                 blank every card. Labelled with the widget id, WidgetCard's
                 own fallback label -- never the user's free-text title. */}
             <ErrorBoundary label={card.widgetId}>
-              <WidgetCard
+              <GridCard
                 card={card}
                 dashboardId={dashboard.id}
                 viewer={viewer}
-                onRemove={() => void remove(card.id)}
+                onRemove={remove}
               />
             </ErrorBoundary>
           </div>

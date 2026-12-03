@@ -55,6 +55,140 @@ function setup(cards: DashboardCard[]) {
   store.syncDashboard(dashboard(cards));
   return { store, registered, acquisitions: () => acquisitions };
 }
+it('notifies scoped view consumers only for their own changed snapshot', async () => {
+  const { store } = setup([card('root'), card('other')]);
+  store.ensureTable('d', 'root'); store.ensureTable('d', 'other'); await store.settled('d');
+  const root = vi.fn(), other = vi.fn(), global = vi.fn();
+  const stopRoot = store.subscribeView('d', 'root', root);
+  const stopOther = store.subscribeView('d', 'other', other);
+  const stopGlobal = store.subscribe(global);
+  store.syncDashboard(dashboard([card('root'), card('other')]));
+  expect(root).not.toHaveBeenCalled(); expect(other).not.toHaveBeenCalled();
+  const before = store.readView('d', 'other');
+  store.updateDefinition('d', 'root', { ...store.readView('d', 'root').definition, table: { widths: { revenue: 240 } } }, { kind: 'none' });
+  expect(root).toHaveBeenCalledTimes(1); expect(other).not.toHaveBeenCalled();
+  expect(global).toHaveBeenCalled(); expect(store.readView('d', 'other')).toBe(before);
+  stopRoot(); stopOther(); stopGlobal(); store.disposeDashboard('d');
+});
+it('keeps scoped delivery current when a listener publishes another view', async () => {
+  const { store } = setup([card('root'), card('other')]);
+  store.ensureTable('d', 'root'); store.ensureTable('d', 'other'); await store.settled('d');
+  const other = vi.fn();
+  const stopOther = store.subscribeView('d', 'other', other);
+  const stopRoot = store.subscribeView('d', 'root', () => {
+    store.updateDefinition('d', 'other', { ...store.readView('d', 'other').definition, table: { widths: { revenue: 270 } } }, { kind: 'none' });
+  });
+  store.updateDefinition('d', 'root', { ...store.readView('d', 'root').definition, table: { widths: { revenue: 240 } } }, { kind: 'none' });
+  expect(other).toHaveBeenCalledTimes(1);
+  expect(store.readView('d', 'other').definition.table.widths).toEqual({ revenue: 270 });
+  stopRoot(); stopOther(); store.disposeDashboard('d');
+});
+it('scoped subscriptions discover registered views and release idempotently', async () => {
+  const { store } = setup([]), first = vi.fn(), second = vi.fn(), otherOwner = vi.fn();
+  const stopFirst = store.subscribeView('d', 'root', first);
+  const stopSecond = store.subscribeView('d', 'root', second);
+  const stopOther = store.subscribeView('other', 'root', otherOwner);
+  store.syncDashboard(dashboard([card('root')])); store.ensureTable('d', 'root'); await store.settled('d');
+  expect(first).toHaveBeenCalled(); expect(second).toHaveBeenCalled(); expect(otherOwner).not.toHaveBeenCalled();
+  first.mockClear(); second.mockClear(); stopFirst(); stopFirst();
+  store.disposeDashboard('d');
+  expect(first).not.toHaveBeenCalled(); expect(second).toHaveBeenCalledTimes(1);
+  stopSecond(); stopOther();
+  const reused = vi.fn(), stopReused = store.subscribeView('d', 'root', reused);
+  stopSecond(); store.syncDashboard(dashboard([card('root')]));
+  expect(reused).toHaveBeenCalledTimes(1); stopReused(); store.disposeDashboard('d'); store.disposeDashboard('other');
+});
+it('releases placeholder snapshots across table registration and runtime disposal',()=>{
+ const {store}=setup([]);
+ const before=store.readView('d','root');expect(store.readView('d','root')).toBe(before);
+ store.syncDashboard(dashboard([card('root')]));store.syncDashboard(dashboard([]));
+ expect(store.readView('d','root')).not.toBe(before);
+ const missing=store.readView('d','missing'),other=store.readView('other','missing');
+ store.disposeDashboard('d');expect(store.readView('d','missing')).not.toBe(missing);
+ expect(store.readView('other','missing')).toBe(other);store.disposeDashboard('other');
+});
+it('releases placeholders for an explicitly disposed owner with no active runtime',()=>{
+ const {store}=setup([]);const before=store.readView('absent','x');
+ store.disposeDashboard('absent');expect(store.readView('absent','x')).not.toBe(before);store.disposeDashboard('d');
+});
+it('retains a visible runtime until its final dashboard lease releases',async()=>{
+ const {store}=setup([card('root')]);const first=store.acquireDashboard(dashboard([card('root')])),second=store.acquireDashboard(dashboard([card('root')]));
+ await store.settled('d');const view=store.readView('d','root');
+ first();await Promise.resolve();expect(store.readView('d','root')).toBe(view);
+ second();await Promise.resolve();expect(store.readExecutor('d','root')).toBeUndefined();
+});
+it.each(['runtime', 'dashboard'] as const)('width-only %s edits preserve analytical results and linked inputs', async path => {
+  const cards = [card('root'),card('a','root'),card('b','root'),card('leaf','a'),card('other')];
+  const {store, acquisitions} = setup(cards);
+  try {
+    for (const c of cards) store.ensureTable('d',c.id);
+    await store.settled('d');
+    const before = Object.fromEntries(cards.map(c => [c.id,store.readView('d',c.id)]));
+    const apply = cards.map(c => vi.spyOn(store.readExecutor('d',c.id)!,'applyModel'));
+    const exports = cards.map(c => vi.spyOn(store.readExecutor('d',c.id)!,'presented'));
+    const update = async (widths?: Record<string,number>) => {
+      const definition = {search:'',table:widths ? {widths} : {}};
+      if(path==='runtime')store.updateDefinition('d','root',definition,{kind:'none'},true);
+      else store.syncDashboard(dashboard(cards.map(c => c.id==='root'?{...c,tableDefinition:definition}:c)));
+      await store.settled('d');
+    };
+    const widths = {revenue:210}; await update(widths); widths.revenue=999;
+    const current = store.readView('d','root');
+    expect(current.active).toBe(before.root.active);
+    expect(current.requested).toBe(before.root.requested);
+    expect(current.definition.table.widths).toEqual({revenue:210});
+    expect(current.ready!.inspection.definition.table.widths).toEqual({revenue:210});
+    expect(before.root.ready!.inspection.definition.table.widths).toBeUndefined();
+    for(const c of cards.slice(1))expect(store.readView('d',c.id)).toBe(before[c.id]);
+    expect((await store.readExecutor('d','root')!.rows(current.active!,{groupPath:[],offset:0,limit:10},new AbortController().signal)).rows.map(r=>r.values.revenue)).toEqual([10,20,90]);
+    await update();
+    expect(store.readView('d','root').ready!.inspection.definition.table).not.toHaveProperty('widths');
+    expect(current.ready!.inspection.definition.table.widths).toEqual({revenue:210});
+    expect(apply.every(spy=>spy.mock.calls.length===0)).toBe(true);
+    expect(exports.every(spy=>spy.mock.calls.length===0)).toBe(true);
+    expect(acquisitions()).toBe(2);
+    store.updateDefinition('d','root',{search:'',table:{widths:{revenue:220},columnFilters:[{id:'region',value:'A'}]}},{kind:'none'});
+    await store.settled('d');
+    expect(store.readView('d','root').active).not.toEqual(before.root.active);
+    expect(store.readView('d','leaf').ready!.topLevelCount).toBe(2);
+    expect(apply.reduce((n,spy)=>n+spy.mock.calls.length,0)).toBe(4);
+  } finally {store.disposeDashboard('d');}
+});
+
+it('width edits during analytical work use normal invalidation and cannot publish the old result', async () => {
+  const {store} = setup([card('root'),card('a','root')]);
+  let release!: () => void;
+  try {
+    store.ensureTable('d','a');await store.settled('d');
+    const before = store.readView('d','root').active!;
+    const executor=store.readExecutor('d','root')!, apply=executor.applyModel.bind(executor);
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    let entered!:()=>void;const started=new Promise<void>(resolve=>{entered=resolve;});
+    const spy=vi.spyOn(executor,'applyModel').mockImplementationOnce(async(...args)=>{entered();await gate;return apply(...args);});
+    const sorted={search:'',table:{sorting:[{id:'revenue',desc:true}]}};
+    store.updateDefinition('d','root',sorted,{kind:'none'});await started;
+    store.updateDefinition('d','root',{...sorted,table:{...sorted.table,widths:{revenue:310}}},{kind:'none'});
+    release();await store.settled('d');
+    const current=store.readView('d','root');
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(current.active!.model).toBe(before.model+2);
+    expect(current.ready!.inspection.definition.table.widths).toEqual({revenue:310});
+    expect(store.readView('d','a').sourceRevision).toEqual(current.active);
+    expect((await executor.rows(current.active!,{groupPath:[],offset:0,limit:10},new AbortController().signal)).rows.map(r=>r.values.revenue)).toEqual([90,20,10]);
+  } finally {release?.();store.disposeDashboard('d');}
+});
+it('invalid width intent is blocked instead of being overlaid on a good result', async () => {
+  const {store}=setup([card('root')]);
+  try {
+    store.ensureTable('d','root');await store.settled('d');
+    const before=store.readView('d','root');
+    store.updateDefinition('d','root',{search:'',table:{widths:{revenue:Infinity}}},{kind:'none'});await store.settled('d');
+    const current=store.readView('d','root');
+    expect(current.status).toBe('blocked');expect(current.stale).toBe(true);
+    expect(current.ready).toBe(before.ready);expect(current.active).toBe(before.active);
+  } finally {store.disposeDashboard('d');}
+});
+
 it('sourceRunsOnceForTwoChildren', async () => {
   const { store, acquisitions } = setup([card('root'), card('a', 'root'), card('b', 'root')]);
   store.ensureTable('d', 'a');

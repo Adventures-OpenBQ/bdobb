@@ -107,3 +107,33 @@ it('statement section headings span all value columns and fold from the full row
  rerender(<TableRenderer data={[{[LABEL_FIELD]:'Income'},{[LABEL_FIELD]:'Revenue',fy24:1000,fy25:2000}]} execution={{...execution,statement:false}}/>);
  expect(container.querySelector('tr.statement-section')).toBeNull();
 });
+
+function lookupView(rowIds: string[], visible: (string | undefined)[]): ExecutionTableView {
+  return { columns: [{ field: 'label', header: 'Label', cellDataType: 'text', renderFn: [], colorRules: [], hiddenByDefault: false }], count: visible.length, rowIds, slot: index => ({ rowId: visible[index], groupPath: [], offset: index }), requestRange: () => {}, toggle: () => {}, totals: {} };
+}
+
+it('resolves cached slots by row identity and replaces values without remounting stable IDs', () => {
+  const execution = lookupView(['a', 'b', 'c'], ['c', 'a', undefined]);
+  const { container, rerender } = render(<TableRenderer data={[{ label: 'A' }, { label: 'B' }, { label: 'C' }]} execution={execution} />);
+  const labels = () => [...container.querySelectorAll('tbody [data-field="label"]')].map(cell => cell.textContent);
+  expect(labels()).toEqual(['C', 'A']);
+  expect(screen.getByText('Loading rows…')).toBeInTheDocument();
+  const c = container.querySelector('tr[data-row-id="c"]');
+  rerender(<TableRenderer data={[{ label: 'Fresh A' }, { label: 'Fresh B' }, { label: 'Fresh C' }]} execution={execution} />);
+  expect(labels()).toEqual(['Fresh C', 'Fresh A']);
+  expect(container.querySelector('tr[data-row-id="c"]')).toBe(c);
+});
+
+it('keeps prototype-like row IDs separate from missing cached slots', () => {
+  const execution = lookupView(['__proto__', 'constructor', 'toString'], ['toString', '__proto__', 'constructor', 'original', undefined]);
+  const { container } = render(<TableRenderer data={[{ label: 'Prototype row', id: 'original' }, { label: 'Constructor row' }, { label: 'String row' }]} execution={execution} />);
+  expect([...container.querySelectorAll('tbody [data-field="label"]')].map(cell => cell.textContent)).toEqual(['String row', 'Prototype row', 'Constructor row']);
+  expect(screen.getAllByText('Loading rows…')).toHaveLength(2);
+});
+
+it('preserves the first cached match when a row ID occurs in overlapping deliveries', () => {
+  const execution = lookupView(['same', 'same'], ['same']);
+  render(<TableRenderer data={[{ label: 'First delivery' }, { label: 'Later delivery' }]} execution={execution} />);
+  expect(screen.getByText('First delivery')).toBeInTheDocument();
+  expect(screen.queryByText('Later delivery')).not.toBeInTheDocument();
+});

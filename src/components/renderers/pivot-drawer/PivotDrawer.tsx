@@ -19,7 +19,7 @@ function SectionBodyFooter({body, foot, done}: {body: ReactNode; foot: ReactNode
  return <DrawerFooterTarget value={target}><div className="pivot-drawer-body">{body}</div>
  <div className="pivot-drawer-foot"><span ref={setTarget} className="pivot-drawer-editor-foot"/>{foot}<span className="pivot-drawer-foot-spacer"/><button type="button" className="pivot-drawer-done" onClick={done}>Done</button></div></DrawerFooterTarget>;
 }
-function DrawerShell({dashboardId,widgetId,sections,layout,splitPct}: {dashboardId:string;widgetId:string;sections:SectionSpec[];layout:{mode:'split'|'fill';cramped:boolean;orientation:'vertical'|'horizontal';short:boolean;bodyH?:number};splitPct?:number}) {
+function DrawerShell({dashboardId,widgetId,sections,layout,splitPct}: {dashboardId:string;widgetId:string;sections:SectionSpec[];layout:{mode:'split'|'fill';cramped:boolean;orientation:'vertical'|'horizontal';short:boolean;bodyH?:number;initialized?:boolean};splitPct?:number}) {
  const state=useDrawer(dashboardId,widgetId); const prefix=useId(); const root=useRef<HTMLDivElement>(null); const strip=useRef<HTMLDivElement>(null);
  const tabs=useRef(new Map<DrawerSection,HTMLButtonElement>());const visited=useRef(new Set<DrawerSection>());
  if(state.open)visited.current.add(state.active);
@@ -37,15 +37,18 @@ function DrawerShell({dashboardId,widgetId,sections,layout,splitPct}: {dashboard
   return()=>{observer?.disconnect();scroller.removeEventListener('scroll',measure);};
  },[narrow,state.open]);
  useLayoutEffect(()=>{
-  const justOpened=state.open&&!wasOpen.current;wasOpen.current=state.open;
-  if(state.open){const focused=document.activeElement;const hiddenFocus=root.current?.contains(focused)&&focused?.closest('[hidden]');if(justOpened||hiddenFocus)tabs.current.get(activeTab)?.focus();tabs.current.get(activeTab)?.scrollIntoView?.({block:'nearest',inline:'nearest'});return;}
+  // Geometry can replace the provisional horizontal tabs before first paint.
+  // Focus only after that replacement, including tables with no rows yet.
+  const opened=state.open&&layout.initialized!==false;
+  const justOpened=opened&&!wasOpen.current;wasOpen.current=opened;
+  if(state.open){if(!opened)return;const focused=document.activeElement;const hiddenFocus=root.current?.contains(focused)&&focused?.closest('[hidden]');if(justOpened||hiddenFocus)tabs.current.get(activeTab)?.focus();tabs.current.get(activeTab)?.scrollIntoView?.({block:'nearest',inline:'nearest'});return;}
   if(!state.returnFocus)return;
   const selector=state.returnFocus==='toolbar'?'.pivot-toggle':'[data-pivot-table]';
   const candidates=Array.from(document.querySelectorAll<HTMLElement>(selector));
   const target=candidates.find(e=>e.dataset.dashboard===dashboardId&&(state.returnFocus==='toolbar'?e.dataset.widget:e.dataset.pivotTable)===widgetId&&!e.hidden&&!e.closest('[hidden]'));
   const toolbar=Array.from(document.querySelectorAll<HTMLElement>('.pivot-toggle')).find(e=>e.dataset.dashboard===dashboardId&&e.dataset.widget===widgetId&&!e.hidden&&!e.closest('[hidden]'));
   (target??toolbar)?.focus();
- },[state,activeTab,dashboardId,widgetId]);
+ },[state,activeTab,dashboardId,widgetId,layout.initialized]);
  // A bubble listener lets nested menus/popovers consume Escape first.
  useEffect(()=>{
   const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!event.defaultPrevented&&state.open&&root.current?.contains(event.target as Node)){

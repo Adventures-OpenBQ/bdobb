@@ -8,10 +8,14 @@ import type {TableModelV1} from './tableModel/types';
 /** Private store candidates are individually bounded; they are not a runtime transport snapshot. */
 export type PivotGroupCandidate={key:string;entry:Extract<RuntimeParam,{source:'group'}>};
 export function resolvePivotParams(model:TableModelV1|undefined,bindings:ParamBinding[]|undefined,groups:ParamGroup[]|undefined,disabled=false){
- const candidates=new Map<string,PivotGroupCandidate>();const diagnostics:{key:string;message:string}[]=[];const active=model?activeRuntimeKeys(model):new Map<string,string>();
+ const candidates=new Map<string,PivotGroupCandidate>();const diagnostics:{key:string;message:string}[]=[];
+ let active:Map<string,string>|undefined;
  for(const binding of bindings??[]){if(!reservedPivotName(binding.paramName))continue;const key=binding.paramName;const refuse=(message:string)=>{if(diagnostics.length<64)diagnostics.push({key:key.slice(0,128),message});};
-  const category=model?.categories.find(c=>c.id===active.get(key));const group=groups?.find(g=>g.id===binding.groupId);
-  if(disabled){refuse('Grouping is disabled');continue;}if(!category){refuse(key==='pivot:page'?'Page is not active, promoted, or available':'Filter is not promoted or unavailable');continue;}if(!group){refuse('Group is unavailable');continue;}if(group.groupType!==category.sourceFieldId){refuse('Group type is incompatible with this source field');continue;}
+  if(disabled){refuse('Grouping is disabled');continue;}
+  // Ordinary bindings do not consume runtime keys; derive once when needed.
+  const keys=active??=(model?activeRuntimeKeys(model):new Map<string,string>());
+  const category=model?.categories.find(c=>c.id===keys.get(key));const group=groups?.find(g=>g.id===binding.groupId);
+  if(!category){refuse(key==='pivot:page'?'Page is not active, promoted, or available':'Filter is not promoted or unavailable');continue;}if(!group){refuse('Group is unavailable');continue;}if(group.groupType!==category.sourceFieldId){refuse('Group type is incompatible with this source field');continue;}
   const entry={source:'group' as const,groupId:group.id,transportValue:group.value};
   if(candidates.size>=64&&!candidates.has(key)){refuse('Group filter refused: active group candidate limit exceeded. Authored selection retained.');continue;}
   try{validateRuntimeParams({[key]:entry});candidates.set(key,{key,entry});}catch{refuse('Group filter refused: runtime transport budget or shape exceeded. Authored selection retained.');}

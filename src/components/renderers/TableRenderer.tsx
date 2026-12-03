@@ -65,6 +65,10 @@ import type { ResolveContext } from "../../lib/dateExpressions";
 import { filterDateContext, resolveDateFilters } from "../../lib/dateFilters";
 import { tableCellValue, tableDateDay } from "../../lib/tableFiltering";
 
+// Keep layout input separate from its measured output: fractional transforms
+// can round a measured width down on every pass and create a render loop.
+const SELECTION_GUTTER_WIDTH = 32;
+
 /**
  * Shallow. `b` is always the null-prototype map built below, so a field named
  * "toString" reads as undefined rather than as an inherited function.
@@ -1155,6 +1159,17 @@ function VirtualTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const totalScrollRef = useRef<HTMLDivElement>(null);
   const modelRows = table.getRowModel().rows;
+  const executionMode = execution !== undefined;
+  const executionRows = useMemo(() => {
+    if (!executionMode) return undefined;
+    const index = new Map<string, (typeof modelRows)[number]>();
+    // Keep the old first-match semantics, including overlapping deliveries and
+    // arbitrary string IDs. The index lives only with this loaded row model.
+    for (const row of modelRows) {
+      if (!index.has(row.id)) index.set(row.id, row);
+    }
+    return index;
+  }, [modelRows, executionMode]);
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
     count: execution?.count ?? modelRows.length,
     getScrollElement: () => scrollRef.current,
@@ -1176,7 +1191,7 @@ function VirtualTable({
   /** field -> its sticky offset, in px, or empty when nothing was measurable. */
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const [totalWidths, setTotalWidths] = useState<Record<string, number>>(() => Object.create(null));
-  const [totalGutterWidth,setTotalGutterWidth]=useState(32);
+  const [totalGutterWidth,setTotalGutterWidth]=useState(SELECTION_GUTTER_WIDTH);
   const workerBacked = execution !== undefined;
   const [offscreenColumns, setOffscreenColumns] = useState(0);
   const measureOverflow = useCallback(() => {
@@ -1392,11 +1407,11 @@ function VirtualTable({
       </div> : null}
       {/* As wide as its columns (bdobb#10): widths are exact, a wide table
           scrolls in .table-scroll, a narrow one leaves space on the right. */}
-      <table className={`widget-table sized${execution?.statement ? " statement-model" : ""}`} ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? totalGutterWidth : 0) }}>
+      <table className={`widget-table sized${execution?.statement ? " statement-model" : ""}`} ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? SELECTION_GUTTER_WIDTH : 0) }}>
         {/* Fixed layout takes widths from the first row, which in a pivoted
             table is the group header row; the columns carry the leaf widths. */}
         <colgroup>
-          {execution?.selection ? <col style={{ width: totalGutterWidth }} /> : null}
+          {execution?.selection ? <col style={{ width: SELECTION_GUTTER_WIDTH }} /> : null}
           {leafHeaders.map((h) => (
             <col
               key={h.id}
@@ -1636,7 +1651,7 @@ function VirtualTable({
           ) : null}
           {virtualItems.map((item) => {
             const slot = execution?.slot(item.index);
-            const row = execution ? modelRows.find(r => r.id === slot?.rowId) : modelRows[item.index];
+            const row = execution ? (slot?.rowId === undefined ? undefined : executionRows?.get(slot.rowId)) : modelRows[item.index];
             if (!row) return <tr key={`loading-${item.index}`} data-index={item.index}><td colSpan={columnCount}>Loading rows…</td></tr>;
             // Manual sorting: table-core keeps the engine's order, and row.index
             // is the position in `rows`, i.e. in the engine's parallel `meta`.

@@ -4900,6 +4900,40 @@ describe("the ⋯ menu, v5.5.0 items", () => {
     expect(copyCardTo).toHaveBeenCalledWith(CARD_ID, "d2", "t3");
   });
 
+  it("a sibling title edit does not reevaluate this card's data hook", async () => {
+    renderReadyCard();
+    const sibling={...card,id:"sibling"};
+    act(()=>useDashboardStore.setState(s=>({dashboards:s.dashboards.map(d=>({...d,tabs:d.tabs.map(tab=>({...tab,cards:[...tab.cards,sibling]}))}))})));
+    await act(async()=>{});useWidgetData.mockClear();
+    act(()=>useDashboardStore.setState(s=>({dashboards:s.dashboards.map(d=>({...d,tabs:d.tabs.map(tab=>({...tab,cards:tab.cards.map(c=>c.id==="sibling"?{...c,title:"Renamed"}:c)}))}))})));
+    expect(useWidgetData).not.toHaveBeenCalled();
+  });
+
+  it("a closed Copy-to menu does not subscribe the card to other dashboard edits", async () => {
+    renderReadyCard();
+    const other: Dashboard = {id:"d2",name:"Other",tabs:[{id:"t2",name:"Work",cards:[]}]};
+    act(() => useDashboardStore.setState(s => ({dashboards:[...s.dashboards,other]})));
+    await act(async () => {});
+    useWidgetData.mockClear();
+    act(() => useDashboardStore.setState(s => ({dashboards:s.dashboards.map(d => d.id === "d2" ? {...d,name:"Renamed"} : d)})));
+    expect(useWidgetData).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", {name:"Card menu"}));
+    await userEvent.click(screen.getByRole("menuitem", {name:"Copy to ▸"}));
+    expect(screen.getByRole("menuitem", {name:"Renamed"})).toBeInTheDocument();
+  });
+
+  it("open Copy-to targets stay current without reevaluating the card data hook", async () => {
+    renderReadyCard();
+    act(() => useDashboardStore.setState(s => ({dashboards:[...s.dashboards,{id:"d2",name:"Other",tabs:[{id:"t2",name:"Work",cards:[]}]}]})));
+    await userEvent.click(screen.getByRole("button", {name:"Card menu"}));
+    await userEvent.click(screen.getByRole("menuitem", {name:"Copy to ▸"}));
+    useWidgetData.mockClear();
+    act(() => useDashboardStore.setState(s => ({dashboards:s.dashboards.map(d => d.id === "d2" ? {...d,name:"Renamed",tabs:[...d.tabs,{id:"t3",name:"Added",cards:[]}]} : d)})));
+    expect(screen.getByRole("menuitem", {name:"Renamed › Added"})).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", {name:"Other"})).toBeNull();
+    expect(useWidgetData).not.toHaveBeenCalled();
+  });
+
   // Copy to ▸ opens in place, a row per tab of every dashboard, so the menu
   // grows after MenuPanel has clamped it; unless the panel clamps again, the
   // new rows run off the bottom of the window.
