@@ -20,7 +20,8 @@ import { describe, expect, it } from "vitest";
  *   - img-src https: http:: AppsDialog resolves each app's img_dark/img_light
  *     against its own backend's base URL -- the same argument as connect-src.
  *
- * `frame-src https: http:` keeps iframe widgets working; `frame-ancestors
+ * `frame-src https: http: bdobb-plugin:` keeps iframe widgets working
+ * (`bdobb-plugin:` is the plugin frame's own origin, served by Rust); `frame-ancestors
  * 'none'` keeps the app document itself unframeable, which is what stops a
  * widget frame holding `allow-same-origin` from navigating onto the app's own
  * origin and reading the parent.
@@ -52,7 +53,7 @@ const packagedCsp = {
   "img-src": "'self' data: blob: https: http:",
   "font-src": "'self' data:",
   "connect-src": "'self' ipc: http://ipc.localhost https: http: wss: ws:",
-  "frame-src": "https: http:",
+  "frame-src": "https: http: bdobb-plugin:",
   "frame-ancestors": "'none'",
   "object-src": "'none'",
   "worker-src": "'self' blob:",

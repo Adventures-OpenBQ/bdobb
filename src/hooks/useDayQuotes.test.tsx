@@ -24,3 +24,15 @@ it('retains a visible latest quote when scrolling changes nearby membership',asy
  act(()=>{FakeSocket.last!.open();FakeSocket.last!.emit({symbol:'AAPL',price:101,updated_ts:'2026-11-20T15:00:00Z'});});
  rerender({symbols:['AAPL','NVDA']});expect(result.current.quotes.AAPL?.price).toBe(101);
 });
+
+it("retains the quote snapshot for duplicate, stale and unsubscribed updates", async () => {
+ const {result}=renderHook(()=>useDayQuotes(backend,["AAPL"]));
+ await waitFor(()=>expect(FakeSocket.last).not.toBeNull());
+ const row={symbol:"AAPL",price:101,change:1,change_percent:.01,updated_ts:"2026-11-20T15:00:00Z"};
+ act(()=>{FakeSocket.last!.open();FakeSocket.last!.emit(row);});
+ const snapshot=result.current.quotes;
+ act(()=>{FakeSocket.last!.emit([row,{...row,symbol:"MSFT"},{...row,updated_ts:"2026-11-19T15:00:00Z"}]);});
+ expect(result.current.quotes).toBe(snapshot);
+ act(()=>FakeSocket.last!.emit({...row,price:102}));
+ expect(result.current.quotes.AAPL.price).toBe(102);
+});

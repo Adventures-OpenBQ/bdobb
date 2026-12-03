@@ -451,11 +451,14 @@ it('acknowledges nullable candles without plotting fabricated prices or resettin
 });
 
 it('draws closed-session history and redraws a newly selected symbol without pretending it is accepted tape',async()=>{
+ let released=false;
+ const first={...handle,setBars:vi.fn(()=>{if(released) throw new Error("paint on disposed series");}),dispose:()=>{released=true;}};
+ mountCandleChart.mockResolvedValueOnce(first as unknown as typeof handle);
  const historical=(symbol:string,close:number)=>({schema_version:1,mode:'closed',symbol,interval:'1m',source:'eodhd',session:{date:'2026-11-20',status:'closed'},bars:[{date:'2026-11-20T14:30:00Z',open:close-1,high:close+1,low:close-2,close,volume:5}]});
  vi.mocked(fetchEndpoint).mockImplementation(async(_b,_p,params)=>historical(params.symbol,params.symbol==='AAPL'?102:202));
  const advertised={...widget,chartStreamV1:true,closedSessionHistory:true,wsEndpoint:'chart_stream_ws'};
  const {rerender}=render(<LiveChartRenderer widget={advertised} backend={backend} params={{symbol:'AAPL',interval:'1m'}}/>);
- await waitFor(()=>expect(handle.setBars).toHaveBeenLastCalledWith([expect.objectContaining({close:102})]));
+ await waitFor(()=>expect(first.setBars).toHaveBeenLastCalledWith([expect.objectContaining({close:102})]));
  expect(screen.getByRole('status')).toHaveTextContent('EODHD historical session');
  expect(FakeSocket.all).toHaveLength(0);
  rerender(<LiveChartRenderer widget={advertised} backend={backend} params={{symbol:'MSFT',interval:'1m'}}/>);
@@ -543,4 +546,36 @@ it.each([
   render(<LiveChartRenderer widget={{...widget, chartStreamV1: true, wsEndpoint: 'chart_stream_ws'}} backend={backend} params={{symbol: 'AAPL', interval: '1m', ...bounds} as Record<string, string>} />);
   expect(screen.getByRole('alert')).toHaveTextContent(/Start|End/);
   expect(FakeSocket.all).toHaveLength(0);
+});
+
+
+it('aborts an obsolete legacy seed and ignores its delayed candles', async () => {
+  let finish!: (value: unknown) => void;
+  vi.mocked(fetchWidgetData).mockImplementationOnce(() => new Promise(resolve => {finish = resolve;}));
+  const {rerender, unmount} = render(<LiveChartRenderer widget={widget} backend={backend} params={{symbol: 'AAPL', interval: '1m'}} />);
+  const firstSignal = vi.mocked(fetchWidgetData).mock.calls[0][4];
+  rerender(<LiveChartRenderer widget={widget} backend={{...backend, baseUrl: 'http://replacement'}} params={{symbol: 'AAPL', interval: '1m'}} />);
+  expect(firstSignal).toBeInstanceOf(AbortSignal);
+  expect(firstSignal?.aborted).toBe(true);
+  await waitFor(() => expect(handle.setBars).toHaveBeenCalledWith([seeded]));
+  await act(async () => finish({...envelope, bars: [{...envelope.bars[0], close: 88}]}));
+  expect(handle.setBars.mock.calls.at(-1)?.[0]).toEqual([seeded]);
+  const currentSignal = vi.mocked(fetchWidgetData).mock.calls.at(-1)?.[4];
+  unmount();
+  expect(currentSignal?.aborted).toBe(true);
+});
+
+it("keeps candle and volume updates while the bundled drawing surface starts", async () => {
+  let ready!: (h: typeof handle) => void;
+  mountCandleChart.mockImplementationOnce(() => new Promise(resolve => { ready = resolve; }));
+  render(<LiveChartRenderer widget={widget} backend={backend} params={{symbol: "AAPL", interval: "1m"}}/>);
+  await waitFor(() => expect(mountCandleChart).toHaveBeenCalled());
+  act(() => {
+    socket().open();
+    for (const [price, stream_volume] of [[12, 900], [13, 907]]) {
+      socket().emit({symbol:"AAPL",price,stream_volume,updated_ts:"2026-10-09T13:30:25Z"});
+    }
+  });
+  await act(async () => ready(handle));
+  expect(handle.setBars).toHaveBeenLastCalledWith([{...seeded,high:13,close:13,volume:107}]);
 });

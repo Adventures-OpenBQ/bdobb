@@ -40,6 +40,7 @@ export type CandleChartHandle = {
    */
   updateBar(bar: UdfBar): void;
   applyTheme(theme: "dark" | "light"): void;
+  latestPlottedBar?(): UdfBar | undefined;
   dispose(): void;
 };
 
@@ -161,6 +162,13 @@ export async function mountCandleChart(
         value: b.volume,
         color: b.close >= (b.open ?? b.close) ? volumeUpColor : volumeDownColor,
       });
+    },
+    latestPlottedBar() {
+      const candle = candles?.dataByIndex(Number.MAX_SAFE_INTEGER, lw.MismatchDirection.NearestLeft);
+      const histogram = volume?.dataByIndex(Number.MAX_SAFE_INTEGER, lw.MismatchDirection.NearestLeft);
+      if (!candle || !("close" in candle) || !histogram || !("value" in histogram) || candle.time !== histogram.time) return;
+      return {time: Number(candle.time), open: candle.open, high: candle.high, low: candle.low,
+        close: candle.close, volume: histogram.value};
     },
     applyTheme(t) {
       chart.applyOptions(themed(t));

@@ -7,11 +7,57 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
+import { buildSync } from "esbuild";
 import react from "@vitejs/plugin-react";
 import { configDefaults } from "vitest/config";
 import { ensurePivotWasm } from "./scripts/build-pivot-wasm.mjs";
 
 const here = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
+
+/** Build each bundled chart as its own standalone anywidget ES module. */
+function bundledChart(name: "day-charts" | "live-charts"): Plugin {
+  const id = "virtual:bdobb-" + name;
+  let build = false;
+  return {
+    name: "bdobb:" + name,
+    configResolved(config) { build = config.command === "build"; },
+    resolveId(source) { if (source === id) return "\0" + id; },
+    load(source) {
+      if (source !== "\0" + id) return;
+      const result = buildSync({
+        entryPoints: [here(`./plugins/${name}/entry.tsx`)], outfile: "entry.js",
+        bundle: true, write: false, metafile: true, format: "esm", target: "safari16.4",
+        jsx: "automatic", minify: true, define: { "process.env.NODE_ENV": '"production"' },
+      });
+      for (const file of Object.keys(result.metafile.inputs)) this.addWatchFile(file);
+      const entry = result.outputFiles.find(f => f.path.endsWith("/entry.js"))!;
+      const css = result.outputFiles.find(f => f.path.endsWith("/entry.css"));
+      const manifestPath = here(`./plugins/${name}/plugin.json`);
+      const framePath = here(`./plugins/${name}/frame.css`);
+      this.addWatchFile(manifestPath);
+      this.addWatchFile(framePath);
+      const manifestText = readFileSync(manifestPath, "utf8");
+      const manifest = JSON.parse(manifestText);
+      const styles = (css?.text ?? "") + "\n" + readFileSync(framePath, "utf8");
+      if (!build) return "export const load = async () => (" + JSON.stringify({ entry: entry.text, css: styles }) + ")";
+      const prefix = `plugins/${manifest.id}/${manifest.version}/`;
+      const asset = (name: string, source: string) => this.emitFile({type: "asset", fileName: prefix + name, source});
+      asset("plugin.json", manifestText);
+      const moduleId = asset(manifest.entry.module, entry.text);
+      const cssId = asset(manifest.entry.styles[0], styles);
+      return `async function read(url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Chart package could not load (" + res.status + ")");
+        return res.text();
+      }
+      export async function load() {
+        const [entry, css] = await Promise.all([read(import.meta.ROLLUP_FILE_URL_${moduleId}),read(import.meta.ROLLUP_FILE_URL_${cssId})]);
+        return {entry,css};
+      }`;
+
+    },
+  };
+}
 
 /** Where PdfView asks pdf.js to fetch them from; see standardFontDataUrl there. */
 const STANDARD_FONTS_PATH = "/standard_fonts/";
@@ -149,7 +195,7 @@ export default defineConfig(({ mode }) => ({
    */
   define: { global: "globalThis" },
 
-  plugins: [portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
+  plugins: [bundledChart("day-charts"), bundledChart("live-charts"), portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
   clearScreen: false,
   /**
    * A widget frame with a real `src` is granted `allow-same-origin` so it can
@@ -211,6 +257,6 @@ export default defineConfig(({ mode }) => ({
     // transitive dependency in site-packages would be collected and IMPORTED
     // by a plain `pnpm test:run`. Measured -- a canary there did run.
     // web/**: Node's test runner owns the server/auth tests (pnpm test:web).
-    exclude: [...configDefaults.exclude, "e2e/**", ".reference-backend/**", ".superpowers/**", ".worktrees/**", ".codegraph/**", "web/**", "scripts/vendor-calendar-contract.test.mjs", "scripts/pivot-packaging.test.mjs", "scripts/applymodel-profile/*.test.mjs", "scripts/matched-executors.test.mjs", "scripts/matched-executors-driver-utils.test.mjs"],
+    exclude: [...configDefaults.exclude, "e2e/**", ".reference-backend/**", ".superpowers/**", ".worktrees/**", ".codegraph/**", "web/**", "scripts/vendor-calendar-contract.test.mjs", "scripts/pivot-packaging.test.mjs", "scripts/plugin-shell.test.mjs", "scripts/applymodel-profile/*.test.mjs", "scripts/matched-executors.test.mjs", "scripts/matched-executors-driver-utils.test.mjs"],
   },
 }));

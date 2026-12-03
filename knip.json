@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "scripts/*.mjs",
+    "plugins/*/entry.tsx",
     "web/entry.mjs",
     "deploy/reference-demo/vercel/build.mjs",
     "deploy/table-service/*.mjs",
@@ -26,6 +27,7 @@
   },
   "ignore": [
     "LICENSES/**",
+    "src-tauri/plugin-shell/shell.js",
     "scripts/*.d.mts",
     "src/lib/reportModelActivation.ts"
   ],
