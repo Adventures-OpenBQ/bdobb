@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { AG_GRID_TYPES } from "./builtins";
 import { calendarSpelling } from "./calendars/catalogue";
 import { parseCron } from "./cron";
 import { isRangeType } from "./dateExpressions";
@@ -632,6 +633,10 @@ export function normalizeWidgets(
       ...(pivot ? { pivot } : {}),
       chartView: toChartView(data),
       udfChart: w.type === "advanced_charting" ? toUdfChart(data) : undefined,
+      // The two AG types keep their raw `data` block for the render-time
+      // translator; every other widget has its `data` parsed above and drops
+      // the rest (mirrors the udfChart gate).
+      agGridData: AG_GRID_TYPES.has(str(w.type, "table")) ? data : undefined,
       source: toStringArray(w.source),
       // safeUrl is the app's http/https boundary; anything else is dropped.
       imgUrl: typeof w.imgUrl === "string" ? (safeUrl(w.imgUrl) ?? undefined) : undefined,
