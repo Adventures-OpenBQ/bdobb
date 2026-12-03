@@ -3,7 +3,9 @@
 // Installed plugin packages under <appData>/plugins/<id>/<version>/: install from a folder, list, remove,
 // and reads that are checked against the SHA-256 recorded at install (ported from upstream host/bundle.ts).
 import { appDataDir, basename, join } from "@tauri-apps/api/path";
-import { exists, mkdir, readDir, readFile, remove, writeFile } from "@tauri-apps/plugin-fs";
+import { exists, mkdir, readDir, readFile, remove, stat, writeFile } from "@tauri-apps/plugin-fs";
+import { isSafePath, MAX_PACKAGE_BYTES, unpackPlugin } from "./archive";
+export { isSafePath } from "./archive";
 import { logError } from "../logger";
 import { readManifest, type InstalledPlugin } from "./manifest";
 import { usePluginRegistryStore } from "./registry";
@@ -40,9 +42,6 @@ async function digestOf(files: Files): Promise<string> {
   return `sha256-${btoa(String.fromCharCode(...raw))}`;
 }
 
-/** A package path: relative, "/"-separated, no empty, "." or ".." segment, no backslash, colon or NUL. */
-export const isSafePath = (path: string) =>
-  path.length > 0 && !/[\\:\0]/.test(path) && path.split("/").every((s) => s !== "" && s !== "." && s !== "..");
 const isName = (s: string) => isSafePath(s) && !s.includes("/");
 
 const pluginsDir = async () => join(await appDataDir(), "plugins");
@@ -70,11 +69,19 @@ async function readTree(dir: string, prefix = "", out = new Map<string, Uint8Arr
 }
 
 export async function installPackageFromFolder(dir: string): Promise<InstalledPlugin> {
-  const tree = await readTree(dir);
+  return installTree(await readTree(dir), await basename(dir));
+}
+
+export async function installPackageFromZip(path: string): Promise<InstalledPlugin> {
+  if ((await stat(path)).size > MAX_PACKAGE_BYTES) throw new Error("Plugin ZIP exceeds 32 MiB");
+  return installTree(unpackPlugin(await readFile(path)), await basename(path));
+}
+
+async function installTree(tree: Map<string, Uint8Array<ArrayBuffer>>, source: string): Promise<InstalledPlugin> {
   if (tree.has(RECORD)) throw new Error(`${RECORD} is reserved for the host`);
   const manifestBytes = tree.get(MANIFEST);
   if (!manifestBytes) throw new Error(`${MANIFEST} is missing`);
-  const read = readManifest(parseJson(manifestBytes, MANIFEST), await basename(dir));
+  const read = readManifest(parseJson(manifestBytes, MANIFEST), source);
   if (!read.ok) throw new Error(`${MANIFEST} is not valid: ${read.errors.join("; ")}`);
   const manifest = read.plugin;
   for (const path of [manifest.entry.module, ...manifest.entry.styles])

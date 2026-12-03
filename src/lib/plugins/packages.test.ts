@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from "node:crypto";
+import { zipSync } from "fflate";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // An in-memory tree of absolute "/"-paths; memfs (src/test/memfs.ts) has no recursive remove and no symlinks.
@@ -28,6 +29,7 @@ const fs = vi.hoisted(() => {
 });
 vi.mock("@tauri-apps/plugin-fs", () => ({
   exists: async (p: string) => fs.files.has(p) || fs.dirs.has(p),
+  stat: async (p: string) => ({ size: fs.files.get(p)?.length ?? 0 }),
   readFile: async (p: string) => {
     const bytes = fs.files.get(p);
     if (!bytes) throw new Error(`ENOENT: ${p}`);
@@ -70,6 +72,7 @@ type Packages = typeof import("./packages");
 // The bundle cache lives for the module's life; a fresh module per test keeps one test's load out of the next.
 let BundleIntegrityError: Packages["BundleIntegrityError"];
 let installPackageFromFolder: Packages["installPackageFromFolder"];
+let installPackageFromZip: Packages["installPackageFromZip"];
 let listInstalledPlugins: Packages["listInstalledPlugins"];
 let loadAsset: Packages["loadAsset"];
 let loadBundle: Packages["loadBundle"];
@@ -100,7 +103,7 @@ const destFiles = () => [...fs.files.keys()].filter((k) => k.startsWith("/app/")
 beforeEach(async () => {
   fs.reset();
   vi.resetModules();
-  ({ BundleIntegrityError, installPackageFromFolder, listInstalledPlugins, loadAsset, loadBundle, refreshInstalledPlugins, removePlugin } =
+  ({ BundleIntegrityError, installPackageFromFolder, installPackageFromZip, listInstalledPlugins, loadAsset, loadBundle, refreshInstalledPlugins, removePlugin } =
     await import("./packages"));
   ({ usePluginRegistryStore } = await import("./registry"));
 });
@@ -277,5 +280,25 @@ describe("list, remove and refresh", () => {
     await refreshInstalledPlugins();
     expect(usePluginRegistryStore.getState().plugins).toEqual([plugin]);
     expect(usePluginRegistryStore.getState().vizHandlers).toEqual({ plotly: { pluginId: "plotly", widgetId: "chart" } });
+  });
+});
+
+describe("installPackageFromZip", () => {
+  test("a Files archive installs and loads the exact verified entry and styles", async () => {
+    seedSource();
+    const archive = Object.fromEntries([...fs.files].filter(([p]) => p.startsWith("/src/")).map(([p, bytes]) => [p.slice(5), bytes]));
+    fs.put("/picked/maps.zip", zipSync(archive));
+    const plugin = await installPackageFromZip("/picked/maps.zip");
+    expect(plugin.id).toBe("plotly");
+    expect(await listInstalledPlugins()).toEqual([plugin]);
+    const bundle = await loadBundle(plugin);
+    expect(new TextDecoder().decode(bundle.entry)).toBe("export default {}");
+    expect(bundle.styles).toEqual(["a{color:red}"]);
+    expect(fs.files.has(`${DEST}/bdobb-package.json`)).toBe(true);
+  });
+  test("a ZIP with no root manifest cannot leave installed files", async () => {
+    fs.put("/picked/bad.zip", zipSync({ "entry.js": new TextEncoder().encode("export default {}") }));
+    await expect(installPackageFromZip("/picked/bad.zip")).rejects.toThrow(/plugin.json at its root/);
+    expect(destFiles()).toEqual([]);
   });
 });
