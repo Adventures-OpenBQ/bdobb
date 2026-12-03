@@ -9,13 +9,14 @@ vi.mock("../../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => pl
 vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: vi.fn(), open: vi.fn() }));
 vi.mock("../../../lib/plugins/packages", () => ({
   installPackageFromFolder: vi.fn(),
+  installPackageFromZip: vi.fn(),
   listInstalledPlugins: vi.fn(),
   removePlugin: vi.fn(),
   refreshInstalledPlugins: vi.fn(),
 }));
 
 import { confirm, open } from "@tauri-apps/plugin-dialog";
-import { installPackageFromFolder, listInstalledPlugins, refreshInstalledPlugins, removePlugin } from "../../../lib/plugins/packages";
+import { installPackageFromFolder, installPackageFromZip, listInstalledPlugins, refreshInstalledPlugins, removePlugin } from "../../../lib/plugins/packages";
 import type { InstalledPlugin } from "../../../lib/plugins/manifest";
 import { PluginsSection } from "./PluginsSection";
 
@@ -70,6 +71,14 @@ describe("PluginsSection", () => {
     expect(refreshInstalledPlugins).toHaveBeenCalled();
   });
 
+  it("installs the ZIP selected in Files and refreshes the registry", async () => {
+    vi.mocked(open).mockResolvedValue("/picked/chart.zip");
+    render(<PluginsSection />);
+    await userEvent.click(screen.getByRole("button", { name: "Install from file…" }));
+    await waitFor(() => expect(installPackageFromZip).toHaveBeenCalledWith("/picked/chart.zip"));
+    expect(refreshInstalledPlugins).toHaveBeenCalled();
+  });
+
   it("does nothing when the picker is cancelled", async () => {
     vi.mocked(open).mockResolvedValue(null);
     render(<PluginsSection />);
@@ -112,7 +121,7 @@ describe("PluginsSection", () => {
   it("says plugins need the desktop app off-platform and touches nothing", () => {
     platform.on = false;
     render(<PluginsSection />);
-    expect(screen.getByText(/available on the desktop app/)).toBeTruthy();
+    expect(screen.getByText(/available in the desktop and iPad apps/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(listInstalledPlugins).not.toHaveBeenCalled();
   });
