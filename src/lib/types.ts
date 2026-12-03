@@ -261,7 +261,7 @@ export type WidgetDef = {
    * src/lib/udf.ts), so nothing here goes through the generic fetch.
    */
   udfChart?: UdfChartSpec;
-  /** The raw `data` block, kept only when an installed plugin handles this widget's type; PluginRenderer reads it. */
+  /** Raw `data` declarations for non-native types, retained before add-in installation. */
   pluginData?: Record<string, unknown>;
   /** Provider name(s). Consumed by the library badges in SP5. */
   source: string[];
