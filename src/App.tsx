@@ -22,6 +22,8 @@ import { decideAppsImport } from "./components/runAppsImport";
 import { bootstrap, viewerIdFromLocation } from "./lib/bootstrap";
 import { onDashboardChanged } from "./lib/dashboardSync";
 import { logError } from "./lib/logger";
+import { refreshInstalledPlugins } from "./lib/plugins/packages";
+import { isPluginHostPlatform } from "./lib/plugins/platform";
 import { useDashboardStore } from "./stores/dashboardStore";
 import { selectEffective, useSettingsStore } from "./stores/settingsStore";
 
@@ -409,6 +411,11 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
     ) : null;
+  // Installed plugins, desktop only: the web build has no plugin folder. A failure costs the plugins, never startup.
+  useEffect(() => {
+    if (isPluginHostPlatform())
+      void refreshInstalledPlugins().catch((err: unknown) => logError(`failed to load installed plugins: ${err}`));
+  }, []);
 
   // Read-only by construction, not by permission checks scattered through the
   // tree: the rail, the library and the dialogs are simply not rendered, and

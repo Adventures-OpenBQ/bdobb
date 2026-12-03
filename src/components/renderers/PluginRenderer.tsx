@@ -9,6 +9,7 @@ import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { CommandError } from "../../lib/plugins/protocol";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
+import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
 import type { DashboardCard, WidgetDef } from "../../lib/types";
 import { useDashboardStore } from "../../stores/dashboardStore";
@@ -19,14 +20,12 @@ type Props = {
   data: unknown;
   card: DashboardCard;
   resolved: ResolvedPluginWidget;
-  // shortcut: the module arrives by prop until Task 7's loadBundle reads it from the installed package.
-  bundle?: { entry: ArrayBuffer; styles: string[] };
 };
 
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
-export function PluginRenderer({ data, card, resolved, bundle }: Props) {
+export function PluginRenderer({ data, card, resolved }: Props) {
   const onPlatform = isPluginHostPlatform();
   const mode = useSettingsStore((s) => s.settings.theme);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -52,6 +51,27 @@ export function PluginRenderer({ data, card, resolved, bundle }: Props) {
   const { id: pluginId, version } = resolved.plugin;
   const widgetId = resolved.widget.id;
   const seeded = useRef(traits);
+  // loadBundle answers the same object per installed version, so this does not restart the host below.
+  // Kept with its id@version so a card switched to another version never starts with the old bytes.
+  const [loaded, setLoaded] = useState<{ key: string; bundle: VerifiedBundle } | null>(null);
+  const bundleKey = `${pluginId}@${version}`;
+  const bundle = loaded?.key === bundleKey ? loaded.bundle : null;
+  useEffect(() => {
+    if (!onPlatform) return;
+    let live = true;
+    const plugin = latest.current.resolved.plugin;
+    loadBundle(plugin).then(
+      (b) => live && setLoaded({ key: `${plugin.id}@${plugin.version}`, bundle: b }),
+      (err: unknown) => {
+        if (!live) return;
+        if (!(err instanceof BundleIntegrityError)) void logError(`failed to load plugin ${plugin.id} ${plugin.version}: ${err}`);
+        setError(err instanceof BundleIntegrityError ? `Plugin ${plugin.id} cannot load: ${err.message}.` : `Plugin ${plugin.id} could not be loaded.`);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [onPlatform, pluginId, version]);
 
   // A layout effect, so the host listens before the frame can post ws-shell-ready.
   useLayoutEffect(() => {
@@ -115,6 +135,8 @@ export function PluginRenderer({ data, card, resolved, bundle }: Props) {
 
   if (!onPlatform) return <p className="empty-state">This widget type is not available here.</p>;
   if (error) return <p className="empty-state">{error}</p>;
+  // The frame posts ws-shell-ready once per load, so it is mounted only once the host can start with it.
+  if (!bundle) return null;
   return (
     <iframe
       ref={frameRef}
