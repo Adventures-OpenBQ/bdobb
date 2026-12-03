@@ -345,6 +345,7 @@ pub fn compile_statement(
                     formatter_fn: Some(s.into()),
                     decimal_places: None,
                     abbreviate: None,
+                    currency: None,
                 }),
             })
         })

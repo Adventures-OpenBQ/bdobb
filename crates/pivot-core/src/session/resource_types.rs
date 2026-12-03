@@ -113,7 +113,7 @@ impl HeapBytes for crate::contract::RuntimeParam {
 struct_heap!(crate::contract::Revision; widget_id,input,model,output);
 struct_heap!(crate::contract::Diagnostic; code,message,severity,path,definition_id,dependency_id,key,member_keys,unmatched_count,truncated);
 struct_heap!(crate::contract::CellError; code,message,definition_id,dependency_ids,affected_record_count,record_preview);
-struct_heap!(crate::contract::CellFormat; formatter_fn,decimal_places,abbreviate);
+struct_heap!(crate::contract::CellFormat; formatter_fn,decimal_places,abbreviate,currency);
 struct_heap!(crate::contract::GroupMember; field,value,category_id,source_binding_id,transform,member_key,label,bucket);
 struct_heap!(crate::contract::DatasetRow; id,values,group_path,cell_errors,cell_formats);
 struct_heap!(crate::contract::AnalyticalColumn; kind,definition_id,name,scope,transform,value_kind);
