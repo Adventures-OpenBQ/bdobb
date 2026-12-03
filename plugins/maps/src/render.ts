@@ -118,9 +118,9 @@ export async function render({model,el,signal,experimental}:Input) {
             const legend=document.createElement("div");legend.className="bdobb-maps-legend";
             for(const entry of layerLegend(layer)){const span=document.createElement("span"),swatch=document.createElement("i");swatch.style.backgroundColor=entry.color;span.append(swatch,document.createTextNode(entry.label));legend.append(span);}controls.append(legend);
             const visibility=()=>{for(const id of ids)active.setLayoutProperty(id,"visibility",toggle.checked ? "visible" : "none");};toggle.addEventListener("change",()=>{visibility();saveState({visibility:{...readState(model.get("state")).visibility,[layer.id]:toggle.checked}});});visibility();
-            for(const f of features)if(f.geometry?.type==="Point" && (f.display.tag!==undefined || f.display.marker!==undefined)) {
+            for(const f of features)if(f.geometry?.type==="Point" && (f.display.tag!=null || f.display.marker!=null)) {
               const element=document.createElement("span");element.style.cssText="background:#fbbf24;color:#111827;padding:2px 4px;border-radius:4px;font:11px system-ui";
-              element.textContent=f.display.tag!==undefined ? String(f.display.tag) : f.display.marker==="star" ? "★" : String(f.display.marker);
+              element.textContent=f.display.tag!=null ? String(f.display.tag) : f.display.marker==="star" ? "★" : String(f.display.marker);
               const marker=new Marker({element}).setLngLat(f.geometry.coordinates as [number,number]).addTo(active);markers.push(marker);
               element.hidden=!toggle.checked;
               element.addEventListener("click",()=>select(f.properties));toggle.addEventListener("change",()=>{element.hidden=!toggle.checked;});

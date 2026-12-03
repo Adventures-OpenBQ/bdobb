@@ -32,3 +32,28 @@ test("unavailable and ambiguous locations stay missing, never become zero coordi
  const d=normalizeMap({points:[{city:'Unknown',country:'ZZ',value:5}]});const result=g.apply(d);
  expect(result.map.layers[0].features).toHaveLength(0);expect(result.warnings.join(' ')).toMatch(/unavailable/i);
 });
+
+test("country outlines do not draw across the world at the antimeridian",async()=>{
+ const g=new Geography(await data());
+ for(const {id,geometry} of g.outlines().features) {
+  const polygons=(geometry.type==="Polygon" ? [geometry.coordinates] : geometry.coordinates) as number[][][][];
+  for(const polygon of polygons) for(const ring of polygon) {
+   for(let i=1;i<ring.length;i++) {
+    const [a,b]=[ring[i-1],ring[i]];
+    if(a[1]===-90 && b[1]===-90)continue;
+    if(Math.abs(a[0]-b[0])>180)throw Error(id+" has a world-spanning polygon edge");
+   }
+  }
+ }
+});
+
+test("national state shading opens on the contiguous states and retains all 51 features",async()=>{
+ const g=new Geography(await data());
+ const c=fixtures.find(f=>f.id==='maps_regions' && f.params.level==='states')!;
+ const input=normalizeMap(c.payload,c.mapping,c.params);
+ const resolved=g.apply(input).map;
+ expect(resolved.view.bounds).toEqual([-125,24,-66,50]);
+ expect(resolved.layers[0].features).toHaveLength(51);
+ input.view={center:[-150,64],zoom:4};
+ expect(g.apply(input).map.view).toEqual(input.view);
+});

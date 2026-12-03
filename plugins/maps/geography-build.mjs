@@ -1,4 +1,5 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only
+import {Buffer} from "node:buffer";
 import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -36,8 +37,15 @@ export async function buildGeography(root,out){
   'admin1':convert(ca.data,'subunits',f=>f.properties.gu==='CAN'),
   'us-counties':convert(county.data,'counties'),
  };
+ // The topology joins polygons at ±180°. MapLibre needs the cut boundaries
+ // for these three countries so a seam cannot become a line across the map.
+ const dateline=await json(join(root,'data/dateline-countries.json'));
+ for(const f of regions.countries.features){
+  const cut=dateline.geometries[f.id];
+  if(cut)f.geometry=cleanGeometry(cut);
+ }
  for(const f of regions.admin1.features)f.id='CA-'+f.id;
- const asset={version:1,attribution:'Natural Earth; U.S. Census Bureau (2017 boundaries) via us-atlas',regions,places:JSON.parse(placesBytes),regionNames:await json(join(root,'data/region-names.json')),countryNames:await json(join(root,'data/country-names.json')),provenance:[world.provenance,us.provenance,ca.provenance,county.provenance,placesProvenance],precision_decimal_places:6};
+ const asset={version:1,attribution:'Natural Earth; U.S. Census Bureau (2017 boundaries) via us-atlas',regions,places:JSON.parse(placesBytes),regionNames:await json(join(root,'data/region-names.json')),countryNames:await json(join(root,'data/country-names.json')),provenance:[world.provenance,us.provenance,ca.provenance,county.provenance,placesProvenance,dateline.provenance],precision_decimal_places:6};
  const bytes=JSON.stringify(asset);if(Buffer.byteLength(bytes)>8*1024*1024)throw Error('Geography asset exceeds host byte limit');
  await writeFile(join(out,'assets/geography.json'),bytes+'\n');
  return Buffer.byteLength(bytes);

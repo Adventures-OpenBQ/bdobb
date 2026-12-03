@@ -51,7 +51,7 @@ try{
  const before=await canvas.boundingBox();await page.locator('iframe').evaluate(el=>el.style.width='650px');await frame.waitForTimeout(200);const after=await canvas.boundingBox();assert(before.width>after.width);
  await frame.getByRole('checkbox').first().uncheck();await frame.waitForTimeout(100);await page.screenshot({path:join(output,'hidden.png')});
  const scenarios=[],checked=new Set([JSON.stringify({id:fixture.id,params:fixture.params})]);
- for(const [id,param] of [["maps_marks","ranks"],["maps_marks","categories"],["maps_flows","lines"],["maps_flows","arrows"],["maps_footprints","off"],["maps_footprints","on"],["maps_density","heat"],["maps_density","clusters"],["maps_layers","tilted"],["maps_file","geojson"],["maps_file","kml"],["maps_file","gpx"],["maps_file","kmz"],["maps_file","shapefile"],["maps_points","city"],["maps_regions","states"],["maps_regions","counties"],["maps_regions","countries"],["maps_regions","provinces"],["maps_flows","flows"],["maps_density","columns"]]) {
+ for(const [id,param] of [["maps_marks","signs"],["maps_marks","ranks"],["maps_marks","categories"],["maps_flows","lines"],["maps_flows","arrows"],["maps_footprints","off"],["maps_footprints","on"],["maps_density","heat"],["maps_density","clusters"],["maps_layers","tilted"],["maps_file","geojson"],["maps_file","kml"],["maps_file","gpx"],["maps_file","kmz"],["maps_file","shapefile"],["maps_points","city"],["maps_regions","states"],["maps_regions","counties"],["maps_regions","countries"],["maps_regions","provinces"],["maps_flows","flows"],["maps_density","columns"]]) {
   const c=fixtures.find(f=>f.id===id && Object.values(f.params).includes(param));assert(c);
   await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),c);
   await frame.waitForFunction(()=>/features/.test(document.querySelector('.bdobb-maps-status')?.textContent??''),undefined,{timeout:10000});
@@ -59,6 +59,10 @@ try{
   const payload=c.payload;
   const expected=Array.isArray(payload) ? payload.length : payload.features?.length ?? payload.points?.length ?? payload.regions?.items.length ?? (payload.layers ? payload.layers.reduce((n,l)=>n+(l.points?.length??l.shapes?.length??l.flows?.length??l.regions?.items.length??0),0) : ({geojson:17,kml:28,gpx:3,kmz:29,shapefile:12})[param]);
   assert(text.startsWith(expected+' features'),`${id}/${param}: expected ${expected}, got ${text}`);
+  if(id==='maps_marks' && param==='signs'){
+   const labels=await frame.locator('.maplibregl-marker').allTextContents();
+   assert.deepEqual(labels,payload.filter(row=>row.tag!=null || row.marker!=null).map(row=>String(row.tag??(row.marker==='star'?'★':row.marker))));
+  }
   checked.add(JSON.stringify({id:c.id,params:c.params}));scenarios.push({id,param,status:text});await page.screenshot({path:join(output,`${id}-${param}.png`)});
  }
  const timeline=fixtures.find(f=>f.id==='maps_time');checked.add(JSON.stringify({id:timeline.id,params:timeline.params}));
