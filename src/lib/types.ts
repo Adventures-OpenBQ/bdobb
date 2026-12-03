@@ -332,6 +332,8 @@ export type WidgetDef = {
    * other widget, whose `data` sub-keys are parsed into the typed fields above.
    */
   agGridData?: Record<string, unknown>;
+  /** The raw `data` block, kept only when an installed plugin handles this widget's type; PluginRenderer reads it. */
+  pluginData?: Record<string, unknown>;
   /** Provider name(s). Consumed by the library badges in SP5. */
   source: string[];
   /** An http(s) image the Widget Library previews on hover or focus. Any other scheme is dropped. */
