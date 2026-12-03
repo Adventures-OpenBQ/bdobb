@@ -657,7 +657,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     if (!widget) return;
     // Read current state for every selection: two writes can precede React's
     // next render, including a group change immediately followed by a reversal.
-    const active = useDashboardStore.getState().activeDashboard();
+    // Guest messages can arrive from an unfocused workspace pane.
+    // Keep this edit scoped to the card owner, while reading fresh group values.
+    const active = useDashboardStore.getState().dashboards.find(d => d.id === dashboardId);
     if (!active) return;
     const target = active.tabs.flatMap((t) => t.cards).find((c) => c.id === card.id);
     if (!target) return;

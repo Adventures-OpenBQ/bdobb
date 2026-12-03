@@ -5168,6 +5168,19 @@ describe("WidgetCard plugin parameter groups", () => {
     expect(useWidgetData.mock.calls.filter(([c]) => c.id === "c2").at(-1)![1]).toEqual({ symbol: "MSFT" });
     expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(1);
   });
+  it("routes a guest selection to its owning dashboard while another pane is active", async () => {
+    useDashboardStore.setState(s => ({
+      dashboards: [...s.dashboards, { id: "other", name: "Other pane", tabs: [{ id: "other-tab", name: "Other", cards: [] }], groups: [] }],
+      activeId: "other", activeTabId: "other-tab",
+    }));
+    render(<Cards />);
+    expect(screen.getByTestId("map-effective-params").textContent).toBe('{"symbol":"AAPL"}');
+    await userEvent.click(screen.getByRole("button", { name: "Select map point" }));
+    await waitFor(() => expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("MSFT"));
+    expect(useDashboardStore.getState().activeId).toBe("other");
+    expect(useDashboardStore.getState().dashboards[1].groups).toEqual([]);
+    expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(1);
+  });
   it("preserves a rapid group change and reversal before React renders again", async () => {
     render(<Cards />);
     await userEvent.click(screen.getByRole("button", { name: "Select and clear map point" }));
