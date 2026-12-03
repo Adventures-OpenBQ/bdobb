@@ -76,6 +76,19 @@ describe("useSettingsStore", () => {
     expect(settings.fontSize).toBe("large");
   });
 
+  it.each(["EU", "", "12$"])("keeps the previous defaultCurrency when %j is saved", async (bad) => {
+    await useSettingsStore.getState().save({ defaultCurrency: "GBP" });
+    await useSettingsStore.getState().save({ defaultCurrency: bad });
+    expect(useSettingsStore.getState().settings.defaultCurrency).toBe("GBP");
+    expect(JSON.parse(__read("settings.json") ?? "").defaultCurrency).toBe("GBP");
+  });
+
+  it("stores a valid lowercase defaultCurrency upper-cased", async () => {
+    await useSettingsStore.getState().save({ defaultCurrency: "eur" });
+    expect(useSettingsStore.getState().settings.defaultCurrency).toBe("EUR");
+    expect(JSON.parse(__read("settings.json") ?? "").defaultCurrency).toBe("EUR");
+  });
+
   it("does not drop an earlier patch when two saves overlap without awaiting the first", async () => {
     const p1 = useSettingsStore.getState().save({ defaultTicker: "AAPL" });
     const p2 = useSettingsStore.getState().save({ theme: "light" });

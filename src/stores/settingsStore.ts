@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { create } from "zustand";
+import { isValidCurrency } from "../lib/format";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from "../lib/settingsFile";
 import { serialize } from "../lib/serialize";
 import type { Settings } from "../lib/types";
@@ -53,7 +54,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   // drop whichever patch loses the race, on disk and in memory both.
   save: (patch) =>
     serialize("store:settings", async () => {
-      const merged = { ...get().settings, ...patch };
+      const next = { ...get().settings, ...patch };
+      const merged = {
+        ...next,
+        defaultCurrency: isValidCurrency(next.defaultCurrency)
+          ? next.defaultCurrency.toUpperCase()
+          : get().settings.defaultCurrency,
+      };
       await saveSettings(merged);
       set({ settings: merged });
       // Storage on a connection mirrors every successful save; commitDraft
