@@ -1,0 +1,14 @@
+/* Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only */
+.bdobb-maps {height:100%;min-height:220px;position:relative;font:12px system-ui;color:#e5e7eb;background:#172131}
+.bdobb-maps-canvas {position:absolute;inset:0}
+.bdobb-maps-status {position:absolute;left:8px;right:45px;bottom:24px;z-index:2;background:#172131ed;padding:6px;border-radius:4px;white-space:pre-wrap;max-height:35%;overflow:auto}
+.bdobb-maps-status:empty {display:none}
+.bdobb-maps-layers {position:absolute;top:8px;left:8px;z-index:2;background:#172131ed;padding:6px;display:grid;gap:4px}
+.bdobb-maps-layers label {display:flex;gap:5px;align-items:center}
+.bdobb-maps .maplibregl-popup-content {color:#111827;max-width:260px;white-space:pre-wrap}
+
+.bdobb-maps-layers {max-width:65%;max-height:45%;overflow:auto}
+.bdobb-maps-legend {display:flex;gap:8px;flex-wrap:wrap;font-size:10px}
+.bdobb-maps-legend span {display:inline-flex;gap:3px;align-items:center}
+.bdobb-maps-legend i {display:inline-block;width:10px;height:10px}
+.bdobb-maps-source-credit{font-size:10px;opacity:.75;margin:0 0 4px 20px;max-width:220px}
