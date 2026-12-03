@@ -39,9 +39,19 @@ export async function render({model,el,signal,experimental}:Input) {
     const edits=selectionParams(params as RecordValue,properties);
     if(Object.keys(edits).length){model.set("params",{...params,...edits});model.save_changes();}
   };
-  const releaseMap=()=>{markers.splice(0).forEach(m=>m.remove());map?.remove();map=undefined;controls.replaceChildren();};
+  let fitStateInsets:(()=>void)|undefined;
+  let resizing=false;
+  const releaseMap=()=>{fitStateInsets=undefined;markers.splice(0).forEach(m=>m.remove());map?.remove();map=undefined;controls.replaceChildren();};
   const dispose=()=>{if(dead)return;dead=true;generation++;observer.disconnect();releaseMap();resources.dispose();if(protocolRegistered)removeProtocol("bdobb-map");for(const event of events)model.off(event,update);signal?.removeEventListener("abort",dispose);root.remove();};
-  const observer=new ResizeObserver(()=>map?.resize());observer.observe(canvas);
+  const observer=new ResizeObserver(()=>{
+    if(!map || !canvas.clientWidth || !canvas.clientHeight)return;
+    resizing=true;
+    try {
+      map.resize();
+      fitStateInsets?.();
+    } finally { resizing=false; }
+  });
+  observer.observe(canvas);
   const events=["change:data","change:widgetData","change:params","change:theme"];
   let workerUrl:string;
   let geography:Geography;
@@ -93,7 +103,7 @@ export async function render({model,el,signal,experimental}:Input) {
       declaredSources=d.sources;
       const dark=(model.get("theme") as {mode?:unknown}|undefined)?.mode!=="light";
       root.dataset.theme=dark ? "dark" : "light";
-      const active=new LibreMap({container:canvas,style:{version:8,sources:{},layers:[{id:"background",type:"background",paint:{"background-color":dark ? "#172131" : "#e5edf5"}}]},center:[-96,38],zoom:2,pitch:known.some(f=>typeof f.display.height==="number") ? 50 : 0,attributionControl:{compact:true,customAttribution:geography.attribution},renderWorldCopies:false});
+      const active=new LibreMap({container:canvas,trackResize:false,style:{version:8,sources:{},layers:[{id:"background",type:"background",paint:{"background-color":dark ? "#172131" : "#e5edf5"}}]},center:[-96,38],zoom:2,pitch:known.some(f=>typeof f.display.height==="number") ? 50 : 0,attributionControl:{compact:true,customAttribution:geography.attribution},renderWorldCopies:false});
       map=active;active.addControl(new NavigationControl(),"top-right");
       active.on("idle",()=>{if(!dead && current===generation)root.setAttribute("aria-busy","false");});
       active.on("error",()=>{if(!dead && current===generation)status.textContent="Map worker or WebGL drawing failed. Reload this card; other widgets remain available.";});
@@ -161,12 +171,20 @@ export async function render({model,el,signal,experimental}:Input) {
             if(bounds[0]===bounds[2] && bounds[1]===bounds[3])active.jumpTo({center:[bounds[0],bounds[1]],zoom:8});
             else active.fitBounds(bounds,{padding:45,duration:0,maxZoom:17});
           }
-          if(v.bounds)active.fitBounds(v.bounds as [number,number,number,number],{padding:25,duration:0});
+          if(v.bounds) {
+            const bounds=v.bounds as [number,number,number,number];
+            const fit=()=>active.fitBounds(bounds,{padding:25,duration:0});
+            fit();
+            if(d.stateInsets)fitStateInsets=fit;
+          }
           if(v.center)active.jumpTo({center:v.center as [number,number],zoom:v.zoom as number|undefined,bearing:v.bearing as number|undefined,pitch:v.pitch as number|undefined});
           else if(v.pitch!==undefined)active.setPitch(v.pitch as number);
-          // Keep the canonical normalized selection scope and the donor's layout scope.
-          if(ui.viewport && ui.viewport.stateInsets===d.stateInsets)active.jumpTo(ui.viewport);
-          active.on("moveend",()=>{if(dead || current!==generation)return;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing(),...(d.stateInsets && {stateInsets:true as const})}});});
+          // Keep normalized selection/layout scoping while respecting saved/manual cameras.
+          if(ui.viewport && ui.viewport.stateInsets===d.stateInsets) {
+            fitStateInsets=undefined;
+            active.jumpTo(ui.viewport);
+          }
+          active.on("moveend",()=>{if(dead || current!==generation || resizing)return;fitStateInsets=undefined;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing(),...(d.stateInsets && {stateInsets:true as const})}});});
           if(v.place)warnings.push(`Opening place “${String(v.place)}” is unavailable in the offline index.`);
           status.textContent=[`${count} features · ${d.layers.length} layers`,...warnings].join("\n");
           active.on("click",event=>{
