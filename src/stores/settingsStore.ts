@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { create } from "zustand";
+import { isValidCurrency } from "../lib/format";
 import { DEFAULT_SETTINGS, clampWidgetGap, loadSettings, saveSettings } from "../lib/settingsFile";
 import { serialize } from "../lib/serialize";
 import type { Settings } from "../lib/types";
@@ -66,6 +67,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       const merged = {
         ...next,
         widgetGap: clampWidgetGap(next.widgetGap),
+        // Same idea: a half-typed code ("EU") must not reach disk or the
+        // account upload, where it would make another client's import fail.
+        defaultCurrency: isValidCurrency(next.defaultCurrency)
+          ? next.defaultCurrency.toUpperCase()
+          : get().settings.defaultCurrency,
       };
       await saveSettings(merged);
       set({ settings: merged });
