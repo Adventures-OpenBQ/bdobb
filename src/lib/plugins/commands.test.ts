@@ -237,3 +237,17 @@ describe("cleanFilename", () => {
     expect(cleanFilename(undefined)).toBe("download");
   });
 });
+
+test("tile cancellation is permission-gated and scoped to this card client",async()=>{
+ const cancelMapResource=vi.fn().mockReturnValue(true);Object.assign(ctx,{cancelMapResource});
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1'})).rejects.toMatchObject({code:'not_granted'});
+ ctx.permissions=['core:map:resource'];
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1'})).resolves.toEqual({value:{canceled:true}});
+ expect(cancelMapResource).toHaveBeenCalledWith('tile-1');
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1',url:'foreign'})).rejects.toMatchObject({code:'invalid_args'});
+});
+test("request IDs are host bookkeeping, not part of a map declaration lookup",async()=>{
+ const mapResource=vi.fn().mockResolvedValue({contentType:'image/png',attribution:'',bytes:new ArrayBuffer(1)});Object.assign(ctx,{mapResource});ctx.permissions=['core:map:resource'];
+ await dispatchCommand(ctx,'core:map:resource',{id:'r',requestId:'tile-1'});
+ expect(mapResource).toHaveBeenCalledWith({id:'r'},'tile-1');
+});

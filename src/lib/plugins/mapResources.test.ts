@@ -111,3 +111,18 @@ describe("host-only resource transport", () => {
     finally { clients.forEach(client => client.dispose()); await Promise.all(pending); }
   });
 });
+
+test("canceling obsolete tile jobs frees card and origin slots for a new view",async()=>{
+ const signals:AbortSignal[]=[];
+ const fetchImpl=vi.fn().mockImplementation((_url,init)=>{signals.push(init.signal);return new Promise(()=>{});});
+ const client=new MapResourceClient({backend,widgetData:data,fetchImpl});
+ const old=Array.from({length:8},(_,i)=>client.fetch({id:'regions'},'old-'+i).catch(e=>e));
+ try {
+  await Promise.resolve();
+  for(let i=0;i<8;i++)expect(client.cancel('old-'+i)).toBe(true);
+  await Promise.all(old);expect(signals.every(s=>s.aborted)).toBe(true);
+  const fresh=client.fetch({id:'regions'},'new-view').catch(e=>e);
+  await Promise.resolve();await Promise.resolve();
+  expect(signals.at(-1)?.aborted).toBe(false);client.dispose();await fresh;
+ } finally {client.dispose();await Promise.all(old);}
+});

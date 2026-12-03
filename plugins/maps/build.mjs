@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only
 import { build } from "esbuild";
-import { readFile,writeFile,mkdir,copyFile,rm } from "node:fs/promises";
+import { buildGeography } from "./geography-build.mjs";
+import { readFile,writeFile,mkdir,copyFile,rm,readdir,realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname,join } from "node:path";
@@ -33,7 +34,32 @@ await build({...common,entryPoints:[join(lib,"dist/maplibre-gl-worker.mjs")],out
 const css=await readFile(join(lib,"dist/maplibre-gl.css"),"utf8")+'\n'+await readFile(join(root,"src/style.css"),"utf8");
 await writeFile(join(out,"entry.css"),css);await copyFile(join(root,"plugin.json"),join(out,"plugin.json"));
 await copyFile(join(lib,"LICENSE.txt"),join(out,"assets/MapLibre-LICENSE.txt"));
-await writeFile(join(out,"THIRD_PARTY_NOTICES.txt"),'MapLibre GL JS 6.20.0 (BSD-3-Clause)\nPackage-local worker factory adaptation: construct verified classic blob worker without network fetch or data URL. Original function hash checked by build.mjs.\n\n'+await readFile(join(lib,"LICENSE.txt"),"utf8")+'\nSynthetic test fixture provenance (not included in runtime): openbq-org/backends-for-openbb f4feda902a60df9ef8b89ba8304d9bedcdbcb713, MIT.\n');
-const files={};for(const file of ["entry.js","entry.css","assets/worker.cjs","plugin.json","assets/MapLibre-LICENSE.txt","THIRD_PARTY_NOTICES.txt"]){const bytes=await readFile(join(out,file));files[file]={size:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};}
+const visited=new Set(),notices=["Maps add-in third-party notices", "MapLibre GL JS 6.20.0 has a package-local worker factory adaptation; see WORKER.md in source."];
+async function packageAt(name,from,optional=false) {
+  for(let at=from;;at=dirname(at)) {
+    const candidate=join(at,"node_modules",name);
+    try {const p=JSON.parse(await readFile(join(candidate,"package.json"),"utf8"));if(p.name===name)return await realpath(candidate);}catch(error){if(!["ENOENT","ENOTDIR"].includes(error?.code))throw error;}
+    if(dirname(at)===at)break;
+  }
+  if(optional)return null;throw Error(`Cannot locate installed license input: ${name}`);
+}
+async function collectLicenses(dir) {
+  const pkg=JSON.parse(await readFile(join(dir,"package.json"),"utf8")),key=`${pkg.name}@${pkg.version}`;
+  if(visited.has(key))return;visited.add(key);
+  const names=(await readdir(dir)).filter(n=>/^licen[cs]e|^copying/i.test(n)).sort();
+  if(!names.length && key==="murmurhash-js@1.0.0")names.push("README.md"); // reviewed complete MIT text in README
+  if(!names.length)throw Error(`Review required: no license text for ${key}`);
+  notices.push(`\n--- ${key} (${pkg.license??"see text"}) ---`);
+  for(const name of names)notices.push(await readFile(join(dir,name),"utf8"));
+  for(const name of Object.keys(pkg.dependencies??{}).sort())await collectLicenses(await packageAt(name,dir));
+  for(const name of Object.keys(pkg.optionalDependencies??{}).sort()){const dep=await packageAt(name,dir,true);if(dep)await collectLicenses(dep);}
+}
+for(const name of ["sane-topojson","us-atlas","topojson-client"])await collectLicenses(await packageAt(name,root));
+notices.push("Natural Earth geography and place data are public domain: https://www.naturalearthdata.com/about/terms-of-use/ . Boundary data include 2017 U.S. Census geography via us-atlas; dataset provenance is in assets/geography.json.");
+await buildGeography(root,out);
+const own=JSON.parse(await readFile(join(root,"package.json"),"utf8"));
+for(const name of Object.keys(own.dependencies).sort())await collectLicenses(await packageAt(name,root));
+await writeFile(join(out,"THIRD_PARTY_NOTICES.txt"),notices.join("\n\n")+"\n");
+const files={};for(const file of ["entry.js","entry.css","assets/worker.cjs","assets/geography.json","plugin.json","assets/MapLibre-LICENSE.txt","THIRD_PARTY_NOTICES.txt"]){const bytes=await readFile(join(out,file));files[file]={size:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};}
 await writeFile(join(out,"integrity.json"),JSON.stringify({version:"0.1.0",files},null,2)+'\n');
 console.log(`Built Maps add-in: ${Object.keys(files).length} pinned local files`);

@@ -4,7 +4,7 @@ export type Geometry = { type: string; coordinates?: unknown; geometries?: Geome
 export type MapFeature = { id: string; geometry: Geometry | null; properties: RecordValue; display: RecordValue; location?: RecordValue; time?: unknown };
 export type MapLayer = {
   id: string; kind: string; name: string; visible: boolean; opacity: number; valueLabel?: string;
-  features: MapFeature[]; regions?: { set: string; items: RecordValue[]; within?: unknown }; flows?: RecordValue[]; source?: string;
+  valueDomain?: [number,number]; features: MapFeature[]; regions?: { set: string; items: RecordValue[]; within?: unknown }; flows?: RecordValue[]; source?: string;
 };
 export type MapDescription = {
   title?: string; layers: MapLayer[]; sources: RecordValue[]; basemap?: string;
