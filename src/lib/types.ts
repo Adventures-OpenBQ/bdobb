@@ -215,6 +215,8 @@ export type ColumnSpec = {
   currency?: string;
   /** Static column-group headers (outermost first); set by the AG translator, never by the reference manifest. */
   groupPath?: string[];
+  /** Cell alignment; set by the AG translator from `type: numericColumn`, never by the reference manifest. */
+  align?: "left" | "right";
   prefix?: string;
   suffix?: string;
   pinned?: "left" | "right";
