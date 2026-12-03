@@ -141,12 +141,12 @@ function ArtifactHtml({ name, content }: { name?: string; content: string }) {
 
 const NO_PARAMS = {};
 
-/** The widget with every trait forced to "read": a chat frame is read-only whatever the plugin's manifest declares. */
+/** The widget with every trait forced to "read" and no live-stream permission: a chat frame is read-only and never streams. */
 function readOnly(resolved: ResolvedPluginWidget): ResolvedPluginWidget {
   const traits = resolved.widget.model?.traits;
-  if (!traits) return resolved;
-  const model = { ...resolved.widget.model, traits: Object.fromEntries(Object.entries(traits).map(([name, t]) => [name, { ...t, access: "read" as const }])) };
-  return { ...resolved, widget: { ...resolved.widget, model } };
+  const permissions = resolved.widget.permissions.filter((p) => p !== "core:backend:stream");
+  const model = traits && { ...resolved.widget.model, traits: Object.fromEntries(Object.entries(traits).map(([name, t]) => [name, { ...t, access: "read" as const }])) };
+  return { ...resolved, widget: { ...resolved.widget, permissions, ...(model && { model }) } };
 }
 
 /** An artifact type an installed plugin widget draws; content is untrusted and goes to the frame as data only. */

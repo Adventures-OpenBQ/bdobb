@@ -3,6 +3,7 @@
 
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { capabilitiesTrait } from "../../lib/plugins/commands";
 import { buildTraitState } from "../../lib/plugins/traits";
 import type { InstalledPlugin, ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { usePluginRegistryStore } from "../../lib/plugins/registry";
@@ -116,6 +117,17 @@ describe("ArtifactView plugin artifacts", () => {
     const resolved = props.resolved as ResolvedPluginWidget;
     expect(buildTraitState(resolved.widget, base).writable).toEqual([]);
     expect(props.card.id).toBe("artifact:dash-card-1");
+  });
+
+  it("never gives a chat frame live-stream permission or capability tokens, with or without traits", () => {
+    for (const model of [undefined, snapshotPlugin.widgets[0].model]) {
+      const widget = { ...snapshotPlugin.widgets[0], model, permissions: ["core:backend:call", "core:backend:stream"] };
+      usePluginRegistryStore.getState().setInstalled([{ ...snapshotPlugin, widgets: [widget] } as InstalledPlugin]);
+      render(<ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "u8", content: snapshotContent }} />);
+      const resolved = pluginRendererSpy.mock.calls.at(-1)![0].resolved as ResolvedPluginWidget;
+      expect(resolved.widget.permissions).toEqual(["core:backend:call"]);
+      expect(capabilitiesTrait(resolved.widget.permissions).some((c) => c.startsWith("stream:") || c.endsWith(":stream"))).toBe(false);
+    }
   });
 
   it("hands the frame the same resolved widget and params across re-renders", () => {

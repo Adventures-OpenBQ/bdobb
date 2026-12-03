@@ -372,10 +372,14 @@ describe("PluginRenderer", () => {
 
     test("the relay is disposed with the host, and a widget without the permission gets none", async () => {
       const dispose = vi.spyOn(StreamRelayImpl.prototype, "dispose");
-      (await running(resolved)).unmount();
-      expect(dispose).not.toHaveBeenCalled();
-      (await running(streaming)).unmount();
-      expect(dispose).toHaveBeenCalledTimes(1);
+      try {
+        (await running(resolved)).unmount();
+        expect(dispose).not.toHaveBeenCalled();
+        (await running(streaming)).unmount();
+        expect(dispose).toHaveBeenCalledTimes(1);
+      } finally {
+        dispose.mockRestore();
+      }
     });
   });
 });
