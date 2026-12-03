@@ -13,6 +13,7 @@ Compared against: `finos-labs/finos-workspace` default branch and BDOBB
    custom app scheme (below). That adds one entry to `frame-src` in
    `src-tauri/tauri.conf.json`. `script-src` of the app itself does not change.
 3. **Home line.** My call: build on `main` (new feature, 11.x), not on v5.
+   Ruled by the user on 2026-12-03: home line is release/v3, carried forward to later lines and main; the first build ran on main as the reference.
 4. **A new dependency or not.** My call: none. Upstream validates messages with
    `zod`; BDOBB does not have it, and the ten guest messages are small flat
    shapes that can be checked by hand, with upstream's size count ported.
