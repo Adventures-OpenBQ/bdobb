@@ -51,11 +51,9 @@ figure asking for anything else says so and names the trace type it wanted.
 
 ## Highcharts, Vega-Lite and TradingView
 
-A `chart-highcharts` or `chart-vegalite` widget carries a Highcharts or
-Vega-Lite specification instead. The app translates the common cases — line,
-area, bar, column and scatter — into the same bundled Plotly, so they draw as
-ordinary chart cards. A specification the translation does not cover shows as
-raw JSON.
+The native app opens `chart-vegalite` cards with the bundled Vega add-in. It renders inline Vega-Lite and Vega specifications, including layers, facets and transforms. Chart data travels with the card. The add-in works offline. In the web edition, simple Vega-Lite charts use the Plotly conversion.
+
+Highcharts cards use the Plotly conversion for line, area, bar, column and scatter charts. Unsupported Highcharts specifications open in the Raw view.
 
 An `advanced_charting` widget is drawn with TradingView Lightweight Charts
 rather than Plotly: daily candles when OHLC data is supplied, or a close-price

@@ -10,7 +10,7 @@ license = "AGPL-3.0-only"
 
 [lib]
 name = "bdobb_lib"
-crate-type = ["rlib"]
+crate-type = ["staticlib", "rlib"]
 
 [features]
 # pnpm tauri dev --features mcp-bridge --config src-tauri/tauri.mcp.conf.json
