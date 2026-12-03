@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, test } from "vitest";
 import type { InstalledPlugin, PluginWidgetDef } from "./manifest";
-import { getPluginVizTypes, resolvePluginType, usePluginRegistryStore } from "./registry";
+import { getPluginVizTypes, pluginArtifactBackendId, resolvePluginArtifact, resolvePluginType, usePluginRegistryStore } from "./registry";
 import { buildTraitState } from "./traits";
 
 function widget(over: Partial<PluginWidgetDef> = {}): PluginWidgetDef {
@@ -35,6 +35,32 @@ describe("registry", () => {
     expect(resolvePluginType("chart")).toBeNull();
     expect(resolvePluginType("table")).toBeNull();
     expect(getPluginVizTypes()).toEqual(new Set());
+  });
+
+  test("resolvePluginArtifact answers the widget a plugin declares for an artifact type, else null", () => {
+    const p = plugin({ artifacts: [{ type: "arts_chart_snapshot", widget: "fig" }] });
+    usePluginRegistryStore.getState().setInstalled([p]);
+    expect(resolvePluginArtifact("arts_chart_snapshot")).toEqual({ plugin: p, widget: p.widgets[0] });
+    expect(resolvePluginArtifact("nope")).toBeNull();
+    expect(resolvePluginArtifact(undefined)).toBeNull();
+  });
+
+  test("a tie between two installed plugins resolves to the first, as widget types do", () => {
+    const a = plugin({ id: "a", artifacts: [{ type: "x", widget: "fig" }] });
+    const b = plugin({ id: "b", artifacts: [{ type: "x", widget: "fig" }] });
+    usePluginRegistryStore.getState().setInstalled([a, b]);
+    expect(resolvePluginArtifact("x")!.plugin.id).toBe("a");
+  });
+
+  test("pluginArtifactBackendId returns the first registry widget whose type the plugin handles", () => {
+    const p = plugin();
+    const widgets = [
+      { type: "chart", backendId: "b0" },
+      { type: "plotly", backendId: "b1" },
+      { type: "plotly", backendId: "b2" },
+    ];
+    expect(pluginArtifactBackendId(p, widgets)).toBe("b1");
+    expect(pluginArtifactBackendId(p, [{ type: "chart", backendId: "b0" }])).toBeUndefined();
   });
 });
 
