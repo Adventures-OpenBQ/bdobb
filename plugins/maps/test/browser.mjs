@@ -78,6 +78,38 @@ try{
    await frame.waitForFunction(()=>document.querySelector(".bdobb-maps")?.getAttribute("aria-busy")==="false");
    assert.deepEqual(await frame.locator(".bdobb-maps-ticks span").allTextContents(),["0","5","10"]);
    assert(await frame.getByText("No value",{exact:true}).isVisible());
+   if(width===320) {
+     await page.evaluate(()=>{
+       document.body.style.paddingTop="160px";
+       document.body.style.paddingBottom="160px";
+       window.scrollTo(0,128);
+     });
+     assert(await page.evaluate(()=>window.scrollY>0));
+   }
+   const attribution=frame.locator(".maplibregl-ctrl-attrib");
+   const toggle=attribution.locator("summary");
+   for(const expanded of [false,true]) {
+     await toggle.click();
+     assert.equal(await attribution.locator(".maplibregl-ctrl-attrib-inner").isVisible(),expanded);
+     const layout=await attribution.evaluate((el,expanded)=>{
+       const rect=node=>node.getBoundingClientRect();
+       const status=rect(document.querySelector(".bdobb-maps-status"));
+       const canvas=rect(document.querySelector(".maplibregl-canvas"));
+       const box=rect(el);
+       const button=rect(el.querySelector("summary"));
+       const content=el.querySelector(".maplibregl-ctrl-attrib-inner");
+       const range=document.createRange();range.selectNodeContents(content);
+       const lines=expanded ? [...range.getClientRects()].filter(r=>r.width && r.height) : [];
+       return {text:content.textContent,visibleLines:lines.length,
+         inside:box.left>=canvas.left && box.right<=canvas.right && box.bottom<=status.top,
+         readable:lines.every(r=>r.left>=box.left && r.right<=box.right+1 &&
+           r.top>=box.top && r.bottom<=box.bottom+1 &&
+           (r.right<=button.left || r.left>=button.right || r.bottom<=button.top || r.top>=button.bottom))};
+     },expanded);
+     assert(layout.inside && layout.readable,JSON.stringify({width,expanded,layout}));
+     if(expanded)assert(layout.visibleLines && /Natural Earth.*Census.*us-atlas/.test(layout.text));
+     scenarios.push({id:"attribution",theme,width,expanded,...layout});
+   }
    const positions=await frame.evaluate(()=>{
      const center=el=>{const r=el.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];};
      const labels=[...document.querySelectorAll(".bdobb-maps-inset-label")];
@@ -103,6 +135,7 @@ try{
    assert(pixels.every((rgb,i)=>rgb.every((v,j)=>Math.abs(v-expected[i][j])<=3)),JSON.stringify({theme,positions,pixels}));
    scenarios.push({id:"state-scale",theme,width,pixels});
  }
+ await page.evaluate(()=>{document.body.style.padding="";window.scrollTo(0,0);});
  await page.locator("iframe").evaluate(el=>el.style.width="650px");
  const timeline=fixtures.find(f=>f.id==='maps_time');checked.add(JSON.stringify({id:timeline.id,params:timeline.params}));
  await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),timeline);
