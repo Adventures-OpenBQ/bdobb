@@ -133,6 +133,17 @@ describe("PluginRenderer", () => {
     expect(sent("push").at(-1)).toMatchObject({ traits: { theme: { mode: "light" } } });
   });
 
+  test("a re-render with an equal but fresh resolved object keeps the running host", () => {
+    const { container, rerender } = render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} bundle={bundle} />);
+    const frame = container.querySelector("iframe");
+    ready();
+    rerender(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={{ ...resolved }} bundle={bundle} />);
+    expect(container.querySelector("iframe")).toBe(frame);
+    expect(sent("dispose")).toEqual([]);
+    send(HELLO);
+    expect(sent("load")).toHaveLength(1);
+  });
+
   test("a module error shows in the card as a plain message", () => {
     render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} bundle={bundle} />);
     ready();
