@@ -1,5 +1,5 @@
 /* Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only */
-.bdobb-maps {height:100%;min-height:220px;container-type:inline-size;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;font:12px system-ui;color:#e5e7eb;background:#172131}
+.bdobb-maps {height:100%;min-height:220px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;font:12px system-ui;color:#e5e7eb;background:#172131}
 .bdobb-maps-canvas {position:relative;min-height:0;min-width:0}
 .bdobb-maps-status {padding:2px 8px;border-radius:4px;white-space:pre-wrap;max-height:50px;overflow:auto}
 .bdobb-maps-status:empty {display:none}
@@ -17,8 +17,3 @@
 .bdobb-maps-scale {width:126px;max-width:100%}
 .bdobb-maps-gradient {height:7px;border:1px solid currentColor;border-radius:3px}
 .bdobb-maps-ticks {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
-.bdobb-maps-inset-label {font-weight:600;pointer-events:none}
-
-@container (max-width: 410px) {
-  .bdobb-maps-inset-label {font-size:10px}
-}
