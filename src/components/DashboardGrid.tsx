@@ -3,6 +3,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import RGL, { WidthProvider } from "react-grid-layout";
+import { useAgTranslation } from "../hooks/useAgTranslation";
 import { useCardRequest } from "../hooks/useCardRequest";
 import { useStatementRows } from "../hooks/useStatementRows";
 import { useWidgetData } from "../hooks/useWidgetData";
@@ -231,12 +232,22 @@ function BackendSourceRunner({ card, dashboard }: { card: DashboardCard; dashboa
   const { fiscalYearEnd, hold, query, exchange } = useCardRequest(card, widget, backend, dashboard);
   const { status, data: rawData, error } = useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange);
   // The card's fiscal relabelling too: the rows it hands over are corrected ones.
-  const { data } = useStatementRows(widget, backend, query, rawData);
+  const fiscalRows = useStatementRows(widget, backend, query, rawData);
+  // WidgetCard's own AG translation, so an off-tab AG source feeds its linked
+  // children the translated rows and the carried {spec,pivot,sorting} -- not the
+  // raw envelope. OffTabSources already selected this card by isBackendTable
+  // (true for AG types), so agOk is the only extra gate: an unmappable AG
+  // response feeds nothing, exactly as the mounted card would.
+  const { ag, agOk, data } = useAgTranslation(widget, fiscalRows.data);
   // WidgetCard's hand-over, unchanged: every outcome reaches the store.
   const failed = status === "error" || status === "incomplete";
   useEffect(() => {
+    if (!agOk) return;
     if (failed) tableExecutionStore.setBackendRows(dashboard.id, card.id, new Error(error ?? "Request failed"));
-    else if (status === "ready" && data !== null) tableExecutionStore.setBackendRows(dashboard.id, card.id, data);
-  }, [dashboard.id, card.id, data, status, failed, error]);
+    else if (status === "ready" && data !== null) {
+      if (ag) tableExecutionStore.setBackendRows(dashboard.id, card.id, data, { spec: ag.table, pivot: ag.pivot, sorting: ag.sorting });
+      else tableExecutionStore.setBackendRows(dashboard.id, card.id, data);
+    }
+  }, [dashboard.id, card.id, data, status, failed, error, ag, agOk]);
   return null;
 }
