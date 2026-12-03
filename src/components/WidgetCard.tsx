@@ -57,6 +57,7 @@ import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
 import { PluginRenderer } from "./renderers/PluginRenderer";
 import { resolvePluginType, usePluginRegistryStore } from "../lib/plugins/registry";
+import { pluginExportEntries, runPluginExport, usePluginHandles, type PluginExportOption } from "../lib/plugins/exports";
 import { RawRequestView } from "./renderers/RawRequestView";
 import {
   TableRenderer,
@@ -216,6 +217,18 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
    * Escape/outside-press dismissal.
    */
   const [exportSubOpen, setExportSubOpen] = useState(false);
+  // A plugin card's running frame (none until its module loads) and the export options it offers, asked each time Export ▸ opens.
+  const pluginLive = usePluginHandles((s) => s.live[card.id]);
+  const [pluginOptions, setPluginOptions] = useState<PluginExportOption[]>([]);
+  useEffect(() => {
+    setPluginOptions([]);
+    if (!exportSubOpen || !pluginLive) return;
+    let live = true;
+    void pluginExportEntries(pluginLive.handle, resolvePluginType(widget?.type)?.widget.permissions ?? [], pluginLive.exports).then((options) => live && setPluginOptions(options));
+    return () => {
+      live = false;
+    };
+  }, [exportSubOpen, pluginLive, widget?.type]);
   const [columnsSubOpen, setColumnsSubOpen] = useState(false);
   /**
    * The ⌕ toggle. Transient on purpose — the design's persisted list is sort,
@@ -692,10 +705,16 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
     void saveTable(null);
   }
 
-  async function runExport(kind: ExportKind) {
+  async function runExport(kind: ExportKind | PluginExportOption) {
     setExportOpen(false);
     setExportNotice(null);
     const name = widget?.name ?? card.widgetId;
+    if (typeof kind === "object") {
+      const handle = pluginLive?.handle;
+      // runPluginExport never throws: its failures reach the card through setExportNotice.
+      if (handle) await runPluginExport(handle, kind, name, query, setExportNotice);
+      return;
+    }
     try {
       const path = await save({
         // `query`, not `params`: the filename names the QUESTION the payload
@@ -1440,6 +1459,11 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
                             >
                               Excel
                             </button>
+                            {pluginOptions.map((option) => (
+                              <button key={`plugin:${option.id}`} type="button" role="menuitem" onClick={() => void runExport(option)}>
+                                {option.label}
+                              </button>
+                            ))}
                           </div>
                         ) : null}
                       </>
