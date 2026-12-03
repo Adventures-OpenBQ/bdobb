@@ -119,10 +119,10 @@ try{
      const controls=document.querySelector(".bdobb-maps-layers").getBoundingClientRect();
      const status=document.querySelector(".bdobb-maps-status").getBoundingClientRect();
      if(controls.bottom>map.top+1 || status.top<map.bottom-1)throw Error("Panel overlaps map");
-     const pixelsPerDegree=(hi[0]-ak[0])/8;
      const y=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
+     const pixelsPerDegree=(hi[0]-ak[0])/11;
      return [[-120,37],[-99,31],[-100,47],[-107.5,43]].map(([lon,lat])=>[
-       Math.round(ak[0]+(lon+120)*pixelsPerDegree),Math.round(ak[1]-(y(lat)-y(24.9))*pixelsPerDegree)]);
+       Math.round(ak[0]+(lon+124.5)*pixelsPerDegree),Math.round(ak[1]-(y(lat)-y(24))*pixelsPerDegree)]);
    });
    const png=await page.locator("iframe").screenshot({path:join(output,"state-scale-"+theme+".png")});
    const pixels=await page.evaluate(async({positions,encoded})=>{
