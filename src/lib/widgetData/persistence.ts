@@ -53,7 +53,8 @@ export function persistedCard(card: DashboardCard): DashboardCard {
   const source=card.managedSource;
   const managedSource=source&&source.version===1&&typeof source.sourceId==='string'&&(source.kind==='upload'||source.kind==='backend')?{sourceId:source.sourceId,kind:source.kind,version:1 as const}:undefined;
   const extensions = persistedExtensions(card.extensions);
-  return { id, widgetId, backendId, params, layout, title, view, minimized, bindings, table, tableDefinition, tableSelection, linkedSource, linkedChart, fiscalYearEnd, hideTitleParams, paramsOpen, calendar, extensions, managedSource };
+  const plugin = plainData(card.plugin, []) as DashboardCard['plugin'] | typeof DROP;
+  return { id, widgetId, backendId, params, layout, title, view, minimized, bindings, table, tableDefinition, tableSelection, linkedSource, linkedChart, fiscalYearEnd, hideTitleParams, paramsOpen, calendar, extensions, managedSource, ...(plugin === DROP ? {} : { plugin }) };
 }
 
 /** Dashboard-scoped ownership remap: preserve unknown references for later validation. */

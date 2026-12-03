@@ -16,7 +16,7 @@ import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib
 import { buildTraitState } from "../../lib/plugins/traits";
 import type { DashboardCard, WidgetDef } from "../../lib/types";
 import { useDashboardStore } from "../../stores/dashboardStore";
-import { useSettingsStore } from "../../stores/settingsStore";
+import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { PluginSettingsForm } from "./PluginSettingsForm";
 
 const NOTICE_MS = 8000;
@@ -35,7 +35,7 @@ const isStringRecord = (v: unknown): v is Record<string, string> =>
 
 export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
   const onPlatform = isPluginHostPlatform();
-  const mode = useSettingsStore((s) => s.settings.theme);
+  const mode = useResolvedTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);
   const [error, setError] = useState<string | null>(null);
