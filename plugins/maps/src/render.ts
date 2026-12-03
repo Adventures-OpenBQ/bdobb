@@ -101,11 +101,18 @@ export async function render({model,el,signal,experimental}:Input) {
         if(dead || current!==generation)return;
         try {
           if(d.stateInsets) {
-            for(const [name,lon] of [["Alaska",-120],["Hawaii",-112]] as const) {
+            for(const [name,west,east,north] of [["Alaska",-130,-119,32.5],["Hawaii",-118,-109,30]] as const) {
               if(!known.some(f=>f.properties.code===(name==="Alaska" ? "AK" : "HI")))continue;
+              const frameId="base-inset-"+name;
+              active.addSource(frameId,{type:"geojson",data:{type:"LineString",coordinates:[
+                [west,22.5],[east,22.5],[east,north],[west,north],[west,22.5],
+              ]}});
+              active.addLayer({id:frameId,type:"line",source:frameId,paint:{
+                "line-color":dark ? "#92a1b3" : "#66778a","line-width":1,
+              }});
               const element=document.createElement("span");
               element.className="bdobb-maps-inset-label";element.textContent=name;
-              markers.push(new Marker({element}).setLngLat([lon,24.9]).addTo(active));
+              markers.push(new Marker({element}).setLngLat([(west+east)/2,24]).addTo(active));
             }
           } else {
             active.addSource("base-countries",{type:"geojson",data:geography.outlines()} as GeoJSONSourceSpecification);
