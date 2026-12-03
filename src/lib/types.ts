@@ -325,6 +325,13 @@ export type WidgetDef = {
    * src/lib/udf.ts), so nothing here goes through the generic fetch.
    */
   udfChart?: UdfChartSpec;
+  /**
+   * The raw manifest `data` block, kept verbatim and opaque, ONLY for the two
+   * AG Grid types (AG_GRID_TYPES). The render-time translator (agGridToTable)
+   * reads its declared `bq-ag-grid` columnDefs/gridOptions; absent for every
+   * other widget, whose `data` sub-keys are parsed into the typed fields above.
+   */
+  agGridData?: Record<string, unknown>;
   /** Provider name(s). Consumed by the library badges in SP5. */
   source: string[];
   /** An http(s) image the Widget Library previews on hover or focus. Any other scheme is dropped. */

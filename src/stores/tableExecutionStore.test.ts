@@ -918,3 +918,72 @@ it('disposing a dashboard releases the backend rows its tables were handed', asy
     useWidgetRegistryStore.setState({ widgets: [] });
   }
 });
+
+// A translated AG Grid widget carries a starting pivot/sorting WITH its rows,
+// which arrive after the node's definition was already built. These exercise
+// the real order of events: the card is created and its definition built
+// first, then setBackendRows delivers the AG defaults.
+describe('backend table starting pivot (worker-path default)', () => {
+  const dash = (cards: DashboardCard[]) => ({ id: 'd', tabs: [{ id: 'tab', name: 'Tab', cards }] } as Dashboard);
+  const agCard = (over: Partial<DashboardCard> = {}): DashboardCard => ({ id: 'bt', widgetId: 'ag', backendId: 'b1', params: {}, layout: { x: 0, y: 0, w: 1, h: 1 }, ...over });
+  const pivot = { enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'sum' as const } };
+  const sorting = [{ id: 'revenue', desc: true }];
+  const spec = { columns: [{ field: 'region' }, { field: 'revenue' }] };
+  let store: ReturnType<typeof createTableExecutionStore>;
+  beforeEach(() => {
+    useWidgetRegistryStore.setState({ widgets: [{ id: 'ag', backendId: 'b1', type: 'aggrid-table', name: 'AG', endpoint: '', params: [] } as never] });
+    store = createTableExecutionStore({ source: backendTableSource });
+  });
+  afterEach(() => { store.disposeDashboard('d'); useWidgetRegistryStore.setState({ widgets: [] }); });
+
+  it('opens grouped when rows carry the default and the card has none, though the definition pre-dates the rows', () => {
+    store.syncDashboard(dash([agCard()]));
+    // The definition exists before any rows: it has no pivot yet.
+    expect(store.readView('d', 'bt').definition.table.pivot).toBeUndefined();
+    store.setBackendRows('d', 'bt', [{ region: 'x', revenue: 1 }], { spec, pivot, sorting });
+    expect(store.readView('d', 'bt').definition.table.pivot).toEqual(pivot);
+    expect(store.readView('d', 'bt').definition.table.sorting).toEqual(sorting);
+  });
+
+  it("keeps the card's own saved pivot over the default", () => {
+    const saved = { enabled: true, grouping: ['revenue'], split: [] };
+    store.syncDashboard(dash([agCard({ table: { pivot: saved } })]));
+    store.setBackendRows('d', 'bt', [{ region: 'x', revenue: 1 }], { spec, pivot, sorting });
+    expect(store.readView('d', 'bt').definition.table.pivot).toEqual(saved);
+  });
+
+  it('opens flat when the response carries no pivot', () => {
+    store.syncDashboard(dash([agCard()]));
+    store.setBackendRows('d', 'bt', [{ region: 'x' }], { spec, pivot: undefined, sorting: undefined });
+    expect(store.readView('d', 'bt').definition.table.pivot).toBeUndefined();
+  });
+
+  it('never writes the default back to the card', () => {
+    const c = agCard();
+    store.syncDashboard(dash([c]));
+    store.setBackendRows('d', 'bt', [{ region: 'x', revenue: 1 }], { spec, pivot, sorting });
+    expect(c.table).toBeUndefined();
+  });
+
+  it('Reset table (clear card.table then re-reconcile) returns to the default', () => {
+    const saved = { enabled: true, grouping: ['revenue'], split: [] };
+    store.syncDashboard(dash([agCard({ table: { pivot: saved } })]));
+    store.setBackendRows('d', 'bt', [{ region: 'x', revenue: 1 }], { spec, pivot, sorting });
+    expect(store.readView('d', 'bt').definition.table.pivot).toEqual(saved);
+    // Reset clears card.table and re-syncs; the entry's suggestion is still there.
+    store.syncDashboard(dash([agCard()]));
+    expect(store.readView('d', 'bt').definition.table.pivot).toEqual(pivot);
+  });
+
+  it('does not thrash on an unchanged later arrival, but updates on a changed one', () => {
+    store.syncDashboard(dash([agCard()]));
+    const rows = [{ region: 'x', revenue: 1 }];
+    store.setBackendRows('d', 'bt', rows, { spec, pivot, sorting });
+    const before = store.readView('d', 'bt');
+    store.setBackendRows('d', 'bt', rows, { spec, pivot, sorting });
+    expect(store.readView('d', 'bt')).toBe(before);
+    const pivot2 = { enabled: true, grouping: ['region', 'revenue'], split: [] };
+    store.setBackendRows('d', 'bt', [{ region: 'y', revenue: 2 }], { spec, pivot: pivot2, sorting });
+    expect(store.readView('d', 'bt').definition.table.pivot).toEqual(pivot2);
+  });
+});

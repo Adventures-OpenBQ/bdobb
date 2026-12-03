@@ -9,7 +9,7 @@ import { validateTableModel as validateAnalyticalModel } from '../lib/tableModel
 import { activeRuntimeKeys, validateRuntimeParams, type RuntimeParams } from '../lib/tableExecution/runtimeParams';
 import { validateLinkedBindings } from '../lib/tableModel/linkedBindings';
 import type { TableCommitGuard } from './dashboardStore';
-import type { Dashboard, DashboardCard } from '../lib/types';
+import type { Dashboard, DashboardCard, PivotConfig, TableSort, TableSpec } from '../lib/types';
 import { fitsTableWorker, isBackendTable, isManagedTable, isWorkerTableProducer } from "../lib/tableExecution/eligibility";
 import { datasetFromRows } from "../lib/localTableData";
 import { tableColumns, tableRows } from "../lib/tableColumns";
@@ -88,7 +88,11 @@ export type ExecutionDependencies = {
  * The rows each backend table card fetched, handed over by its WidgetCard so
  * the worker never fetches a second time. `ready` settles on the first rows.
  */
-const backendRows = new Map<string, { data?: unknown; ready: Promise<void>; resolve: () => void }>();
+const backendRows = new Map<string, { data?: unknown; ready: Promise<void>; resolve: () => void;
+  // A translated AG Grid card hands these over WITH its rows: the spec the
+  // worker builds its dataset from, and a starting pivot/sorting that apply
+  // only while the card has none of its own.
+  spec?: TableSpec; pivot?: PivotConfig; sorting?: TableSort[] }>();
 function rowsEntry(id: string) {
   let entry = backendRows.get(id);
   if (!entry) {
@@ -100,13 +104,45 @@ function rowsEntry(id: string) {
   return entry;
 }
 /**
- * A backend table the user never hid columns on hides its widgets.json
- * `hide: true` columns, as TableRenderer's hiddenFields does in-thread.
+ * A backend table the user never hid columns on hides its `hide: true`
+ * columns, as TableRenderer's hiddenFields does in-thread. The spec is passed
+ * in (the registry's for an ordinary table, the AG translator's carried spec
+ * for a translated widget) so a translated card hides its translated columns.
  */
-function defaultHidden(card: DashboardCard, table: TableDefinition['table']): TableDefinition['table'] {
+function defaultHidden(card: DashboardCard, table: TableDefinition['table'], spec: TableSpec | undefined): TableDefinition['table'] {
   if (table.hidden || !isBackendTable(card)) return table;
-  const hidden = useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table?.columns?.filter(c => c.hide === true).map(c => c.field) ?? [];
+  const hidden = spec?.columns?.filter(c => c.hide === true).map(c => c.field) ?? [];
   return hidden.length ? { ...table, hidden } : table;
+}
+/**
+ * The AG response's suggested pivot/sorting as a DEFAULT, exactly as
+ * defaultHidden fills hidden columns: applied only while the card supplies
+ * none of its own, so it is never persisted to the card, the user's own
+ * choice always wins, and Reset table re-reads it. Only the AG types reach
+ * here with a suggestion; an ordinary table's entry carries none.
+ */
+function defaultPivot(card: DashboardCard, table: TableDefinition['table'], suggestion: PivotConfig | undefined): TableDefinition['table'] {
+  if (table.pivot || !suggestion || !isBackendTable(card)) return table;
+  return { ...table, pivot: suggestion };
+}
+function defaultSorting(card: DashboardCard, table: TableDefinition['table'], suggestion: TableSort[] | undefined): TableDefinition['table'] {
+  if (table.sorting || !suggestion || !isBackendTable(card)) return table;
+  return { ...table, sorting: suggestion };
+}
+/**
+ * The view definition a backend table's worker runs: the card's stored
+ * definition with hidden columns, a starting pivot and a starting sort
+ * defaulted from the carried AG suggestion (the registry spec otherwise).
+ * Built the same way whether a definition is first created in syncDashboard
+ * or rebuilt in setBackendRows once the suggestion arrives with the rows.
+ */
+function buildDefinition(card: DashboardCard): TableDefinition {
+  const base = card.table ?? card.tableDefinition?.table ?? {};
+  const rest = card.tableDefinition ?? { search: '' };
+  if (!isBackendTable(card)) return { ...rest, table: base };
+  const entry = backendRows.get(card.id);
+  const spec = entry?.spec ?? useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table;
+  return { ...rest, table: defaultSorting(card, defaultPivot(card, defaultHidden(card, base, spec), entry?.pivot), entry?.sorting) };
 }
 export function backendTableSource(card: DashboardCard): SourceAdapter {
   return { async acquire() {
@@ -115,7 +151,9 @@ export function backendTableSource(card: DashboardCard): SourceAdapter {
     // The card's own fetch failed: its children must not keep the previous rows.
     if (entry.data instanceof Error) throw entry.data;
     if (!fitsTableWorker(entry.data)) throw new Error('This table is too large for the table engine');
-    const spec = useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table;
+    // The AG translator's carried spec (group paths, currency formats) over the
+    // registry's; an ordinary table has no carried spec and uses the registry.
+    const spec = entry.spec ?? useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table;
     // Copied: datasetFromRows fills absent keys, and these rows are also on screen.
     const rows = (tableRows(entry.data, spec) ?? []).map(row => ({ ...row }));
     const columns = spec ? tableColumns(rows, spec).map(c => ({ id: c.field, label: c.header, ...(c.cellDataType ? { dtype: c.cellDataType } : {}), ...(c.format ? { format: c.format } : {}) })) : [];
@@ -500,7 +538,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
               invalidate(runtime, child.card.id);
         }
       for (const card of cards) {
-        const existing = runtime.nodes.get(card.id), definition:TableDefinition = { ...(card.tableDefinition ?? { search: '' }), table: defaultHidden(card, card.table ?? card.tableDefinition?.table ?? {}) }, selection = card.tableSelection ?? { kind: 'none' };
+        const existing = runtime.nodes.get(card.id), definition:TableDefinition = buildDefinition(card), selection = card.tableSelection ?? { kind: 'none' };
         const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
         if (!existing)
           runtime.nodes.set(card.id, { card: structuredClone(card), runtimeParams:emptyRuntime, groupCandidates:snapshotCandidates(baseline.candidates),groupDiagnostics:baseline.diagnostics, acquired: false, version: 0, view: { status: 'pending', requested: { widgetId: card.id, input: 0, model: 1, output: 1 }, definition: structuredClone(definition), selection: structuredClone(selection), stale: false } });
@@ -553,14 +591,27 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         for (const card of cards)
           void ensure(dashboard.id, card.id);
     },
-    /** A backend table card's newly fetched rows; a change re-acquires the table. */
-    setBackendRows(d: string, id: string, data: unknown) {
+    /**
+     * A backend table card's newly fetched rows, with the starting spec/pivot/
+     * sorting a translated AG card carries. A change re-acquires the table.
+     */
+    setBackendRows(d: string, id: string, data: unknown, defaults?: { spec?: TableSpec; pivot?: PivotConfig; sorting?: TableSort[] }) {
       const entry = rowsEntry(id);
-      if (entry.data === data) return;
+      const defaultsSame = sameConfig(entry.spec, defaults?.spec) && sameConfig(entry.pivot, defaults?.pivot) && sameConfig(entry.sorting, defaults?.sorting);
+      if ('data' in entry && entry.data === data && defaultsSame) return;
       const replaced = 'data' in entry;
       entry.data = data;
-      entry.resolve();
+      entry.spec = defaults?.spec; entry.pivot = defaults?.pivot; entry.sorting = defaults?.sorting;
       const runtime = dashboards.get(d), node = runtime?.nodes.get(id);
+      // The definition was built before any rows, so a just-arrived default
+      // pivot/sorting/spec is applied by rebuilding it here. On a first arrival
+      // the acquisition already pending on `ready` reads this fresh definition
+      // once resolved, so no invalidation (which would abort it) is needed.
+      if (node) {
+        const rebuilt = buildDefinition(node.card);
+        if (!sameConfig(node.view.definition, rebuilt)) node.view = { ...node.view, definition: rebuilt };
+      }
+      entry.resolve();
       // A node that failed on the previous rows (too large, fetch error) retries on new ones.
       if (!replaced || !runtime || !node || (!node.acquired && !node.acquisition && !node.view.error)) return;
       invalidate(runtime, id, true);

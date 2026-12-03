@@ -255,6 +255,18 @@ export const BUILTIN_WIDGETS: WidgetDef[] = [
 export const SSRM_TYPES = new Set(["ssrm_table", "table_ssrm"]);
 
 /**
+ * The two AG Grid widget types BDOBB translates into a native table: FINOS
+ * Workspace's `aggrid-table` and the openbq-org fork's `bq-ag-grid`. A
+ * translated response (see src/lib/agGrid.ts) behaves as an ordinary backend
+ * `table`, so every "is this a table" gate must answer yes for these too.
+ */
+export const AG_GRID_TYPES = new Set(["aggrid-table", "bq-ag-grid"]);
+
+/** `table` or a translatable AG Grid type: the one shared table-type predicate. */
+export const isTableType = (type: string | undefined): boolean =>
+  type === "table" || (type !== undefined && AG_GRID_TYPES.has(type));
+
+/**
  * A card fetches unless its widget frames a URL, the app supplies it, it's the
  * keys surface, its documents are reached by a POST, or it is a server-side
  * row model table.
