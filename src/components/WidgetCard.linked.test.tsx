@@ -412,6 +412,7 @@ it('keeps the applied chart and its unsaved draft when the Parameters panel clos
   try {
     render(<LiveRiskChart/>);
     const plot = await screen.findByTestId('chart-plot');
+    await waitFor(() => expect(vi.mocked(renderPlot).mock.lastCall?.[0]).toBe(plot));
     const question = vi.mocked(renderPlot).mock.lastCall![2];
     expect(screen.queryByRole('region', { name: 'Parameters' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Chart type' })).toBeNull();
@@ -463,6 +464,7 @@ it('keeps the measured source job and question when toggling Parameters', async 
   try {
     render(<LiveRiskChart/>);
     const plot = await screen.findByTestId('chart-plot');
+    await waitFor(() => expect(vi.mocked(renderPlot).mock.lastCall?.[0]).toBe(plot));
     const question = vi.mocked(renderPlot).mock.lastCall![2];
     const view = tableExecutionStore.readView('d', 'chart');
     const count = run.mock.calls.length;
@@ -488,6 +490,7 @@ it('retains the exact admitted chart while a changed Parameters viewport is chec
     render(<LiveRiskChart/>);
     const draw = vi.mocked(renderPlot);
     const plot = await screen.findByTestId('chart-plot');
+    await waitFor(() => expect(draw.mock.lastCall?.[0]).toBe(plot));
     const [node, figure, question] = draw.mock.lastCall!;
     const details = screen.getByText('Market map details', { exact: true }).closest('details');
     details!.open = true;
@@ -558,6 +561,7 @@ it.each(riskRecipes)('fences $kind across a failed relink, late calculation and 
     render(<LiveRiskChart/>);
     const first = await screen.findByTestId('chart-plot');
     const plot = vi.mocked(renderPlot);
+    await waitFor(() => expect(plot.mock.lastCall?.[0]).toBe(first));
     const figureA = plot.mock.lastCall![1];
     const tall = recipe.kind === 'small-multiples' || recipe.kind === 'etf-exposure';
     expect(first.style.height).toBe(tall ? figureA.layout.height + 'px' : '');
