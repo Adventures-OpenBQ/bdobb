@@ -1567,7 +1567,7 @@ describe("normalizeWidgets plugin data", () => {
   const claim = (type: string) =>
     usePluginRegistryStore.getState().setInstalled([
       {
-        id: "p", version: "1.0.0", name: "P", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+        id: "p", version: "1.0.0", name: "P", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {}, artifacts: [],
         widgets: [{ id: "w", name: "W", description: "", params: [], handles: [{ type }], permissions: [], grid: { w: 6, h: 4 } }],
       } as InstalledPlugin,
     ]);

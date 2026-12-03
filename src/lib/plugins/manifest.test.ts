@@ -6,6 +6,7 @@ import { plotlyManifest } from "./plotlyManifest.fixture";
 
 const m = plotlyManifest as Record<string, unknown> & { contributes: { widgets: Record<string, unknown>[] } };
 const withHandle = (type: string) => ({ ...m, contributes: { ...m.contributes, widgets: [{ ...m.contributes.widgets[0], handles: [{ type }] }] } });
+const withArtifacts = (arr: unknown) => ({ ...m, contributes: { ...m.contributes, artifacts: arr } });
 const mNoVersion = Object.fromEntries(Object.entries(m).filter(([k]) => k !== "version"));
 
 describe("readManifest", () => {
@@ -39,5 +40,25 @@ describe("readManifest", () => {
   test("treats non-object input as errors, never throws", () => {
     for (const bad of [null, [], "x", 3, { ...m, contributes: 5 }, { ...m, host: [] }, { ...m, contributes: { widgets: [null] } }])
       expect(readManifest(bad, "0.1.0").ok).toBe(false);
+  });
+  test("accepts contributes.artifacts mapping a type to a declared widget", () => {
+    const r = readManifest(withArtifacts([{ type: "arts_chart_snapshot", widget: m.contributes.widgets[0].id }]), "0.1.0");
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.plugin.artifacts).toEqual([{ type: "arts_chart_snapshot", widget: m.contributes.widgets[0].id }]);
+  });
+  test("a manifest with no artifacts key yields an empty artifacts list", () => {
+    const r = readManifest(plotlyManifest, "0.1.0");
+    if (r.ok) expect(r.plugin.artifacts).toEqual([]);
+  });
+  test("refuses a built-in artifact type, a duplicate type, and an unknown widget id", () => {
+    const wid = m.contributes.widgets[0].id;
+    expect(readManifest(withArtifacts([{ type: "chart", widget: wid }]), "0.1.0").ok).toBe(false);
+    expect(readManifest(withArtifacts([{ type: "tool-error", widget: wid }]), "0.1.0").ok).toBe(false);
+    expect(readManifest(withArtifacts([{ type: "a", widget: wid }, { type: "a", widget: wid }]), "0.1.0").ok).toBe(false);
+    expect(readManifest(withArtifacts([{ type: "a", widget: "no-such-widget" }]), "0.1.0").ok).toBe(false);
+  });
+  test("refuses an artifact type that breaks the pattern", () => {
+    const wid = m.contributes.widgets[0].id;
+    expect(readManifest(withArtifacts([{ type: "Bad Type", widget: wid }]), "0.1.0").ok).toBe(false);
   });
 });

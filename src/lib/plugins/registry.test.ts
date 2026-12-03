@@ -9,7 +9,7 @@ function widget(over: Partial<PluginWidgetDef> = {}): PluginWidgetDef {
   return { id: "fig", name: "Fig", description: "", params: [], handles: [{ type: "plotly" }], permissions: [], grid: { w: 6, h: 4 }, ...over };
 }
 function plugin(over: Partial<InstalledPlugin> = {}): InstalledPlugin {
-  return { id: "plotly", version: "1.0.0", name: "Plotly", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {}, widgets: [widget()], ...over };
+  return { id: "plotly", version: "1.0.0", name: "Plotly", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {}, widgets: [widget()], artifacts: [], ...over };
 }
 
 beforeEach(() => usePluginRegistryStore.getState().setInstalled([]));
