@@ -13,7 +13,8 @@ export type VerifiedBundle = { entry: ArrayBuffer; styles: string[] };
 
 const MANIFEST = "plugin.json";
 // Written by the host beside the copied files: the per-file hashes and digest recorded at install.
-const RECORD = ".bdobb-package.json";
+// No leading dot: the app's file-system scope ($APPDATA/**) does not match dot-files, so the write is refused.
+const RECORD = "bdobb-package.json";
 const SHA_HEX = /^[0-9a-f]{64}$/;
 
 export class BundleIntegrityError extends Error {
