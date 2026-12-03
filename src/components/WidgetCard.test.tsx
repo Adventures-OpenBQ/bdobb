@@ -4708,6 +4708,26 @@ describe("AG Grid widget as a backend table", () => {
     expect(handOver).not.toHaveBeenCalled();
     handOver.mockRestore();
   });
+
+  it("a failed fetch hands the worker an Error, so linked children learn the AG source failed", async () => {
+    const { tableExecutionStore } = await import("../stores/tableExecutionStore");
+    const handOver = vi.spyOn(tableExecutionStore, "setBackendRows").mockImplementation(() => {});
+    worker.fits = false;
+    register({ type: "aggrid-table" });
+    // First-load failure: no rows yet, so the response does not translate (agOk
+    // false) -- the error must still reach the store.
+    useWidgetData.mockReturnValue({ status: "error", data: null, error: "HTTP 500", retry: vi.fn(), attempt: 0 });
+    useDashboardStore.setState({
+      dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [card] }] }],
+      activeId: "d1",
+      activeTabId: "t1",
+    });
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(handOver).toHaveBeenCalledTimes(1);
+    expect(handOver.mock.calls[0][2]).toEqual(new Error("HTTP 500"));
+    expect(screen.queryByRole("button", { name: "Pivot" })).toBeNull();
+    handOver.mockRestore();
+  });
 });
 describe('managed SSRM consumer controls',()=>{
  function setupManaged(view?:DashboardCard['view']){

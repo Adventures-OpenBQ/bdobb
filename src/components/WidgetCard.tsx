@@ -451,8 +451,11 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
   // past the worker's ceiling. SSRM tables are other widget types and never
   // get here. The rest pivot in-thread with TableRenderer's own panel.
   // An untranslatable AG response (agOk false) is a plain raw card: not a
-  // backend table, not a worker table, and nothing fed to the worker.
-  const backendTable = isBackendTable(card) && agOk;
+  // backend table, not a worker table, and nothing fed to the worker -- but a
+  // FAILED fetch still reaches the store below, so a linked child learns the
+  // source failed rather than keeping stale rows.
+  const backendSource = isBackendTable(card);
+  const backendTable = backendSource && agOk;
   // Memoised: the table's date filters start from these rows, recomputed per payload.
   const backendRows = useMemo(() => (backendTable ? tableRows(data, tableSpec) ?? undefined : undefined), [backendTable, data, tableSpec]);
   const workerTable = isWorkerTableProducer(card) && agOk && (!backendTable || fitsTableWorker(data));
@@ -464,15 +467,18 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
   // A retry's "loading" keeps whichever was handed over last.
   const failed = status === "error" || status === "incomplete";
   useEffect(() => {
-    if (!dashboardId || !backendTable) return;
+    if (!dashboardId || !backendSource) return;
+    // A failure propagates whatever the payload: an untranslatable AG error
+    // response still has `agOk` false, but the child must learn the source
+    // failed. Only the ready-rows hand-over is gated on a successful translation.
     if (failed) tableExecutionStore.setBackendRows(dashboardId, card.id, new Error(error ?? "Request failed"));
     // A translated AG card carries its starting spec/pivot/sorting with the rows;
     // an ordinary table hands the rows over exactly as before (no 4th argument).
-    else if (status === "ready" && data !== null) {
+    else if (agOk && status === "ready" && data !== null) {
       if (ag) tableExecutionStore.setBackendRows(dashboardId, card.id, data, { spec: ag.table, pivot: ag.pivot, sorting: ag.sorting });
       else tableExecutionStore.setBackendRows(dashboardId, card.id, data);
     }
-  }, [dashboardId, backendTable, card.id, data, status, failed, error, ag]);
+  }, [dashboardId, backendSource, agOk, card.id, data, status, failed, error, ag]);
 
   // Chart is offered when the widget is not already a chart and the rows that
   // actually arrived carry a time column — a property of the DATA, per the
