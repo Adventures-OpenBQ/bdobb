@@ -45,8 +45,12 @@ export function PluginRenderer({ data, card, resolved, bundle }: Props) {
     [resolved.widget, data, card.params, card.plugin, mode],
   );
   // Read by the host's callbacks, which outlive the render that created them.
-  const latest = useRef({ card, traits, mode });
-  latest.current = { card, traits, mode };
+  const latest = useRef({ card, traits, mode, resolved });
+  latest.current = { card, traits, mode, resolved };
+  // resolvePluginType returns a fresh wrapper per call: the host restarts only when the plugin itself changes,
+  // since the frame posts ws-shell-ready once per load and a restarted host would never hear it again.
+  const { id: pluginId, version } = resolved.plugin;
+  const widgetId = resolved.widget.id;
   const seeded = useRef(traits);
 
   // A layout effect, so the host listens before the frame can post ws-shell-ready.
@@ -61,13 +65,13 @@ export function PluginRenderer({ data, card, resolved, bundle }: Props) {
       styles: bundle.styles,
       initialTraits: start.traits.state,
       writable: start.traits.writable,
-      permissions: resolved.widget.permissions,
+      permissions: start.resolved.widget.permissions,
       onInvoke: async (name) => {
         throw new CommandError("unavailable", `${name} is not available`);
       },
       onWrite: (written) => {
-        const bindings = resolved.widget.model?.traits ?? {};
-        const { card: current } = latest.current;
+        const { card: current, resolved: live } = latest.current;
+        const bindings = live.widget.model?.traits ?? {};
         let params = current.params;
         const accepted: Record<string, unknown> = {};
         for (const [name, value] of Object.entries(written)) {
@@ -99,7 +103,7 @@ export function PluginRenderer({ data, card, resolved, bundle }: Props) {
       handle.dispose();
       hostRef.current = null;
     };
-  }, [onPlatform, bundle, resolved]);
+  }, [onPlatform, bundle, pluginId, version, widgetId]);
 
   // Live updates go to the running frame; the frame is never remounted for them.
   useEffect(() => {
