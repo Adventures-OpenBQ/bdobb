@@ -36,7 +36,7 @@ import { logError, logOnce } from "../lib/logger";
 import { clampLogName } from "../lib/logNames";
 import { markdownFileRefusal } from "../lib/markdownNote";
 import { bodyParams, paramsKey, visibleParams, wireParams } from "../lib/params";
-import { splitParamEdit, type ParamEdit } from "../lib/paramGroups";
+import { effectiveParams, splitParamEdit, type ParamEdit } from "../lib/paramGroups";
 import { parseFyEndMonth } from "../lib/periods";
 import { relativeTime } from "../lib/relativeTime";
 import { FISCAL_AS_REPORTED } from "../lib/statementFiscal";
@@ -662,12 +662,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     const target = active.tabs.flatMap((t) => t.cards).find((c) => c.id === card.id);
     if (!target) return;
     const declared = new Set(widget.params.map((p) => p.paramName));
-    const effective = effectiveParams(target, active.groups, widget, active.groupsDisabled);
+    const effective = effectiveParams(target, active.groups, widget, active.groupsDisabled, fiscalYearEnd);
     const accepted = Object.fromEntries(Object.entries(changes).filter(
       ([name, value]) => declared.has(name) && typeof value === "string" && effective[name] !== value,
     ));
     if (!Object.keys(accepted).length) return;
-    await apply(splitParamEdit(accepted, target, active.groups, widget, active.groupsDisabled));
+    await apply(splitParamEdit(accepted, target, active.groups, widget, active.groupsDisabled, fiscalYearEnd));
   }
 
   /**

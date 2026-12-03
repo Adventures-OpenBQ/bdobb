@@ -1485,7 +1485,7 @@ body {
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
 }
-.card-chips-overflowing { padding-bottom: 16px; }
+.card-chips-overflowing { padding-bottom: 4px; }
 /* Collapsed controls (see .card-controls-collapsed below) hide the chips too
    -- a card collapsed to just its icon cluster showing its parameters anyway
    would defeat the whole point of collapsing. */
@@ -1770,6 +1770,11 @@ body {
 
 .param-field input,
 .param-field select { padding: 2px 6px; border-radius: 3px; max-width: 160px; }
+/* Keep an empty native date distinct from the editor's current-date placeholder. */
+.param-date { position: relative; display: inline-grid; }
+.param-date-unset { position: absolute; left: 6px; align-self: center; pointer-events: none; }
+.param-date:not(:focus-within) input[aria-describedby] { opacity: 0; }
+.param-date:focus-within .param-date-unset { visibility: hidden; }
 .param-field input[type="checkbox"] { max-width: none; }
 .param-field select[multiple] { max-height: 64px; }
 

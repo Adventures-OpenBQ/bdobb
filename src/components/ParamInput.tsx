@@ -222,14 +222,23 @@ export function ParamInput({
     return <WeekPicker label={name} value={value} disabled={disabled} onChange={onChange} relative={relative} stored={stored} />;
   }
 
-  return (
+  const unsetDate = kind === "date" && value === "";
+  const input = (
     <input
       id={id}
+      aria-describedby={unsetDate ? id + "-unset" : undefined}
       type={kind === "date" ? "date" : kind === "number" ? "number" : "text"}
       disabled={disabled}
       onBlur={onBlur}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />
+  );
+  if (kind !== "date") return input;
+  return (
+    <span className="param-date">
+      {input}
+      {unsetDate && <span className="param-date-unset" id={id + "-unset"}>Unset</span>}
+    </span>
   );
 }
