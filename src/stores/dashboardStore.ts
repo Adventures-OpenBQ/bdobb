@@ -222,7 +222,7 @@ type DashboardState = {
   /** The same copy, appended to `tabId` of `dashboardId` (any dashboard, not only the active one). */
   copyCardTo: (cardId: string, dashboardId: string, tabId: string) => Promise<string | null>;
   updateLayouts: (layouts: GridLayoutItem[]) => Promise<void>;
-  applyCardParams: (cardId: string, edit: ParamEdit) => Promise<void>;
+  applyCardParams: (cardId: string, edit: ParamEdit, dashboardId?: string) => Promise<void>;
   /** Purely in-memory — order itself is persisted in settings.json, not per-dashboard. */
   reorderDashboards: (orderedIds: string[]) => void;
   setCardMinimized: (cardId: string, minimized: boolean) => Promise<void>;
@@ -1330,15 +1330,15 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
      * groupEdits for groups that DO exist (e.g. a stale/removed card whose
      * group survives it), so that case must still apply and write.
      */
-    applyCardParams: async (cardId, edit) => {
-      const active = get().dashboards.find((d) => d.id === get().activeId);
+    applyCardParams: async (cardId, edit, dashboardId = get().activeId ?? undefined) => {
+      const active = get().dashboards.find((d) => d.id === dashboardId);
       if (!active) return;
       const cardExists = active.tabs.some((t) => t.cards.some((c) => c.id === cardId));
       const groupsChanged =
         active.groups?.some((g) => edit.groupEdits.some((e) => e.groupId === g.id)) ?? false;
       if (!cardExists && !groupsChanged) return;
 
-      await mutateActive((d) => {
+      await mutateDashboard(active.id, (d) => {
         const withParams = updateCardInDashboard(d, cardId, (c) => ({
           ...c,
           params: edit.cardParams,
