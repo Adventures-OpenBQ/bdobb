@@ -3,7 +3,7 @@ import { Map as LibreMap, NavigationControl, Popup, Marker, setWorkerUrl, setWor
 import { normalizeMap } from "./normalize";
 import { readMapFile } from "./formats";
 import { Geography } from "./geography";
-import { readState,selectionParams,type MapState } from "./interaction";
+import { readState,stateForSelection,stateSelection,selectionParams,type MapState } from "./interaction";
 import { filterTime } from "./timeline";
 import {layerColor,layerLegend} from "./colors";
 import {resourceProtocol,embeddedOverlay} from "./sources";
@@ -70,7 +70,14 @@ export async function render({model,el,signal,experimental}:Input) {
         embeddedImages=converted.images;
         d=normalizeMap(converted.geojson,model.get("widgetData"));
       }
-      const ui=readState(model.get("state")),timed=filterTime(d,ui.time);d=timed.map;
+      const selection = stateSelection(params);
+      const saved = model.get("state");
+      const ui = stateForSelection(saved, selection);
+      if (!ui.viewport && readState(saved).viewport) {
+        model.set("state", ui);
+        model.save_changes();
+      }
+      const timed=filterTime(d,ui.time);d=timed.map;
       const resolved=geography.apply(d);d=resolved.map;warnings.push(...resolved.warnings);
       const known=d.layers.flatMap(l=>l.features),points=featurePoints(known);
       const count=known.filter(f=>f.geometry).length;
@@ -136,7 +143,7 @@ export async function render({model,el,signal,experimental}:Input) {
           if(v.center)active.jumpTo({center:v.center as [number,number],zoom:v.zoom as number|undefined,bearing:v.bearing as number|undefined,pitch:v.pitch as number|undefined});
           else if(v.pitch!==undefined)active.setPitch(v.pitch as number);
           if(ui.viewport)active.jumpTo(ui.viewport);
-          active.on("moveend",()=>{if(dead || current!==generation)return;const center=active.getCenter();saveState({viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing()}});});
+          active.on("moveend",()=>{if(dead || current!==generation)return;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing()}});});
           if(v.place)warnings.push(`Opening place “${String(v.place)}” is unavailable in the offline index.`);
           status.textContent=[`${count} features · ${d.layers.length} layers`,...warnings].join("\n");
           active.on("click",event=>{
