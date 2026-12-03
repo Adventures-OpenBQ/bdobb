@@ -8,7 +8,8 @@ import { useChartStream } from '../../hooks/useChartStream';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import type { SocketStatus } from '../../hooks/useReconnectingSocket';
 import type { BackendConfig, WidgetDef } from '../../lib/types';
-import { mountCandleChart, type CandleChartHandle, TRADINGVIEW_CREDIT_LABEL, TRADINGVIEW_CREDIT_URL } from '../../lib/lwChart';
+import { mountLiveChart } from "../../lib/mountLiveChart";
+import { type CandleChartHandle, TRADINGVIEW_CREDIT_LABEL, TRADINGVIEW_CREDIT_URL } from '../../lib/lwChart';
 import { intervalSeconds } from '../../lib/liveChart';
 import { openCredit } from './TradingViewRenderer';
 import { ErrorState } from './ErrorState';
@@ -28,6 +29,7 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
   const {state,status} = useChartStream(backend,widget,{...view,symbol:streaming && bounds.ok ? symbol : ''},refreshKey);
   const [element,setElement] = useState<HTMLDivElement|null>(null);
   const [chart,setChart] = useState<CandleChartHandle|null>(null);
+  const mounted = useRef<CandleChartHandle | null>(null);
   const [error,setError] = useState<string|null>(null);
   // Keep nullable accepted candles in the canonical model, and draw only complete numeric bars.
   const acceptedBars = useMemo(() => state.items.filter(i => i.key?.symbol===symbol && i.key?.interval===interval && ['open','high','low','close','volume'].every(k => typeof i[k] === 'number' && Number.isFinite(i[k])))
@@ -35,18 +37,19 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
   const bars=useMemo(()=>closed.mode==='closed'?closed.bars:closed.mode==='checking'?[]:mergeLiveHistory(closed.bars,acceptedBars,closed.liveFrom??null,symbol==='BTC-USD'?Date.parse(start)/1000:-Infinity),[closed.mode,closed.bars,closed.liveFrom,acceptedBars,symbol,start]);
   const omitted = state.items.length - acceptedBars.length;
   const themeRef = useRef(theme);
-  useEffect(() => { themeRef.current=theme; chart?.applyTheme(theme); },[theme,chart]);
+  useEffect(() => { themeRef.current=theme; mounted.current?.applyTheme(theme); },[theme,chart]);
   useEffect(() => {
     if (!element) return;
     let disposed=false;
     let handle:CandleChartHandle|undefined;
-    void mountCandleChart(element,{theme:themeRef.current,colors:{},showVolume:true,wickWidth:2,barSeconds:intervalSeconds(interval)}).then(h=>{
-      if (disposed) {h.dispose();return;} handle=h;setChart(h);
-    }).catch(()=>setError('chart library failed to load'));
-    return ()=>{disposed=true;handle?.dispose();setChart(null);};
-  },[element,interval]);
+    const controller = new AbortController();
+    void mountLiveChart(element,{theme:themeRef.current,colors:{},showVolume:true,wickWidth:2,barSeconds:intervalSeconds(interval)},symbol,controller.signal,()=>setError("chart library failed to load")).then(h=>{
+      if (disposed) {h.dispose();return;} handle=h;mounted.current=h;setChart(h);
+    }).catch(()=>{if(!disposed)setError('chart library failed to load');});
+    return ()=>{disposed=true;mounted.current=null;controller.abort();handle?.dispose();setChart(null);};
+  },[element,interval,symbol]);
   useEffect(()=>{
-    if (!chart) return;
+    if (!chart || chart !== mounted.current) return;
     // setData is the supported historical redraw: replacements may revise ANY retained bucket.
     chart.setBars(bars);
     if (streaming && state.cursor) onLive?.(Date.now());

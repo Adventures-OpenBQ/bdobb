@@ -14,31 +14,31 @@ import { ensurePivotWasm } from "./scripts/build-pivot-wasm.mjs";
 
 const here = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 
-/** Compile the signed-in Day Charts guest as a standalone anywidget ES module. */
-function bundledDayCharts(): Plugin {
-  const id = "virtual:bdobb-day-charts";
+/** Build each bundled chart as its own standalone anywidget ES module. */
+function bundledChart(name: "day-charts" | "live-charts"): Plugin {
+  const id = "virtual:bdobb-" + name;
   let build = false;
   return {
-    name: "bdobb:day-charts",
+    name: "bdobb:" + name,
     configResolved(config) { build = config.command === "build"; },
     resolveId(source) { if (source === id) return "\0" + id; },
     load(source) {
       if (source !== "\0" + id) return;
       const result = buildSync({
-        entryPoints: [here("./plugins/day-charts/entry.tsx")], outfile: "entry.js",
+        entryPoints: [here(`./plugins/${name}/entry.tsx`)], outfile: "entry.js",
         bundle: true, write: false, metafile: true, format: "esm", target: "safari16.4",
         jsx: "automatic", minify: true, define: { "process.env.NODE_ENV": '"production"' },
       });
       for (const file of Object.keys(result.metafile.inputs)) this.addWatchFile(file);
       const entry = result.outputFiles.find(f => f.path.endsWith("/entry.js"))!;
-      const css = result.outputFiles.find(f => f.path.endsWith("/entry.css"))!;
-      const manifestPath = here("./plugins/day-charts/plugin.json");
-      const framePath = here("./plugins/day-charts/frame.css");
+      const css = result.outputFiles.find(f => f.path.endsWith("/entry.css"));
+      const manifestPath = here(`./plugins/${name}/plugin.json`);
+      const framePath = here(`./plugins/${name}/frame.css`);
       this.addWatchFile(manifestPath);
       this.addWatchFile(framePath);
       const manifestText = readFileSync(manifestPath, "utf8");
       const manifest = JSON.parse(manifestText);
-      const styles = css.text + "\n" + readFileSync(framePath, "utf8");
+      const styles = (css?.text ?? "") + "\n" + readFileSync(framePath, "utf8");
       if (!build) return "export const load = async () => (" + JSON.stringify({ entry: entry.text, css: styles }) + ")";
       const prefix = `plugins/${manifest.id}/${manifest.version}/`;
       const asset = (name: string, source: string) => this.emitFile({type: "asset", fileName: prefix + name, source});
@@ -47,7 +47,7 @@ function bundledDayCharts(): Plugin {
       const cssId = asset(manifest.entry.styles[0], styles);
       return `async function read(url) {
         const res = await fetch(url);
-        if (!res.ok) throw new Error("Day Charts package could not load (" + res.status + ")");
+        if (!res.ok) throw new Error("Chart package could not load (" + res.status + ")");
         return res.text();
       }
       export async function load() {
@@ -203,7 +203,7 @@ export default defineConfig(({ mode }) => ({
     include: ["plotly.js/src/traces/treemap/partition.js", "plotly.js/src/lib/angles.js"],
   } : undefined,
 
-  plugins: [bundledDayCharts(), portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
+  plugins: [bundledChart("day-charts"), bundledChart("live-charts"), portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
   clearScreen: false,
   /**
    * A widget frame with a real `src` is granted `allow-same-origin` so it can

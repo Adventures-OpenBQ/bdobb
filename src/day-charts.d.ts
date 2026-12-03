@@ -3,3 +3,7 @@
 declare module "virtual:bdobb-day-charts" {
   export function load(): Promise<{entry: string; css: string}>;
 }
+
+declare module "virtual:bdobb-live-charts" {
+  export function load(): Promise<{entry: string; css: string}>;
+}

@@ -9,19 +9,21 @@ import { hasOhlc, type UdfBar } from './udf';
  */
 export class CandleWicks implements ISeriesPrimitive, IPrimitivePaneRenderer {
   private parameters?: SeriesAttachedParameter;
-  private bars: readonly UdfBar[] = [];
+  private bars: UdfBar[] = [];
   private readonly views: readonly IPrimitivePaneView[] = [{zOrder:()=> 'bottom',renderer:()=>this}];
   constructor(private readonly width: number) {}
   attached(parameters: SeriesAttachedParameter): void { this.parameters = parameters; }
   detached(): void { this.parameters = undefined; this.bars = []; }
   setBars(bars: readonly UdfBar[]): void {
     if (!this.parameters) return;
-    this.bars = bars;
+    this.bars = bars.slice();
     this.parameters.requestUpdate();
   }
   updateBar(bar: UdfBar): void {
-    const last = this.bars.at(-1);
-    this.setBars(last?.time === bar.time ? [...this.bars.slice(0,-1),bar] : [...this.bars,bar]);
+    if (!this.parameters) return;
+    if (this.bars.at(-1)?.time === bar.time) this.bars[this.bars.length-1] = bar;
+    else this.bars.push(bar);
+    this.parameters.requestUpdate();
   }
   paneViews(): readonly IPrimitivePaneView[] { return this.views; }
   draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {

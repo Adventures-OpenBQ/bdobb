@@ -9,7 +9,8 @@ import { useReconnectingSocket, type SocketStatus } from "../../hooks/useReconne
 import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { foldTick, intervalSeconds, rowTick, seriesBars, mergeLegacySeed, volumeStep, type VolumeCounter } from "../../lib/liveChart";
 import { logOnce } from "../../lib/logger";
-import { mountCandleChart, TRADINGVIEW_CREDIT_LABEL, TRADINGVIEW_CREDIT_URL, type CandleChartHandle } from "../../lib/lwChart";
+import { mountLiveChart } from "../../lib/mountLiveChart";
+import { TRADINGVIEW_CREDIT_LABEL, TRADINGVIEW_CREDIT_URL, type CandleChartHandle } from "../../lib/lwChart";
 import type { BackendConfig, WidgetDef } from "../../lib/types";
 import type { UdfBar } from "../../lib/udf";
 import { ErrorState } from "./ErrorState";
@@ -71,8 +72,8 @@ function LegacyLiveChartRenderer({
   const symbol = symbols[0] ?? "";
   const interval = params.interval ?? "";
   const bucket = intervalSeconds(interval);
-  const [seed, setSeed] = useState<{bars: UdfBar[]; after: number} | null>(null);
-  const bars = seed?.bars ?? null;
+  const [seed, setSeed] = useState<{bars: UdfBar[]; after: number; symbol:string; interval:string} | null>(null);
+  const bars = seed?.symbol === symbol && seed.interval === interval ? seed.bars : null;
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [plotEl, setPlotEl] = useState<HTMLDivElement | null>(null);
@@ -82,6 +83,7 @@ function LegacyLiveChartRenderer({
   const chartRef = useRef<CandleChartHandle | null>(null);
   /** The newest bar on screen: what the next tick folds into. */
   const last = useRef<UdfBar | undefined>(undefined);
+  const seeded = useRef(false);
   const acceptedSerial = useRef(0);
   const acceptedBars = useRef(new Map<number, {serial: number; bar: UdfBar}>());
   /** The previous tick's volume counter (volumeStep); none until the first after a seed or a reconnect. */
@@ -117,6 +119,7 @@ function LegacyLiveChartRenderer({
   // new one's (review F7).
   useEffect(() => {
     setSeed(null);
+    seeded.current = false;
     acceptedSerial.current = 0;
     acceptedBars.current.clear();
     setError(null);
@@ -135,8 +138,15 @@ function LegacyLiveChartRenderer({
       try {
         const next = seriesBars(await fetchWidgetData(backend, widget, { ...params, symbol }, undefined, signal));
         if (signal.aborted) return;
+        // Acquisition continues while the guest is loading. Rebase only on a
+        // seed that has not already been overtaken by newer accepted trades.
+        if (acceptedSerial.current === after) {
+          last.current = next.at(-1);
+          volumeBase.current = undefined;
+        }
+        seeded.current = true;
         hasBars.current = next.length > 0 || acceptedSerial.current > after;
-        setSeed({bars: next, after});
+        setSeed({bars: next, after, symbol, interval});
         setError(null);
         reportLive(true);
       } catch (err) {
@@ -166,7 +176,9 @@ function LegacyLiveChartRenderer({
     if (!plotEl) return;
     let disposed = false;
     let handle: CandleChartHandle | null = null;
-    mountCandleChart(plotEl, { theme: themeRef.current, colors: {}, showVolume: true, barSeconds: bucket }).then(
+    const controller = new AbortController();
+    mountLiveChart(plotEl, { theme: themeRef.current, colors: {}, showVolume: true, barSeconds: bucket },
+      plotEl.dataset.symbol!, controller.signal, () => setLoadFailed(true)).then(
       (h) => {
         if (disposed) {
           h.dispose();
@@ -176,12 +188,14 @@ function LegacyLiveChartRenderer({
         setChart(h);
       },
       (err: unknown) => {
+        if (disposed) return;
         void logOnce("lightweight-charts-load", `chart library failed to load: ${err instanceof Error ? err.message : String(err)}`);
         if (!disposed) setLoadFailed(true);
       },
     );
     return () => {
       disposed = true;
+      controller.abort();
       handle?.dispose();
       chartRef.current = null;
       setChart(null);
@@ -192,7 +206,7 @@ function LegacyLiveChartRenderer({
 
   // The seed is the only full redraw; every tick after it is updateBar.
   useEffect(() => {
-    if (!chart || !seed) return;
+    if (!chart || !seed || seed.symbol !== symbol || seed.interval !== interval) return;
     const accepted = [...acceptedBars.current.values()].filter(entry => entry.serial > seed.after);
     const next = mergeLegacySeed(seed.bars, accepted.map(entry => entry.bar));
     chart.setBars(next);
@@ -202,7 +216,7 @@ function LegacyLiveChartRenderer({
     for (const [time, entry] of acceptedBars.current) if (entry.serial <= seed.after) acceptedBars.current.delete(time);
     chartRef.current = chart;
     setTicked(accepted.length > 0);
-  }, [chart, seed]);
+  }, [chart, seed, symbol, interval]);
 
   // No symbol, or an interval this chart cannot bucket, means no socket: every
   // tick would be dropped, and opening it would still spend a frame and the
@@ -219,10 +233,9 @@ function LegacyLiveChartRenderer({
 
   const onMessage = useCallback(
     (message: unknown) => {
-      // Until the seed is drawn there is nothing to fold into: such a tick is
-      // dropped, and the seed (which already holds the recent bars) wins.
+      // The first snapshot establishes the volume baseline independently of the frame.
       const drawn = chartRef.current;
-      if (drawn === null || bucket === null) return;
+      if (!seeded.current || bucket === null) return;
       let moved = false;
       for (const row of frameRows(message)) {
         const tick = rowTick(row, symbol, Date.now());
@@ -231,7 +244,7 @@ function LegacyLiveChartRenderer({
         volumeBase.current = step.prev;
         const bar = foldTick(last.current, { ...tick, size: step.add }, bucket);
         if (!bar) continue;
-        drawn.updateBar(bar);
+        drawn?.updateBar(bar);
         last.current = bar;
         acceptedBars.current.set(bar.time, {serial: ++acceptedSerial.current, bar});
         moved = true;
@@ -283,7 +296,7 @@ function LegacyLiveChartRenderer({
   return (
     <div className="tv-chart" data-status={status}>
       {note !== "" ? <p className="live-chart-note">{note}</p> : null}
-      <div className="tv-chart-plot" ref={setPlotEl} data-testid="live-chart-plot" />
+      <div className="tv-chart-plot" ref={setPlotEl} data-symbol={symbol} data-testid="live-chart-plot" />
       <a className="tv-credit" href={TRADINGVIEW_CREDIT_URL} onClick={openCredit}>
         {TRADINGVIEW_CREDIT_LABEL}
       </a>
