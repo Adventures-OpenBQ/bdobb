@@ -7,6 +7,7 @@ export type MapLayer = {
   valueDomain?: [number,number]; features: MapFeature[]; regions?: { set: string; items: RecordValue[]; within?: unknown }; flows?: RecordValue[]; source?: string;
 };
 export type MapDescription = {
+  stateInsets?: boolean;
   title?: string; layers: MapLayer[]; sources: RecordValue[]; basemap?: string;
   view: RecordValue; timeline?: { field: string; values: (string | number)[] };
   file?: { format: string; data: string };

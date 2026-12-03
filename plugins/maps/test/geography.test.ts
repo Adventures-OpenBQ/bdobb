@@ -54,6 +54,17 @@ test("national state shading opens on the contiguous states and retains all 51 f
  const resolved=g.apply(input).map;
  expect(resolved.view.bounds).toEqual([-125,24,-66,50]);
  expect(resolved.layers[0].features).toHaveLength(51);
+ expect(resolved.stateInsets).toBe(true);
+ for(const code of ['AK','HI']) {
+   const feature=resolved.layers[0].features.find(f=>f.properties.code===code)!;
+   const numbers=(feature.geometry!.coordinates as unknown[]).flat(Infinity) as number[];
+   for(let i=0;i<numbers.length;i+=2) {
+     expect(numbers[i]).toBeGreaterThanOrEqual(-125);
+     expect(numbers[i]).toBeLessThan(-108);
+     expect(numbers[i+1]).toBeGreaterThanOrEqual(24);
+     expect(numbers[i+1]).toBeLessThan(32);
+   }
+ }
  input.view={center:[-150,64],zoom:4};
  expect(g.apply(input).map.view).toEqual(input.view);
 });
