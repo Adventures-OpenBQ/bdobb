@@ -33,7 +33,7 @@
         "img-src": "'self' data: blob: https: http:",
         "font-src": "'self' data:",
         "connect-src": "'self' ipc: http://ipc.localhost https: http: wss: ws:",
-        "frame-src": "https: http:",
+        "frame-src": "https: http: bdobb-plugin://localhost",
         "frame-ancestors": "'none'",
         "object-src": "'none'",
         "worker-src": "'self' blob:",
