@@ -3,25 +3,7 @@
 // Which installed plugin draws which widget type. A native renderer always wins: RENDERED_TYPES never resolve.
 import { create } from "zustand";
 import { RENDERED_TYPES } from "../widgetTypes";
-
-// Minimal shapes; Task 6 moves the canonical types to manifest.ts.
-export type TraitBinding = { bind: string; access: "read" | "readwrite" };
-export type PluginWidgetDef = {
-  id: string;
-  handles: { type: string }[];
-  permissions: string[];
-  settings?: unknown;
-  model?: { traits: Record<string, TraitBinding> };
-  grid: { w: number; h: number; minW?: number; minH?: number };
-};
-export type InstalledPlugin = {
-  id: string;
-  version: string;
-  entry: { module: string; styles: string[] };
-  files: Record<string, { size: number; sha256: string }>;
-  widgets: PluginWidgetDef[];
-};
-export type ResolvedPluginWidget = { plugin: InstalledPlugin; widget: PluginWidgetDef };
+import type { InstalledPlugin, ResolvedPluginWidget } from "./manifest";
 
 type RegistryState = {
   plugins: InstalledPlugin[];

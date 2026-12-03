@@ -9,7 +9,7 @@ import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { CommandError } from "../../lib/plugins/protocol";
-import type { ResolvedPluginWidget } from "../../lib/plugins/registry";
+import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { buildTraitState } from "../../lib/plugins/traits";
 import type { DashboardCard, WidgetDef } from "../../lib/types";
 import { useDashboardStore } from "../../stores/dashboardStore";
