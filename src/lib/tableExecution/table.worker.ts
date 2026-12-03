@@ -12,6 +12,7 @@ import {prefixSortDiagnostics} from './analyticalSortReuse';
 import {sortReuseDefinition} from './sortReusePolicy';
 import { calculateView } from './engine';
 import { createResultStore, type ResultStore } from './resultStore';
+import { sourceBatches } from './sourceExport';
 import { ExecutionProtocolError, validateExecutionRequest } from './validation';
 import type { ExecutionRequest, ExecutionResponse, ResultContext, SubsetBatch } from './types';
 
@@ -118,7 +119,7 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
             case 'chartData': send(store.chartData(request.requestId, request.revision, request.fields)); break;
             case 'presented':
               if (transfers.size >= 32) throw new ExecutionProtocolError('INVALID_REQUEST', 'Too many transfers');
-              transfers.set(request.transferId, { request, iterator: store.presented(request.requestId, request.revision, request.transferId, undefined, request.ignoreSelection)[Symbol.iterator](), sequence: 0 });
+              transfers.set(request.transferId, { request, iterator: (request.source ? sourceBatches(input!, store.ready(request.requestId, request.revision).inspection.definition, envelope(), request.transferId) : store.presented(request.requestId, request.revision, request.transferId, undefined, request.ignoreSelection))[Symbol.iterator](), sequence: 0 });
               emitNext(request.transferId, 0); break;
           }
         }

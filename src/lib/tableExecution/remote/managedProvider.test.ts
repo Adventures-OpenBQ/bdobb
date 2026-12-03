@@ -271,3 +271,16 @@ it.each(['session','snapshot'] as const)('refuses a recycled child %s identity w
  await expect(parent.deriveLinked!(revision,{...options,widgetId:'child',inputRevision:8})).rejects.toMatchObject({descriptor:{code:'REVISION_MISMATCH'}});await new Promise(r=>setTimeout(r,0));
  expect(deleted).not.toContain('/api/sessions/session-1');if(recycled==='snapshot')expect(deleted).toContain('/api/sessions/child');parent.result.dispose();
 });
+it('asks for source rows only from a server that advertises sourceExport',async()=>{
+ const old=await opened();await apply(old.session);
+ await expect(old.session.result.presented(revision,signal,false,true)[Symbol.asyncIterator]().next()).rejects.toMatchObject({descriptor:{code:'UNSUPPORTED_CAPABILITY',capability:'sourceExport'}});
+ expect(old.http.calls.some(c=>c.path.endsWith('/exports'))).toBe(false);old.session.result.dispose();
+ const http=server();const provider=createManagedProvider({baseUrl:'https://service/api/',request:async(...args)=>{const r=await http.request(...args),v=await r.json();if(v.capabilities)v.capabilities.features=[...v.capabilities.features,'sourceExport'];return Response.json(v);}});
+ const session=await provider.open(source,options);await apply(session);
+ const iterator=session.result.presented(revision,signal,false,true)[Symbol.asyncIterator]();await iterator.next();await iterator.return?.();
+ const sent=http.calls.find(c=>c.path.endsWith('/exports'))!.body as {wire:string};
+ expect(JSON.parse(sent.wire).request).toMatchObject({kind:'presented',source:true});
+ const plain=session.result.presented(revision,signal)[Symbol.asyncIterator]();await plain.next();await plain.return?.();
+ expect(JSON.parse((http.calls.filter(c=>c.path.endsWith('/exports')).at(-1)!.body as {wire:string}).wire).request).not.toHaveProperty('source');
+ session.result.dispose();
+});

@@ -93,7 +93,7 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
             "groupEvidence",
         ],
         "chartData" => &["fields"],
-        "presented" => &["transferId", "ignoreSelection"],
+        "presented" => &["transferId", "ignoreSelection", "source"],
         "nextSubset" => &["transferId", "sequence"],
         "cancel" => &["targetRequestId"],
         "inputSchema" | "totals" | "dispose" => &[],
@@ -183,6 +183,9 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
         "totals" => Operation::Totals,
         "chartData" => Operation::ChartData {
             fields: get(v, "fields")?,
+        },
+        "presented" if optional(v, "source")?.unwrap_or(false) => Operation::Source {
+            transfer_id: get(v, "transferId")?,
         },
         "presented" => Operation::Presented {
             transfer_id: get(v, "transferId")?,

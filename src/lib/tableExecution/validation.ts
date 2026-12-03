@@ -224,7 +224,7 @@ export function validateExecutionRequest(raw: unknown): ExecutionRequest {
     case "rows": { const r = obj(v.request); strings(r.groupPath); count(r.offset); count(r.limit); break; }
     case "facets": str(v.categoryId); break;
     case "chartData": fieldNames(v.fields); break;
-    case "presented": str(v.transferId); optional(v, "ignoreSelection", bool); break;
+    case "presented": str(v.transferId); optional(v, "ignoreSelection", bool); optional(v, "source", bool); break;
     case "cancel": str(v.targetRequestId); break;
     case "inspect": inspectionRequest(v); break;
     case "inputSchema": case "totals": case "dispose": break;
