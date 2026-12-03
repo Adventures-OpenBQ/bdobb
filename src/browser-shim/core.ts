@@ -14,7 +14,7 @@ export async function invoke<T>(cmd: string, _args?: Record<string, unknown>): P
   throw new Error(`browser-shim: no handler for invoke("${cmd}")`);
 }
 
-/** The browser build is never the native app (useWindowMenuPins, useDashboardShortcuts). */
+/** The browser build is never the native app (window shortcuts and extension host). */
 export function isTauri(): boolean {
   return false;
 }
