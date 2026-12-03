@@ -115,8 +115,8 @@ describe("installPackageFromFolder", () => {
     const listing = Object.keys(plugin.files).sort().map((p) => `${p}\0${plugin.files[p].sha256}\n`).join("");
     expect(plugin.digest).toBe(`sha256-${createHash("sha256").update(listing).digest("base64")}`);
     expect(destFiles()).toEqual([
-      `${DEST}/.bdobb-package.json`,
       `${DEST}/assets/icon.svg`,
+      `${DEST}/bdobb-package.json`,
       `${DEST}/entry.css`,
       `${DEST}/entry.js`,
       `${DEST}/plugin.json`,
@@ -260,7 +260,7 @@ describe("list, remove and refresh", () => {
     seedSource();
     const good = await installPackageFromFolder("/src");
     fs.put("/app/plugins/broken/1.0.0/plugin.json", "{not json");
-    fs.put("/app/plugins/broken/1.0.0/.bdobb-package.json", "{not json");
+    fs.put("/app/plugins/broken/1.0.0/bdobb-package.json", "{not json");
     seedSource("/src2", { ...MANIFEST, id: "other" });
     await installPackageFromFolder("/src2");
     fs.put("/app/plugins/other/1.0.0/plugin.json", JSON.stringify({ ...MANIFEST, id: "other", name: "Changed" }));
