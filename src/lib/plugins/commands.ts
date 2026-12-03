@@ -15,6 +15,14 @@ import { CommandError, MAX_EXPORT_BYTES } from "./protocol";
 
 export type NotifyLevel = (typeof NOTIFY_LEVELS)[number];
 
+/** The host-owned live-stream relay behind core:backend:stream:*. It validates its own arguments and throws CommandError. */
+export interface StreamRelay {
+  open(args: { stream: unknown; params?: unknown }): Promise<{ id: string }>;
+  send(args: { id: unknown; text: unknown }): void;
+  close(args: { id: unknown }): void;
+  dispose(): void;
+}
+
 export type CommandContext = {
   plugin: InstalledPlugin;
   backend?: BackendConfig;
@@ -22,6 +30,7 @@ export type CommandContext = {
   permissions: readonly string[];
   notifyLimiter: RateLimiter;
   notify(level: NotifyLevel, text: string, label: string): void;
+  streams?: StreamRelay;
 };
 
 type Result = { value: unknown; buffers?: ArrayBuffer[] };
@@ -29,6 +38,9 @@ type Result = { value: unknown; buffers?: ArrayBuffer[] };
 // The permission each implemented command needs (upstream COMMAND_PERMISSIONS, cut to what this host carries out).
 const IMPLEMENTED: Record<string, string> = {
   "core:backend:call": "core:backend:call",
+  "core:backend:stream:open": "core:backend:stream",
+  "core:backend:stream:send": "core:backend:stream",
+  "core:backend:stream:close": "core:backend:stream",
   "core:asset:read": "core:default",
   "core:ui:notify": "core:ui:notify",
   "core:ui:open-link": "core:ui:open-link",
@@ -106,6 +118,17 @@ const snapshotPng = /^charts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 
 async function run(ctx: CommandContext, name: string, args: Record<string, unknown>, buffers: ArrayBuffer[]): Promise<Result> {
   switch (name) {
+    case "core:backend:stream:open":
+      if (!ctx.streams) return fail("unavailable", "Live streams are not available");
+      return { value: await ctx.streams.open(args as { stream: unknown; params?: unknown }) };
+    case "core:backend:stream:send":
+      if (!ctx.streams) return fail("unavailable", "Live streams are not available");
+      ctx.streams.send(args as { id: unknown; text: unknown });
+      return { value: {} };
+    case "core:backend:stream:close":
+      if (!ctx.streams) return fail("unavailable", "Live streams are not available");
+      ctx.streams.close(args as { id: unknown });
+      return { value: {} };
     case "core:backend:call": {
       const { path, params = {} } = args;
       if (typeof path !== "string") return fail("invalid_args", "Expected a chart data path");

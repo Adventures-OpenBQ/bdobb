@@ -330,6 +330,23 @@ describe("guest traffic", () => {
   });
 });
 
+describe("sendEvent", () => {
+  test("posts an event message once the frame is running", () => {
+    const s = setup();
+    s.start();
+    s.handle.sendEvent([{ stream: "s1", type: "open" }]);
+    expect(s.sent("event")).toEqual([{ t: "event", content: [{ stream: "s1", type: "open" }] }]);
+  });
+  test("before running is dropped", () => {
+    const s = setup();
+    s.handle.sendEvent([1]);
+    s.ready();
+    s.send(HELLO);
+    s.handle.sendEvent([2]);
+    expect(s.sent("event")).toEqual([]);
+  });
+});
+
 describe("callExport", () => {
   test("resolves with the guest's result", async () => {
     const s = setup();

@@ -16,7 +16,7 @@ vi.mock("./packages", async (actual) => ({ ...(await actual<object>()), loadAsse
 vi.mock("../dataClient", () => ({ fetchWidgetPath: vi.fn(), fetchSnapshotPng: vi.fn() }));
 import { fetchSnapshotPng, fetchWidgetPath } from "../dataClient";
 import type { BackendConfig } from "../types";
-import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
+import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext, type StreamRelay } from "./commands";
 import { BundleIntegrityError } from "./packages";
 import { COMMAND_TIMEOUT_MS } from "./limits";
 import { MAX_EXPORT_BYTES } from "./protocol";
@@ -299,5 +299,35 @@ describe("cleanFilename", () => {
     expect(cleanFilename("x".repeat(300))).toHaveLength(120);
     expect(cleanFilename("")).toBe("download");
     expect(cleanFilename(undefined)).toBe("download");
+  });
+});
+
+describe("core:backend:stream", () => {
+  const ctxNoStreamPerm = make(ALL);
+  const ctxGrantedNoRelay = make(["core:backend:stream"]);
+  const fakeRelay = () => {
+    const calls: string[] = [];
+    const relay: StreamRelay = {
+      open: async () => (calls.push("open"), { id: "s1" }),
+      send: () => void calls.push("send"),
+      close: () => void calls.push("close"),
+      dispose: () => void calls.push("dispose"),
+    };
+    return { ...relay, calls };
+  };
+  test("stream open without the permission is not_granted", async () => {
+    await expect(dispatchCommand(ctxNoStreamPerm, "core:backend:stream:open", { stream: "chart-stream" })).rejects.toMatchObject({ code: "not_granted" });
+  });
+  test("stream open with no relay is unavailable", async () => {
+    for (const name of ["open", "send", "close"])
+      await expect(dispatchCommand(ctxGrantedNoRelay, `core:backend:stream:${name}`, { stream: "chart-stream" })).rejects.toMatchObject({ code: "unavailable" });
+  });
+  test("stream commands route to ctx.streams", async () => {
+    const relay = fakeRelay();
+    const ctxGranted = { ...ctxGrantedNoRelay, streams: relay };
+    expect(await dispatchCommand(ctxGranted, "core:backend:stream:open", { stream: "chart-stream" })).toEqual({ value: { id: "s1" } });
+    expect(await dispatchCommand(ctxGranted, "core:backend:stream:send", { id: "s1", text: "{}" })).toEqual({ value: {} });
+    expect(await dispatchCommand(ctxGranted, "core:backend:stream:close", { id: "s1" })).toEqual({ value: {} });
+    expect(relay.calls).toEqual(["open", "send", "close"]);
   });
 });
