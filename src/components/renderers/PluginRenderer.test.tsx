@@ -147,6 +147,19 @@ describe("PluginRenderer", () => {
     expect(load.entry).not.toBe(bundle.entry);
   });
 
+  test("pushes a new effective symbol and identifies the link without remounting", async () => {
+    const boundParams = ["symbol"];
+    const props = { widget: widgetDef, card, resolved, data: null, boundParams };
+    const { rerender, container } = await render(<PluginRenderer {...props} effectiveParams={{ symbol: "AAPL" }} />);
+    const frame = container.querySelector("iframe");
+    ready();
+    send(HELLO);
+    send({ t: "loaded", exports: [] });
+    rerender(<PluginRenderer {...props} effectiveParams={{ symbol: "MSFT" }} />);
+    expect(container.querySelector("iframe")).toBe(frame);
+    expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "MSFT" }, boundParams: ["symbol"] } });
+  });
+
   test("a theme change reaches the running frame without remounting it", async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } });
     const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);

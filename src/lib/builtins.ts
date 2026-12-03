@@ -380,6 +380,8 @@ const NO_FETCH_TYPES = new Set([
   "advanced_charting",
   // live_chart's renderer asks `/series` for its first symbol only.
   "live_chart",
+  // The optional Art's Charts renderer requests its own history and studies.
+  "arts-charts",
   // Day Chart owns bounded visible/nearby snapshot polling.
   "day_chart",
   ...SSRM_TYPES,

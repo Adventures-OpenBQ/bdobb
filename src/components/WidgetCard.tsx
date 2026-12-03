@@ -40,7 +40,7 @@ import { importRefusal } from "../lib/importLimits";
 import { NEWS_RAIL_TITLE, defaultNewsBase, trimBase } from "../lib/news";
 import { NEWS_FILE_NAME, parseNewsFile, serializeNewsState } from "../lib/newsFile";
 import { bodyParams, paramsKey, visibleParams, wireParams } from "../lib/params";
-import { groupFor, splitParamEdit, type ParamEdit } from "../lib/paramGroups";
+import { groupFor, groupedParamNames, splitParamEdit, type ParamEdit } from "../lib/paramGroups";
 import { parseFyEndMonth } from "../lib/periods";
 import { relativeTime } from "../lib/relativeTime";
 import { FISCAL_AS_REPORTED } from "../lib/statementFiscal";
@@ -424,6 +424,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
 
   const { groups, groupsDisabled, exchange, fiscal, fiscalYearEnd, params, trading, hold, query } =
     useCardRequest(card, widget, backend, dashboard);
+  const plugin = resolvePluginType(widget?.type);
+  const pluginWidget = plugin?.widget;
+  const pluginBoundParams = useMemo(
+    () => pluginWidget && widget ? [...groupedParamNames(card, groups, widget, groupsDisabled)] : undefined,
+    [pluginWidget, widget, card, groups, groupsDisabled],
+  );
   // "Display on title bar": a Date expression card starts unchecked (user,
   // 2026-10-04), so for it an explicit `false` is what keeps the box checked.
   const hideTitleDefault = widget?.type === "date_probe";
@@ -1429,6 +1435,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       return <SsrmTableRenderer key={tableResetKey} card={card} widget={widget} backend={backend} dashboardId={dashboardId ?? ""} params={query} context={{exchange,fiscalYearEnd,calendars:trading.calendars}} held={hold.pending} refreshKey={attempt+refreshEpoch} readonly={viewer} autosizeKey={autosizeKey} filterRow={filterRowOpen} onStateChange={patch=>void saveTable(patch)}/>;
     }
 
+    const pluginCard = plugin && widget ? <PluginRenderer widget={widget} data={data} card={card} resolved={plugin}
+      backend={backend} effectiveParams={params} boundParams={pluginBoundParams}
+      onParamEdit={changes => { if (!readOnly) void apply(splitParamEdit(changes, card, groups, widget, groupsDisabled, fiscalYearEnd)); }}
+      settingsHost={paramsOpen && !readOnly ? paramsHost : null} /> : null;
+    if (widget?.type === "arts-charts") return pluginCard ?? <p className="empty-state">Install Art’s Charts in Settings → Plugins to open this chart.</p>;
+
     if (status === "unresolved") {
       // An imported card is a different situation from a card whose backend
       // simply has not finished discovery: nothing is on the way, and naming
@@ -1579,8 +1591,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       // blank card. An installed plugin draws a type no case above claims
       // (resolvePluginType never answers for RENDERED_TYPES).
       default: {
-        const plugin = resolvePluginType(type);
-        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} settingsHost={paramsOpen && !readOnly ? paramsHost : null} />;
+        if (plugin && widget) return pluginCard;
         return <RawJsonView data={data} />;
       }
     }

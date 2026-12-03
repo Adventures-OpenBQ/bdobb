@@ -13,6 +13,9 @@ vi.mock("../saveTextFile", () => ({ saveBinaryFile }));
 vi.mock("../logger", () => ({ logError }));
 vi.mock("./packages", async (actual) => ({ ...(await actual<object>()), loadAsset }));
 
+vi.mock("../dataClient", () => ({ fetchWidgetPath: vi.fn() }));
+import { fetchWidgetPath } from "../dataClient";
+import type { BackendConfig } from "../types";
 import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
 import { BundleIntegrityError } from "./packages";
 import { MAX_EXPORT_BYTES } from "./protocol";
@@ -61,15 +64,31 @@ describe("brief", () => {
   test("an unknown command rejects with unavailable", async () => {
     await expect(dispatchCommand(ctx, "core:proxy:call", {})).rejects.toMatchObject({ code: "unavailable" });
   });
-  test("capabilities lists exactly the five implemented commands", () => {
+  test("capabilities lists implemented commands", () => {
     const every = [...ALL, "core:proxy:call", "core:backend:call", "core:data:query", "core:presets", "core:dashboard:add-widget"];
     expect(capabilitiesTrait(every)).toEqual([
+      "core:backend:call",
       "core:clipboard:write",
       "core:default",
       "core:download:save",
       "core:ui:notify",
       "core:ui:open-link",
     ]);
+  });
+});
+
+describe("chart data reads", () => {
+  test("uses the card backend and accepts only supported parameters and routes", async () => {
+    const backend = { id: "charts" } as BackendConfig;
+    const allowed = { ...ctx, permissions: ["core:backend:call"], backend };
+    vi.mocked(fetchWidgetPath).mockResolvedValue({ bars: [] });
+    const msg = { path: "series", params: { symbol: "MSFT" } };
+    await expect(dispatchCommand(allowed, "core:backend:call", msg)).resolves.toEqual({ value: { bars: [] } });
+    expect(fetchWidgetPath).toHaveBeenCalledWith(backend, "series", { symbol: "MSFT" });
+    await expect(dispatchCommand(ctx, "core:backend:call", msg)).rejects.toMatchObject({ code: "not_granted" });
+    await expect(dispatchCommand(allowed, "core:backend:call", { path: "/other" })).rejects.toMatchObject({ code: "out_of_scope" });
+    await expect(dispatchCommand(allowed, "core:backend:call", { ...msg, params: { other: "1" } })).rejects.toMatchObject({ code: "invalid_args" });
+    expect(fetchWidgetPath).toHaveBeenCalledTimes(1);
   });
 });
 
