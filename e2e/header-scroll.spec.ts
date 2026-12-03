@@ -93,6 +93,7 @@ test("overflowing ordinary title controls accept mouse focus and persist select 
   const year = strip.getByRole("combobox", { name: "Year", exact: true });
   await expect(year).toHaveValue("2023");
   await expect(strip).toHaveClass(/card-chips-overflowing/);
+  expect(await strip.evaluate(el => parseFloat(getComputedStyle(el).paddingBottom))).toBeLessThanOrEqual(4);
   await year.evaluate(el => {
     const strip = el.closest(".card-chips") as HTMLElement;
     const view = strip.getBoundingClientRect(), box = el.getBoundingClientRect();
@@ -122,4 +123,28 @@ test("overflowing ordinary title controls accept mouse focus and persist select 
   await page.setViewportSize({ width: 1920, height: 844 });
   await expect(strip).not.toHaveClass(/card-chips-overflowing/);
   expect(await strip.evaluate(el => getComputedStyle(el).paddingBottom)).toBe("0px");
+});
+
+test("an unset date stays blank until the user chooses a date", async ({ page }) => {
+  await page.route("**/widgets.json", async route => {
+    const response = await route.fetch();
+    const widgets = await response.json();
+    widgets.quote.params = [{paramName: "start_date", label: "Start Date", type: "date"}];
+    await route.fulfill({response, json: widgets});
+  });
+  await seedCards(page, [{id: "c-date", widgetId: "quote", backendId: "b1", params: {}, layout: {x: 0, y: 0, w: 24, h: 12}}]);
+  const date = page.getByLabel("Start Date", {exact: true});
+  const hint = page.getByText("Unset", {exact: true});
+  await expect(date).toHaveValue("");
+  await expect(hint).toBeVisible();
+  await expect(date).toHaveCSS("opacity", "0");
+  await date.focus();
+  await expect(date).toHaveCSS("opacity", "1");
+  await date.fill("2026-11-01");
+  await page.getByRole("button", {name: "Remove card", exact: true}).focus();
+  await expect(hint).toHaveCount(0);
+  await expect(date).toHaveValue("2026-11-01");
+  await date.fill("");
+  await page.getByRole("button", {name: "Remove card", exact: true}).focus();
+  await expect(hint).toBeVisible();
 });

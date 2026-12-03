@@ -75,6 +75,24 @@ describe("ParamControls", () => {
     expect(screen.queryByLabelText("provider")).not.toBeInTheDocument();
   });
 
+  it("shows an unset date without applying a default and keeps explicit dates editable", () => {
+    const onApply = renderStrip();
+    const start = screen.getByLabelText("Start");
+    expect(start).toHaveValue("");
+    expect(start).toHaveAccessibleDescription("Unset");
+    expect(screen.getByText("Unset")).toBeVisible();
+    fireEvent.blur(start);
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.change(start, { target: { value: "2026-11-01" } });
+    expect(start).toHaveValue("2026-11-01");
+    expect(screen.queryByText("Unset")).toBeNull();
+    fireEvent.blur(start);
+    expect(onApply).toHaveBeenCalledWith({
+      cardParams: expect.objectContaining({ start: "2026-11-01" }),
+      groupEdits: [],
+    });
+  });
+
   it("commits a typed field on blur, through the split edit, and only when it changed", async () => {
     const onApply = renderStrip();
     const symbol = screen.getByLabelText("Symbol");
