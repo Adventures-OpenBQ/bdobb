@@ -1,0 +1,124 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Draws a widget type no native renderer handles with an installed FINOS Workspace plugin, in an
+// opaque-origin frame served from the bdobb-plugin: scheme.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { logError } from "../../lib/logger";
+import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
+import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
+import { isPluginHostPlatform } from "../../lib/plugins/platform";
+import { CommandError } from "../../lib/plugins/protocol";
+import type { ResolvedPluginWidget } from "../../lib/plugins/registry";
+import { buildTraitState } from "../../lib/plugins/traits";
+import type { DashboardCard, WidgetDef } from "../../lib/types";
+import { useDashboardStore } from "../../stores/dashboardStore";
+import { useSettingsStore } from "../../stores/settingsStore";
+
+type Props = {
+  widget: WidgetDef;
+  data: unknown;
+  card: DashboardCard;
+  resolved: ResolvedPluginWidget;
+  // shortcut: the module arrives by prop until Task 7's loadBundle reads it from the installed package.
+  bundle?: { entry: ArrayBuffer; styles: string[] };
+};
+
+const isStringRecord = (v: unknown): v is Record<string, string> =>
+  typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
+
+export function PluginRenderer({ data, card, resolved, bundle }: Props) {
+  const onPlatform = isPluginHostPlatform();
+  const mode = useSettingsStore((s) => s.settings.theme);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const hostRef = useRef<PluginHostHandle | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const traits = useMemo(
+    () =>
+      buildTraitState(resolved.widget, {
+        data,
+        params: card.params,
+        theme: { mode },
+        config: card.plugin?.config ?? {},
+        state: card.plugin?.state,
+        capabilities: [...resolved.widget.permissions].sort(),
+      }),
+    [resolved.widget, data, card.params, card.plugin, mode],
+  );
+  // Read by the host's callbacks, which outlive the render that created them.
+  const latest = useRef({ card, traits, mode });
+  latest.current = { card, traits, mode };
+  const seeded = useRef(traits);
+
+  // A layout effect, so the host listens before the frame can post ws-shell-ready.
+  useLayoutEffect(() => {
+    const frameWindow = frameRef.current?.contentWindow;
+    if (!onPlatform || !bundle || !frameWindow) return;
+    const start = latest.current;
+    seeded.current = start.traits;
+    const handle = startPluginHost(frameWindow, {
+      // A copy per mount: load transfers the buffer, which would detach the caller's.
+      module: bundle.entry.slice(0),
+      styles: bundle.styles,
+      initialTraits: start.traits.state,
+      writable: start.traits.writable,
+      permissions: resolved.widget.permissions,
+      onInvoke: async (name) => {
+        throw new CommandError("unavailable", `${name} is not available`);
+      },
+      onWrite: (written) => {
+        const bindings = resolved.widget.model?.traits ?? {};
+        const { card: current } = latest.current;
+        let params = current.params;
+        const accepted: Record<string, unknown> = {};
+        for (const [name, value] of Object.entries(written)) {
+          const bind = bindings[name]?.bind;
+          if (bind === "params" && isStringRecord(value)) {
+            params = { ...params, ...value };
+            accepted[name] = params;
+          } else if (bind?.startsWith("param:") && typeof value === "string") {
+            params = { ...params, [bind.slice(6)]: value };
+            accepted[name] = value;
+          }
+          // state/config writes are refused here (Task 10 persists them): the host echoes the old value.
+        }
+        if (params !== current.params)
+          void useDashboardStore
+            .getState()
+            .applyCardParams(current.id, { cardParams: params, groupEdits: [] })
+            .catch((err: unknown) => logError(`failed to apply plugin params for card ${current.id}: ${err}`));
+        return accepted;
+      },
+      onError: (_phase, message) => setError(message),
+      onLoaded: () => {},
+      onLog: () => {},
+      onCsp: () => {},
+    });
+    handle.setScheme(start.mode);
+    hostRef.current = handle;
+    return () => {
+      handle.dispose();
+      hostRef.current = null;
+    };
+  }, [onPlatform, bundle, resolved]);
+
+  // Live updates go to the running frame; the frame is never remounted for them.
+  useEffect(() => {
+    if (traits !== seeded.current) hostRef.current?.pushTraits(traits.state);
+  }, [traits]);
+  useEffect(() => {
+    hostRef.current?.setScheme(mode);
+  }, [mode]);
+
+  if (!onPlatform) return <p className="empty-state">This widget type is not available here.</p>;
+  if (error) return <p className="empty-state">{error}</p>;
+  return (
+    <iframe
+      ref={frameRef}
+      className="widget-frame"
+      sandbox={FRAME_SANDBOX}
+      src={pluginFrameSrc()}
+      referrerPolicy="no-referrer"
+      title={resolved.widget.id}
+    />
+  );
+}
