@@ -104,3 +104,42 @@ it('writes a date column as Excel date cells, not text (#28)', async () => {
   expect(sheet.B2).toMatchObject({ t: 's', v: 'AAPL' });
   expect(sheet.C3).toMatchObject({ t: 'n', v: 200 });
 });
+
+it('offers the Excel pivot table only once the table has a report model', async () => {
+  const [source] = await setUp();
+  const { container } = render(<><TableExecutionRuntime /><WidgetCard card={source} onRemove={() => {}} /></>);
+  await waitFor(() => expect(container.querySelector('tbody')?.textContent).toContain('MSFT'));
+  fireEvent.click(screen.getByRole('button', { name: 'Card menu' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Export ▸' }));
+  const item = screen.getByRole('menuitem', { name: 'Excel pivot table' });
+  expect(item).toBeDisabled();
+  expect(item).toHaveAttribute('title', 'Turn on the report model to export an Excel pivot table');
+});
+
+it('exports the report model as a pivot workbook over the source rows in the order the file gave them', async () => {
+  const XLSX = await import('xlsx');
+  // MSFT first: the pivot sorts its groups, the Data sheet must not.
+  const file = await saveLocalFile(new File(['Company,Amount\nMSFT,200\nAAPL,100\nAAPL,\n'], 'practice.csv'));
+  const source = card({ id: 's', widgetId: 'local_table', backendId: 'builtin', title: 'practice.csv', params: { file } });
+  useDashboardStore.setState({ dashboards: [{ id: 'd', name: 'D', tabs: [{ id: 't', name: 'First', cards: [source] }] }], activeId: 'd', activeTabId: 't', viewer: false, pendingCardRemoval: null });
+  const analytical: TableModelV1 = { schemaVersion: 1, params: { promotePage: true, filters: [] }, enabled: true,
+    categories: [{ id: 'co', name: 'Company', sourceFieldId: 'Company', transform: 'native' }],
+    measures: [{ id: 'sum', sourceFieldId: 'Amount', aggregation: 'sum' }, { id: 'mid', sourceFieldId: 'Amount', aggregation: 'median' }], formulas: [],
+    layout: { rows: ['co'], columns: [], values: ['sum', 'mid'] }, checklists: [], resultFilters: [], subtotals: { grandTotal: true, groups: true } };
+  const { container } = render(<><TableExecutionRuntime /><WidgetCard card={source} onRemove={() => {}} /></>);
+  await waitFor(() => expect(container.querySelector('tbody')?.textContent).toContain('MSFT'));
+  await act(async () => { tableExecutionStore.updateDefinition('d', 's', { table: {}, search: '', analytical }, { kind: 'none' }); await tableExecutionStore.settled('d'); });
+  vi.mocked(save).mockResolvedValue('/pivot.xlsx');
+  fireEvent.click(screen.getByRole('button', { name: 'Card menu' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Export ▸' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Excel pivot table' }));
+  await waitFor(() => expect(__readBytes('/pivot.xlsx')).toBeDefined());
+  expect(vi.mocked(save).mock.calls[0][0]?.defaultPath).toMatch(/^practice\.csv pivot \d{4}-\d{2}-\d{2}\.xlsx$/);
+  // SheetJS reads the package back: a second parser agreeing it is a well-formed workbook.
+  const book = XLSX.read(__readBytes('/pivot.xlsx')!);
+  expect(book.SheetNames).toEqual(['Pivot', 'Data', 'Pivot formulas', 'Notes']);
+  expect(XLSX.utils.sheet_to_json(book.Sheets.Data, { header: 1, defval: null })).toEqual([['Company', 'Amount'], ['MSFT', 200], ['AAPL', 100], ['AAPL', null]]);
+  const pivot = new TextDecoder().decode(XLSX.CFB.find(XLSX.CFB.read(__readBytes('/pivot.xlsx')!, { type: 'array' }), '/xl/pivotTables/pivotTable1.xml')!.content as Uint8Array);
+  expect(pivot).toContain('<rowFields count="1"><field x="0"/></rowFields>');
+  expect(pivot).toContain('<dataField name="Amount — Total" fld="1" subtotal="sum"/>');
+});

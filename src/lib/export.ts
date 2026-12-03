@@ -1,6 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { TableExecutor, Revision } from './tableExecution/types';
+import type { LocalWorkerExecutor, TableExecutor, Revision } from './tableExecution/types';
 import { beginSubset, appendSubset, commitSubset } from './tableExecution/subsetTransfer';
 
 /** Complete revision-bound output, never the renderer's cache. Card exports keep their
@@ -16,6 +16,29 @@ export async function collectPresentedExport(executor: TableExecutor, revision: 
   if (!transfer) throw new Error('Table export returned no complete result');
   const data = commitSubset(transfer);
   return presentedForExport(data.columns, data.rows);
+}
+
+/**
+ * The input rows as the worker received them, with the per-row columns its engine derives, for the
+ * Excel pivot export's Data sheet (tableExecution/sourceExport.ts). Only a local worker holds them:
+ * a provider's rows stay on its server.
+ */
+export async function collectSourceExport(executor: TableExecutor, revision: Revision, signal: AbortSignal) {
+  const sourceRows = (executor as Partial<LocalWorkerExecutor>).sourceRows;
+  if (!sourceRows) throw new Error('This table keeps its rows on the server, so it has no source rows to export');
+  let transfer: ReturnType<typeof beginSubset> | undefined;
+  let count = 0;
+  for await (const batch of sourceRows.call(executor, revision, signal)) {
+    signal.throwIfAborted();
+    // Stop paging a managed table as soon as it cannot fit on one Excel sheet.
+    if ((count += batch.rows.length) > 1_048_575) throw new Error('This table has more rows than one Excel sheet holds (1,048,575)');
+    transfer ??= beginSubset(batch.transferId, revision);
+    appendSubset(transfer, batch);
+  }
+  signal.throwIfAborted();
+  if (!transfer) throw new Error('Table export returned no complete result');
+  const { columns, rows } = commitSubset(transfer);
+  return { columns, rows };
 }
 
 /**

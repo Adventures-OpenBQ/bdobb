@@ -152,7 +152,7 @@ headers and supply its private token. No tokens go in saved cards.
 | POST | `/sessions/:id/derive` | DeriveSession below; returns a new transient OpenSession response |
 | POST | `/sessions/:id/cancel` | `{targetRequestId?:string}`; returns `{cancelled:true}` |
 | DELETE | `/sessions/:id` | `{disposed:true}`; kills workers and closes dependent exports |
-| POST | `/sessions/:id/exports` | Command containing `presented`; returns `{exportId,batch:Reply}` |
+| POST | `/sessions/:id/exports` | Command containing `presented`; returns `{exportId,batch:Reply}`. With `source:true` (feature `sourceExport`) the batches are the input rows in received order with per-row model columns |
 | GET | `/exports/:id/batches?sequence=N` | Reply for the next sequence or cached latest retry |
 | DELETE | `/exports/:id` | `{deleted:true}`; releases cursor/cache/result pin |
 

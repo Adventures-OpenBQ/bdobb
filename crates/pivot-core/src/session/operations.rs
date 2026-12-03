@@ -108,10 +108,7 @@ impl Session {
                 transfer_id,
                 sequence,
             } => self.next(q, transfer_id, *sequence),
-            Operation::Presented {
-                transfer_id,
-                ignore_selection,
-            } => {
+            Operation::Presented { transfer_id, .. } | Operation::Source { transfer_id } => {
                 self.stored(&q.revision)?;
                 if transfer_id.is_empty() {
                     return Err(problem(
@@ -138,6 +135,10 @@ impl Session {
                         "Transfer state budget exceeded",
                     )?;
                 }
+                let source = match &q.operation {
+                    Operation::Source { .. } => Some(self.source_rows(q, order)?),
+                    _ => None,
+                };
                 self.transfers.insert(
                     transfer_id.clone(),
                     Transfer {
@@ -145,10 +146,23 @@ impl Session {
                         revision: q.revision.clone(),
                         sequence: 0,
                         offset: 0,
-                        ignore_selection: *ignore_selection,
+                        ignore_selection: matches!(
+                            q.operation,
+                            Operation::Presented {
+                                ignore_selection: true,
+                                ..
+                            }
+                        ),
+                        source,
                     },
                 );
-                let first = self.next(q, transfer_id, 0);
+                // The copy lives until the last batch, so it counts against the state budget.
+                let first = resources::check(
+                    self.limits.max_state_bytes,
+                    self.retained_bytes(),
+                    "Transfer state budget exceeded",
+                )
+                .and_then(|()| self.next(q, transfer_id, 0));
                 if first.is_err() {
                     self.transfers.remove(transfer_id);
                 }

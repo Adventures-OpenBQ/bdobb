@@ -365,6 +365,7 @@ impl HeapBytes for crate::session::Operation {
             } => 0usize
                 .saturating_add(transfer_id.heap_bytes())
                 .saturating_add(ignore_selection.heap_bytes()),
+            Self::Source { transfer_id } => 0usize.saturating_add(transfer_id.heap_bytes()),
             Self::NextSubset {
                 transfer_id,
                 sequence,
@@ -498,7 +499,7 @@ impl HeapBytes for crate::pivot::Periodicity {
 }
 
 struct_heap!(super::StoredView; saved,revision,analytical,rows,groups,eligible,columns,chart_columns,namespace,identity_ids,hierarchy,selection,completeness,diagnostics,totals,facets,provenance,freshness,input_columns,input_periodicity);
-struct_heap!(super::Transfer; request_id,revision,sequence,offset,ignore_selection);
+struct_heap!(super::Transfer; request_id,revision,sequence,offset,ignore_selection,source);
 struct_heap!(super::ResourceLimits; input_bytes,max_input_bytes,max_rows,max_pivot_columns,max_batch_bytes,max_cached_block_bytes,max_concurrent_transfers,max_state_bytes,cache_bytes,export_bytes);
 // Data-less enums own no heap.
 use crate::contract as c;
