@@ -19,6 +19,8 @@ import { useDashboardStore } from "../../stores/dashboardStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { PluginSettingsForm } from "./PluginSettingsForm";
 
+const NOTICE_MS = 8000;
+
 type Props = {
   widget: WidgetDef;
   data: unknown;
@@ -38,6 +40,11 @@ export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
   const hostRef = useRef<PluginHostHandle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [notice]);
   const traits = useMemo(
     () =>
       buildTraitState(resolved.widget, {
