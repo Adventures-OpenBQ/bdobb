@@ -820,7 +820,8 @@ function VirtualTable({
   /** The sort table-core sees: the card's, less any entry naming a column not here. See useKnownSorting. */
   const sorting = useKnownSorting(tableState.sorting ?? NO_SORTING, byField);
   /** A split replaces the source columns outright; the filter row has nothing to line up with. */
-  const hasSplit = columns.some(c => (c.groupPath?.length ?? 0) > 0);
+  // A split leaf carries `source`; a static group (declared column) does not.
+  const hasSplit = columns.some(c => (c.groupPath?.length ?? 0) > 0 && c.source !== undefined);
 
   // showCellChange: flash a cell when its value changes, coloured by the sign
   // of the column's colorValueKey field, then clear it after the animation so
@@ -1032,10 +1033,11 @@ function VirtualTable({
             } satisfies CellMeta,
             cell: TableCell,
           };
-          return { def, path: column.groupPath ?? [] };
+          // A split's headers replace any static group path (worker path keeps declared columns' paths).
+          return { def, path: hasSplit && column.source === undefined ? [] : column.groupPath ?? [] };
         }),
       ),
-    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting, pivotResult, execution?.rowFormats],
+    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting, pivotResult, execution?.rowFormats, hasSplit],
   );
 
   const selectionRows = new Map(execution?.selection?.rows.map(row => [row.rowId, row]));
