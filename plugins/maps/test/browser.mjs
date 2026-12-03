@@ -65,12 +65,20 @@ try{
   }
   checked.add(JSON.stringify({id:c.id,params:c.params}));scenarios.push({id,param,status:text});await page.screenshot({path:join(output,`${id}-${param}.png`)});
  }
+ // Capture the unmodified example before substituting controlled values for the pixel checks.
+ const example=fixtures.find(f=>f.id==="maps_regions" && f.params.level==="states");
  // Compare actual WebGL pixels with the legend using known interior locations.
- const states=structuredClone(fixtures.find(f=>f.id==="maps_regions" && f.params.level==="states"));
+ const states=structuredClone(example);
  const rates={CA:0,TX:5,ND:10,WY:null};
  for(const item of states.payload.regions.items)item.value=Object.hasOwn(rates,item.code)?rates[item.code]:5;
  for(const [theme,width] of [["dark",650],["light",320]]) {
    await page.locator("iframe").evaluate((el,w)=>el.style.width=w+"px",width);
+   await frame.evaluate(({example,theme})=>{
+     window.changeInput("theme",{mode:theme});
+     window.replaceInput(example.payload,example.mapping,example.params);
+   },{example,theme});
+   await frame.waitForFunction(()=>document.querySelector(".bdobb-maps")?.getAttribute("aria-busy")==="false");
+   await page.locator("iframe").screenshot({path:join(output,"unemployment-"+theme+".png")});
    await frame.evaluate(({states,theme})=>{
      window.changeInput("theme",{mode:theme});
      window.replaceInput(states.payload,states.mapping,states.params);
@@ -111,18 +119,18 @@ try{
      scenarios.push({id:"attribution",theme,width,expanded,...layout});
    }
    const positions=await frame.evaluate(()=>{
-     const center=el=>{const r=el.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];};
-     const labels=[...document.querySelectorAll(".bdobb-maps-inset-label")];
-     if(labels[0].getBoundingClientRect().right+2>labels[1].getBoundingClientRect().left)throw Error("Inset labels overlap");
-     const [ak,hi]=labels.map(center);
+     if(document.querySelector(".bdobb-maps-inset-label"))throw Error("Unexpected inset label");
      const map=document.querySelector(".maplibregl-canvas").getBoundingClientRect();
      const controls=document.querySelector(".bdobb-maps-layers").getBoundingClientRect();
      const status=document.querySelector(".bdobb-maps-status").getBoundingClientRect();
      if(controls.bottom>map.top+1 || status.top<map.bottom-1)throw Error("Panel overlaps map");
      const y=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
-     const pixelsPerDegree=(hi[0]-ak[0])/11;
+     // Project the fixture's known bounds with the renderer's 25px fit padding.
+     const scale=Math.min((map.width-50)/65,(map.height-50)/(y(50)-y(22)));
+     const centerY=(y(50)+y(22))/2;
      return [[-120,37],[-99,31],[-100,47],[-107.5,43]].map(([lon,lat])=>[
-       Math.round(ak[0]+(lon+124.5)*pixelsPerDegree),Math.round(ak[1]-(y(lat)-y(24))*pixelsPerDegree)]);
+       Math.round(map.left+map.width/2+(lon+98.5)*scale),
+       Math.round(map.top+map.height/2-(y(lat)-centerY)*scale)]);
    });
    const png=await page.locator("iframe").screenshot({path:join(output,"state-scale-"+theme+".png")});
    const pixels=await page.evaluate(async({positions,encoded})=>{
