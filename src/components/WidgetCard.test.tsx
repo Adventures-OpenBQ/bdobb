@@ -216,6 +216,7 @@ import { WidgetCard } from "./WidgetCard";
 // vi.restoreAllMocks() does not undo a setState-installed mock, so real actions are
 // captured once at module load and reinstated before every test.
 const REAL_ACTIONS = {
+  applyCardParams: useDashboardStore.getState().applyCardParams,
   setCardMinimized: useDashboardStore.getState().setCardMinimized,
   setMaximized: useDashboardStore.getState().setMaximized,
   duplicateCard: useDashboardStore.getState().duplicateCard,

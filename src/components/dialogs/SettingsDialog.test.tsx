@@ -221,7 +221,7 @@ describe("SettingsDialog", () => {
   // rail badges were carried, but not the control that changes it.
   it("lets Layout point Option-number shortcuts at workspaces", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await openTab("Layout");
     expect(screen.getByText("Option-number shortcuts")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Dashboards" })).toBeChecked();
