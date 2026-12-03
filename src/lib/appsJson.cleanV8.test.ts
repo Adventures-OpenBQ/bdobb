@@ -8,6 +8,7 @@ import { DOCKS_ID, makeDefaultDocks } from './dashboardsFile';
 import { card } from '../test/fixtures';
 import { migratePivot } from './tableModel/migration';
 import type { Dashboard } from './types';
+import { MAX_STATE_BYTES } from './plugins/limits';
 function fixture(): Dashboard {
   return { id: 'd', name: 'Pinned', tabs: [
     { id: 'one', name: 'One', cards: [card({ id: 'quote', widgetId: 'quote', pinned: 'bottom' }), card({ id: 'chart', widgetId: 'chart', view: 'chart' })] },
@@ -167,6 +168,32 @@ it('skips malformed News state whole, with the pin beside it, rather than import
     expect(rail).not.toHaveProperty('news');
     expect(rail).not.toHaveProperty('pinned');
     expect(plain).toMatchObject({ widgetId: 'news' });
+    expect(imported.v8Skipped).toEqual([{ dashboardId: imported.dashboards[0].id, all: false, cards: 1 }]);
+  }
+});
+
+// FINOS plugin host: a plugin card's config and module state travel in the v8 overlay like News state.
+function pluginDashboard(plugin: unknown): Dashboard {
+  return { id: 'd', name: 'Plugins', tabs: [{ id: 't', name: 'T', cards: [card({ id: 'fig', widgetId: 'fig', plugin: plugin as Dashboard['tabs'][0]['cards'][0]['plugin'] })] }] };
+}
+it("carries a plugin card's config and state in the v8 envelope and restores them on import", () => {
+  const plugin = { config: { mode: 'b' }, state: { zoom: [1, 2] } };
+  const result = exportCompatibleApp(pluginDashboard(plugin));
+  if (!result.ok) throw new Error(result.issue.message);
+  expect(result.value.extensions?.bdobb).toMatchObject({ profile: 'v8', cards: [{ tab: 't', index: 0, plugin }] });
+  expect(JSON.stringify(result.value.tabs)).not.toContain('zoom');
+  const [fig] = importApps(JSON.parse(JSON.stringify([result.value])), []).dashboards[0].tabs[0].cards;
+  expect(fig.plugin).toEqual(plugin);
+});
+it('skips an oversized or malformed plugin overlay on import, keeping the card', () => {
+  const bad: unknown[] = [{ state: 'x'.repeat(MAX_STATE_BYTES) }, { config: 'x' }, { other: 1 }, 'x'];
+  for (const plugin of bad) {
+    const result = exportCompatibleApp(pluginDashboard({ config: { a: 1 } }));
+    if (!result.ok) throw new Error(result.issue.message);
+    const app = JSON.parse(JSON.stringify(result.value));
+    app.extensions.bdobb.cards[0].plugin = plugin;
+    const imported = importApps([app], []);
+    expect(imported.dashboards[0].tabs[0].cards[0]).not.toHaveProperty('plugin');
     expect(imported.v8Skipped).toEqual([{ dashboardId: imported.dashboards[0].id, all: false, cards: 1 }]);
   }
 });

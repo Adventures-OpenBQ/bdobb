@@ -517,11 +517,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const forms = widget ? bodyParams(widget, "form") : [];
   const hasControls = widget ? visibleParams(widget).length > 0 : false;
   const hasVideoParameters = !readOnly && widget?.type === "youtube";
+  // A plugin widget with settings draws its form into the Parameters panel, as a YouTube card draws its controls.
+  const hasPluginSettings = !readOnly && !!resolvePluginType(widget?.type)?.widget.settings;
   const hasChartParameters = !readOnly && Boolean(card.linkedChart && card.linkedSource);
   const linkedMetric = isLinkedMetricCard(card);
   const linkedPresentation = linkedMetric || (!!card.linkedSource && !!card.linkedChart);
   const hasLinkedParameters = linkedPresentation && !!dashboard && !readOnly;
-  const hasParameters = hasLinkedParameters || (!linkedPresentation && (hasControls || hasVideoParameters) && !locked);
+  const hasParameters = hasLinkedParameters || (!linkedPresentation && (hasControls || hasVideoParameters || hasPluginSettings) && !locked);
   // Does the ◷ do anything on this card? Yes when the hook has a request to
   // repeat (fetchesData), or when the renderer takes `refreshKey` and does
   // its own reload. Otherwise -- a framed page, a note, the clock, the keys
@@ -1556,7 +1558,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       // (resolvePluginType never answers for RENDERED_TYPES).
       default: {
         const plugin = resolvePluginType(type);
-        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} />;
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} settingsHost={paramsOpen && !readOnly ? paramsHost : null} />;
         return <RawJsonView data={data} />;
       }
     }
@@ -2235,7 +2237,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             .card-params-panel). A child of <header>, after .card-controls,
             on a line of its own under the bar (the header wraps). Docked,
             not floating, since v5.5.1 -- see paramsOpen. */}
-        {linkedPresentation ? linkedParametersPanel : paramsOpen && !minimized && (hasControls && controlProps || hasVideoParameters) ? (
+        {linkedPresentation ? linkedParametersPanel : paramsOpen && !minimized && (hasControls && controlProps || hasVideoParameters || hasPluginSettings) ? (
           <div className="card-params-panel" role="region" aria-label="Parameters" ref={linkedParamsRef}>
             {hasControls && controlProps ? <>
             <ParamControls

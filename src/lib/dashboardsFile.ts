@@ -9,6 +9,7 @@ import { parseExchange } from "./calendar";
 import { notifyDashboardChanged } from "./dashboardSync";
 import { ABSENT, loadJson } from "./jsonStore";
 import { isRecord } from "./isRecord";
+import { pluginWriteFits } from "./plugins/limits";
 import { parsePresets } from "./presets";
 import { PIN_EDGES } from "./types";
 import { readDockSeeThrough } from "./dockSeeThrough";
@@ -181,6 +182,13 @@ function withGroupType(groups: StoredGroup[] | undefined): ParamGroup[] | undefi
  */
 function withBindings(card: StoredCard, groups: ParamGroup[]): DashboardCard {
   const { groupIds, linkedMetric, ...rest } = card;
+  // A plugin part over its cap, or a config that is not an object, is dropped: the store would have refused it.
+  if (rest.plugin !== undefined) {
+    const plugin = isRecord(rest.plugin) ? { ...rest.plugin } : {};
+    if (!isRecord(plugin.config) || !pluginWriteFits({ config: plugin.config })) delete plugin.config;
+    if (!pluginWriteFits({ state: plugin.state })) delete plugin.state;
+    rest.plugin = plugin;
+  }
   if (linkedMetric !== undefined && rest.linkedSource && isLinkedMetricCard(rest)) {
     const metric = decodeLinkedKpiOptions(linkedMetric);
     if (metric.ok) Object.assign(rest, { linkedMetric: metric.options });

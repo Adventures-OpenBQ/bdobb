@@ -3,30 +3,34 @@
 // Draws a widget type no native renderer handles with an installed FINOS Workspace plugin, in an
 // opaque-origin frame served from the bdobb-plugin: scheme.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { logError } from "../../lib/logger";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { capabilitiesTrait, dispatchCommand, RateLimiter } from "../../lib/plugins/commands";
-import { NOTIFY_RATE } from "../../lib/plugins/limits";
+import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
 import type { DashboardCard, WidgetDef } from "../../lib/types";
 import { useDashboardStore } from "../../stores/dashboardStore";
+import { PluginSettingsForm } from "./PluginSettingsForm";
 
 type Props = {
   widget: WidgetDef;
   data: unknown;
   card: DashboardCard;
   resolved: ResolvedPluginWidget;
+  /** The card's Parameters panel while it is open and editable: where the plugin's settings form draws. */
+  settingsHost?: HTMLElement | null;
 };
 
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
-export function PluginRenderer({ data, card, resolved }: Props) {
+export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
   const onPlatform = isPluginHostPlatform();
   const mode = useResolvedTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -100,6 +104,8 @@ export function PluginRenderer({ data, card, resolved }: Props) {
         const bindings = live.widget.model?.traits ?? {};
         let params = current.params;
         const accepted: Record<string, unknown> = {};
+        const plugin: { config?: Record<string, unknown>; state?: unknown } = {};
+        const stored: string[] = [];
         for (const [name, value] of Object.entries(written)) {
           const bind = bindings[name]?.bind;
           if (bind === "params" && isStringRecord(value)) {
@@ -108,8 +114,26 @@ export function PluginRenderer({ data, card, resolved }: Props) {
           } else if (bind?.startsWith("param:") && typeof value === "string") {
             params = { ...params, [bind.slice(6)]: value };
             accepted[name] = value;
+          } else if (bind === "state") {
+            plugin.state = value;
+            stored.push(name);
+          } else if (bind === "config" && typeof value === "object" && value !== null && !Array.isArray(value)) {
+            plugin.config = value as Record<string, unknown>;
+            stored.push(name);
+          } else if (bind?.startsWith("config:")) {
+            plugin.config = { ...(plugin.config ?? current.plugin?.config), [bind.slice(7)]: value };
+            stored.push(name);
           }
-          // state/config writes are refused here (Task 10 persists them): the host echoes the old value.
+        }
+        // An oversized config/state write is refused whole: nothing is saved and the host echoes the old values.
+        if (stored.length && pluginWriteFits(plugin)) {
+          for (const name of stored) accepted[name] = written[name];
+          // The card prop lags the store until the next render; a second write before it must build on this one.
+          latest.current.card = { ...current, plugin: { ...current.plugin, ...plugin } };
+          void useDashboardStore
+            .getState()
+            .patchCardField(current.id, "plugin", plugin)
+            .catch((err: unknown) => logError(`failed to save plugin state for card ${current.id}: ${err}`));
         }
         if (params !== current.params)
           void useDashboardStore
@@ -145,6 +169,7 @@ export function PluginRenderer({ data, card, resolved }: Props) {
   if (!bundle) return null;
   return (
     <>
+      {settingsHost && resolved.widget.settings ? createPortal(<PluginSettingsForm card={card} settings={resolved.widget.settings} />, settingsHost) : null}
       {notice ? (
         <p className="card-notice" role="status">
           {notice}

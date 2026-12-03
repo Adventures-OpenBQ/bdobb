@@ -9,6 +9,7 @@ import { readDockSeeThrough, type DockSeeThrough } from './dockSeeThrough';
 import { isRecord } from './isRecord';
 import {parseYoutubePlayback,type YoutubePlayback} from './youtubePlayback';
 import { safeUrl } from './safeUrl';
+import { pluginWriteFits } from './plugins/limits';
 import { PIN_EDGES } from './types';
 import type { Dashboard, DashboardCard, NewsCardState, PinEdge } from './types';
 
@@ -16,7 +17,7 @@ import type { Dashboard, DashboardCard, NewsCardState, PinEdge } from './types';
  * A card's v8 state: pinned edge, News feeds and client video playback choices.
  * Each is a strict key with its own validator; nothing else is read.
  */
-type V8CardState = { pinned?: PinEdge; news?: NewsCardState; video?: YoutubePlayback };
+type V8CardState = { pinned?: PinEdge; news?: NewsCardState; video?: YoutubePlayback; plugin?: DashboardCard['plugin'] };
 type Overlay = V8CardState & { tab: string; index: number };
 /**
  * App-level v8 state beside `cards`, as strict: `docks` marks the app that IS
@@ -27,7 +28,7 @@ type Overlay = V8CardState & { tab: string; index: number };
 /** `seeThrough`: the bands' See-through where empty, only the edges that are on, and only when one is. */
 type V8Docks = { rows: Record<PinEdge, number>; seeThrough?: DockSeeThrough };
 export type V8AppExtension = { schemaVersion: 1; profile: 'v8'; base: V3AppExtension | V4AppExtension | V5AppExtension; cards: Overlay[]; docks?: V8Docks };
-const CARD_STATE = ['pinned', 'news', 'video'] as const;
+const CARD_STATE = ['pinned', 'news', 'video', 'plugin'] as const;
 
 const keys = (value: Record<string, unknown>, allowed: readonly string[], path: string) => checkKeys(value, allowed, path, 'v8');
 const json = (value: unknown, path: string) => checkJson(value, path, 'v8');
@@ -45,6 +46,7 @@ function v8CardState(value: Record<string, unknown>, path: string, extra: readon
     if(video===null)extensionError(`${path}.video`,'Invalid video playback state.');
     out.video=video;
   }
+  if (value.plugin !== undefined) out.plugin = pluginState(value.plugin, `${path}.plugin`);
   return out;
 }
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
@@ -71,12 +73,20 @@ function newsState(value: unknown, path: string): NewsCardState {
   }
   return out;
 }
+/** A plugin card's config (an object) and module state, each within the cap the store enforces. */
+function pluginState(value: unknown, path: string): NonNullable<DashboardCard['plugin']> {
+  if (!isRecord(value)) extensionError(path, 'Invalid plugin state.');
+  keys(value, ['config', 'state'], path);
+  if ((value.config !== undefined && !isRecord(value.config)) || !pluginWriteFits(value)) extensionError(path, 'Invalid plugin state.');
+  return structuredClone(value) as NonNullable<DashboardCard['plugin']>;
+}
 /** A card's v8 state as it stands, or undefined when it has none. */
 function cardV8State(card: DashboardCard): V8CardState | undefined {
   const state: V8CardState = {};
   if (card.pinned !== undefined) state.pinned = card.pinned;
   if (card.news !== undefined) state.news = structuredClone(card.news);
   if (card.video !== undefined) state.video = structuredClone(card.video);
+  if (card.plugin !== undefined) state.plugin = structuredClone(card.plugin);
   return Object.keys(state).length > 0 ? state : undefined;
 }
 /** The card without its v8 state: what the v3-v5 profiles, which stay strict, are handed. */
