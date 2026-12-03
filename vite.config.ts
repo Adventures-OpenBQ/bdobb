@@ -7,11 +7,57 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
+import { buildSync } from "esbuild";
 import react from "@vitejs/plugin-react";
 import { configDefaults } from "vitest/config";
 import { ensurePivotWasm } from "./scripts/build-pivot-wasm.mjs";
 
 const here = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
+
+/** Compile the signed-in Day Charts guest as a standalone anywidget ES module. */
+function bundledDayCharts(): Plugin {
+  const id = "virtual:bdobb-day-charts";
+  let build = false;
+  return {
+    name: "bdobb:day-charts",
+    configResolved(config) { build = config.command === "build"; },
+    resolveId(source) { if (source === id) return "\0" + id; },
+    load(source) {
+      if (source !== "\0" + id) return;
+      const result = buildSync({
+        entryPoints: [here("./plugins/day-charts/entry.tsx")], outfile: "entry.js",
+        bundle: true, write: false, metafile: true, format: "esm", target: "safari16.4",
+        jsx: "automatic", minify: true, define: { "process.env.NODE_ENV": '"production"' },
+      });
+      for (const file of Object.keys(result.metafile.inputs)) this.addWatchFile(file);
+      const entry = result.outputFiles.find(f => f.path.endsWith("/entry.js"))!;
+      const css = result.outputFiles.find(f => f.path.endsWith("/entry.css"))!;
+      const manifestPath = here("./plugins/day-charts/plugin.json");
+      const framePath = here("./plugins/day-charts/frame.css");
+      this.addWatchFile(manifestPath);
+      this.addWatchFile(framePath);
+      const manifestText = readFileSync(manifestPath, "utf8");
+      const manifest = JSON.parse(manifestText);
+      const styles = css.text + "\n" + readFileSync(framePath, "utf8");
+      if (!build) return "export const load = async () => (" + JSON.stringify({ entry: entry.text, css: styles }) + ")";
+      const prefix = `plugins/${manifest.id}/${manifest.version}/`;
+      const asset = (name: string, source: string) => this.emitFile({type: "asset", fileName: prefix + name, source});
+      asset("plugin.json", manifestText);
+      const moduleId = asset(manifest.entry.module, entry.text);
+      const cssId = asset(manifest.entry.styles[0], styles);
+      return `async function read(url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Day Charts package could not load (" + res.status + ")");
+        return res.text();
+      }
+      export async function load() {
+        const [entry, css] = await Promise.all([read(import.meta.ROLLUP_FILE_URL_${moduleId}),read(import.meta.ROLLUP_FILE_URL_${cssId})]);
+        return {entry,css};
+      }`;
+
+    },
+  };
+}
 
 /** Where PdfView asks pdf.js to fetch them from; see standardFontDataUrl there. */
 const STANDARD_FONTS_PATH = "/standard_fonts/";
@@ -157,7 +203,7 @@ export default defineConfig(({ mode }) => ({
     include: ["plotly.js/src/traces/treemap/partition.js", "plotly.js/src/lib/angles.js"],
   } : undefined,
 
-  plugins: [portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
+  plugins: [bundledDayCharts(), portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
   clearScreen: false,
   /**
    * A widget frame with a real `src` is granted `allow-same-origin` so it can

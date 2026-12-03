@@ -16,21 +16,28 @@ export function useDayQuotes(backend:BackendConfig,symbols:string[]) {
  useEffect(()=>{setState(old=>({identity,quotes:old.identity===identity?Object.fromEntries(Object.entries(old.quotes).filter(([s])=>symbol.split(',').includes(s))):{}}));},[identity,symbol]);
  const url=useMemo(()=>symbol?buildWidgetWsUrl(connection,definition):null,[connection,symbol]);
  const subscribe=useMemo(()=>({params:{symbol}}),[symbol]);
+ const wanted=useMemo(()=>new Set(symbol.split(',')),[symbol]);
  const onMessage=useCallback((message:unknown)=>{
-  const wanted=new Set(symbol.split(','));
   const rows=(Array.isArray(message)?message:[message]).filter(isRecord);
   setState(old=>{
-   const quotes={...(old.identity===identity?old.quotes:{})};
+   const previous=old.identity===identity?old.quotes:{};
+   let quotes=previous;
    for(const row of rows){
     if(typeof row.symbol!=='string'||!wanted.has(row.symbol)||typeof row.price!=='number'||!Number.isFinite(row.price))continue;
     const at=typeof row.updated_ts==='string'?Date.parse(row.updated_ts):NaN;
     if(!Number.isFinite(at)||(quotes[row.symbol]?.at??0)>at)continue;
     const number=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?v:null;
-    quotes[row.symbol]={price:row.price,change:number(row.change),change_percent:number(row.change_percent)===null?null:Number(row.change_percent)*100,at};
+    const percent=number(row.change_percent);
+    const next={price:row.price,change:number(row.change),change_percent:percent===null?null:percent*100,at};
+    const prior=quotes[row.symbol];
+    if(prior && prior.at===at && prior.price===next.price && prior.change===next.change && prior.change_percent===next.change_percent)continue;
+    if(quotes===previous)quotes={...previous};
+    quotes[row.symbol]=next;
    }
-   return {identity,quotes};
+   return quotes===previous && old.identity===identity ? old : {identity,quotes};
   });
- },[identity,symbol]);
+ },[identity,wanted]);
  const status=useReconnectingSocket(url,subscribe,onMessage,{resolveUrl:wantsSocketTicket(connection)?plain=>ticketedWsUrl(connection,plain):undefined,reconnectKey:backendKey,reconnectOnForeground:true});
- return {quotes:state.identity===identity?Object.fromEntries(Object.entries(state.quotes).filter(([s])=>symbol.split(',').includes(s))):{},status};
+ const quotes=useMemo(()=>state.identity===identity?Object.fromEntries(Object.entries(state.quotes).filter(([s])=>wanted.has(s))):{},[state,identity,wanted]);
+ return {quotes,status};
 }
