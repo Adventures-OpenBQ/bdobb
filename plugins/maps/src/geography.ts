@@ -11,7 +11,7 @@ function bounds(g:Geometry):[number,number,number,number] {
 }
 // Fit the displaced state within its inset. Unwrap Aleutian longitudes and
 // use Mercator Y so the outline keeps its aspect ratio in the map canvas.
-function insetGeometry(geometry:Geometry,west:number,east:number):Geometry {
+function insetGeometry(geometry:Geometry,west:number,east:number,south:number,north:number):Geometry {
  const rad=Math.PI/180;
  const mercator=(lat:number)=>Math.log(Math.tan(Math.PI/4+lat*rad/2))/rad;
  const latitude=(y:number)=>(2*Math.atan(Math.exp(y*rad))-Math.PI/2)/rad;
@@ -25,9 +25,9 @@ function insetGeometry(geometry:Geometry,west:number,east:number):Geometry {
    left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);
    return [];
  });
- const scale=Math.min((east-west)/(right-left),(mercator(31)-mercator(26))/(top-bottom));
+ const scale=Math.min((east-west)/(right-left),(mercator(north)-mercator(south))/(top-bottom));
  const coordinates=visit(geometry.coordinates,(x,y)=>[
-   (west+east)/2+(x-(left+right)/2)*scale,latitude(mercator(26)+(y-bottom)*scale),
+   (west+east)/2+(x-(left+right)/2)*scale,latitude(mercator(south)+(y-bottom)*scale),
  ]);
  return {...geometry,coordinates};
 }
@@ -104,10 +104,10 @@ export class Geography {
        !layer.features.length && !map.sources.length && !map.basemap && !Object.keys(map.view).length &&
        features.some(f=>typeof f.display.value==='number')) {
      map.stateInsets=true;
-     map.view.bounds=[-125,24,-66,50];
+     map.view.bounds=[-131,22,-66,50];
      for(const feature of features) {
-       if(feature.properties.code==='AK')feature.geometry=insetGeometry(feature.geometry!,-124,-116);
-       if(feature.properties.code==='HI')feature.geometry=insetGeometry(feature.geometry!,-115,-109);
+       if(feature.properties.code==='AK')feature.geometry=insetGeometry(feature.geometry!,-129.5,-119.5,25.5,32);
+       if(feature.properties.code==='HI')feature.geometry=insetGeometry(feature.geometry!,-117,-110,25.5,29.5);
      }
     }
     delete layer.regions;

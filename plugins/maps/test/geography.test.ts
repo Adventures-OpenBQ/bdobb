@@ -52,17 +52,17 @@ test("national state shading opens on the contiguous states and retains all 51 f
  const c=fixtures.find(f=>f.id==='maps_regions' && f.params.level==='states')!;
  const input=normalizeMap(c.payload,c.mapping,c.params);
  const resolved=g.apply(input).map;
- expect(resolved.view.bounds).toEqual([-125,24,-66,50]);
+ expect(resolved.view.bounds).toEqual([-131,22,-66,50]);
  expect(resolved.layers[0].features).toHaveLength(51);
  expect(resolved.stateInsets).toBe(true);
  for(const code of ['AK','HI']) {
    const feature=resolved.layers[0].features.find(f=>f.properties.code===code)!;
    const numbers=(feature.geometry!.coordinates as unknown[]).flat(Infinity) as number[];
    for(let i=0;i<numbers.length;i+=2) {
-     expect(numbers[i]).toBeGreaterThanOrEqual(-125);
-     expect(numbers[i]).toBeLessThan(-108);
-     expect(numbers[i+1]).toBeGreaterThanOrEqual(24);
-     expect(numbers[i+1]).toBeLessThan(32);
+     expect(numbers[i]).toBeGreaterThanOrEqual(code==="AK" ? -130 : -118);
+     expect(numbers[i]).toBeLessThan(code==="AK" ? -119 : -109);
+     expect(numbers[i+1]).toBeGreaterThanOrEqual(25.5 - 1e-9);
+     expect(numbers[i+1]).toBeLessThan(code==="AK" ? 32.5 : 30);
    }
  }
  input.view={center:[-150,64],zoom:4};
