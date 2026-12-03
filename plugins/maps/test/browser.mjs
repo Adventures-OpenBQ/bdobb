@@ -145,6 +145,41 @@ try{
  }
  await page.evaluate(()=>{document.body.style.padding="";window.scrollTo(0,0);});
  await page.locator("iframe").evaluate(el=>el.style.width="650px");
+ // Maximize an automatically fitted US map, then resize again with a user camera.
+ await page.locator("iframe").evaluate(el=>el.style.width="320px");
+ await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),example);
+ await frame.waitForFunction(()=>document.querySelector(".bdobb-maps")?.getAttribute("aria-busy")==="false");
+ async function statePixelWidth() {
+   const png=await frame.locator(".maplibregl-canvas").screenshot();
+   return page.evaluate(async encoded=>{
+     const img=new Image();img.src="data:image/png;base64,"+encoded;await img.decode();
+     const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+     const ctx=c.getContext("2d");ctx.drawImage(img,0,0);
+     const data=ctx.getImageData(0,0,c.width,c.height).data;
+     let left=c.width,right=-1;
+     for(let i=0;i<data.length;i+=4){
+       if(data[i]>165 && data[i]-data[i+2]>50){
+         const x=i/4%c.width;left=Math.min(left,x);right=Math.max(right,x);
+       }
+     }
+     return right-left+1;
+   },png.toString("base64"));
+ }
+ const small=await statePixelWidth();
+ await page.locator("iframe").evaluate(el=>el.style.width="900px");
+ await frame.waitForFunction(()=>document.querySelector(".maplibregl-canvas").clientWidth===900);
+ await frame.waitForTimeout(300);
+ const large=await statePixelWidth();
+ assert(small>200 && large>2*small,`Auto-fit drawn widths: ${small} → ${large}`);
+ assert.equal(await frame.evaluate(()=>window.testModel.get("state")?.viewport),undefined);
+ await page.locator("iframe").screenshot({path:join(output,"states-maximized.png")});
+ await frame.getByRole("button",{name:"Zoom in",exact:true}).click();
+ await frame.waitForFunction(()=>window.testModel.get("state")?.viewport?.zoom>0);
+ const userCamera=await frame.evaluate(()=>window.testModel.get("state").viewport);
+ await page.locator("iframe").evaluate(el=>el.style.width="650px");
+ await frame.waitForFunction(()=>document.querySelector(".maplibregl-canvas").clientWidth===650);
+ assert.deepEqual(await frame.evaluate(()=>window.testModel.get("state").viewport),userCamera);
+ scenarios.push({id:"us-map-auto-fit",small,large,manual_camera_preserved:true});
  const timeline=fixtures.find(f=>f.id==='maps_time');checked.add(JSON.stringify({id:timeline.id,params:timeline.params}));
  await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),timeline);
  await frame.getByLabel('Map time').waitFor({timeout:10000});
