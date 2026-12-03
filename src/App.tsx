@@ -17,6 +17,8 @@ import { LeftRail } from "./components/LeftRail";
 import { WidgetLibrary, type LibraryTarget } from "./components/WidgetLibrary";
 import { useDashboardShortcuts } from "./hooks/useDashboardShortcuts";
 import { bootstrap, viewerIdFromLocation } from "./lib/bootstrap";
+import { refreshInstalledPlugins } from "./lib/plugins/packages";
+import { isPluginHostPlatform } from "./lib/plugins/platform";
 import { useDashboardStore } from "./stores/dashboardStore";
 import { selectEffective, useSettingsStore } from "./stores/settingsStore";
 
@@ -204,6 +206,12 @@ export default function App() {
     // viewerId comes from useState, so it is stable for the component's life
     // and this effect still runs exactly once.
   }, [viewerId]);
+
+  // Installed plugins, desktop only: the web build has no plugin folder. A failure costs the plugins, never startup.
+  useEffect(() => {
+    if (isPluginHostPlatform())
+      void refreshInstalledPlugins().catch((err: unknown) => logError(`failed to load installed plugins: ${err}`));
+  }, []);
 
   // Read-only by construction, not by permission checks scattered through the
   // tree: the rail, the library and the dialogs are simply not rendered, and
