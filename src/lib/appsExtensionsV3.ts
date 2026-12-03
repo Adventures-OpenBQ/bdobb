@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { isRecord } from "./isRecord";
+import { pluginWriteFits } from "./plugins/limits";
 import type { CardView, TableCardState, DashboardCard } from "./types";
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
@@ -13,7 +14,7 @@ export type ExtensionIssue = {
 };
 export type ExtensionResult<T> = { ok: true; value: T } | { ok: false; issue: ExtensionIssue };
 export type V3AppExtension = { schemaVersion: 1; profile: "v3"; tabOrder: string[]; groupsDisabled?: boolean; groupNames?: Record<string, string> };
-export type V3CardExtension = { schemaVersion: 1; profile: "v3"; instanceId?: string; sourceRef?: string; linkedChart?: DashboardCard["linkedChart"]; title?: string; view?: CardView; minimized?: boolean; paramsOpen?: boolean; table?: TableCardState };
+export type V3CardExtension = { schemaVersion: 1; profile: "v3"; instanceId?: string; sourceRef?: string; linkedChart?: DashboardCard["linkedChart"]; title?: string; view?: CardView; minimized?: boolean; paramsOpen?: boolean; table?: TableCardState; plugin?: DashboardCard["plugin"] };
 export class AppExtensionError extends Error {
   constructor(readonly issue: ExtensionIssue) {
     super(`${issue.code} at ${issue.path}: ${issue.message}`);
@@ -78,7 +79,7 @@ export function decodeV3AppExtension(value: unknown, path: string): ExtensionRes
 export function decodeV3CardExtension(value: unknown, path: string): ExtensionResult<V3CardExtension | undefined> {
   return result(() => {
     if (value === undefined) return undefined;
-    const r = header(value, ["title", "view", "minimized", "paramsOpen", "table", "instanceId", "sourceRef", "linkedChart"], path);
+    const r = header(value, ["title", "view", "minimized", "paramsOpen", "table", "instanceId", "sourceRef", "linkedChart", "plugin"], path);
     const out: V3CardExtension = { schemaVersion: 1, profile: "v3" };
     for (const field of ["instanceId", "sourceRef"] as const) if (Object.hasOwn(r, field)) {
       if (typeof r[field] !== "string" || !r[field] || r[field].length > 1024) extensionError(path, "Invalid portable source reference.");
@@ -143,6 +144,13 @@ export function decodeV3CardExtension(value: unknown, path: string): ExtensionRe
       }
       out.table = table;
     }
+    // FINOS plugin host: a plugin card's config (an object) and module state, each within the store's cap.
+    if (Object.hasOwn(r, "plugin")) {
+      const p = record(r.plugin, `${path}.plugin`);
+      keys(p, ["config", "state"], `${path}.plugin`);
+      if ((p.config !== undefined && !isRecord(p.config)) || !pluginWriteFits(p)) extensionError(`${path}.plugin`, "Invalid plugin state.");
+      out.plugin = structuredClone(p) as DashboardCard["plugin"];
+    }
     return out;
   });
 }
@@ -160,7 +168,7 @@ export function unwrapExtension<T>(decoded: ExtensionResult<T>): T {
 }
 
 export function encodeV3CardExtension(card: DashboardCard, path: string, identity: {instanceId?: string; sourceRef?: string} = {}): ExtensionResult<V3CardExtension | undefined> {
-  const allowed = new Set(["id", "widgetId", "backendId", "params", "layout", "title", "view", "minimized", "paramsOpen", "bindings", "table", "groupIds", "extensions", "linkedSource", "linkedChart"]);
+  const allowed = new Set(["id", "widgetId", "backendId", "params", "layout", "title", "view", "minimized", "paramsOpen", "bindings", "table", "groupIds", "extensions", "linkedSource", "linkedChart", "plugin"]);
   for (const [key, value] of Object.entries(card)) if (value !== undefined && !allowed.has(key)) {
     return { ok: false, issue: { code: "UNSUPPORTED_V3_STATE", path, message: "Card has state outside the v3 profile." } };
   }
@@ -169,6 +177,6 @@ export function encodeV3CardExtension(card: DashboardCard, path: string, identit
   }
   const native: Record<string, unknown> = { schemaVersion: 1, profile: "v3" };
   for (const field of ["instanceId", "sourceRef"] as const) if (identity[field] !== undefined) native[field] = identity[field];
-  for (const field of ["title", "view", "minimized", "paramsOpen", "table", "linkedChart"] as const) if (card[field] !== undefined) native[field] = card[field];
+  for (const field of ["title", "view", "minimized", "paramsOpen", "table", "linkedChart", "plugin"] as const) if (card[field] !== undefined) native[field] = card[field];
   return Object.keys(native).length === 2 ? { ok: true, value: undefined } : decodeV3CardExtension(native, path);
 }

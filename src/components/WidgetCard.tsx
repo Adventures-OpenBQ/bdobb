@@ -173,6 +173,8 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
   const minimizeButtonEnabled = useSettingsStore((s) => s.settings.minimizeButton);
   const collapseSetting = useSettingsStore((s) => s.settings.collapseWidgetControls);
   const [paramsOpen, setParamsOpen] = useState(card.paramsOpen === true);
+  // The Parameters panel element, so a plugin card's settings form can portal into it (set once it mounts).
+  const [paramsHost, setParamsHost] = useState<HTMLDivElement | null>(null);
   const toggleParams = () => {
     const open = !paramsOpen;
     setParamsOpen(open);
@@ -338,6 +340,8 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
   const tabs = widget ? bodyParams(widget, "tabs") : [];
   const forms = widget ? bodyParams(widget, "form") : [];
   const hasControls = widget ? visibleParams(widget).length > 0 : false;
+  // A plugin widget with settings draws its form into the Parameters panel.
+  const hasPluginSettings = !!resolvePluginType(widget?.type)?.widget.settings;
   const collapseControls = collapseSetting;
   const hasTitleParams = !minimized && widget !== undefined && visibleParams(widget).some((p) => (p.row ?? 0) === 0);
   const view = card.view;
@@ -1110,7 +1114,7 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
       // (resolvePluginType never answers for RENDERED_TYPES).
       default: {
         const plugin = resolvePluginType(type);
-        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} />;
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
         return <RawJsonView data={data} />;
       }
     }
@@ -1242,7 +1246,7 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
             {"•"}
           </span>
         ) : null}
-        {hasControls ? (
+        {hasControls || hasPluginSettings ? (
           <button type="button" aria-label={paramsOpen ? "Hide parameters" : "Show parameters"} aria-expanded={paramsOpen} onClick={toggleParams}>
             <ChevronIcon direction={paramsOpen ? "down" : "right"} />
           </button>
@@ -1524,7 +1528,7 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
         </div>
       </header>
       {paramsOpen && !minimized && widget && dashboard ? (
-        <div className="card-params-panel" role="region" aria-label="Parameters">
+        <div className="card-params-panel" role="region" aria-label="Parameters" ref={setParamsHost}>
           <ParamControls placement="panel" omitRowZero={hasTitleParams && (!collapseControls || controlsOpen)} widget={widget} card={card} groups={dashboard.groups} groupsDisabled={groupsDisabled} effective={params} backend={backend} onApply={(edit) => void apply(edit)} />
         </div>
       ) : null}
