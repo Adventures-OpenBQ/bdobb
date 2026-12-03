@@ -187,6 +187,13 @@
    while a save is in flight, drawn as no box -- just the .bd-form rhythm. */
 .settings-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--bd-s4); }
 .settings-fields input[type="checkbox"] { justify-self: start; }
+/* Settings > Plugins. The section reuses .bd-row, .bd-group-label, .bd-badge,
+   .bd-empty and .bd-button--danger; these rules cover only what they lack. */
+.bd-plugin-errors { margin-top: var(--bd-s4); }
+.bd-plugin-errors ul { margin: 0; padding-left: var(--bd-s5); }
+.bd-plugin-list > .bd-row:first-child { padding-top: var(--bd-s2); }
+.bd-plugin-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bd-s1) var(--bd-s3); margin-top: var(--bd-s2); font-size: var(--bd-xs); color: var(--text-muted); }
+.bd-plugin-meta code { font-family: ui-monospace, monospace; padding: 1px var(--bd-s2); border: 1px solid var(--border); border-radius: 4px; background: var(--bd-field); color: var(--text); }
 .bd-log { background: var(--bd-field); border: 1px solid var(--border); padding: var(--bd-s4); border-radius: 8px; color: var(--text-muted); font-size: var(--bd-xs); line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (pointer: coarse) {
   .bd-button,.bd-input,.bd-segments span,.bd-pill-toggle { min-height: 44px; }
