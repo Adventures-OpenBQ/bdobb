@@ -658,6 +658,8 @@ export type DashboardCard = {
    */
   paramsOpen?: boolean;
   calendar?: CalendarCardState;
+  /** A plugin-drawn card's own settings and module state, saved with the card. */
+  plugin?: { config?: Record<string, unknown>; state?: unknown };
   /** Set on a card that came from a dashboard server (workspaceDashboards.ts). Never in apps.json. */
   extensions?: { workspace?: CardWorkspaceState };
 };
