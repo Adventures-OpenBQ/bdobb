@@ -119,10 +119,11 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
       permissions: start.resolved.widget.permissions,
       notifyLimiter: new RateLimiter(NOTIFY_RATE.perSecond, NOTIFY_RATE.burst),
       notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
-      mapResource: (request: Record<string, unknown>) => {
+      cancelMapResource: (requestId:string) => resourceClient.current?.cancel(requestId)??false,
+      mapResource: (request: Record<string, unknown>,requestId?:string) => {
         const client = resourceClient.current;
         if (!client) return Promise.reject(new CommandError("unavailable", "Map resources are not available for this card"));
-        return client.fetch(request);
+        return client.fetch(request,requestId);
       },
     };
     const handle = startPluginHost(frameWindow, {

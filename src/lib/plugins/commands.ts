@@ -21,7 +21,8 @@ export type CommandContext = {
   notifyLimiter: RateLimiter;
   notify(level: NotifyLevel, text: string, label: string): void;
   /** Host-only, scoped to the current card and input generation. */
-  mapResource?(request: Record<string, unknown>): Promise<MapResource>;
+  mapResource?(request: Record<string, unknown>, requestId?: string): Promise<MapResource>;
+  cancelMapResource?(requestId: string): boolean;
 };
 
 type Result = { value: unknown; buffers?: ArrayBuffer[] };
@@ -34,6 +35,7 @@ const IMPLEMENTED: Record<string, string> = {
   "core:clipboard:write": "core:clipboard:write",
   "core:download:save": "core:download:save",
   "core:map:resource": "core:map:resource",
+  "core:map:cancel": "core:map:resource",
 };
 // Permissions of upstream commands this host does not carry out; left out of `capabilities` so a module degrades.
 const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:backend:call", "core:data:query", "core:presets"];
@@ -96,8 +98,15 @@ async function run(ctx: CommandContext, name: string, args: Record<string, unkno
   switch (name) {
     case "core:map:resource": {
       if (!ctx.mapResource) return fail("unavailable", "Map resources are not available for this card");
-      const resource = await ctx.mapResource(args);
+      const {requestId,...request}=args;
+      if(requestId!==undefined && (typeof requestId!=="string" || !/^[A-Za-z0-9_-]{1,64}$/.test(requestId)))return fail("invalid_args","Invalid map request id");
+      const resource = await (requestId===undefined ? ctx.mapResource(args) : ctx.mapResource(request,requestId as string));
       return { value: { contentType: resource.contentType, attribution: resource.attribution, size: resource.bytes.byteLength }, buffers: [resource.bytes] };
+    }
+    case "core:map:cancel": {
+      if(Object.keys(args).some(k=>k!=="requestId") || typeof args.requestId!=="string" || !/^[A-Za-z0-9_-]{1,64}$/.test(args.requestId))return fail("invalid_args","Invalid map request id");
+      if(!ctx.cancelMapResource)return fail("unavailable","Map resources are not available for this card");
+      return {value:{canceled:ctx.cancelMapResource(args.requestId)}};
     }
     case "core:asset:read": {
       const path = args.path;

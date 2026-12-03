@@ -1,0 +1,18 @@
+{
+  "dataset": "Natural Earth 10m populated places simple",
+  "version": "5.1.2",
+  "tag_object": "f1890d9f152c896d250a77557a5751a93d494776",
+  "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places_simple.geojson",
+  "source_sha256": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f",
+  "derived_sha256": "e6d2b173c0028d97d242a8632194d6103ec1863abb83a2d86ef558cc76e4a0b7",
+  "derived_fields": [
+    "names from name/nameascii/namealt/ls_name",
+    "ISO alpha2 country",
+    "geometry Point coordinates",
+    "ne_id"
+  ],
+  "records": 7330,
+  "license": "public domain",
+  "terms": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "note": "Static offline index; ambiguous or missing names are reported, with no geocoder fallback."
+}

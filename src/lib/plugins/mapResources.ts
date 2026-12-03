@@ -181,13 +181,19 @@ export async function fetchMapResource(context: MapResourceContext, request: unk
 export class MapResourceClient {
   private active = 0;
   private readonly controller = new AbortController();
+  private readonly requests = new Map<string, AbortController>();
   constructor(private readonly context: MapResourceContext) {}
-  async fetch(request: unknown): Promise<MapResource> {
+  cancel(requestId: string) { const job=this.requests.get(requestId);job?.abort();return !!job; }
+  async fetch(request: unknown, requestId?: string): Promise<MapResource> {
     if (this.controller.signal.aborted) throw canceled();
     if (this.active >= MAX_CONCURRENT) throw new CommandError("rate_limited", "Too many map resource requests");
+    if(requestId!==undefined && (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId) || this.requests.has(requestId)))throw new CommandError("invalid_args","Invalid or duplicate map request id");
+    const job=new AbortController(),stop=()=>job.abort();
+    this.controller.signal.addEventListener("abort",stop,{once:true});
+    if(requestId)this.requests.set(requestId,job);
     this.active++;
-    try { return await fetchMapResource(this.context, request, this.controller.signal); }
-    finally { this.active--; }
+    try { return await fetchMapResource(this.context, request, job.signal); }
+    finally { this.active--;this.controller.signal.removeEventListener("abort",stop);if(requestId)this.requests.delete(requestId); }
   }
   dispose() { this.controller.abort(); }
 }
