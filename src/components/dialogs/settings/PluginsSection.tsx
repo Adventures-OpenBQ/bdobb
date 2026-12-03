@@ -71,18 +71,30 @@ export function PluginsSection() {
     }
   }
 
+  // Laid out with the same bd-row rhythm as General, Widget and Layout: copy on
+  // the left, controls on the right, a rule between rows. The installed list
+  // takes the Connections group label (name plus count badge).
   return (
     <>
-      <p className="bd-muted">Plugins add widget types. Installing a plugin trusts it: only install packages you got from a source you trust.</p>
-      <div className="bd-inline">
-        <button type="button" className="bd-button" disabled={installing} onClick={() => void install(true)}>Install from file…</button>
-        {import.meta.env.TAURI_ENV_PLATFORM !== "ios" && <button type="button" className="bd-button" disabled={installing} onClick={() => void install(false)}>
-          Install from folder…
-        </button>}
-        {installing ? <span className="bd-muted" role="status">Installing…</span> : null}
+      <div className="bd-row">
+        <div className="bd-row-copy">
+          <div className="bd-row-title">Install a plugin</div>
+          <p className="bd-muted">Plugins add widget types. Installing a plugin trusts it: only install packages you got from a source you trust.</p>
+        </div>
+        <div className="bd-actions">
+          {installing ? <span className="bd-muted" role="status">Installing…</span> : null}
+          <button type="button" className="bd-button" disabled={installing} onClick={() => void install(true)}>
+            Install from file…
+          </button>
+          {import.meta.env.TAURI_ENV_PLATFORM !== "ios" ? (
+            <button type="button" className="bd-button" disabled={installing} onClick={() => void install(false)}>
+              Install from folder…
+            </button>
+          ) : null}
+        </div>
       </div>
       {reasons.length > 0 ? (
-        <div className="bd-notice bd-notice--error" role="alert">
+        <div className="bd-notice bd-notice--error bd-plugin-errors" role="alert">
           <ul>
             {reasons.map((r) => (
               <li key={r}>{r}</li>
@@ -90,19 +102,32 @@ export function PluginsSection() {
           </ul>
         </div>
       ) : null}
-      {plugins.length === 0 ? <p className="bd-muted">No plugins installed.</p> : null}
-      {plugins.map((p) => (
-        <div key={`${p.id}@${p.version}`} className="bd-inline">
-          <div>
-            <div>{`${p.id} ${p.version}`}</div>
-            <div>{p.name}</div>
-            <div className="bd-muted">{`Handles: ${typesOf(p).join(", ")}`}</div>
-          </div>
-          <button type="button" className="bd-button" onClick={() => void remove(p)}>
-            Remove
-          </button>
+      <div className="bd-group-label">
+        Installed <span className="bd-badge">{plugins.length}</span>
+      </div>
+      {plugins.length === 0 ? (
+        <p className="bd-empty bd-muted">No plugins installed.</p>
+      ) : (
+        <div className="bd-plugin-list">
+          {plugins.map((p) => (
+            <div key={`${p.id}@${p.version}`} className="bd-row">
+              <div className="bd-row-copy">
+                <div className="bd-row-title">{p.name}</div>
+                {p.description !== "" ? <p className="bd-muted">{p.description}</p> : null}
+                <div className="bd-plugin-meta">
+                  <code>{`${p.id} ${p.version}`}</code>
+                  <span>{`Handles: ${typesOf(p).join(", ")}`}</span>
+                </div>
+              </div>
+              <div className="bd-actions">
+                <button type="button" className="bd-button bd-button--danger" aria-label={`Remove ${p.name}`} onClick={() => void remove(p)}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </>
   );
 }
