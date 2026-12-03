@@ -15,7 +15,7 @@ fn shell_page() -> String {
     format!("<!doctype html><html data-ws=\"{{&quot;probes&quot;:[&quot;connect&quot;,&quot;img&quot;,&quot;inline&quot;,&quot;eval&quot;]}}\"><head><meta charset=\"utf-8\"><meta name=\"referrer\" content=\"no-referrer\"><style>html,body,#root{{margin:0;width:100%;height:100%;overflow:hidden}}</style></head><body><div id=\"root\"></div><script>{SHELL}</script></body></html>")
 }
 
-/// Serves the sandboxed plugin frame (`bdobb-plugin://localhost/`; `http://bdobb-plugin.localhost/` on Windows/Linux).
+/// Serves the sandboxed plugin frame (`bdobb-plugin://localhost/`; `http://bdobb-plugin.localhost/` on Windows).
 /// The policy is a real response header so the frame cannot loosen it.
 pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     builder.register_uri_scheme_protocol("bdobb-plugin", |_ctx, _req| {
