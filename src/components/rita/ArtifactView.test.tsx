@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildTraitState } from "../../lib/plugins/traits";
+import type { InstalledPlugin, ResolvedPluginWidget } from "../../lib/plugins/manifest";
+import { usePluginRegistryStore } from "../../lib/plugins/registry";
 import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
+import type { BackendConfig, WidgetDef } from "../../lib/types";
+import { useBackendsStore } from "../../stores/backendsStore";
 import { useSettingsStore } from "../../stores/settingsStore";
+import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
 import { ARTIFACT_CSP, ArtifactChart, ArtifactView, MAX_ARTIFACT_ROWS } from "./ArtifactView";
 
 const renderPlot = vi.fn((_node: HTMLElement, _figure: unknown) => Promise.resolve());
@@ -19,6 +25,92 @@ vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
 const logError = vi.fn((_message: string) => Promise.resolve());
 vi.mock("../../lib/logger", () => ({ logError: (message: string) => logError(message) }));
+
+const platform = vi.hoisted(() => ({ on: true }));
+vi.mock("../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platform.on }));
+const pluginRendererSpy = vi.hoisted(() => vi.fn());
+vi.mock("../renderers/PluginRenderer", () => ({
+  PluginRenderer: (props: unknown) => {
+    pluginRendererSpy(props);
+    return <div data-testid="plugin-frame" />;
+  },
+}));
+
+const snapshotContent = { schema: "arts-chart-snapshot/1", symbol: "AAPL" };
+const snapshotPlugin: InstalledPlugin = {
+  id: "arts",
+  version: "1.0.0",
+  name: "Arts",
+  description: "",
+  entry: { module: "entry.js", styles: [] },
+  files: {},
+  digest: "",
+  csp: {},
+  widgets: [{ id: "snap", name: "Snap", description: "", params: [], handles: [{ type: "arts_chart" }], permissions: [], grid: { w: 6, h: 4 }, model: { traits: { data: { bind: "data", access: "read" } } } }],
+  artifacts: [{ type: "arts_chart_snapshot", widget: "snap" }],
+};
+const backend = (id: string) => ({ id, name: id, baseUrl: `https://${id}.example` }) as unknown as BackendConfig;
+const regWidget = (type: string, backendId: string) => ({ id: `${type}-${backendId}`, type, backendId }) as unknown as WidgetDef;
+
+describe("ArtifactView plugin artifacts", () => {
+  beforeEach(() => {
+    platform.on = true;
+    pluginRendererSpy.mockClear();
+    usePluginRegistryStore.getState().setInstalled([snapshotPlugin]);
+    useWidgetRegistryStore.setState({ widgets: [regWidget("other", "b0"), regWidget("arts_chart", "b1"), regWidget("arts_chart", "b2")] });
+    useBackendsStore.setState({ backends: [backend("b0"), backend("b1"), backend("b2")] });
+  });
+
+  it("mounts the resolved plugin widget's frame for a plugin artifact type", () => {
+    render(<ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "u1", content: snapshotContent }} />);
+    const props = pluginRendererSpy.mock.calls.at(-1)![0];
+    expect(props.resolved.widget.id).toBe("snap");
+    expect(props.data).toBe(snapshotContent);
+    expect(props.card).toMatchObject({ id: "u1", params: {} });
+    expect(props.effectiveParams).toEqual({});
+    expect(props.backend?.id).toBe("b1");
+  });
+
+  it("gives the frame no backend when no connected widget is of a handled type", () => {
+    useWidgetRegistryStore.setState({ widgets: [regWidget("other", "b0")] });
+    render(<ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "u5", content: snapshotContent }} />);
+    expect(pluginRendererSpy.mock.calls.at(-1)![0].backend).toBeUndefined();
+  });
+
+  it("passes untrusted content through by identity and chooses the backend without reading it", () => {
+    const hostile = { ...snapshotContent, url: "https://attacker.example/x", backendId: "b2", backend: { id: "b2" } };
+    render(<ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "u6", content: hostile }} />);
+    const props = pluginRendererSpy.mock.calls.at(-1)![0];
+    expect(props.data).toBe(hostile);
+    expect(props.backend?.id).toBe("b1");
+  });
+
+  it("shows the install hint (not JSON) when no plugin answers but the schema is present", () => {
+    usePluginRegistryStore.getState().setInstalled([]);
+    render(<ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "u2", content: snapshotContent }} />);
+    expect(screen.getByText("Install the Art's Charts widget to see this snapshot")).toBeInTheDocument();
+    expect(pluginRendererSpy).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the install hint, not a frame, when the platform has no plugin host", () => {
+    platform.on = false;
+    render(<ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "u3", content: snapshotContent }} />);
+    expect(screen.getByText("Install the Art's Charts widget to see this snapshot")).toBeInTheDocument();
+    expect(pluginRendererSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows raw JSON for an unknown type with no snapshot schema", () => {
+    render(<ArtifactView artifact={{ type: "mystery", uuid: "u4", content: { a: 1 } }} />);
+    expect(screen.getByText(/"a": 1/)).toBeInTheDocument();
+    expect(screen.queryByText(/Install the Art's Charts/)).toBeNull();
+  });
+
+  it("the snapshot widget declares no writable trait, so the chat frame can write nothing", () => {
+    const resolved: ResolvedPluginWidget = { plugin: snapshotPlugin, widget: snapshotPlugin.widgets[0] };
+    const base = { data: snapshotContent, params: {}, theme: "dark", config: {}, state: null, capabilities: {} };
+    expect(buildTraitState(resolved.widget, base).writable).toEqual([]);
+  });
+});
 
 describe("ArtifactView", () => {
   it("renders a table capped at 50 rows with a note and formatted numbers", () => {
