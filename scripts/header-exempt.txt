@@ -11,6 +11,9 @@ docs/releases/validation/
 # Historical design mockups are evidence, not application source.
 docs/superpowers/specs/
 
+# Vendored FINOS Workspace plugin shell (Apache-2.0); byte-for-byte, hash pinned in src-tauri/plugin-shell/shell.hash.
+src-tauri/plugin-shell/shell.js
+
 # Upstream license evidence and audit records retain their own notices.
 LICENSES/dependency-evidence/
 
