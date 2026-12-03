@@ -70,6 +70,7 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
   let pendingCommands = 0;
   let nextExport = 1;
   let loadTimer: ReturnType<typeof setTimeout> | undefined;
+  let pingTimer: ReturnType<typeof setInterval> | undefined;
 
   const post = (message: unknown, transfer: Transferable[] = []) => port?.postMessage(message, transfer);
 
@@ -93,6 +94,7 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     window.removeEventListener("message", onWindowMessage);
     for (const timer of timers) clearTimeout(timer);
     timers.clear();
+    if (pingTimer) clearInterval(pingTimer);
     if (port) {
       try {
         post({ t: "dispose" });
@@ -167,7 +169,7 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     if (!loadSent || running) return;
     running = true;
     if (loadTimer) cancel(loadTimer);
-    const ping = setInterval(() => {
+    pingTimer = setInterval(() => {
       if (missedPings >= MISSED_PINGS) {
         end("runtime", "Not responding");
         return;
@@ -175,7 +177,6 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
       missedPings += 1;
       post({ t: "ping", seq: ++pingSeq });
     }, PING_INTERVAL_MS);
-    timers.add(ping);
     opts.onLoaded(exports);
     if (held) post({ t: "push", traits: held });
     held = null;

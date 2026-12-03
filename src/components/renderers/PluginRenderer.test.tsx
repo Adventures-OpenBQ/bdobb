@@ -194,6 +194,24 @@ describe("PluginRenderer", () => {
     expect(container.querySelector("iframe")).toBe(frame);
   });
 
+  test("a card notice clears itself after 8 seconds", async () => {
+    await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    ready();
+    send(HELLO);
+    send({ t: "loaded", exports: [] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await act(async () => void guest!.postMessage({ t: "invoke", id: 1, name: "core:ui:notify", msg: { level: "info", text: "hello" } }));
+      expect(screen.getByRole("status").textContent).toBe("Plotly: hello");
+      act(() => void vi.advanceTimersByTime(7999));
+      expect(screen.queryByRole("status")).not.toBeNull();
+      act(() => void vi.advanceTimersByTime(1));
+      expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("an unavailable or ungranted command is refused and the card stays alive", async () => {
     const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     const frame = container.querySelector("iframe");
