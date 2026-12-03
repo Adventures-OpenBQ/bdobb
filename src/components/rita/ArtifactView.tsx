@@ -1,13 +1,14 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { ClientArtifact } from "../../lib/agent/types";
 import { isPlotlyFigure, type PlotlyFigure } from "../../lib/chartShapes";
 import { isRecord } from "../../lib/isRecord";
 import { logError } from "../../lib/logger";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { pluginArtifactBackendId, resolvePluginArtifact, usePluginRegistryStore } from "../../lib/plugins/registry";
+import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import type { DashboardCard, WidgetDef } from "../../lib/types";
 import { useBackendsStore } from "../../stores/backendsStore";
 import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
@@ -138,19 +139,31 @@ function ArtifactHtml({ name, content }: { name?: string; content: string }) {
   );
 }
 
+const NO_PARAMS = {};
+
+/** The widget with every trait forced to "read": a chat frame is read-only whatever the plugin's manifest declares. */
+function readOnly(resolved: ResolvedPluginWidget): ResolvedPluginWidget {
+  const traits = resolved.widget.model?.traits;
+  if (!traits) return resolved;
+  const model = { ...resolved.widget.model, traits: Object.fromEntries(Object.entries(traits).map(([name, t]) => [name, { ...t, access: "read" as const }])) };
+  return { ...resolved, widget: { ...resolved.widget, model } };
+}
+
 /** An artifact type an installed plugin widget draws; content is untrusted and goes to the frame as data only. */
 function PluginArtifact({ artifact }: { artifact: ClientArtifact }) {
   usePluginRegistryStore((s) => s.plugins); // an install re-resolves
   const widgets = useWidgetRegistryStore((s) => s.widgets);
-  const resolved = resolvePluginArtifact(artifact.type);
+  const found = resolvePluginArtifact(artifact.type);
+  const resolved = useMemo(() => found && readOnly(found), [found?.plugin, found?.widget]); // eslint-disable-line react-hooks/exhaustive-deps
   const backendId = resolved ? pluginArtifactBackendId(resolved.plugin, widgets) : undefined;
   const backend = useBackendsStore((s) => s.backends.find((b) => b.id === backendId));
   if (resolved && isPluginHostPlatform()) {
-    const card = { id: artifact.uuid, widgetId: resolved.widget.id, backendId: "", params: {} } as unknown as DashboardCard;
+    // Namespaced: the uuid is the agent's to choose, and must never name a dashboard card or a live plugin handle.
+    const card = { id: `artifact:${artifact.uuid}`, widgetId: resolved.widget.id, backendId: "", params: {} } as unknown as DashboardCard;
     const widget = { id: resolved.widget.id, type: artifact.type } as unknown as WidgetDef;
     return (
       <div className="artifact-plugin" key={artifact.uuid}>
-        <PluginRenderer widget={widget} data={artifact.content} card={card} resolved={resolved} backend={backend} effectiveParams={{}} />
+        <PluginRenderer widget={widget} data={artifact.content} card={card} resolved={resolved} backend={backend} effectiveParams={NO_PARAMS} />
       </div>
     );
   }

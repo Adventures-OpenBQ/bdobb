@@ -18,6 +18,7 @@ import { fetchSnapshotPng, fetchWidgetPath } from "../dataClient";
 import type { BackendConfig } from "../types";
 import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
 import { BundleIntegrityError } from "./packages";
+import { COMMAND_TIMEOUT_MS } from "./limits";
 import { MAX_EXPORT_BYTES } from "./protocol";
 import type { InstalledPlugin } from "./manifest";
 
@@ -107,8 +108,24 @@ describe("snapshot PNG read", () => {
     const r = await dispatchCommand(allowed(), "core:backend:call", { path: good });
     expect(r.value).toEqual({ status: 200 });
     expect(new Uint8Array(r.buffers![0])).toEqual(new Uint8Array([137, 80, 78, 71]));
-    expect(fetchSnapshotPng).toHaveBeenCalledWith(backend, good);
+    expect(fetchSnapshotPng).toHaveBeenCalledWith(backend, good, expect.any(AbortSignal));
     expect(fetchWidgetPath).not.toHaveBeenCalled();
+  });
+  test("bounds the read: the signal passed aborts once the command timeout elapses", async () => {
+    vi.useFakeTimers();
+    try {
+      let signal!: AbortSignal;
+      vi.mocked(fetchSnapshotPng).mockImplementation((_b, _p, s) => {
+        signal = s!;
+        return Promise.resolve({ status: 404 });
+      });
+      await dispatchCommand(allowed(), "core:backend:call", { path: good });
+      expect(signal.aborted).toBe(false);
+      vi.advanceTimersByTime(COMMAND_TIMEOUT_MS);
+      expect(signal.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   test("needs the core:backend:call permission", async () => {
     await expect(dispatchCommand(ctx, "core:backend:call", { path: good })).rejects.toMatchObject({ code: "not_granted" });

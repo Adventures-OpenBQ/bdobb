@@ -8,7 +8,7 @@ import { fetchSnapshotPng, fetchWidgetPath } from "../dataClient";
 import type { BackendConfig } from "../types";
 import { logError } from "../logger";
 import { saveBinaryFile } from "../saveTextFile";
-import { LINK_PROTOCOLS, MAX_CLIPBOARD_BYTES, MAX_NOTIFY_LENGTH, NOTIFY_LEVELS } from "./limits";
+import { COMMAND_TIMEOUT_MS, LINK_PROTOCOLS, MAX_CLIPBOARD_BYTES, MAX_NOTIFY_LENGTH, NOTIFY_LEVELS } from "./limits";
 import type { InstalledPlugin } from "./manifest";
 import { BundleIntegrityError, isSafePath, loadAsset } from "./packages";
 import { CommandError, MAX_EXPORT_BYTES } from "./protocol";
@@ -113,7 +113,7 @@ async function run(ctx: CommandContext, name: string, args: Record<string, unkno
         if (!ctx.backend) return fail("unavailable", "The chart has no connected backend");
         if (!(typeof params === "object" && params !== null && !Array.isArray(params) && Object.keys(params).length === 0))
           return fail("invalid_args", "The snapshot path takes no parameters");
-        const result = await fetchSnapshotPng(ctx.backend, path);
+        const result = await fetchSnapshotPng(ctx.backend, path, AbortSignal.timeout(COMMAND_TIMEOUT_MS));
         // fetchSnapshotPng's bytes own their whole buffer (readCapped), so it is exactly the PNG.
         return result.status === 404 ? { value: { status: 404 } } : { value: { status: 200 }, buffers: [result.bytes.buffer as ArrayBuffer] };
       }

@@ -66,7 +66,7 @@ describe("ArtifactView plugin artifacts", () => {
     const props = pluginRendererSpy.mock.calls.at(-1)![0];
     expect(props.resolved.widget.id).toBe("snap");
     expect(props.data).toBe(snapshotContent);
-    expect(props.card).toMatchObject({ id: "u1", params: {} });
+    expect(props.card).toMatchObject({ id: "artifact:u1", params: {} });
     expect(props.effectiveParams).toEqual({});
     expect(props.backend?.id).toBe("b1");
   });
@@ -105,10 +105,26 @@ describe("ArtifactView plugin artifacts", () => {
     expect(screen.queryByText(/Install the Art's Charts/)).toBeNull();
   });
 
-  it("the snapshot widget declares no writable trait, so the chat frame can write nothing", () => {
-    const resolved: ResolvedPluginWidget = { plugin: snapshotPlugin, widget: snapshotPlugin.widgets[0] };
+  it("forces every trait read-only and namespaces the card id, whatever the widget declares", () => {
+    const rw = { ...snapshotPlugin.widgets[0], model: { traits: { data: { bind: "data", access: "read" }, state: { bind: "state", access: "readwrite" }, params: { bind: "params", access: "readwrite" } } } };
+    const plugin = { ...snapshotPlugin, widgets: [rw] } as InstalledPlugin;
+    usePluginRegistryStore.getState().setInstalled([plugin]);
     const base = { data: snapshotContent, params: {}, theme: "dark", config: {}, state: null, capabilities: {} };
+    expect(buildTraitState(rw as InstalledPlugin["widgets"][number], base).writable).toEqual(["state", "params"]);
+    render(<ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "dash-card-1", content: snapshotContent }} />);
+    const props = pluginRendererSpy.mock.calls.at(-1)![0];
+    const resolved = props.resolved as ResolvedPluginWidget;
     expect(buildTraitState(resolved.widget, base).writable).toEqual([]);
+    expect(props.card.id).toBe("artifact:dash-card-1");
+  });
+
+  it("hands the frame the same resolved widget and params across re-renders", () => {
+    const view = () => <ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "u7", content: snapshotContent }} />;
+    const { rerender } = render(view());
+    rerender(view());
+    const [first, second] = pluginRendererSpy.mock.calls.slice(-2).map((c) => c[0]);
+    expect(second.resolved.widget).toBe(first.resolved.widget);
+    expect(second.effectiveParams).toBe(first.effectiveParams);
   });
 });
 
