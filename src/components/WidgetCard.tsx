@@ -445,7 +445,7 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
    * losing its JSON item to a view it never shows. ViewToggle still displays
    * the stray value (disabled) so the user can clear it.
    */
-  const isTransposed = view === "transposed" && TRANSPOSABLE_TYPES.has(widget?.type ?? "");
+  const isTransposed = view === "transposed" && (isTableType(widget?.type) || widget?.type === "local_table");
   // A backend table's whole payload is on the client, so the table worker owns
   // it like a local file (Pivot drawer, linked tables) -- unless the payload is
   // past the worker's ceiling. SSRM tables are other widget types and never
@@ -517,7 +517,7 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
       }
     }
     return list;
-  }, [widget, data, tableSpec, card.linkedSource, managedTable]);
+  }, [widget, data, tableSpec]);
 
   // No export surface at all for the built-in and document cards: fetchesData
   // is already the "this card has a fetched payload" predicate (it is false
@@ -1255,7 +1255,7 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
             spec={tableSpec}
             // An AG card too large for the worker gets the same starting pivot
             // in-thread (tableState.pivot ?? pivotPreset), and its starting sort.
-            pivotPreset={ag?.pivot ?? widget?.pivot}
+            pivotPreset={ag?.pivot}
             rowIdColumn={ag?.rowIdColumn}
             state={ag?.sorting && !card.table?.sorting ? { ...card.table, sorting: ag.sorting } : card.table}
             onStateChange={(patch) => void saveTable(patch)}

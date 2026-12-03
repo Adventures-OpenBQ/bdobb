@@ -8,13 +8,12 @@
  * unmappable AG response must feed the store nothing.
  */
 import { act, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: globalThis.fetch }));
 vi.mock("../lib/plotly", () => ({ renderPlot: () => Promise.resolve(), purgePlot: () => {}, REGISTERED_TRACE_TYPES: new Set(["scatter"]) }));
 vi.mock("react-grid-layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, WidthProvider: (C: unknown) => C }));
 import { DashboardGrid } from "./DashboardGrid";
 import { TableExecutionRuntime } from "./TableExecutionRuntime";
-import { __resetStatementYearEndsForTests } from "../hooks/useStatementYearEnds";
 import { tableExecutionStore } from "../stores/tableExecutionStore";
 import { useBackendsStore } from "../stores/backendsStore";
 import { useDashboardStore } from "../stores/dashboardStore";
@@ -23,7 +22,6 @@ import { backend, card as makeCard, widget as makeWidget } from "../test/fixture
 import { startMockServer } from "../test/mockServer";
 import { Boundary } from "../test/tableWorkerBoundary";
 
-afterEach(() => __resetStatementYearEndsForTests());
 
 /** Render a linked table on tab A whose AG source lives (unmounted) on tab B, and
  * return every setBackendRows call the headless runner made for that source. */
