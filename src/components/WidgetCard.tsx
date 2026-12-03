@@ -18,8 +18,8 @@ import { useResolvedTheme } from "../hooks/useResolvedTheme";
 import { useWidgetData } from "../hooks/useWidgetData";
 import { useCardRequest } from "../hooks/useCardRequest";
 import { UNRESOLVED_BACKEND_ID } from "../lib/appsJson";
-import { AG_GRID_TYPES, BUILTIN_BACKEND_ID, SSRM_TYPES, fetchesData, isTableType } from "../lib/builtins";
-import { agGridToTable } from "../lib/agGrid";
+import { BUILTIN_BACKEND_ID, SSRM_TYPES, fetchesData, isTableType } from "../lib/builtins";
+import { useAgTranslation } from "../hooks/useAgTranslation";
 import { rowChartAxes, rowsOf } from "../lib/chartShapes";
 import { dataUpdateText } from "../lib/cron";
 import { authHeaders, buildIframeWidgetUrl } from "../lib/dataClient";
@@ -378,21 +378,12 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
   const { status, data: rawData, error, warnings, retry, attempt, run, stale, intervalMs, completedAt, stalePastInterval, dataStale } =
     useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange);
   // Translate an AG Grid response once, here where the card derives its data,
-  // so the rows and TableSpec that flow to the worker, exports, linked
-  // children and both renderers are the translated ones -- not the AG
-  // envelope. Memoised on the payload and declared data so it neither
-  // re-translates every render nor re-triggers setBackendRows. `null` for a
-  // non-AG widget and for an AG response that cannot be mapped; `agOk` is false
-  // only in the latter case, which then falls to the raw view.
-  const ag = useMemo(
-    () => (AG_GRID_TYPES.has(widget?.type ?? "") ? agGridToTable(rawData, widget?.agGridData) : null),
-    [widget?.type, rawData, widget?.agGridData],
-  );
-  const agOk = !AG_GRID_TYPES.has(widget?.type ?? "") || ag !== null;
-  const data = ag ? ag.rows : rawData;
-  // The effective spec: the AG translator's for a translated widget, the
-  // manifest's otherwise.
-  const tableSpec = ag ? ag.table : widget?.table;
+  // so the rows and TableSpec that flow to the worker, exports, linked children
+  // and both renderers are the translated ones -- not the AG envelope. Shared
+  // with the headless off-tab feeder (BackendSourceRunner) so both translate
+  // identically. `agOk` is false only for an unmappable AG response, which then
+  // falls to the raw view.
+  const { ag, agOk, data, tableSpec } = useAgTranslation(widget, rawData);
 
   // The timer's tooltip, as the Workspace words it. `stale` (un-run edits) is
   // the run-button card's message; `stalePastInterval` (an old answer) only

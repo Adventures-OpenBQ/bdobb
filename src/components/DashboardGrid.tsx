@@ -3,6 +3,7 @@
 
 import RGL, { WidthProvider } from "react-grid-layout";
 import { useEffect } from "react";
+import { useAgTranslation } from "../hooks/useAgTranslation";
 import { useCardRequest } from "../hooks/useCardRequest";
 import { useWidgetData } from "../hooks/useWidgetData";
 import { logError } from "../lib/logger";
@@ -191,12 +192,22 @@ function BackendSourceRunner({ card, dashboard }: { card: DashboardCard; dashboa
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
   const backend = useBackendsStore((s) => s.backends.find((b) => b.id === (widget?.backendId ?? card.backendId)));
   const { fiscalYearEnd, hold, query, exchange } = useCardRequest(card, widget, backend, dashboard);
-  const { status, data, error } = useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange);
+  const { status, data: rawData, error } = useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange);
+  // WidgetCard's own AG translation, so an off-tab AG source feeds its linked
+  // children the translated rows and the carried {spec,pivot,sorting} -- not the
+  // raw envelope. OffTabSources already selected this card by isBackendTable
+  // (true for AG types), so agOk is the only extra gate: an unmappable AG
+  // response feeds nothing, exactly as the mounted card would.
+  const { ag, agOk, data } = useAgTranslation(widget, rawData);
   // WidgetCard's hand-over, unchanged: every outcome reaches the store.
   const failed = status === "error" || status === "incomplete";
   useEffect(() => {
+    if (!agOk) return;
     if (failed) tableExecutionStore.setBackendRows(dashboard.id, card.id, new Error(error ?? "Request failed"));
-    else if (status === "ready" && data !== null) tableExecutionStore.setBackendRows(dashboard.id, card.id, data);
-  }, [dashboard.id, card.id, data, status, failed, error]);
+    else if (status === "ready" && data !== null) {
+      if (ag) tableExecutionStore.setBackendRows(dashboard.id, card.id, data, { spec: ag.table, pivot: ag.pivot, sorting: ag.sorting });
+      else tableExecutionStore.setBackendRows(dashboard.id, card.id, data);
+    }
+  }, [dashboard.id, card.id, data, status, failed, error, ag, agOk]);
   return null;
 }
