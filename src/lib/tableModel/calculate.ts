@@ -296,7 +296,9 @@ export function calculateTable(input: {
             totalCells.clear();
             for (const column of pivot.columns.filter(c => c.field !== LABEL_FIELD && (!execution || model.subtotals.grandTotal))) {
                 const full = new Map((column.splitKeys ?? []).map((key, i) => [model.layout.columns[i], key]));
-                const value = calculateScope(scopeRows(surviving, pool, full), full);
+                // Without execution-specific normalization, an unsplit column total
+                // has the grand total's exact surviving rows and calculation context.
+                const value = !execution && full.size === 0 ? totals : calculateScope(scopeRows(surviving, pool, full), full);
                 const cell = aggregateHeaders.some(f => f.id === column.measureId) ? value.formulas.cells.get(column.measureId!) : value.measures.cells.get(column.measureId!);
                 if (cell)
                     totalCells.set(column.field, cell);
