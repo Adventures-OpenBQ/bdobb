@@ -134,7 +134,7 @@ describe("PluginRenderer", () => {
         theme: { mode: expect.stringMatching(/^(dark|light)$/) },
         config: {},
         state: undefined,
-        capabilities: ["core:ui:notify"],
+        capabilities: ["core:default", "core:ui:notify"],
       },
       writable: [],
       permissions: ["core:ui:notify"],
@@ -176,6 +176,35 @@ describe("PluginRenderer", () => {
     send(HELLO);
     send({ t: "error", phase: "render", message: "boom" });
     expect(screen.getByText(/boom/)).toBeTruthy();
+  });
+
+  test("an invoke is answered through the command dispatcher and a notice shows in the card", async () => {
+    const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const frame = container.querySelector("iframe");
+    ready();
+    send(HELLO);
+    send({ t: "loaded", exports: [] });
+    await act(async () => void guest!.postMessage({ t: "invoke", id: 1, name: "core:ui:notify", msg: { level: "info", text: "hello" } }));
+    expect(sent("result")).toEqual([{ t: "result", id: 1, ok: true, value: {} }]);
+    expect(screen.getByRole("status").textContent).toBe("Plotly: hello");
+    // The notice must not remount the frame: it posts ws-shell-ready only once.
+    expect(container.querySelector("iframe")).toBe(frame);
+  });
+
+  test("an unavailable or ungranted command is refused and the card stays alive", async () => {
+    const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+    const frame = container.querySelector("iframe");
+    ready();
+    send(HELLO);
+    send({ t: "loaded", exports: [] });
+    await act(async () => void guest!.postMessage({ t: "invoke", id: 1, name: "core:proxy:call", msg: {} }));
+    await act(async () => void guest!.postMessage({ t: "invoke", id: 2, name: "core:clipboard:write", msg: { text: "x" } }));
+    expect(sent("result")).toEqual([
+      { t: "result", id: 1, ok: false, error: { name: "unavailable", message: expect.any(String) } },
+      { t: "result", id: 2, ok: false, error: { name: "not_granted", message: expect.any(String) } },
+    ]);
+    expect(container.querySelector("iframe")).toBe(frame);
+    expect(sent("dispose")).toEqual([]);
   });
 
   test("unmount disposes the host", async () => {
