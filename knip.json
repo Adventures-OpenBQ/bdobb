@@ -1,26 +1,41 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": [
-    "scripts/*.mjs",
-    "web/entry.mjs",
-    "deploy/reference-demo/vercel/build.mjs",
-    "playwright.webkit.config.ts"
-  ],
-  "ignore": [
-    "LICENSES/**",
-    "src-tauri/plugin-shell/**"
-  ],
-  "ignoreBinaries": [
-    "openssl"
-  ],
-  "ignoreDependencies": [
-    "@blocknote/core"
-  ],
   "ignoreExportsUsedInFile": true,
   "rules": {
     "exports": "warn",
     "types": "warn",
     "enumMembers": "warn",
     "duplicates": "warn"
+  },
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.mjs",
+        "web/entry.mjs",
+        "deploy/reference-demo/vercel/build.mjs",
+        "playwright.webkit.config.ts",
+        "plugins/vega/render.mjs"
+      ],
+      "ignore": [
+        "LICENSES/**",
+        "src-tauri/plugin-shell/**"
+      ],
+      "ignoreBinaries": [
+        "openssl"
+      ],
+      "ignoreDependencies": [
+        "@blocknote/core"
+      ]
+    },
+    "plugins/maps": {
+      "entry": [
+        "src/render.ts",
+        "test/*.test.ts"
+      ],
+      "ignoreDependencies": [
+        "sane-topojson",
+        "us-atlas"
+      ]
+    }
   }
 }
