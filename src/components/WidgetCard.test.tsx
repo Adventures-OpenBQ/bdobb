@@ -4702,6 +4702,51 @@ describe("Pivot on a backend table", () => {
     expect(screen.queryByRole("button", { name: "Pivot" })).toBeNull();
   });
 });
+
+// A translated AG Grid widget is an ordinary backend table; an untranslatable
+// response is a plain raw card with none of the table affordances.
+describe("AG Grid widget as a backend table", () => {
+  const rows = [{ region: "APAC", revenue: 100 }, { region: "EMEA", revenue: 50 }];
+  function renderAg(data: unknown, type = "aggrid-table") {
+    worker.fits = false; // in-thread path: the toolbar's Pivot/Filter live there
+    register({ type });
+    useWidgetData.mockReturnValue({ status: "ready", data, retry: vi.fn(), attempt: 0 });
+    useDashboardStore.setState({
+      dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [card] }] }],
+      activeId: "d1",
+      activeTabId: "t1",
+    });
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+  }
+
+  it("a mappable response shows the same Pivot, Filter rows and Columns items as a type:table widget", async () => {
+    renderAg(rows);
+    expect(screen.getByRole("button", { name: "Pivot" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter rows" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    expect(screen.getByRole("menuitem", { name: /^Columns/ })).toBeInTheDocument();
+    expect(screen.queryByTestId("raw-json")).toBeNull();
+  });
+
+  it("a type:table widget with the same rows shows those same affordances (the control)", async () => {
+    renderAg(rows, "table");
+    expect(screen.getByRole("button", { name: "Pivot" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter rows" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    expect(screen.getByRole("menuitem", { name: /^Columns/ })).toBeInTheDocument();
+  });
+
+  it("an untranslatable response shows the raw view with none of them, and feeds the worker nothing", async () => {
+    const { tableExecutionStore } = await import("../stores/tableExecutionStore");
+    const handOver = vi.spyOn(tableExecutionStore, "setBackendRows").mockImplementation(() => {});
+    renderAg({ not: "a grid" }); // a dict with no array-valued entries does not map
+    expect(screen.getByTestId("raw-json")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pivot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Filter rows" })).toBeNull();
+    expect(handOver).not.toHaveBeenCalled();
+    handOver.mockRestore();
+  });
+});
 describe('managed SSRM consumer controls',()=>{
  function setupManaged(view?:DashboardCard['view']){
   register({type:'table_ssrm',provider:'managed-native',protocolVersion:1});

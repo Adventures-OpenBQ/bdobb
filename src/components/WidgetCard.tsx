@@ -23,7 +23,8 @@ import { useStatementRows } from "../hooks/useStatementRows";
 import { useWidgetData } from "../hooks/useWidgetData";
 import { useCardRequest } from "../hooks/useCardRequest";
 import { UNRESOLVED_BACKEND_ID } from "../lib/appsJson";
-import { BUILTIN_BACKEND_ID, SSRM_TYPES, fetchesData } from "../lib/builtins";
+import { AG_GRID_TYPES, BUILTIN_BACKEND_ID, SSRM_TYPES, fetchesData, isTableType } from "../lib/builtins";
+import { agGridToTable } from "../lib/agGrid";
 import { rowChartAxes, rowsOf } from "../lib/chartShapes";
 import { dataUpdateText } from "../lib/cron";
 import { authHeaders, buildIframeWidgetUrl } from "../lib/dataClient";
@@ -152,8 +153,6 @@ const NON_TABULAR_TITLE = "Only JSON export is available for this payload";
  */
 const NOTHING_TO_TRANSPOSE_TITLE = "Nothing to transpose";
 
-/** The only two card types the transposed view is offered on, and reachable on. */
-const TRANSPOSABLE_TYPES = new Set(["table", "local_table"]);
 /**
  * Types whose renderer takes `refreshKey` and reloads itself on a Refresh,
  * whatever fetchesData says about the card. Kept in step with body(): every
@@ -395,7 +394,22 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // Statement fiscal relabelling (useStatementRows says why). Named `fiscalRows`:
   // `fiscal` above is the card's own FY-ends lookup.
   const fiscalRows = useStatementRows(widget, backend, query, rawData);
-  const data = fiscalRows.data;
+  // Translate an AG Grid response once, here where the card derives its data,
+  // so the rows and TableSpec that flow to the worker, exports, linked
+  // children and both renderers are the translated ones -- not the AG
+  // envelope. Memoised on the payload and declared data so it neither
+  // re-translates every render nor re-triggers setBackendRows. `null` for a
+  // non-AG widget and for an AG response that cannot be mapped; `agOk` is false
+  // only in the latter case, which then falls to the raw view.
+  const ag = useMemo(
+    () => (AG_GRID_TYPES.has(widget?.type ?? "") ? agGridToTable(fiscalRows.data, widget?.agGridData) : null),
+    [widget?.type, fiscalRows.data, widget?.agGridData],
+  );
+  const agOk = !AG_GRID_TYPES.has(widget?.type ?? "") || ag !== null;
+  const data = ag ? ag.rows : fiscalRows.data;
+  // The effective spec: the AG translator's for a translated widget, the
+  // manifest's otherwise.
+  const tableSpec = ag ? ag.table : widget?.table;
   // Rows the table runtime holds (local, managed, linked) carry the same "as reported" mark as a diagnostic.
   const fiscalNote = fiscalRows.asReported || !!executionView.ready?.diagnostics.some((d) => d.code === FISCAL_AS_REPORTED.code);
   const localFiscal = widget?.type === "local_table" && (fiscalNote || !!card.params.fiscalYearEndBackend);
@@ -460,21 +474,23 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * losing its JSON item to a view it never shows. ViewToggle still displays
    * the stray value (disabled) so the user can clear it.
    */
-  const isStatement = view === "statement" && (TRANSPOSABLE_TYPES.has(widget?.type ?? "") || !!card.linkedSource || isManagedTable(card));
+  const isStatement = view === "statement" && (isTableType(widget?.type) || widget?.type === "local_table" || !!card.linkedSource || isManagedTable(card));
   const [statementSnapshot, setStatementSnapshot] = useState<StatementSnapshot>();
   const statementDefinition = useMemo(() => card.tableDefinition ?? (card.table ? { table: card.table, search: "" } : undefined), [card.tableDefinition, card.table]);
   const statementCollapsed = useMemo(() => new Set(card.statement?.collapsed ?? []), [card.statement?.collapsed]);
-  const isTransposed = view === "transposed" && TRANSPOSABLE_TYPES.has(widget?.type ?? "");
+  const isTransposed = view === "transposed" && (isTableType(widget?.type) || widget?.type === "local_table");
   // A backend table's whole payload is on the client, so the table worker owns
   // it like a local file (Pivot drawer, linked tables) -- unless the payload is
   // past the worker's ceiling. SSRM tables are other widget types and never
   // get here. The rest pivot in-thread with TableRenderer's own panel.
-  const backendTable = isBackendTable(card);
+  // An untranslatable AG response (agOk false) is a plain raw card: not a
+  // backend table, not a worker table, and nothing fed to the worker.
+  const backendTable = isBackendTable(card) && agOk;
   // Memoised: the table's date filters start from these rows, recomputed per payload.
-  const backendRows = useMemo(() => (backendTable ? tableRows(data, widget?.table) ?? undefined : undefined), [backendTable, data, widget?.table]);
-  const workerTable = isWorkerTableProducer(card) && (!backendTable || fitsTableWorker(data));
+  const backendRows = useMemo(() => (backendTable ? tableRows(data, tableSpec) ?? undefined : undefined), [backendTable, data, tableSpec]);
+  const workerTable = isWorkerTableProducer(card) && agOk && (!backendTable || fitsTableWorker(data));
   const backendPivot =
-    widget?.type === "table" && !isTransposed && (view === undefined || view === "table") && !card.linkedSource && !workerTable;
+    isTableType(widget?.type) && agOk && !isTransposed && (view === undefined || view === "table") && !card.linkedSource && !workerTable;
   // Every outcome reaches the store -- an oversized payload and a failed fetch
   // too -- so linked children show the source's error, not its previous rows.
   // A retry's "loading" keeps whichever was handed over last.
@@ -482,8 +498,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   useEffect(() => {
     if (!dashboardId || !backendTable) return;
     if (failed) tableExecutionStore.setBackendRows(dashboardId, card.id, new Error(error ?? "Request failed"));
-    else if (status === "ready" && data !== null) tableExecutionStore.setBackendRows(dashboardId, card.id, data);
-  }, [dashboardId, backendTable, card.id, data, status, failed, error]);
+    // A translated AG card carries its starting spec/pivot/sorting with the rows;
+    // an ordinary table hands the rows over exactly as before (no 4th argument).
+    else if (status === "ready" && data !== null) {
+      if (ag) tableExecutionStore.setBackendRows(dashboardId, card.id, data, { spec: ag.table, pivot: ag.pivot, sorting: ag.sorting });
+      else tableExecutionStore.setBackendRows(dashboardId, card.id, data);
+    }
+  }, [dashboardId, backendTable, card.id, data, status, failed, error, ag]);
 
   // Chart is offered when the widget is not already a chart and the rows that
   // actually arrived carry a time column — a property of the DATA, per the
@@ -493,11 +514,11 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     const type = widget?.type ?? "table";
     const list: ViewMode[] = [{ value: undefined, label: TYPE_LABELS[type] ?? "Default" }];
     if (type !== "chart") {
-      const rows = rowsOf(tableRows(data, widget?.table) ?? data);
-      if (rows && rowChartAxes(rows, widget?.table?.columns) !== null) list.push({ value: "chart", label: "Chart" });
+      const rows = rowsOf(tableRows(data, tableSpec) ?? data);
+      if (rows && rowChartAxes(rows, tableSpec?.columns) !== null) list.push({ value: "chart", label: "Chart" });
     }
     const statementData = tableRows(data);
-    if (managedTable || type === "local_table" || card.linkedSource || (type === "table" && statementData && detectStatement([...new Set((widenLongRows(statementData) ?? statementData).flatMap(row => Object.keys(row)))]) !== null)) list.push({ value: "statement", label: "Statement" });
+    if (managedTable || type === "local_table" || card.linkedSource || (isTableType(type) && statementData && detectStatement([...new Set((widenLongRows(statementData) ?? statementData).flatMap(row => Object.keys(row)))]) !== null)) list.push({ value: "statement", label: "Statement" });
     const calendarRows = rowsOf(data);
     if (calendarRows?.length && detectDateColumn(calendarRows) !== null) list.push({ value: "calendar", label: "Calendar" });
     // Raw shows the payload useWidgetData fetched. iframe/note/clock/keys
@@ -511,12 +532,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     if (widget && fetchesData(widget)) list.push({ value: "raw", label: "Raw" });
     // Transposed is a property of the DATA too: a row array with something to
     // turn on its side. Offered for the two table-typed cards only.
-    if (type === "table" || type === "local_table") {
+    if (isTableType(type) || type === "local_table") {
       // tableRows, not rowsOf: rowsOf accepts array-typed elements
       // ([[1,2],[3,4]]) that the transposed view cannot render at all, and
       // offering the option there would dead-end in the empty state with
       // every export disabled. This gate must be the renderer's own.
-      const rows = tableRows(data, widget?.table);
+      const rows = tableRows(data, tableSpec);
       // A local_table card's rows live in its renderer, not in `data`, so the
       // option is offered unconditionally there -- the same reason showsTable
       // treats that type separately.
@@ -525,7 +546,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       }
     }
     return list;
-  }, [widget, data, card.linkedSource, managedTable]);
+  }, [widget, data, tableSpec, card.linkedSource, managedTable]);
 
   // No export surface at all for the built-in and document cards: fetchesData
   // is already the "this card has a fetched payload" predicate (it is false
@@ -559,12 +580,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    */
   const transposed = useMemo(() => {
     if (!isTransposed) return null;
-    const rows = tableRows(data, widget?.table);
+    const rows = tableRows(data, tableSpec);
     return rows ? transposeRows(rows) : null;
-  }, [isTransposed, data, widget?.table]);
+  }, [isTransposed, data, tableSpec]);
   const exportRows = useMemo(
-    () => (isStatement ? (statementSnapshot?.statement?.rows ?? null) : isTransposed ? (transposed?.rows ?? null) : rowsForExport(tableRows(data, widget?.table) ?? data)),
-    [isStatement, statementSnapshot, isTransposed, transposed, data, widget?.table],
+    () => (isStatement ? (statementSnapshot?.statement?.rows ?? null) : isTransposed ? (transposed?.rows ?? null) : rowsForExport(tableRows(data, tableSpec) ?? data)),
+    [isStatement, statementSnapshot, isTransposed, transposed, data, tableSpec],
   );
   // Explicit order for the exporters; undefined lets them derive it as today.
   const exportColumns = isStatement ? statementSnapshot?.statement?.columns : isTransposed ? transposed?.columns : undefined;
@@ -572,9 +593,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // the field keys. Not the transposed or Statement view, whose columns are not fields.
   const exportLabels = useMemo(
     () => isTransposed || isStatement ? {} : Object.fromEntries(
-      (widget?.table?.columns ?? []).flatMap((c) => (c.headerName ? [[c.field, c.headerName]] : [])),
+      (tableSpec?.columns ?? []).flatMap((c) => (c.headerName ? [[c.field, c.headerName]] : [])),
     ),
-    [isTransposed, isStatement, widget?.table?.columns],
+    [isTransposed, isStatement, tableSpec?.columns],
   );
   // Why CSV and Excel are off, when they are: the transposed view's own
   // reason when that is what stopped them, the payload's otherwise.
@@ -587,11 +608,11 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * never appear over something that is not a table.
    */
   const showsTable =
-    (widget?.type === "table" &&
+    (isTableType(widget?.type) && agOk &&
       view !== "raw" &&
       view !== "chart" &&
       !isTransposed && !isStatement &&
-      tableRows(data, widget?.table) !== null) ||
+      tableRows(data, tableSpec) !== null) ||
     // A local-file card's rows live inside its renderer, not in `data`: it
     // fetches nothing. The ⌕ toggle is the only thing this gate reaches for
     // such a card -- the Columns and Reset items below sit inside the ⋯ menu,
@@ -604,10 +625,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * disagree about which columns exist.
    */
   const menuColumns = useMemo(() => {
-    if (workerTable && executionView.ready) return schemaColumns(executionView.ready.inspection.inputColumns, widget?.table);
-    const rows = tableRows(data, widget?.table);
-    return rows && rows.length > 0 ? tableColumns(rows, widget?.table) : [];
-  }, [data, widget?.table, workerTable, executionView.ready]);
+    if (workerTable && executionView.ready) return schemaColumns(executionView.ready.inspection.inputColumns, tableSpec);
+    const rows = tableRows(data, tableSpec);
+    return rows && rows.length > 0 ? tableColumns(rows, tableSpec) : [];
+  }, [data, tableSpec, workerTable, executionView.ready]);
   const menuOrder = orderFields(menuColumns, card.table?.columnOrder);
   const menuHidden = hiddenFields(menuColumns, card.table?.hidden);
 
@@ -994,7 +1015,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   function body() {
     if (isStatement && dashboard) return <StatementWorkerView
       dashboardId={dashboard.id} widgetId={card.id} owned={isManagedTable(card) || card.widgetId === "local_table" || !!card.linkedSource}
-      data={data} spec={widget?.table} definition={statementDefinition} selection={card.tableSelection}
+      data={data} spec={tableSpec} definition={statementDefinition} selection={card.tableSelection}
       sourceLoading={status === "loading"} sourceError={status === "error"}
       collapsed={statementCollapsed} onSnapshot={setStatementSnapshot}
       onToggle={section => {
@@ -1255,20 +1276,20 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // must suppress the raw view has to do so explicitly (SP5's keys widget).
     if (view === "raw") return <RawJsonView data={data} />;
     if (view === "chart") return <ChartRenderer
-        data={tableRows(data, widget?.table) ?? data}
+        data={tableRows(data, tableSpec) ?? data}
         uirevision={paramsKey(query)}
-        columns={widget?.table?.columns}
+        columns={tableSpec?.columns}
         chartType={widget?.chartView?.chartType}
       />;
     if (view === "calendar") {
       const rows = rowsOf(data);
-      if (rows?.length) return <CalendarRenderer rows={rows} state={card.calendar ?? {}} onPatch={patch => void saveCalendar(patch)} onRange={onCalendarRange} readOnly={viewer} table={widget?.table} range={calendarRange} />;
+      if (rows?.length) return <CalendarRenderer rows={rows} state={card.calendar ?? {}} onPatch={patch => void saveCalendar(patch)} onRange={onCalendarRange} readOnly={viewer} table={tableSpec} range={calendarRange} />;
     }
     // Before the type dispatch, like raw and chart: the transposed grid is a
     // view of the payload, not of the widget's declared columns. local_table
     // is not here -- its rows never reach `data`, so its own renderer turns
     // them (see the early return above).
-    if (isTransposed && widget?.type === "table") {
+    if (isTransposed && isTableType(widget?.type)) {
       if (transposed === null) {
         return <p className="empty-state">{NOTHING_TO_TRANSPOSE}</p>;
       }
@@ -1276,8 +1297,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     }
 
     const type = widget?.type;
+    // A translated AG widget renders exactly on the table path; an
+    // untranslatable one (agOk false) keeps its own type and falls to the raw
+    // view in the default arm.
+    const renderType = isTableType(type) && agOk ? "table" : type;
 
-    switch (type) {
+    switch (renderType) {
       case "table":
         if (workerTable && dashboard)
           return (
@@ -1287,11 +1312,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
               label={card.title ?? card.widgetId}
               // New rows reach the worker through setBackendRows; Refresh refetches them.
               refreshKey={0}
-              state={card.table}
+              // Seed the AG starting sort only while the card has none of its own.
+              state={ag?.sorting && !card.table?.sorting ? { ...card.table, sorting: ag.sorting } : card.table}
               onStateChange={(patch) => void saveTable(patch)}
               filterRow={filterRowOpen}
               dateContext={dateContext}
-              spec={widget?.table}
+              spec={tableSpec}
               boundsRows={backendRows}
               onCellClick={(click) => void handleCellClick(click)}
             />
@@ -1300,9 +1326,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           <TableRenderer
             key={tableResetKey}
             data={data}
-            spec={widget?.table}
-            pivotPreset={widget?.pivot}
-            state={card.table}
+            spec={tableSpec}
+            // An AG card too large for the worker gets the same starting pivot
+            // in-thread (tableState.pivot ?? pivotPreset), and its starting sort.
+            pivotPreset={ag?.pivot ?? widget?.pivot}
+            rowIdColumn={ag?.rowIdColumn}
+            state={ag?.sorting && !card.table?.sorting ? { ...card.table, sorting: ag.sorting } : card.table}
             onStateChange={(patch) => void saveTable(patch)}
             onCellClick={(click) => void handleCellClick(click)}
             filterRow={filterRowOpen}

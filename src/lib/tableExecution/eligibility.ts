@@ -1,14 +1,16 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { LOCAL_TABLE_ID, SSRM_TYPES } from '../builtins';
+import { LOCAL_TABLE_ID, SSRM_TYPES, isTableType } from '../builtins';
 import { tableRows } from '../tableColumns';
 import type { DashboardCard } from '../types';
 import { useWidgetRegistryStore } from '../../stores/widgetRegistryStore';
 /**
  * A backend `table` widget: its whole payload reaches the client, so the
- * worker can own it like a local file. SSRM widgets are their own types
- * (SSRM_TYPES) and never match; they wait for the server executor.
+ * worker can own it like a local file. A translated AG Grid widget
+ * (AG_GRID_TYPES) counts too -- WidgetCard hands the worker its translated
+ * rows. SSRM widgets are their own types (SSRM_TYPES) and never match; they
+ * wait for the server executor.
  */
 export function isBackendTable(card: DashboardCard): boolean {
   if (card.widgetId === LOCAL_TABLE_ID || card.linkedSource) return false;
@@ -16,7 +18,7 @@ export function isBackendTable(card: DashboardCard): boolean {
   // lookup that throws leaves this card off the worker, and the card's own
   // render meets the same throw inside its boundary.
   try {
-    return useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.type === 'table';
+    return isTableType(useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.type);
   } catch {
     return false;
   }

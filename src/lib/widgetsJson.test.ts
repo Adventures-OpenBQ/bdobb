@@ -148,6 +148,19 @@ describe("normalizeWidgets", () => {
     expect(w.type).toBe("live_grid");
   });
 
+  it("keeps the raw data block in agGridData for the AG types, and nowhere else", () => {
+    const { widgets } = normalizeWidgets(
+      {
+        ag: { endpoint: "e", type: "bq-ag-grid", data: { "bq-ag-grid": { columnDefs: [{ field: "px" }] } } },
+        tbl: { endpoint: "e", type: "table", data: { table: { columnsDefs: [] } } },
+      },
+      "b1",
+    );
+    const [ag, tbl] = widgets;
+    expect(ag.agGridData).toEqual({ "bq-ag-grid": { columnDefs: [{ field: "px" }] } });
+    expect(tbl.agGridData).toBeUndefined();
+  });
+
   it("skips entries that are not objects rather than throwing", () => {
     expect(normalizeWidgets({ good: { endpoint: "e" }, bad: null }, "b1").widgets).toHaveLength(1);
   });
