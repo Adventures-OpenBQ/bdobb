@@ -6,7 +6,7 @@ import {layerColor,layerLegend} from '../src/colors';
 const layer=(values:unknown[]):MapLayer=>({id:'l',kind:'regions',name:'Rates',visible:true,opacity:1,features:values.map((value,i)=>({id:String(i),geometry:null,properties:{},display:{value}}))});
 function color(expression:unknown,value:unknown,category?:string){
  const result=createExpression(expression,'fill-color',{type:'color'});expect(result.result).toBe('success');if(result.result!=='success')throw Error('Invalid MapLibre color expression');
- return result.value.evaluate({zoom:1},{type:'Polygon',properties:{__map:{value,category}}});
+ return result.value.evaluate({zoom:1},{type:'Polygon',properties:{__mapValue:value,__map:{value,category}}});
 }
 test('actual MapLibre evaluator shades distinct values and preserves missing versus zero',()=>{
  const l=layer([0,5,10,null]),expression=layerColor(l);
@@ -21,4 +21,9 @@ test('constant values and categories produce valid colors and explicit legends',
 test('fixed timeline domain keeps a value the same color across slices',()=>{
  const a=layer([2,4]),b=layer([4,8]);a.valueDomain=[0,10];b.valueDomain=[0,10];
  expect(color(layerColor(a),4)).toEqual(color(layerColor(b),4));
+});
+
+test('a region layer with only missing values paints its no-value swatch',()=>{
+ const empty=layer([null,undefined]);
+ expect(layerLegend(empty)).toEqual([{label:'No value',color:layerColor(empty)}]);
 });

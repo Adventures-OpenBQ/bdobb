@@ -9,6 +9,28 @@ function bounds(g:Geometry):[number,number,number,number] {
  const walk=(v:unknown)=>{if(!Array.isArray(v))return;if(typeof v[0]==='number' && typeof v[1]==='number'){west=Math.min(west,v[0]);east=Math.max(east,v[0]);south=Math.min(south,v[1]);north=Math.max(north,v[1]);}else v.forEach(walk);};walk(g.coordinates);
  return [west,south,east,north];
 }
+// Fit the displaced state within its inset. Unwrap Aleutian longitudes and
+// use Mercator Y so the outline keeps its aspect ratio in the map canvas.
+function insetGeometry(geometry:Geometry,west:number,east:number):Geometry {
+ const rad=Math.PI/180;
+ const mercator=(lat:number)=>Math.log(Math.tan(Math.PI/4+lat*rad/2))/rad;
+ const latitude=(y:number)=>(2*Math.atan(Math.exp(y*rad))-Math.PI/2)/rad;
+ const visit=(node:unknown,point:(x:number,y:number)=>number[]):unknown=>{
+   if(!Array.isArray(node))return node;
+   if(typeof node[0]==='number')return point(node[0]>0 ? node[0]-360 : node[0],mercator(node[1]));
+   return node.map(child=>visit(child,point));
+ };
+ let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+ visit(geometry.coordinates,(x,y)=>{
+   left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);
+   return [];
+ });
+ const scale=Math.min((east-west)/(right-left),(mercator(31)-mercator(26))/(top-bottom));
+ const coordinates=visit(geometry.coordinates,(x,y)=>[
+   (west+east)/2+(x-(left+right)/2)*scale,latitude(mercator(26)+(y-bottom)*scale),
+ ]);
+ return {...geometry,coordinates};
+}
 function center(f:Boundary):[number,number] {
  const ct=f.properties?.ct;if(ct?.length===2 && ct.every(Number.isFinite))return [ct[0],ct[1]];
  const [w,s,e,n]=bounds(f.geometry);return [(w+e)/2,(s+n)/2];
@@ -78,11 +100,15 @@ export class Geography {
      }
      features.push({id:`${layer.id}-${item.code}-${i}`,geometry:structuredClone(geometry),properties:structuredClone(item),display,...(map.timeline && {time:item[map.timeline.field]})});
     }
-    // For a complete national choropleth, open on the contiguous states.
-    // Alaska and Hawaii retain their real coordinates and remain pannable.
-    if(region.set==='us-states' && map.layers.length===1 && !layer.features.length &&
-       !Object.keys(map.view).length && new Set(features.map(f=>f.properties.code)).size===51) {
+    if(region.set==='us-states' && layer.kind==='regions' && map.layers.length===1 &&
+       !layer.features.length && !map.sources.length && !map.basemap && !Object.keys(map.view).length &&
+       features.some(f=>typeof f.display.value==='number')) {
+     map.stateInsets=true;
      map.view.bounds=[-125,24,-66,50];
+     for(const feature of features) {
+       if(feature.properties.code==='AK')feature.geometry=insetGeometry(feature.geometry!,-124,-116);
+       if(feature.properties.code==='HI')feature.geometry=insetGeometry(feature.geometry!,-115,-109);
+     }
     }
     delete layer.regions;
    }
