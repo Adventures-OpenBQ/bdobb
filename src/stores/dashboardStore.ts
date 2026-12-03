@@ -24,6 +24,7 @@ import type {
   TableCardState,
   WidgetDef,
 } from "../lib/types";
+import { pluginWriteFits } from "../lib/plugins/limits";
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
 
 export type GridLayoutItem = { i: string; x: number; y: number; w: number; h: number };
@@ -176,6 +177,11 @@ type CardFieldPatch = {
   view: CardView;
   title: string;
   table: Partial<TableCardState>;
+  /**
+   * A plugin card's config and module state, merged onto `card.plugin` (a null part deletes it). A part over
+   * MAX_CONFIG_BYTES / MAX_STATE_BYTES is refused: the call rejects with a RangeError and nothing is written.
+   */
+  plugin: { config?: Record<string, unknown> | null; state?: unknown };
 };
 type CardField = keyof CardFieldPatch;
 
@@ -899,6 +905,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
     },
 
     patchCardField: async (cardId, field, value) => {
+      if (field === "plugin" && value !== null && !pluginWriteFits(value as CardFieldPatch["plugin"]))
+        throw new RangeError("The plugin's settings or state are too large to save with the card.");
       await mutateActive((d) =>
         updateCardInDashboard(d, cardId, (c) => {
           const next = { ...c };
@@ -907,6 +915,11 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
           // card` is what the rest of the app asks.
           if (value === null) delete next[field];
           else if (field === "table") next.table = { ...c.table, ...(value as Partial<TableCardState>) };
+          else if (field === "plugin") {
+            const plugin: Record<string, unknown> = { ...c.plugin, ...(value as CardFieldPatch["plugin"]) };
+            for (const part of ["config", "state"]) if (plugin[part] === null) delete plugin[part];
+            next.plugin = plugin;
+          }
           else Object.assign(next, { [field]: value });
           return next;
         }),

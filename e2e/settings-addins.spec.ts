@@ -19,6 +19,7 @@ test("a backend's settings widgets are Settings sections: a form reads, refuses 
     "Layout",
     "Fixture service",
     "Provider API Keys",
+    "Plugins",
     "Logs",
   ]);
 

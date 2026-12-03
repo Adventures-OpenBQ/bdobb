@@ -3,6 +3,7 @@
 
 import { parseCron } from "./cron";
 import { isRecord } from "./isRecord";
+import { getPluginVizTypes } from "./plugins/registry";
 import { safeUrl } from "./safeUrl";
 import type {
   CandleColors,
@@ -500,6 +501,7 @@ export function normalizeWidgets(
       table: toTable(data),
       chartView: toChartView(data),
       udfChart: w.type === "advanced_charting" ? toUdfChart(data) : undefined,
+      pluginData: data && getPluginVizTypes().has(str(w.type, "")) ? data : undefined,
       source: toStringArray(w.source),
       // safeUrl is the app's http/https boundary; anything else is dropped.
       imgUrl: typeof w.imgUrl === "string" ? (safeUrl(w.imgUrl) ?? undefined) : undefined,

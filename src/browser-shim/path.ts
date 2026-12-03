@@ -9,3 +9,7 @@ export async function appDataDir(): Promise<string> {
 export async function join(...parts: string[]): Promise<string> {
   return parts.join("/");
 }
+
+export async function basename(path: string): Promise<string> {
+  return path.split("/").filter(Boolean).pop() ?? "";
+}

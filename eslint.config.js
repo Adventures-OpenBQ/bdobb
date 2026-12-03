@@ -38,6 +38,8 @@ export default tseslint.config(
       "LICENSES/dependency-evidence/**",
       "src-tauri/target/**",
       "src-tauri/gen/**",
+      // Vendored FINOS shell.js: byte-for-byte upstream, cannot be edited.
+      "src-tauri/plugin-shell/**",
       ".reference-backend/**",
       ".superpowers/**",
       // Other branches checked out as git worktrees live INSIDE this

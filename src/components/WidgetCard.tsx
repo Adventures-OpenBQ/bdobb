@@ -55,6 +55,9 @@ import { RssRenderer } from "./renderers/RssRenderer";
 import { TradingViewRenderer } from "./renderers/TradingViewRenderer";
 import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
+import { PluginRenderer } from "./renderers/PluginRenderer";
+import { resolvePluginType, usePluginRegistryStore } from "../lib/plugins/registry";
+import { pluginExportEntries, runPluginExport, usePluginHandles, type PluginExportOption } from "../lib/plugins/exports";
 import { RawRequestView } from "./renderers/RawRequestView";
 import {
   TableRenderer,
@@ -147,6 +150,8 @@ const WAITS_FOR_WIDGET = new Set<string>(["iframe", "note", "markdown_editor", "
 
 export function WidgetCard({ card, onRemove, viewer = false, headless = false }: Props) {
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
+  // Re-render when plugins finish loading at startup: the body's resolvePluginType reads the registry directly.
+  usePluginRegistryStore((s) => s.vizHandlers);
   // ParamControls fetches this card's optionsEndpoint param options, so it
   // needs the BackendConfig the card is bound to. useWidgetData resolves the
   // same one internally for its own fetch; this is the only other place the
@@ -169,6 +174,8 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
   const minimizeButtonEnabled = useSettingsStore((s) => s.settings.minimizeButton);
   const collapseSetting = useSettingsStore((s) => s.settings.collapseWidgetControls);
   const [paramsOpen, setParamsOpen] = useState(card.paramsOpen === true);
+  // The Parameters panel element, so a plugin card's settings form can portal into it (set once it mounts).
+  const [paramsHost, setParamsHost] = useState<HTMLDivElement | null>(null);
   const toggleParams = () => {
     const open = !paramsOpen;
     setParamsOpen(open);
@@ -210,6 +217,18 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
    * Escape/outside-press dismissal.
    */
   const [exportSubOpen, setExportSubOpen] = useState(false);
+  // A plugin card's running frame (none until its module loads) and the export options it offers, asked each time Export ▸ opens.
+  const pluginLive = usePluginHandles((s) => s.live[card.id]);
+  const [pluginOptions, setPluginOptions] = useState<PluginExportOption[]>([]);
+  useEffect(() => {
+    setPluginOptions([]);
+    if (!exportSubOpen || !pluginLive) return;
+    let live = true;
+    void pluginExportEntries(pluginLive.handle, resolvePluginType(widget?.type)?.widget.permissions ?? [], pluginLive.exports).then((options) => live && setPluginOptions(options));
+    return () => {
+      live = false;
+    };
+  }, [exportSubOpen, pluginLive, widget?.type]);
   const [columnsSubOpen, setColumnsSubOpen] = useState(false);
   /**
    * The ⌕ toggle. Transient on purpose — the design's persisted list is sort,
@@ -334,6 +353,8 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
   const tabs = widget ? bodyParams(widget, "tabs") : [];
   const forms = widget ? bodyParams(widget, "form") : [];
   const hasControls = widget ? visibleParams(widget).length > 0 : false;
+  // A plugin widget with settings draws its form into the Parameters panel.
+  const hasPluginSettings = !!resolvePluginType(widget?.type)?.widget.settings;
   const collapseControls = collapseSetting;
   const hasTitleParams = !minimized && widget !== undefined && visibleParams(widget).some((p) => (p.row ?? 0) === 0);
   const view = card.view;
@@ -684,10 +705,16 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
     void saveTable(null);
   }
 
-  async function runExport(kind: ExportKind) {
+  async function runExport(kind: ExportKind | PluginExportOption) {
     setExportOpen(false);
     setExportNotice(null);
     const name = widget?.name ?? card.widgetId;
+    if (typeof kind === "object") {
+      const handle = pluginLive?.handle;
+      // runPluginExport never throws: its failures reach the card through setExportNotice.
+      if (handle) await runPluginExport(handle, kind, name, query, setExportNotice);
+      return;
+    }
     try {
       const path = await save({
         // `query`, not `params`: the filename names the QUESTION the payload
@@ -1102,9 +1129,13 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
       // "iframe", "note" and "clock" are handled by the early returns above,
       // before any of the fetch-status/raw/chart gates — none reaches this switch.
       // An unexpected shape or an unrecognised type lands here — never a
-      // blank card.
-      default:
+      // blank card. An installed plugin draws a type no case above claims
+      // (resolvePluginType never answers for RENDERED_TYPES).
+      default: {
+        const plugin = resolvePluginType(type);
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
         return <RawJsonView data={data} />;
+      }
     }
   }
 
@@ -1234,7 +1265,7 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
             {"•"}
           </span>
         ) : null}
-        {hasControls ? (
+        {hasControls || hasPluginSettings ? (
           <button type="button" aria-label={paramsOpen ? "Hide parameters" : "Show parameters"} aria-expanded={paramsOpen} onClick={toggleParams}>
             <ChevronIcon direction={paramsOpen ? "down" : "right"} />
           </button>
@@ -1428,6 +1459,11 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
                             >
                               Excel
                             </button>
+                            {pluginOptions.map((option) => (
+                              <button key={`plugin:${option.id}`} type="button" role="menuitem" onClick={() => void runExport(option)}>
+                                {option.label}
+                              </button>
+                            ))}
                           </div>
                         ) : null}
                       </>
@@ -1516,7 +1552,7 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
         </div>
       </header>
       {paramsOpen && !minimized && widget && dashboard ? (
-        <div className="card-params-panel" role="region" aria-label="Parameters">
+        <div className="card-params-panel" role="region" aria-label="Parameters" ref={setParamsHost}>
           <ParamControls placement="panel" omitRowZero={hasTitleParams && (!collapseControls || controlsOpen)} widget={widget} card={card} groups={dashboard.groups} groupsDisabled={groupsDisabled} effective={params} backend={backend} onApply={(edit) => void apply(edit)} />
         </div>
       ) : null}

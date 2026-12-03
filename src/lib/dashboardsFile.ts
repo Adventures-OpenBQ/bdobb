@@ -3,6 +3,7 @@
 
 import { isRecord } from "./isRecord";
 import { loadJsonDir, removeJson, saveJson } from "./jsonStore";
+import { pluginWriteFits } from "./plugins/limits";
 import type { Dashboard, DashboardCard, DashboardTab, ParamBinding, ParamGroup } from "./types";
 
 const DIR = "dashboards";
@@ -122,6 +123,13 @@ function withGroupType(groups: StoredGroup[] | undefined): ParamGroup[] | undefi
  */
 function withBindings(card: StoredCard, groups: ParamGroup[]): DashboardCard {
   const { groupIds, ...rest } = card;
+  // A plugin part over its cap, or a config that is not an object, is dropped: the store would have refused it.
+  if (rest.plugin !== undefined) {
+    const plugin = isRecord(rest.plugin) ? { ...rest.plugin } : {};
+    if (!isRecord(plugin.config) || !pluginWriteFits({ config: plugin.config })) delete plugin.config;
+    if (!pluginWriteFits({ state: plugin.state })) delete plugin.state;
+    rest.plugin = plugin;
+  }
   if (!groupIds) return rest;
   const bindings = [...(rest.bindings ?? [])];
   for (const id of groupIds) {
