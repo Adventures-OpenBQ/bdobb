@@ -20,7 +20,7 @@ export function isIsoDate(value: string): boolean {
  * the column's own formatterFn or, failing that, the table-level default.
  * Nothing here is a TanStack type and nothing here is persisted.
  */
-export type CellFormat = { formatterFn?: ColumnFormatterFn; decimalPlaces?: number };
+export type CellFormat = { formatterFn?: ColumnFormatterFn; decimalPlaces?: number; currency?: string };
 
 /**
  * `undefined` — not an empty object — when the column and the table both say
@@ -34,8 +34,9 @@ export function cellFormat(
 ): CellFormat | undefined {
   const formatterFn = column?.formatterFn ?? table?.formatterFn;
   const decimalPlaces = column?.decimalPlaces;
-  if (formatterFn === undefined && decimalPlaces === undefined) return undefined;
-  return { formatterFn, decimalPlaces };
+  const currency = column?.currency;
+  if (formatterFn === undefined && decimalPlaces === undefined && currency === undefined) return undefined;
+  return { formatterFn, decimalPlaces, ...(currency !== undefined ? { currency } : {}) };
 }
 
 const UNITS: Array<[number, string]> = [
@@ -90,12 +91,44 @@ function formatNumber(value: number, maxDecimals: number, locale?: string): stri
   return nf.format(value);
 }
 
+const validCurrencies = new Set<string>();
+
+/** A 3-letter code Intl accepts; checked once per code, since construction throws on junk. */
+export function isValidCurrency(code: unknown): code is string {
+  if (typeof code !== "string" || !/^[A-Za-z]{3}$/.test(code)) return false;
+  if (validCurrencies.has(code)) return true;
+  try {
+    new Intl.NumberFormat(undefined, { style: "currency", currency: code });
+  } catch {
+    return false;
+  }
+  validCurrencies.add(code);
+  return true;
+}
+
+/** An invalid or absent code falls back to a plain number: no RangeError reaches a cell. */
+export function currFormat(value: number, iso: string | undefined, locale?: string, decimals?: number): string {
+  if (!isValidCurrency(iso)) return getFormatter(locale, decimals ?? 2).format(value);
+  const key = `curr|${iso}|${decimals}|${locale}`;
+  let nf = formatterCache.get(key);
+  if (!nf) {
+    nf = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: iso,
+      ...(decimals !== undefined ? { minimumFractionDigits: decimals, maximumFractionDigits: decimals } : {}),
+    });
+    formatterCache.set(key, nf);
+  }
+  return nf.format(value);
+}
+
 export function formatCell(
   value: unknown,
   column: string,
   maxDecimals: number,
   locale?: string,
   format?: CellFormat,
+  defaultCurrency?: string,
 ): string {
   if (value === null || value === undefined) return "—";
 
@@ -124,6 +157,10 @@ export function formatCell(
       // Slicing four leading digits cannot shift a date; parsing could.
       return typeof value === "string" && ISO_DATE_PREFIX.test(value)
         ? value.slice(0, 4)
+        : String(value);
+    case "currency":
+      return typeof value === "number"
+        ? currFormat(value, format?.currency ?? defaultCurrency, locale, format?.decimalPlaces)
         : String(value);
     case "none":
       return String(value);

@@ -141,7 +141,7 @@ export type ColumnFormatterFn =
   | "percent"
   | "normalized"
   | "normalizedPercent"
-  | "dateToYear";
+  | "dateToYear" | "currency";
 
 /**
  * One entry of `data.table.columnsDefs`. Every field is optional except
@@ -161,6 +161,8 @@ export type ColumnSpec = {
   cellDataType?: "text" | "number" | "boolean" | "date" | "dateString" | "object";
   formatterFn?: ColumnFormatterFn;
   decimalPlaces?: number;
+  /** ISO currency code; uses the default currency when absent. */
+  currency?: string;
   prefix?: string;
   suffix?: string;
   pinned?: "left" | "right";
