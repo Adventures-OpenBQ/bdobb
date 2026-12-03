@@ -6,6 +6,7 @@ import { parseCron } from "./cron";
 import { isRangeType } from "./dateExpressions";
 import { asRecord, isRecord } from "./isRecord";
 import { toAggregationHint } from "./aggregationHint";
+import { getPluginVizTypes } from "./plugins/registry";
 import { safeUrl } from "./safeUrl";
 import { logOnce } from "./logger";
 import { parseFyEndMonth } from "./periods";
@@ -646,6 +647,7 @@ export function normalizeWidgets(
       ...(pivot ? { pivot } : {}),
       chartView: toChartView(data),
       udfChart: w.type === "advanced_charting" ? toUdfChart(data) : undefined,
+      pluginData: data && getPluginVizTypes().has(str(w.type, "")) ? data : undefined,
       source: toStringArray(w.source),
       // safeUrl is the app's http/https boundary; anything else is dropped.
       imgUrl: typeof w.imgUrl === "string" ? (safeUrl(w.imgUrl) ?? undefined) : undefined,
