@@ -253,6 +253,7 @@ fn preserves_metadata_deduplicates_and_normalizes_only_count() {
             formatter_fn: Some("number".into()),
             decimal_places: Some(0),
             abbreviate: None,
+            currency: None,
         },
     )]));
     let r = evaluate_source(&[input.clone(), input.clone()], &compiled);
