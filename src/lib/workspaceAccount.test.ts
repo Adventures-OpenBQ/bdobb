@@ -221,7 +221,8 @@ describe("mergeUpload", () => {
     });
     const native = (merged.extensions as { bdobb: { settings: Record<string, unknown> } }).bdobb.settings;
     // Eleven v3 keys plus this line's widgetGap.
-    expect(Object.keys(native)).toHaveLength(12);
+    expect(Object.keys(native)).toHaveLength(13);
+    expect(native.defaultCurrency).toBe(local.defaultCurrency);
     expect(native.widgetGap).toBe(local.widgetGap);
     expect(native).not.toHaveProperty("settingsStorage");
   });

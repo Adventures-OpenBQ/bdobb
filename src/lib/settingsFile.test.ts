@@ -164,6 +164,15 @@ describe("loadSettings", () => {
     expect(__read("settings.json.corrupt")).toBeUndefined();
   });
 
+  it("defaults defaultCurrency to USD, rejects a bad code, and upper-cases a good one", async () => {
+    expect((await loadSettings()).defaultCurrency).toBe("USD");
+    __seed("settings.json", JSON.stringify({ defaultCurrency: "nope" }));
+    expect((await loadSettings()).defaultCurrency).toBe("USD");
+    expect(__read("settings.json.corrupt")).toBeUndefined();
+    __seed("settings.json", JSON.stringify({ defaultCurrency: "eur" }));
+    expect((await loadSettings()).defaultCurrency).toBe("EUR");
+  });
+
   it("drops a dashboardOrder that is not an array of strings, keeping the file", async () => {
     __seed("settings.json", JSON.stringify({ dashboardOrder: [1, 2] }));
     expect(await loadSettings()).toEqual(DEFAULT_SETTINGS);

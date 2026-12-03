@@ -761,6 +761,8 @@ export type Settings = {
   defaultTicker?: string;
   matchDashboardSymbol: boolean;
   maxDecimalPlaces: 0 | 1 | 2 | 3 | 4 | 5;
+  /** ISO 4217 code a currency column falls back to when it names none. */
+  defaultCurrency: string;
   minimizeButton: boolean;
   collapseWidgetControls: boolean;
   cornerDragHandles: boolean;

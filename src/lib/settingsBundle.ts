@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { isFoldersFile, type FoldersFile } from "./foldersFile";
+import { isValidCurrency } from "./format";
 import { importRefusal } from "./importLimits";
 import { isRecord } from "./isRecord";
 import {
@@ -39,6 +40,7 @@ export const BUNDLE_SETTINGS_KEYS = [
   "fontSize",
   "matchDashboardSymbol",
   "maxDecimalPlaces",
+  "defaultCurrency",
   "minimizeButton",
   "collapseWidgetControls",
   "cornerDragHandles",
@@ -147,6 +149,7 @@ const LABELS: Record<string, string> = {
   defaultTicker: "Default ticker",
   matchDashboardSymbol: "Match dashboard symbol",
   maxDecimalPlaces: "Maximum decimal places",
+  defaultCurrency: "Default currency",
   minimizeButton: "Minimize button",
   collapseWidgetControls: "Collapse widget controls",
   cornerDragHandles: "Corner drag handles",
@@ -189,6 +192,8 @@ function validateField(key: string, raw: unknown): FieldResult {
       return check(typeof raw === "string", raw, "defaultTicker must be text.");
     case "maxDecimalPlaces":
       return check((VALID_MAX_DECIMALS as readonly number[]).includes(raw as number), raw, "maxDecimalPlaces must be a whole number from 0 to 5.");
+    case "defaultCurrency":
+      return check(isValidCurrency(raw), raw, "defaultCurrency must be a 3-letter ISO currency code.");
     case "railWidth":
       return intIn(raw, key, RAIL_WIDTH_MIN, RAIL_WIDTH_MAX);
     case "widgetGap":

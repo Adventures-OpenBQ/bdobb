@@ -719,6 +719,20 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               </select>
             }
           />
+          <Row
+            label="Default currency"
+            htmlFor="default-currency"
+            description="ISO code (such as USD or EUR) used by currency columns that name none."
+            control={
+              <input
+                id="default-currency"
+                className="bd-input"
+                maxLength={3}
+                value={effective.defaultCurrency}
+                onChange={(e) => stage({ defaultCurrency: e.target.value.toUpperCase() })}
+              />
+            }
+          />
           <SwitchRow
             label="Minimize button on header"
             description="Show the minimize action on each widget."

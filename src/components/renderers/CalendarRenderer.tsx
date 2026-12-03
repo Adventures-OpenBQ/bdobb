@@ -131,7 +131,7 @@ function present(row: Record<string, unknown>, f: string): boolean {
 }
 
 /** One value, formatted as the table view formats the same cell (see `values` in the spec). */
-function formatValue(row: Record<string, unknown>, f: string, table: TableSpec | undefined, maxDecimals: number): string {
+function formatValue(row: Record<string, unknown>, f: string, table: TableSpec | undefined, maxDecimals: number, defaultCurrency: string): string {
   const column = table?.columns.find((c) => c.field === f);
   // Only an amount abbreviates (user decision, 2026-09-07): 1,779 continuing
   // claims is a count the reader compares against last week's, and "1.78K"
@@ -139,12 +139,12 @@ function formatValue(row: Record<string, unknown>, f: string, table: TableSpec |
   // point, so $58B keeps the table's abbreviation unless the dictionary
   // opts that column out.
   const format = { ...cellFormat(column, table), abbreviate: f === AMOUNT_FIELD ? (column?.abbreviate ?? true) : false };
-  return formatCell(row[f], f, maxDecimals, undefined, format);
+  return formatCell(row[f], f, maxDecimals, undefined, format, defaultCurrency);
 }
 
 /** The amount, the one value that stays in the row; empty when the row has none. */
-function amountText(row: Record<string, unknown>, table: TableSpec | undefined, maxDecimals: number): string {
-  return present(row, AMOUNT_FIELD) ? `$${formatValue(row, AMOUNT_FIELD, table, maxDecimals)}` : "";
+function amountText(row: Record<string, unknown>, table: TableSpec | undefined, maxDecimals: number, defaultCurrency: string): string {
+  return present(row, AMOUNT_FIELD) ? `$${formatValue(row, AMOUNT_FIELD, table, maxDecimals, defaultCurrency)}` : "";
 }
 
 /**
@@ -153,14 +153,14 @@ function amountText(row: Record<string, unknown>, table: TableSpec | undefined, 
  * $58,000,000,000" — since the row shows it abbreviated (user decision,
  * 2026-09-07).
  */
-function valueLines(row: Record<string, unknown>, table: TableSpec | undefined, maxDecimals: number): string[] {
+function valueLines(row: Record<string, unknown>, table: TableSpec | undefined, maxDecimals: number, defaultCurrency: string): string[] {
   const labelOf = (f: string, fallback: string) => table?.columns.find((c) => c.field === f)?.headerName ?? fallback;
   const lines = TOOLTIP_FIELDS.filter((f) => present(row, f)).map(
-    (f) => `${labelOf(f, DEFAULT_LABELS[f])} ${formatValue(row, f, table, maxDecimals)}`,
+    (f) => `${labelOf(f, DEFAULT_LABELS[f])} ${formatValue(row, f, table, maxDecimals, defaultCurrency)}`,
   );
   if (present(row, AMOUNT_FIELD)) {
     const column = table?.columns.find((c) => c.field === AMOUNT_FIELD);
-    const full = formatCell(row[AMOUNT_FIELD], AMOUNT_FIELD, maxDecimals, undefined, { ...cellFormat(column, table), abbreviate: false });
+    const full = formatCell(row[AMOUNT_FIELD], AMOUNT_FIELD, maxDecimals, undefined, { ...cellFormat(column, table), abbreviate: false }, defaultCurrency);
     lines.push(`${labelOf(AMOUNT_FIELD, "Amount")} $${full}`);
   }
   return lines;
@@ -196,6 +196,7 @@ export function CalendarRenderer({
   // Read here, not in WidgetCard, for the same reason TableRenderer reads it
   // itself: it is an app-wide display setting, not card state.
   const maxDecimals = useSettingsStore((s) => s.settings.maxDecimalPlaces);
+  const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   // One call answers "which of the four modes, drawn how" for both a card
   // written since the rework and one written before it; nothing below asks
   // `state.unit` again.
@@ -636,8 +637,8 @@ export function CalendarRenderer({
           <span className="calendar-count">{events.length > 0 ? events.length : ""}</span>
         </div>
         {cellMode === "timeline"
-          ? <CalendarTimeline events={events} day={day} today={today} compact={compactCells} timeZone={timeZone} table={table} maxDecimals={maxDecimals} />
-          : <CalendarList events={events} timeZone={timeZone} table={table} maxDecimals={maxDecimals} />}
+          ? <CalendarTimeline events={events} day={day} today={today} compact={compactCells} timeZone={timeZone} table={table} maxDecimals={maxDecimals} defaultCurrency={defaultCurrency} />
+          : <CalendarList events={events} timeZone={timeZone} table={table} maxDecimals={maxDecimals} defaultCurrency={defaultCurrency} />}
       </div>
     );
   }
@@ -977,8 +978,8 @@ function Logo({ title }: { title: string }) {
   );
 }
 
-function CalendarList({ events, timeZone, table, maxDecimals }: {
-  events: CalendarEvent[]; timeZone?: string; table?: TableSpec; maxDecimals: number;
+function CalendarList({ events, timeZone, table, maxDecimals, defaultCurrency }: {
+  events: CalendarEvent[]; timeZone?: string; table?: TableSpec; maxDecimals: number; defaultCurrency: string;
 }) {
   if (events.length === 0) return <div className="calendar-list calendar-empty">—</div>;
   return (
@@ -990,11 +991,11 @@ function CalendarList({ events, timeZone, table, maxDecimals }: {
           <li
             key={i}
             className={`calendar-ev${hasEstimate ? " calendar-ev-est" : ""}`}
-            title={[e.title, ...valueLines(e.row, table, maxDecimals)].join("\n")}
+            title={[e.title, ...valueLines(e.row, table, maxDecimals, defaultCurrency)].join("\n")}
           >
             <span className={`calendar-t${clock ? "" : " calendar-t-allday"}`}>{clock ? `${clock.hh}:${clock.mm}` : "ALL DAY"}</span>
             <span className="calendar-n"><Logo title={e.title} />{e.title}</span>
-            <span className="calendar-v">{amountText(e.row, table, maxDecimals)}</span>
+            <span className="calendar-v">{amountText(e.row, table, maxDecimals, defaultCurrency)}</span>
           </li>
         );
       })}
@@ -1013,9 +1014,9 @@ const COMPACT_SLOT_MS = 30 * 60_000;
  * (or, in a compact cell, the same half hour) share one block with a ×N
  * badge and the full list in the hover title.
  */
-function CalendarTimeline({ events, day, today, compact, timeZone, table, maxDecimals }: {
+function CalendarTimeline({ events, day, today, compact, timeZone, table, maxDecimals, defaultCurrency }: {
   events: CalendarEvent[]; day: string; today: string; compact: boolean; timeZone?: string;
-  table?: TableSpec; maxDecimals: number;
+  table?: TableSpec; maxDecimals: number; defaultCurrency: string;
 }) {
   const now = useMinuteTick();
   const allDay = events.filter((e) => e.time.kind === "allday");
@@ -1059,11 +1060,11 @@ function CalendarTimeline({ events, day, today, compact, timeZone, table, maxDec
               className="calendar-block"
               data-testid="cal-block"
               style={{ top: `calc(${y(clock.frac)} + 1px)` }}
-              title={g.map((e) => [e.title, ...valueLines(e.row, table, maxDecimals)].join(" · ")).join("\n")}
+              title={g.map((e) => [e.title, ...valueLines(e.row, table, maxDecimals, defaultCurrency)].join(" · ")).join("\n")}
             >
               {clock.hh}:{clock.mm} <Logo title={lead.title} />{lead.title}
               {g.length > 1 ? <span className="calendar-v"> ×{g.length}</span> : null}
-              {!compact ? <span className="calendar-v"> {amountText(lead.row, table, maxDecimals)}</span> : null}
+              {!compact ? <span className="calendar-v"> {amountText(lead.row, table, maxDecimals, defaultCurrency)}</span> : null}
             </div>
           );
         })}
