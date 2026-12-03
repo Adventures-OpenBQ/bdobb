@@ -151,7 +151,13 @@ export default defineConfig(({ mode }) => ({
    * `global` exists, so 640 unit tests passed against an app that could not
    * boot. `pnpm smoke` is the gate that does catch it.
    */
-  define: { global: "globalThis" },
+  define: {
+    global: "globalThis",
+    // Expose only the target supplied by the Tauri CLI to the built client.
+    ...(process.env.TAURI_ENV_PLATFORM && {
+      "import.meta.env.TAURI_ENV_PLATFORM": JSON.stringify(process.env.TAURI_ENV_PLATFORM),
+    }),
+  },
 
   plugins: [bundledVega(), react(), pdfStandardFonts(), buildDefaults(mode)],
   clearScreen: false,
