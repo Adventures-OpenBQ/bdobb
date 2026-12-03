@@ -26,6 +26,7 @@ export function StatementRenderer({
   onToggle: (section: string) => void;
 }) {
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
+  const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   const span = statement.headers.length + 1;
   return (
     <div className="table-scroll">
@@ -63,7 +64,7 @@ export function StatementRenderer({
                           // The same call the table view makes for the same cell,
                           // so formatterFn, decimals and abbreviation all apply.
                           <td key={statement.headers[i]} title={item.errors?.[i]?.message}>
-                            {item.errors?.[i] ? '#ERROR' : formatCell(value, item.field, maxDecimalPlaces, undefined, item.formats?.[i] ?? item.format)}
+                            {item.errors?.[i] ? '#ERROR' : formatCell(value, item.field, maxDecimalPlaces, undefined, item.formats?.[i] ?? item.format, defaultCurrency)}
                           </td>
                         ))}
                       </tr>
