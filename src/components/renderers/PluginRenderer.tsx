@@ -7,7 +7,8 @@ import { logError } from "../../lib/logger";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
-import { CommandError } from "../../lib/plugins/protocol";
+import { capabilitiesTrait, dispatchCommand, RateLimiter } from "../../lib/plugins/commands";
+import { NOTIFY_RATE } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
@@ -31,6 +32,7 @@ export function PluginRenderer({ data, card, resolved }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const traits = useMemo(
     () =>
       buildTraitState(resolved.widget, {
@@ -39,7 +41,7 @@ export function PluginRenderer({ data, card, resolved }: Props) {
         theme: { mode },
         config: card.plugin?.config ?? {},
         state: card.plugin?.state,
-        capabilities: [...resolved.widget.permissions].sort(),
+        capabilities: capabilitiesTrait(resolved.widget.permissions),
       }),
     [resolved.widget, data, card.params, card.plugin, mode],
   );
@@ -79,6 +81,12 @@ export function PluginRenderer({ data, card, resolved }: Props) {
     if (!onPlatform || !bundle || !frameWindow) return;
     const start = latest.current;
     seeded.current = start.traits;
+    const commands = {
+      plugin: start.resolved.plugin,
+      permissions: start.resolved.widget.permissions,
+      notifyLimiter: new RateLimiter(NOTIFY_RATE.perSecond, NOTIFY_RATE.burst),
+      notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
+    };
     const handle = startPluginHost(frameWindow, {
       // A copy per mount: load transfers the buffer, which would detach the caller's.
       module: bundle.entry.slice(0),
@@ -86,9 +94,7 @@ export function PluginRenderer({ data, card, resolved }: Props) {
       initialTraits: start.traits.state,
       writable: start.traits.writable,
       permissions: start.resolved.widget.permissions,
-      onInvoke: async (name) => {
-        throw new CommandError("unavailable", `${name} is not available`);
-      },
+      onInvoke: (name, msg, buffers) => dispatchCommand(commands, name, msg, buffers),
       onWrite: (written) => {
         const { card: current, resolved: live } = latest.current;
         const bindings = live.widget.model?.traits ?? {};
@@ -138,13 +144,20 @@ export function PluginRenderer({ data, card, resolved }: Props) {
   // The frame posts ws-shell-ready once per load, so it is mounted only once the host can start with it.
   if (!bundle) return null;
   return (
-    <iframe
-      ref={frameRef}
-      className="widget-frame"
-      sandbox={FRAME_SANDBOX}
-      src={pluginFrameSrc()}
-      referrerPolicy="no-referrer"
-      title={resolved.widget.id}
-    />
+    <>
+      {notice ? (
+        <p className="card-notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      <iframe
+        ref={frameRef}
+        className="widget-frame"
+        sandbox={FRAME_SANDBOX}
+        src={pluginFrameSrc()}
+        referrerPolicy="no-referrer"
+        title={resolved.widget.id}
+      />
+    </>
   );
 }
