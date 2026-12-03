@@ -5,6 +5,8 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const platform = vi.hoisted(() => ({ on: true }));
+const mapFetch = vi.hoisted(() => vi.fn());
+vi.mock("@tauri-apps/plugin-http", () => ({ fetch: mapFetch }));
 vi.mock("../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platform.on }));
 const loadBundle = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/plugins/packages", async (actual) => ({ ...(await actual<object>()), loadBundle }));
@@ -77,6 +79,7 @@ const sent = (t: string) => received.filter((m) => m.t === t);
 beforeEach(() => {
   platform.on = true;
   applyParams.mockClear();
+  mapFetch.mockReset();
   received = [];
   guest = null;
   frameWindow = {
@@ -188,6 +191,25 @@ describe("PluginRenderer", () => {
     expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "AMD" }, widgetData: mapping } });
     expect(container.querySelector("iframe")).toBe(frame);
     expect(sent("dispose")).toHaveLength(0);
+  });
+
+  test("a parameter change cancels an old map resource even when transport resolves late", async () => {
+    const backend = { id: "b", name: "B", baseUrl: "https://backend.example", authLocation: "header" as const, validateWidgets: true };
+    const mapped = { ...widgetDef, pluginData: { map: { sources: [{ id: "r", kind: "geojson", endpoint: "maps/r.geojson" }] } } };
+    const handler = { ...resolved, widget: { ...resolved.widget, permissions: ["core:map:resource"] } };
+    let finish!: () => void;
+    mapFetch.mockImplementation(() => new Promise<Response>(resolve => { finish = () => resolve(new Response("{}", { headers: { "Content-Type": "application/geo+json" } })); }));
+    const data = [1];
+    const { container, rerender } = await render(<PluginRenderer widget={mapped} backend={backend} data={data} card={card} resolved={handler} params={{ symbol: "MSFT" }} onApplyParams={applyParams} />);
+    const frame = container.querySelector("iframe");
+    ready(); send(HELLO); send({ t: "loaded", exports: [] });
+    await act(async () => guest!.postMessage({ t: "invoke", id: 19, name: "core:map:resource", msg: { id: "r" } }));
+    expect(mapFetch).toHaveBeenCalledOnce();
+    rerender(<PluginRenderer widget={mapped} backend={backend} data={data} card={card} resolved={handler} params={{ symbol: "AMD" }} onApplyParams={applyParams} />);
+    await act(async () => {});
+    await act(async () => finish());
+    expect(sent("result").filter(m => m.id === 19)).toEqual([{ t: "result", id: 19, ok: false, error: { name: "unavailable", message: expect.stringContaining("canceled") } }]);
+    expect(container.querySelector("iframe")).toBe(frame);
   });
 
   test("a theme change reaches the running frame without remounting it", async () => {

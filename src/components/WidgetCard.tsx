@@ -1415,7 +1415,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       // (resolvePluginType never answers for RENDERED_TYPES).
       default: {
         const plugin = resolvePluginType(type);
-        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} params={params} onApplyParams={applyPluginParams} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} backend={backend} params={params} onApplyParams={applyPluginParams} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
         return <RawJsonView data={data} />;
       }
     }

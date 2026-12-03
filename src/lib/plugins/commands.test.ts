@@ -41,6 +41,22 @@ beforeEach(() => {
   saveBinaryFile.mockResolvedValue(true);
 });
 
+test("map resources need their own permission and return only metadata plus a buffer", async () => {
+  const bytes = new Uint8Array([1, 2, 3]).buffer;
+  const mapResource = vi.fn().mockResolvedValue({ contentType: "image/png", attribution: "Synthetic", bytes });
+  Object.assign(ctx, { mapResource });
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).rejects.toMatchObject({ code: "not_granted" });
+  expect(mapResource).not.toHaveBeenCalled();
+  ctx.permissions = [...ctx.permissions, "core:map:resource"];
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).resolves.toEqual({ value: { contentType: "image/png", attribution: "Synthetic", size: 3 }, buffers: [bytes] });
+  expect(mapResource).toHaveBeenCalledExactlyOnceWith({ id: "r" });
+});
+
+test("a granted map permission without a card resource client stays unavailable", async () => {
+  ctx.permissions = ["core:map:resource"];
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).rejects.toMatchObject({ code: "unavailable" });
+});
+
 describe("brief", () => {
   test("core:ui:notify over 500 chars is invalid_args", async () => {
     await expect(dispatchCommand(ctx, "core:ui:notify", { level: "info", text: "x".repeat(501) })).rejects.toMatchObject({ code: "invalid_args" });
