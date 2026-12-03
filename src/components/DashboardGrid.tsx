@@ -239,12 +239,14 @@ function BackendSourceRunner({ card, dashboard }: { card: DashboardCard; dashboa
   // (true for AG types), so agOk is the only extra gate: an unmappable AG
   // response feeds nothing, exactly as the mounted card would.
   const { ag, agOk, data } = useAgTranslation(widget, fiscalRows.data);
-  // WidgetCard's hand-over, unchanged: every outcome reaches the store.
+  // WidgetCard's hand-over: every outcome reaches the store. OffTabSources only
+  // mounts this for a backend table, so a failure always propagates (so the
+  // linked child learns the source failed); only the ready-rows hand-over waits
+  // on a successful AG translation (an unmappable AG response feeds nothing).
   const failed = status === "error" || status === "incomplete";
   useEffect(() => {
-    if (!agOk) return;
     if (failed) tableExecutionStore.setBackendRows(dashboard.id, card.id, new Error(error ?? "Request failed"));
-    else if (status === "ready" && data !== null) {
+    else if (agOk && status === "ready" && data !== null) {
       if (ag) tableExecutionStore.setBackendRows(dashboard.id, card.id, data, { spec: ag.table, pivot: ag.pivot, sorting: ag.sorting });
       else tableExecutionStore.setBackendRows(dashboard.id, card.id, data);
     }

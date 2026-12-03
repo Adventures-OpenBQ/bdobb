@@ -65,8 +65,14 @@ describe("off-tab AG Grid backend source", () => {
     expect(defaults?.sorting).toEqual([{ id: "revenue", desc: true }]);
   });
 
-  it("feeds nothing for an unmappable AG response", async () => {
+  it("feeds no ROWS for an unmappable AG response", async () => {
     const calls = await fedCalls({ not: "a grid" });
+    // No rows (or envelope) fed; an Error is a different outcome, not a row feed.
     expect(calls.filter((c) => c[2] !== null && !(c[2] instanceof Error))).toHaveLength(0);
+  });
+
+  it("propagates a failed AG source as an Error (even though its response does not translate)", async () => {
+    const calls = await fedCalls({ __status: 500 });
+    expect(calls.some((c) => c[2] instanceof Error)).toBe(true);
   });
 });
