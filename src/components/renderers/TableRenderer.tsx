@@ -319,6 +319,7 @@ const PlainTable = memo(function PlainTable({
   columns: string[];
 }) {
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
+  const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   return (
     <div className="table-scroll">
       {/* `plain` only turns off what the toolkit's header offers -- the
@@ -347,6 +348,9 @@ const PlainTable = memo(function PlainTable({
                     Object.hasOwn(row, field) ? row[field] : undefined,
                     field,
                     maxDecimalPlaces,
+                    undefined,
+                    undefined,
+                    defaultCurrency,
                   )}
                 </td>
               ))}
@@ -422,6 +426,7 @@ type CellMeta = {
   column: TableColumn;
   name: string;
   maxDecimalPlaces: number;
+  defaultCurrency: string;
   rowMeta?: readonly PivotRowMeta[];
   rowFormats?: ExecutionTableView["rowFormats"];
 };
@@ -433,7 +438,7 @@ type CellMeta = {
  * Everything it needs that changes travels through `columnDef.meta`.
  */
 function TableCell(ctx: CellContext<Row, unknown>) {
-  const { column, name, maxDecimalPlaces, rowMeta, rowFormats } = ctx.column.columnDef.meta as CellMeta;
+  const { column, name, maxDecimalPlaces, defaultCurrency, rowMeta, rowFormats } = ctx.column.columnDef.meta as CellMeta;
   const value = ctx.getValue();
   // A pivot's group (or total) row: its cells are aggregates, not a real row's
   // values. An ABSENT value is a column with no aggregation yet (or a
@@ -445,7 +450,7 @@ function TableCell(ctx: CellContext<Row, unknown>) {
     const nums = sparklineValues(value, column.sparkline);
     if (nums.length > 0) return <SparklineCell values={nums} config={column.sparkline} />;
   }
-  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format);
+  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format, defaultCurrency);
   const shown = column.renderFn.includes("titleCase") ? titleCase(text) : text;
   if (!column.hoverCard || (pivotRow && pivotRow.kind !== "leaf")) return shown;
   const original = ctx.row.original;
@@ -752,6 +757,7 @@ function VirtualTable({
   // What the table filters by; the boxes show (and edits patch) the stored ones.
   const appliedFilters = useResolvedFilters(columnFilters, rows, dateContext);
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
+  const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   /**
    * The field a header drag started on. Kept here as well as on the event
    * because dataTransfer.getData() is not readable during dragover, which is
@@ -1020,6 +1026,7 @@ function VirtualTable({
               column,
               name: column.source ?? column.field,
               maxDecimalPlaces,
+              defaultCurrency,
               rowMeta: pivotResult?.meta,
               rowFormats: execution?.rowFormats,
             } satisfies CellMeta,
@@ -1028,7 +1035,7 @@ function VirtualTable({
           return { def, path: column.groupPath ?? [] };
         }),
       ),
-    [columns, filterKinds, maxDecimalPlaces, sorting, pivotResult, execution?.rowFormats],
+    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting, pivotResult, execution?.rowFormats],
   );
 
   const selectionRows = new Map(execution?.selection?.rows.map(row => [row.rowId, row]));
@@ -1714,7 +1721,7 @@ function VirtualTable({
       <div className="table-total-scroll" ref={totalScrollRef}><table className="widget-table" style={{ width: leafHeaders.reduce((n,{column})=>n+(totalWidths[column.id]??column.getSize()),execution.selection?(totalGutterWidth):0) }}>
         <TotalRows columns={leafHeaders.map(({column}) => ({id:column.id,label:byField.get(column.id)?.header??column.id,pin:column.getIsPinned(),style:{width:totalWidths[column.id]??column.getSize(),minWidth:totalWidths[column.id]??column.getSize(),maxWidth:totalWidths[column.id]??column.getSize(),...pinStyle(column)}}))}
           values={execution.totals} cellErrors={execution.totalErrors} empty={execution.totalsEmpty} label={execution.totalLabel}
-          selectionGutter={!!execution.selection} selectionGutterWidth={totalGutterWidth} format={(value,id)=>formatCell(value,id,maxDecimalPlaces,undefined,byField.get(id)?.format)} />
+          selectionGutter={!!execution.selection} selectionGutterWidth={totalGutterWidth} format={(value,id)=>formatCell(value,id,maxDecimalPlaces,undefined,byField.get(id)?.format,defaultCurrency)} />
       </table></div>
     </div> : null}
     </div>
