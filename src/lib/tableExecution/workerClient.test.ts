@@ -507,3 +507,17 @@ it('a new apply rejects an in-flight read of the old view as superseded, not can
   expect((await next).kind).toBe('viewReady');
   executor.dispose();
 });
+it('streams the source rows in received order, whatever the view sorts, filters or groups', async () => {
+  const { collectSourceExport } = await import('../export');
+  const { executor, signal } = setup();
+  await executor.registerInput(input, 1, signal);
+  // The presented view is sorted descending and searched down to one region.
+  await executor.applyModel({ search: 'A', table: { sorting: [{ id: 'revenue', desc: true }] } }, { kind: 'none' }, revision, signal);
+  const source = await collectSourceExport(executor, revision, signal);
+  expect(source.rows.map(row => row.values.revenue)).toEqual([10, 20, 90]);
+  expect(source.columns.map(column => column.id)).toEqual(['revenue', 'region', 'team', 'date']);
+  // An executor with no local rows (a provider) is refused rather than answered with its presented result.
+  const provider = { ...executor, sourceRows: undefined };
+  await expect(collectSourceExport(provider, revision, signal)).rejects.toThrow(/rows on the server/);
+  executor.dispose();
+});

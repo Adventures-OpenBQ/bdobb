@@ -1170,3 +1170,48 @@ fn explicit_empty_selection_stays_empty_while_clear_means_all_rows() {
     };
     assert!(!all.rows.is_empty());
 }
+#[test]
+fn source_transfer_keeps_received_order_and_adds_model_columns() {
+    let (mut s, d, runtime) = session("analytical-all-operators");
+    s.set_batch_rows(3).unwrap();
+    apply(&mut s, d, runtime, 1);
+    let Response::Subset(first) = call(
+        &mut s,
+        1,
+        Operation::Source {
+            transfer_id: "source".into(),
+        },
+    ) else {
+        panic!("subset")
+    };
+    let Response::Subset(last) = call(
+        &mut s,
+        1,
+        Operation::NextSubset {
+            transfer_id: "source".into(),
+            sequence: 1,
+        },
+    ) else {
+        panic!("subset")
+    };
+    assert!(!first.final_batch && last.final_batch);
+    let columns = first.columns.unwrap();
+    assert_eq!(
+        columns.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
+        ["revenue", "region", "team", "date", "year"]
+    );
+    let rows = first.rows.iter().chain(&last.rows).collect::<Vec<_>>();
+    assert_eq!(
+        rows.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+        ["later", "tie-first", "null-latest", "tie-second"]
+    );
+    let date = columns.iter().find(|c| c.id == "date").unwrap();
+    assert_eq!(date.dtype.as_deref(), Some("date"));
+    for row in rows {
+        assert_eq!(
+            row.values.get("year"),
+            Some(&WireValue::String("2025".into()))
+        );
+        assert_eq!(row.values.len(), 5);
+    }
+}

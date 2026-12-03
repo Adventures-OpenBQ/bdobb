@@ -28,7 +28,9 @@ import { rowChartAxes, rowsOf } from "../lib/chartShapes";
 import { dataUpdateText } from "../lib/cron";
 import { authHeaders, buildIframeWidgetUrl } from "../lib/dataClient";
 import { originOf } from "../lib/iframeProtocol";
-import { exportFilename, collectPresentedExport, rowsForExport, toCsv, toJson, toJsonRows, toXlsx } from "../lib/export";
+import { exportFilename, collectPresentedExport, collectSourceExport, rowsForExport, toCsv, toJson, toJsonRows, toXlsx } from "../lib/export";
+import { toPivotXlsx } from "../lib/pivotWorkbook";
+import { validateTableModel } from "../lib/tableModel/validation";
 import { logError, logOnce } from "../lib/logger";
 import { clampLogName } from "../lib/logNames";
 import { markdownFileRefusal } from "../lib/markdownNote";
@@ -126,6 +128,7 @@ const DOCUMENT_TYPES = new Set(["pdf", "multi_file_viewer"]);
 /** The three export items. The key doubles as the file extension. */
 type ExportKind = "csv" | "json" | "xlsx";
 const EXPORT_LABELS: Record<ExportKind, string> = { csv: "CSV", json: "JSON", xlsx: "Excel" };
+const PIVOT_EXPORT_OFF_TITLE = "Turn on the report model to export an Excel pivot table";
 
 /** Open file…'s dialog filter, shared with the file-size refusal below it. */
 const MARKDOWN_FILTER = { name: "Markdown", extensions: ["md", "markdown", "txt"] };
@@ -533,6 +536,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // worker holds the rows it presents: runExport reads those instead (D-018).
   // Not in the Statement view: that exports the Statement it presents.
   const workerExport = workerTable && dashboard !== undefined && !isStatement;
+  // The pivot item needs the source rows: a local worker table holds them, and a
+  // managed table offers them only when its server can page them out.
+  // Read when the submenu opens, which is when the answer is shown.
+  const pivotExport = exportSubOpen && workerExport && (!managedTable || tableExecutionStore.readExecutor(dashboard.id, card.id)?.sourceRows)
+    ? { enabled: validateTableModel(tableExecutionStore.readView(dashboard.id, card.id).definition.analytical).model?.enabled === true }
+    : undefined;
   // The manifest's `exportable: false` takes Export ▸ away and nothing else:
   // Rename, Maximize and Columns stay, as hasMenu does not read canExport.
   const canExport =
@@ -875,6 +884,34 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       } else {
         await writeFile(path, await toXlsx(table.rows, table.columns, table.dates, table.labels));
       }
+    });
+  }
+
+  /**
+   * The report model as a workbook whose first sheet is a native Excel
+   * PivotTable over the source rows (src/lib/pivotWorkbook.ts). Beside the
+   * Excel item, not in place of it: that one writes the table as presented.
+   */
+  async function runPivotExport() {
+    const name = widget?.name ?? card.widgetId;
+    await menuAction("Export", `widget ${clampLogName(name)} pivot export`, async () => {
+      const view = tableExecutionStore.readView(dashboard!.id, card.id);
+      const executor = tableExecutionStore.readExecutor(dashboard!.id, card.id);
+      const model = validateTableModel(view.definition.analytical).model;
+      if (!executor || !view.active || !["ready", "empty"].includes(view.status)) throw new Error("the table is not ready");
+      if (!model?.enabled) throw new Error("the table has no report model to export as a pivot");
+      const path = await save({
+        defaultPath: exportFilename(`${card.title ?? widget?.name ?? card.widgetId} pivot`, backendTable ? query : {}, "xlsx"),
+        filters: [{ name: EXPORT_LABELS.xlsx, extensions: ["xlsx"] }],
+      });
+      // null is the user cancelling. Not a failure, and nothing to write.
+      if (path === null) return;
+      const source = await collectSourceExport(executor, view.active, new AbortController().signal);
+      await writeFile(path, await toPivotXlsx({
+        ...source, model,
+        filtered: (view.definition.table.columnFilters?.length ?? 0) > 0 || view.definition.search !== "",
+        warnings: view.ready?.modelWarnings?.map((w) => w.message),
+      }));
     });
   }
 
@@ -1776,6 +1813,17 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                                 </button>
                               );
                             })}
+                            {pivotExport ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                disabled={!pivotExport.enabled}
+                                title={pivotExport.enabled ? undefined : PIVOT_EXPORT_OFF_TITLE}
+                                onClick={() => void runPivotExport()}
+                              >
+                                {"Excel pivot table"}
+                              </button>
+                            ) : null}
                           </div>
                         ) : null}
                       </>
