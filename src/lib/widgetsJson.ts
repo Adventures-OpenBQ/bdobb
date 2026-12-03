@@ -300,7 +300,7 @@ function toParams(
   return { params, dropped: total - parsed.length, wrongShape: false, shadowed };
 }
 
-const CELL_DATA_TYPES = new Set(["text", "number", "boolean", "date", "dateString", "object"]);
+export const CELL_DATA_TYPES = new Set(["text", "number", "boolean", "date", "dateString", "object"]);
 
 const FORMATTER_FNS = new Set([
   "int",
@@ -410,7 +410,7 @@ function toTable(data: Record<string, unknown> | undefined): TableSpec | undefin
  *
  * `enabled` defaults to true: an author who wrote a preset meant it to show.
  */
-function toPivot(data: Record<string, unknown> | undefined): PivotConfig | undefined {
+export function toPivot(data: Record<string, unknown> | undefined): PivotConfig | undefined {
   const table = isRecord(data?.table) ? data.table : null;
   const raw = table && Object.hasOwn(table, "pivot") && isRecord(table.pivot) ? table.pivot : null;
   if (!raw) return undefined;
