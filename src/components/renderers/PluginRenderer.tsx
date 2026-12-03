@@ -14,7 +14,9 @@ import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
-import type { DashboardCard, WidgetDef } from "../../lib/types";
+import { MapResourceClient } from "../../lib/plugins/mapResources";
+import { CommandError } from "../../lib/plugins/protocol";
+import type { BackendConfig, DashboardCard, WidgetDef } from "../../lib/types";
 import { useDashboardStore } from "../../stores/dashboardStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { PluginSettingsForm } from "./PluginSettingsForm";
@@ -26,6 +28,8 @@ type Props = {
   data: unknown;
   card: DashboardCard;
   resolved: ResolvedPluginWidget;
+  /** Used only by host resource transport; never included in model traits. */
+  backend?: BackendConfig;
   /** Already merged with the card's live parameter groups. */
   params: Record<string, string>;
   onApplyParams: (edits: Record<string, string>) => Promise<void>;
@@ -36,7 +40,7 @@ type Props = {
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
-export function PluginRenderer({ widget, data, card, resolved, params, onApplyParams, settingsHost }: Props) {
+export function PluginRenderer({ widget, data, card, resolved, backend, params, onApplyParams, settingsHost }: Props) {
   const onPlatform = isPluginHostPlatform();
   const mode = useSettingsStore((s) => s.settings.theme);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -64,6 +68,19 @@ export function PluginRenderer({ widget, data, card, resolved, params, onApplyPa
   // Read by the host's callbacks, which outlive the render that created them.
   const latest = useRef({ card, traits, mode, resolved, widget, params, onApplyParams });
   latest.current = { card, traits, mode, resolved, widget, params, onApplyParams };
+  const resourceClient = useRef<MapResourceClient | null>(null);
+  const resourceParamsKey = JSON.stringify(params);
+  // Invalidate before a guest can invoke again. UI-only state writes keep the
+  // same input key, while changed data/params/auth cancel every old resource.
+  useLayoutEffect(() => {
+    if (!onPlatform || !backend) return;
+    const client = new MapResourceClient({ backend, widgetData: widget.pluginData });
+    resourceClient.current = client;
+    return () => {
+      client.dispose();
+      if (resourceClient.current === client) resourceClient.current = null;
+    };
+  }, [onPlatform, backend, widget.pluginData, resourceParamsKey, data, resolved.plugin.id, resolved.plugin.version, resolved.widget.id]);
   // resolvePluginType returns a fresh wrapper per call: the host restarts only when the plugin itself changes,
   // since the frame posts ws-shell-ready once per load and a restarted host would never hear it again.
   const { id: pluginId, version } = resolved.plugin;
@@ -102,6 +119,11 @@ export function PluginRenderer({ widget, data, card, resolved, params, onApplyPa
       permissions: start.resolved.widget.permissions,
       notifyLimiter: new RateLimiter(NOTIFY_RATE.perSecond, NOTIFY_RATE.burst),
       notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
+      mapResource: (request: Record<string, unknown>) => {
+        const client = resourceClient.current;
+        if (!client) return Promise.reject(new CommandError("unavailable", "Map resources are not available for this card"));
+        return client.fetch(request);
+      },
     };
     const handle = startPluginHost(frameWindow, {
       // A copy per mount: load transfers the buffer, which would detach the caller's.

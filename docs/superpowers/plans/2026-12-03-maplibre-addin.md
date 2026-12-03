@@ -41,11 +41,11 @@
 
 **Files:** Create `src/lib/plugins/mapResources.ts` and `.test.ts`; modify `src/lib/plugins/commands.ts` and renderer command context.
 
-**Interfaces:** `resolveMapResource(widgetData, backendOrigin, request)` returns a validated declared resource; `fetchMapResource(context, request, signal)` returns `{ contentType, attribution, bytes: ArrayBuffer }`. Request identifies resource ID and bounded tile z/x/y, never an arbitrary URL. Pin byte/count limits from actual fixtures before implementation.
+**Interfaces:** `resolveMapResource(widgetData, backendBaseUrl, request)` returns a validated declared resource; `fetchMapResource(context, request, signal)` returns `{ contentType, attribution, bytes: ArrayBuffer }`. Request identifies resource ID and bounded tile z/x/y, never an arbitrary URL. Pin byte/count limits from actual fixtures before implementation.
 
-- [ ] Test undeclared IDs, traversal/encoded traversal, sensitive paths, cross-origin URLs/redirects, bad tiles, oversized bodies, cancellation, and error sanitization; observe failures.
-- [ ] Implement host-only GET transport, exact declaration lookup, cancellation and bounded response; dispatch as `core:map:resource` only with its manifest permission.
-- [ ] Verify all refusal tests, valid synthetic raster/DEM/GeoJSON/image cases and unchanged existing command behavior; commit.
+- [x] Test undeclared IDs, traversal/encoded traversal, sensitive paths, cross-origin URLs/redirects, bad tiles, oversized bodies, cancellation, and error sanitization; observe failures.
+- [x] Implement host-only GET transport, exact declaration lookup, cancellation and bounded response; dispatch as `core:map:resource` only with its manifest permission.
+- [x] Verify all refusal tests, valid synthetic raster/DEM/GeoJSON/image cases and unchanged existing command behavior; commit.
 
 ### Task 3: Installable MapLibre package and payload adapter
 
@@ -80,4 +80,4 @@
 
 ## Execution state
 
-Task 1 is implemented and covered by unit/integration tests: read-only widget declarations, effective group values, declared-parameter callbacks, sibling propagation and rapid reversal. Discovery retains non-native metadata before add-in installation. This is host contract work only; the Maps package, bounded resource command, native install/rendering and mobile hosting are still pending. The main overnight regression remains active.
+Task 1 is implemented and covered by unit/integration tests: read-only widget declarations, effective group values, declared-parameter callbacks, sibling propagation and rapid reversal. Discovery retains non-native metadata before add-in installation. Task 2 now implements the permission-gated declared-resource command: full backend path prefixes, host-only authentication, redirect refusal, 8 MiB/resource, 8 requests/card, the shared 4-per-origin queue, 32 sources, zoom 0–22 plus declaration bounds, and an 8-second deadline including queue time. Input generation changes cancel old responses. Synthetic HTTP integration proves authenticated reads and zero off-origin redirect forwarding. Native transport/install/rendering, the Maps package and mobile hosting remain pending. The main overnight regression remains active.
