@@ -42,6 +42,8 @@ export default tseslint.config(
       "crates/*/target/**",
       ".pivot-tools/**",
       "src/lib/tableExecution/rust/generated/**",
+      // Vendored FINOS shell.js: byte-for-byte upstream, cannot be edited.
+      "src-tauri/plugin-shell/**",
       ".reference-backend/**",
       ".superpowers/**",
       // Other branches checked out as git worktrees live INSIDE this
