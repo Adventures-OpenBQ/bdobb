@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import * as modelValidation from '../../lib/tableModel/validation';
 import { pivotValueKey } from '../../lib/pivotKeys';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, afterEach, expect, it, vi } from 'vitest';
@@ -22,6 +23,50 @@ describe.each(['typescript','rust'] as const)('%s provider',engine=>{
 beforeEach(()=>{useDashboardStore.setState({commitTableDefinition:realCommitTableDefinition});vi.stubEnv('DEV',true);vi.stubEnv('VITE_TABLE_ENGINE',engine);});
 afterEach(()=>vi.unstubAllEnvs());
 afterEach(() => { cleanup(); clearDrawerDashboard('execution'); tableExecutionStore.disposeDashboard('execution'); vi.unstubAllGlobals(); });
+function rendererModelFixture() {
+ vi.stubGlobal('Worker', Boundary);
+ const analytical: TableModelV1 = { schemaVersion: 1, enabled: true, params: { promotePage: false, filters: [] }, categories: [{ id: 'cat', name: 'Region', sourceFieldId: 'region', transform: 'native' }], measures: [{ id: 'sum', sourceFieldId: 'revenue', aggregation: 'sum' }], formulas: [], layout: { rows: ['cat'], columns: [], values: ['sum'] }, checklists: [], resultFilters: [], subtotals: { grandTotal: true, groups: false } };
+ const dashboard: Dashboard = { id: 'execution', name: 'Execution', tabs: [{ id: 't', name: 'T', cards: [{ id: 'w', widgetId: 'local_table', backendId: 'builtin', params: { file: 'data.csv' }, tableDefinition: { table: {}, search: '', analytical }, layout: { x: 0, y: 0, w: 1, h: 1 } }] }] };
+ useDashboardStore.setState({ dashboards: [dashboard], viewer: false }); tableExecutionStore.syncDashboard(dashboard);
+ return analytical;
+}
+it('unchanged-definition parent renders avoid repeated model validation and worker requests', async () => {
+ rendererModelFixture();
+ const props = { executionIdentity: { dashboardId: 'execution', widgetId: 'w' }, file: 'data.csv', refreshKey: 0 };
+ const { container, rerender } = render(<RuntimeRenderer {...props} label="Data" />);
+ await screen.findByRole('button', { name: 'Expand A' });
+ await waitFor(() => expect(container.querySelector('tfoot')).toHaveTextContent('120'));
+ await act(async () => { await tableExecutionStore.settled('execution'); });
+ const before = tableExecutionStore.readView('execution', 'w'), executor = tableExecutionStore.readExecutor('execution', 'w')!;
+ const serialize = vi.spyOn(JSON, 'stringify'), validation = vi.spyOn(modelValidation, 'validateTableModel'), rows = vi.spyOn(executor, 'rows'), apply = vi.spyOn(executor, 'applyModel');
+ try {
+  for (const label of ['One', 'Two', 'Three']) rerender(<RuntimeRenderer {...props} label={label} />);
+  expect(tableExecutionStore.readView('execution', 'w')).toBe(before);
+  expect(container.querySelector('.pivot-footer-summary')).toHaveTextContent('Region');
+  expect(container.querySelector('tbody')).toHaveTextContent('30');
+  expect(container.querySelector('tbody')).toHaveTextContent('90');
+  const contexts = serialize.mock.calls.filter(([value]) => Array.isArray(value) && value.length === 6 && value[2] === before.requested && value[4] === before.definition && value[5] === before.selection);
+  expect(contexts).toHaveLength(0);
+  expect(validation).not.toHaveBeenCalled();
+  expect(rows).not.toHaveBeenCalled(); expect(apply).not.toHaveBeenCalled();
+ } finally { serialize.mockRestore(); validation.mockRestore(); rows.mockRestore(); apply.mockRestore(); }
+});
+it('replacement analytical definitions update the report summary and recover after invalid intent', async () => {
+ const analytical = rendererModelFixture();
+ const { container } = render(<LocalTableRenderer executionIdentity={{ dashboardId: 'execution', widgetId: 'w' }} file="data.csv" label="Data" refreshKey={0} />);
+ await screen.findByRole('button', { name: 'Expand A' });
+ const replace = async (model: unknown) => { const view = tableExecutionStore.readView('execution', 'w'); await act(async () => { tableExecutionStore.updateDefinition('execution', 'w', { ...view.definition, analytical: model }, view.selection); await tableExecutionStore.settled('execution'); }); };
+ const renamed = { ...analytical, categories: [{ ...analytical.categories[0], name: 'District' }] };
+ await replace(renamed);
+ expect(container.querySelector('.pivot-footer-summary')).toHaveTextContent('District');
+ await replace({ schemaVersion: 999 });
+ expect(container.querySelector('.pivot-footer-summary')).toHaveTextContent('Pivot off');
+ await replace({ ...renamed, categories: [{ ...renamed.categories[0], name: 'Recovered' }] });
+ await screen.findByRole('button', { name: 'Expand A' });
+ expect(container.querySelector('.pivot-footer-summary')).toHaveTextContent('Recovered');
+ await waitFor(() => expect(container.querySelector('tfoot')).toHaveTextContent('120'));
+});
+
 it('file pivot edits keep source schema and bounded expanded children use stable paths', async () => {
   vi.stubGlobal('Worker', Boundary);
   const table = { pivot: { enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'mean' as const, date: 'last' as const } } };
@@ -103,6 +148,62 @@ it('selection does not change group folds', async () => {
   await screen.findByText('1 selected');
   expect(screen.getByRole('button', { name: 'Collapse A' })).toBeInTheDocument();
   expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
+});
+it('width metadata changes preserve expanded groups without worker reads or model applications', async () => {
+  vi.stubGlobal('Worker', Boundary);
+  const table = { pivot: { enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'mean' as const } } };
+  const dashboard = { id: 'execution', name: 'Execution', tabs: [{ id: 't', name: 'T', cards: [{ id: 'w', widgetId: 'local_table', backendId: 'builtin', params: { file: 'data.csv' }, table, layout: { x: 0, y: 0, w: 1, h: 1 } }] }] } as Dashboard;
+  useDashboardStore.setState({ dashboards: [dashboard], viewer: false }); tableExecutionStore.syncDashboard(dashboard);
+  const { container, rerender } = render(<LocalTableRenderer executionIdentity={{ dashboardId: 'execution', widgetId: 'w' }} file="data.csv" label="Data" refreshKey={0} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Expand A' }));
+  await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(4));
+  const before = tableExecutionStore.readView('execution', 'w');
+  const serialize = vi.spyOn(JSON, 'stringify');
+  try {
+    for (const label of ['First', 'Second', 'Third']) rerender(<LocalTableRenderer executionIdentity={{ dashboardId: 'execution', widgetId: 'w' }} file="data.csv" label={label} refreshKey={0} />);
+    // Observe the actual fold-key JSON shape; do not stub or alter serialization.
+    const definition = before.ready!.inspection.definition;
+    const foldCalls = serialize.mock.calls.filter(([value]) => Array.isArray(value) && value.length === 2 && value[0] === before.active!.input && value[1]?.search === definition.search && value[1]?.table?.pivot === definition.table.pivot);
+    expect(foldCalls).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Collapse A' })).toBeInTheDocument();
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
+  } finally { serialize.mockRestore(); }
+  const executor = tableExecutionStore.readExecutor('execution', 'w')!;
+  const rows = vi.spyOn(executor, 'rows'), totals = vi.spyOn(executor, 'totals'), apply = vi.spyOn(executor, 'applyModel');
+  for (const widths of [{ revenue: 210 }, { revenue: 320 }, undefined]) {
+    const table = { ...before.definition.table }; if (widths) table.widths = widths; else delete table.widths;
+    await act(async () => { tableExecutionStore.updateDefinition('execution', 'w', { ...before.definition, table }, before.selection); });
+    await act(async () => { await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); });
+    expect(tableExecutionStore.readView('execution', 'w').active).toBe(before.active);
+    expect(screen.getByRole('button', { name: 'Collapse A' })).toBeInTheDocument();
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
+    expect(container.querySelector('tbody')).toHaveTextContent('10');
+    expect(container.querySelector('tbody')).toHaveTextContent('20');
+  }
+  expect(rows).not.toHaveBeenCalled(); expect(totals).not.toHaveBeenCalled(); expect(apply).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Collapse A' })); });
+  expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+});
+
+it.each(['search', 'sorting', 'refresh', 'source', 'analytical'] as const)('still resets expanded groups after %s changes', async change => {
+  vi.stubGlobal('Worker', Boundary);
+  const table = { pivot: { enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'mean' as const } } };
+  const dashboard = { id: 'execution', name: 'Execution', tabs: [{ id: 't', name: 'T', cards: [{ id: 'w', widgetId: 'local_table', backendId: 'builtin', params: { file: 'data.csv' }, table, layout: { x: 0, y: 0, w: 1, h: 1 } }] }] } as Dashboard;
+  useDashboardStore.setState({ dashboards: [dashboard], viewer: false }); tableExecutionStore.syncDashboard(dashboard);
+  render(<LocalTableRenderer executionIdentity={{ dashboardId: 'execution', widgetId: 'w' }} file="data.csv" label="Data" refreshKey={0} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Expand A' }));
+  await screen.findByRole('button', { name: 'Collapse A' });
+  const before = tableExecutionStore.readView('execution', 'w');
+  await act(async () => {
+    if (change === 'refresh') tableExecutionStore.refresh('execution', 'w');
+    else if (change === 'source') tableExecutionStore.syncDashboard({ ...dashboard, tabs: dashboard.tabs.map(tab => ({ ...tab, cards: tab.cards.map(card => ({ ...card, params: { file: 'replacement.csv' } })) })) });
+    else if (change === 'analytical') tableExecutionStore.updateDefinition('execution', 'w', { ...before.definition, analytical: { schemaVersion: 1, enabled: true, params: { promotePage: false, filters: [] }, categories: [{ id: 'region-category', name: 'Region', sourceFieldId: 'region', transform: 'native' }], measures: [{ id: 'mean', sourceFieldId: 'revenue', aggregation: 'mean' }], formulas: [], layout: { rows: ['region-category'], columns: [], values: ['mean'] }, checklists: [], resultFilters: [], subtotals: { grandTotal: true, groups: false } } }, before.selection);
+    else tableExecutionStore.updateDefinition('execution', 'w', { ...before.definition, ...(change === 'search' ? { search: 'A' } : { table: { ...before.definition.table, sorting: [{ id: 'revenue', desc: true }] } }) }, before.selection);
+    await tableExecutionStore.settled('execution');
+  });
+  await screen.findByRole('button', { name: 'Expand A' });
+  expect(screen.queryByRole('button', { name: 'Collapse A' })).not.toBeInTheDocument();
+  expect(tableExecutionStore.readView('execution', 'w').active).not.toEqual(before.active);
 });
 it('root refresh durably removes vanished selections and shows the reconciliation notice', async () => {
   vi.stubGlobal('Worker', Boundary);
@@ -593,12 +694,13 @@ it('retains old singular Page raw intent in reachable Inspect repair without ins
  const dashboard={id:'execution',name:'Execution',tabs:[{id:'t',name:'T',cards:[{id:'w',widgetId:'local_table',backendId:'builtin',params:{file:'data.csv'},layout:{x:0,y:0,w:1,h:1},tableDefinition:{table:{},search:'',analytical:raw}}]}]} as Dashboard;
  useDashboardStore.setState({dashboards:[dashboard],viewer:false});tableExecutionStore.syncDashboard(dashboard);render(<LocalTableRenderer executionIdentity={{dashboardId:'execution',widgetId:'w'}} file="data.csv" label="Data" refreshKey={0}/>);inspect();const draft=await screen.findByLabelText('Model repair draft');expect(JSON.parse((draft as HTMLTextAreaElement).value)).toEqual(raw);expect((draft as HTMLTextAreaElement).value).not.toContain('memberKeys');expect(useDashboardStore.getState().dashboards[0].tabs[0].cards[0].tableDefinition?.analytical).toEqual(raw);await act(async()=>{await tableExecutionStore.settled('execution');});
 });
-it.each(['source','refresh','viewer','cancel'] as const)('Statement held preview is inert after %s changes and retains draft',async mode=>{
+it.each(['source','refresh','viewer','cancel','width'] as const)('Statement held preview is inert after %s changes and retains draft',async mode=>{
  const {fixture}=await import('../../lib/statementModel/compileFixtures');const {statement,source}=fixture();
  const {readLocalFile}=await import('../../lib/localFiles');const values=source.rows[0].values;
  vi.mocked(readLocalFile).mockResolvedValueOnce(new TextEncoder().encode(`${Object.keys(values).join(',')}\n${Object.values(values).join(',')}\n`));
  let held:ExecutionRequest|undefined,deliver:((request:ExecutionRequest)=>Promise<void>)|undefined;
- class HeldBoundary extends Boundary {postMessage(request:ExecutionRequest){if(request.kind==='previewDefinition'){held=request;deliver=this.handler;}else super.postMessage(request);}}
+ const cancellations:string[]=[];
+ class HeldBoundary extends Boundary {postMessage(request:ExecutionRequest){if(request.kind==='previewDefinition'){held=request;deliver=this.handler;}else {if(request.kind==='cancel')cancellations.push(request.targetRequestId);super.postMessage(request);}}}
  vi.stubGlobal('Worker',HeldBoundary);
  const dashboard={id:'execution',name:'Statement',tabs:[{id:'t',name:'T',cards:[{id:'w',widgetId:'local_table',backendId:'builtin',params:{file:'data.csv'},tableDefinition:{table:{},search:'',analytical:statement},layout:{x:0,y:0,w:1,h:1}}]}]} as Dashboard;
  useDashboardStore.setState({dashboards:[dashboard],viewer:false});tableExecutionStore.syncDashboard(dashboard);
@@ -611,6 +713,13 @@ it.each(['source','refresh','viewer','cancel'] as const)('Statement held preview
  if(mode==='refresh')await act(async()=>{tableExecutionStore.refresh('execution','w');await tableExecutionStore.settled('execution');});
  if(mode==='viewer')act(()=>useDashboardStore.setState({viewer:true}));
  if(mode==='cancel')fireEvent.click(screen.getByRole('button',{name:'Cancel preview'}));
+ if(mode==='width'){
+  const before=tableExecutionStore.readView('execution','w');
+  await act(async()=>{tableExecutionStore.updateDefinition('execution','w',{...before.definition,table:{...before.definition.table,widths:{[before.ready!.columns[0].id]:210}}},before.selection);});
+  expect(tableExecutionStore.readView('execution','w').requested).toBe(before.requested);
+  expect(cancellations).toContain(held!.requestId);
+ }
+
  await act(async()=>{await deliver!(held!);});
  expect(screen.queryByRole('region',{name:'Calculated Statement preview'})).toBeNull();
  expect(screen.getByRole('button',{name:'Apply Statement model'})).toBeDisabled();

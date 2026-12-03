@@ -190,7 +190,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const repairOpen=drawer.open&&(drawer.active==='inspect'||drawer.active==='statement');
   const root=useRef<HTMLDivElement>(null);
   const [splitPct,setSplitPct]=useState(.4);
-  const geometry=useDrawerGeometry(root,drawer.active,splitPct,view.ready);
+  const geometry=useDrawerGeometry(root,drawer.active,splitPct,view.ready,drawer.open);
   const pageMetadata=useTableMetadata(dashboardId,widgetId,view.active);
   const authorMetadata=useTableMetadata(dashboardId,widgetId,view.active);
   const {requestFacet:requestAuthorFacet}=authorMetadata;
@@ -221,7 +221,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   }, [repairOpen, needsRepairContext, intentView, dashboardId, widgetId, sourceContext]);
   const repairColumns = needsRepairContext ? repairContext?.view === intentView ? repairContext.columns : undefined : view.ready?.inspection.inputColumns;
   const statementRecognized=!!view.definition.analytical&&typeof view.definition.analytical==='object'&&'kind' in view.definition.analytical&&view.definition.analytical.kind==='statement';
-  const analytical=validateTableModel(view.definition.analytical).model;
+  const analytical=useMemo(()=>validateTableModel(view.definition.analytical).model,[view.definition.analytical]);
   const page=analytical?.enabled ? analytical.layout.page : undefined;
   const pageCategory=analytical?.categories.find(c=>c.id===page?.categoryId);
 
@@ -241,8 +241,13 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const [folds, setFolds] = useState<{ revision: string; groups: ExpandedGroup[] }>({ revision: '', groups: [] });
   const previousRefresh = useRef(refreshKey);
   useEffect(() => { if (previousRefresh.current !== refreshKey) tableExecutionStore.refresh(dashboardId, widgetId); previousRefresh.current = refreshKey; }, [dashboardId, widgetId, refreshKey]);
-  // Selection changes output, but never the visible hierarchy or its fold state.
-  const revision = JSON.stringify([view.active?.input, view.ready?.inspection.definition]);
+  // Selection and column widths do not change the visible hierarchy. Keep all
+  // other definition fields and the acquired input in the fold identity.
+  const foldDefinition = view.ready?.inspection.definition;
+  const revision = useMemo(() => {
+    const foldTable = { ...foldDefinition?.table }; delete foldTable.widths;
+    return JSON.stringify([view.active?.input, foldDefinition && { ...foldDefinition, table: foldTable }]);
+  }, [view.active?.input, foldDefinition]);
   const expanded = folds.revision === revision ? folds.groups : [];
   const index = executionIndex(blocks, view.ready?.topLevelCount ?? 0, expanded);
   const saveDefinition = async (definition: TableDefinition, latest = tableExecutionStore.readView(dashboardId, widgetId)): Promise<boolean> => {
@@ -255,7 +260,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const commitStatement=async(model:StatementIntent)=> (await commits.coordinator.replaceDefinition(commits.base,{...intentView.definition,analytical:model},repairWitness)).status==='saved';
   const commitRepair=(model:TableModelV1|StatementIntent)=>'kind' in model&&model.kind==='statement'?commitStatement(model):commits.commitModel(model as TableModelV1,repairWitness);
   const authoringExecutor=tableExecutionStore.readExecutor(dashboardId,widgetId);
-  const authoringContext=JSON.stringify([sourceContext,viewer,view.requested,view.sourceRevision,view.definition,view.selection]);
+  const authoringContext=useMemo(()=>JSON.stringify([sourceContext,viewer,view.requested,view.sourceRevision,view.definition,view.selection]),[sourceContext,viewer,view.requested,view.sourceRevision,view.definition,view.selection]);
   const assertStatementContext=(signal:AbortSignal)=>{
     const state=useDashboardStore.getState();const card=cardsOf(state, dashboardId).find(c=>c.id===widgetId);
     const currentSource=cardSourceIdentity(card);
@@ -326,7 +331,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const tableHidden=drawer.open&&geometry.mode==='fill';
   const columns=repairColumns??[];
   const formulaAuthoring=useFormulaAuthoring(dashboardId,widgetId,commits.editModel);
-  const inspector=<ModelInspector linkedGroups={<LinkedGroupsInspection dashboardId={dashboardId} widgetId={widgetId}/>} raw={view.definition.analytical} columns={repairColumns??[]} readonly={viewer||definitionPending||selectionPending||view.status==='updating'||!repairColumns} pending={needsRepairContext?!repairColumns&&!repairContext?.error:metadata.pending} error={needsRepairContext?repairContext?.error:metadata.error} page={needsRepairContext?undefined:metadata.inspection} counts={needsRepairContext?undefined:view.ready?.inspection.counts} onRequestInspection={requestInspection} onCommitModel={commitRepair} onShowFormula={showFormula}/>;
+  const inspector=<ModelInspector linkedGroups={<LinkedGroupsInspection dashboardId={dashboardId} widgetId={widgetId} active={inspectionOpen}/>} raw={view.definition.analytical} columns={repairColumns??[]} readonly={viewer||definitionPending||selectionPending||view.status==='updating'||!repairColumns} pending={needsRepairContext?!repairColumns&&!repairContext?.error:metadata.pending} error={needsRepairContext?repairContext?.error:metadata.error} page={needsRepairContext?undefined:metadata.inspection} counts={needsRepairContext?undefined:view.ready?.inspection.counts} onRequestInspection={requestInspection} onCommitModel={commitRepair} onShowFormula={showFormula}/>;
   const notReady=<p>{statementRecognized?'Statement settings are available in Statement; use Inspect for advanced repair.':view.definition.analytical===undefined?'Enable report model to use this section.':'The report model needs repair. Open Inspect to review its definitions.'}</p>;
   // A table without a report model still opens on the four-list chooser. The draft is what
   // "Enable report model" would save; the first arrangement edit saves it with that edit.

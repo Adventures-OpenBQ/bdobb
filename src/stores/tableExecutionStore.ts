@@ -12,6 +12,7 @@ import { activeRuntimeKeys, validateRuntimeParams, type RuntimeParams } from '..
 import { validateLinkedBindings } from '../lib/tableModel/linkedBindings';
 import type { TableCommitGuard } from './dashboardStore';
 import type { BackendConfig, Dashboard, DashboardCard, WidgetDef } from '../lib/types';
+import type { TableModelV1 } from '../lib/tableModel/types';
 import { fitsTableWorker, isBackendTable, isManagedTable, isWorkerTableProducer } from "../lib/tableExecution/eligibility";
 import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
 import { datasetFromRows, parseTableSnapshot } from "../lib/localTableData";
@@ -46,6 +47,7 @@ export type ViewState = {
   active?: Revision;
   /** Exact producer revision used by this completed linked result (charts mirror it). */
   sourceRevision?: Revision;
+  /** Calculated metadata; local widths may be overlaid without changing active. */
   ready?: ViewReady;
   definition: TableDefinition;
   selection: SelectionSpec;
@@ -260,6 +262,27 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     for (const owner of node.managedOwners?.values() ?? []) owner.dispose();
   }
   const dashboards = new Map<string, Runtime>(), listeners = new Set<() => void>(), missingViews = new Map<string, ViewState>();
+  const viewSubscriptions = new Map<string, { dashboardId: string; widgetId: string; snapshot: ViewState; listeners: Set<() => void> }>();
+  // Only ViewState consumers use this cutoff. Coordinators and other runtime
+  // projections still receive every global notification.
+  const notifyViews = () => {
+    for (const entry of [...viewSubscriptions.values()]) {
+      const next = api.readView(entry.dashboardId, entry.widgetId);
+      if (next === entry.snapshot) continue;
+      entry.snapshot = next;
+      for (const listener of [...entry.listeners]) listener();
+    }
+  };
+  const parameterSubscriptions = new Map<string, { dashboardId: string; widgetId: string; runtime: RuntimeParams; candidates: readonly PivotGroupCandidate[]; listeners: Set<() => void> }>();
+  const notifyParameters = () => {
+    for (const entry of [...parameterSubscriptions.values()]) {
+      const runtime = api.readRuntimeParams(entry.dashboardId, entry.widgetId);
+      const candidates = api.readGroupCandidates(entry.dashboardId, entry.widgetId);
+      if (runtime === entry.runtime && candidates === entry.candidates) continue;
+      entry.runtime = runtime; entry.candidates = candidates;
+      for (const parameterListener of [...entry.listeners]) parameterListener();
+    }
+  };
   const emit = () => listeners.forEach(fn => fn());
   const get = (d: string, id: string) => dashboards.get(d)?.nodes.get(id);
   const emptyCandidates=Object.freeze([]) as readonly PivotGroupCandidate[];
@@ -267,14 +290,43 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
   const snapshotRuntime=(value:RuntimeParams):RuntimeParams=>{const copy=structuredClone(value);for(const entry of Object.values(copy)){if(entry.source==='viewer'&&entry.memberKeys)Object.freeze(entry.memberKeys);Object.freeze(entry);}return Object.freeze(copy);};
   const snapshotCandidates=(candidates:readonly PivotGroupCandidate[])=>{const copy=structuredClone(candidates);for(const candidate of copy){Object.freeze(candidate.entry);Object.freeze(candidate);}return Object.freeze(copy);};
   const viewer=()=>deps.viewerAuthority?.isViewer()===true;
-  function prune(node:Node,next:TableDefinition,sourceChanged=false):boolean {
-    const previous=validateAnalyticalModel(node.view.definition.analytical).model;
-    const model=validateAnalyticalModel(next.analytical).model;
+  function prune(node:Node,next:TableDefinition,model:TableModelV1|undefined,sourceChanged=false):boolean {
+    // Group baselines are resolved by the caller. Only session entries need pruning.
+    if (!Object.keys(node.runtimeParams).length) return false;
+    // The caller validates the next input once for pruning and group resolution.
+    // Identical raw inputs need the same validation result only within this call.
+    const previous=node.view.definition.analytical===next.analytical?model:validateAnalyticalModel(node.view.definition.analytical).model;
     const active=model?activeRuntimeKeys(model):new Map<string,string>();
     const prior=previous?activeRuntimeKeys(previous):new Map<string,string>();
     const retained=Object.fromEntries(Object.entries(node.runtimeParams).filter(([key])=>!sourceChanged&&active.has(key)&&active.get(key)===prior.get(key)&&categoryRecipe(model!.categories.find(c=>c.id===active.get(key))!)===categoryRecipe(previous!.categories.find(c=>c.id===prior.get(key))!)));
     if(sameConfig(node.runtimeParams,retained))return false;
     node.runtimeParams=snapshotRuntime(retained);return true;
+  }
+  /** Widths describe the local presentation, not the analytical result identity.
+   * Only a settled local result can retain its revision; all other edits still
+   * go through normal invalidation and provider validation. */
+  function updateWidths(runtime: Runtime, node: Node, definition: TableDefinition, selection: SelectionSpec): boolean {
+    const previous = node.view;
+    if (runtime.invalid || node.managed || isManagedTable(node.card) || !node.executor || !node.acquired
+      || node.promise || node.acquisition || previous.stale || previous.error
+      || !['ready', 'empty'].includes(previous.status) || !previous.active || !previous.ready
+      || !sameRevision(previous.active, previous.requested) || !sameRevision(previous.ready.revision, previous.active)
+      || !sameConfig(previous.selection, selection)) return false;
+    const analytical = (value: TableDefinition) => {
+      const table = { ...value.table }; delete table.widths;
+      return { ...value, table };
+    };
+    if (!sameConfig(analytical(previous.definition), analytical(definition))) return false;
+    try { validateTableModel(definition, selection); } catch { return false; }
+    // Keep resolved filters and all calculated inspection metadata. Overlay only
+    // the owned presentation field; do not mutate an admitted result snapshot.
+    const table = { ...previous.ready.inspection.definition.table }; delete table.widths;
+    if (Object.hasOwn(definition.table, 'widths')) table.widths = structuredClone(definition.table.widths);
+    node.view = { ...previous, definition: structuredClone(definition), ready: {
+      ...previous.ready, inspection: { ...previous.ready.inspection,
+        definition: { ...previous.ready.inspection.definition, table } },
+    } };
+    return true;
   }
   function invalidate(runtime: Runtime, id: string, acquire = false, visited = new Set<string>()) {
     if (visited.has(id))
@@ -551,6 +603,42 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     emit();
   }
   const api = {
+    subscribeView(d: string, id: string, listener: () => void) {
+      const key = JSON.stringify([d, id]);
+      let entry = viewSubscriptions.get(key);
+      if (!entry) {
+        entry = { dashboardId: d, widgetId: id, snapshot: api.readView(d, id), listeners: new Set() };
+        viewSubscriptions.set(key, entry);
+        listeners.add(notifyViews);
+      }
+      entry.listeners.add(listener);
+      let subscribed = true;
+      return () => {
+        if (!subscribed) return;
+        subscribed = false;
+        entry.listeners.delete(listener);
+        if (!entry.listeners.size) viewSubscriptions.delete(key);
+        if (!viewSubscriptions.size) listeners.delete(notifyViews);
+      };
+    },
+    subscribeParameters(d: string, id: string, listener: () => void) {
+      const key = JSON.stringify([d, id]);
+      let entry = parameterSubscriptions.get(key);
+      if (!entry) {
+        entry = { dashboardId: d, widgetId: id, runtime: api.readRuntimeParams(d, id), candidates: api.readGroupCandidates(d, id), listeners: new Set() };
+        parameterSubscriptions.set(key, entry);
+        listeners.add(notifyParameters);
+      }
+      entry.listeners.add(listener);
+      let subscribed = true;
+      return () => {
+        if (!subscribed) return;
+        subscribed = false;
+        entry.listeners.delete(listener);
+        if (!entry.listeners.size) parameterSubscriptions.delete(key);
+        if (!parameterSubscriptions.size) listeners.delete(notifyParameters);
+      };
+    },
     subscribe(fn: () => void) {
       listeners.add(fn);
       return () => {
@@ -597,11 +685,15 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
               invalidate(runtime, child.card.id);
         }
       for (const card of cards) {
+        // A registered node now supplies its own stable snapshot.
+        missingViews.delete(JSON.stringify([dashboard.id, card.id]));
         const existing = runtime.nodes.get(card.id), definition:TableDefinition = { ...(card.tableDefinition ?? { search: '' }), table: defaultHidden(card, card.table ?? card.tableDefinition?.table ?? {}) }, selection = card.tableSelection ?? { kind: 'none' };
-        const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
-        if (!existing)
+        if (!existing) {
+          // Existing nodes resolve their live definition below; a persisted-card
+          // baseline is needed only when initializing a new node.
+          const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
           runtime.nodes.set(card.id, { card: structuredClone(card), runtimeParams:emptyRuntime, groupCandidates:snapshotCandidates(baseline.candidates),groupDiagnostics:baseline.diagnostics, acquired: false, version: 0, view: { status: 'pending', requested: { widgetId: card.id, input: 0, model: 1, output: 1 }, definition: structuredClone(definition), selection: structuredClone(selection), stale: false } });
-        else {
+        } else {
           const sourceChanged = !sameConfig(backendConfiguration(existing.card, previousGroups), backendConfiguration(card, runtime))
             || !sameConfig(existing.card.linkedSource, card.linkedSource) || !sameConfig(existing.card.managedSource, card.managedSource)
             || isWorkerTableProducer(existing.card) !== isWorkerTableProducer(card);
@@ -616,10 +708,18 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             ? { ...existing.view.definition, table: definition.table } : existing.view.definition;
           const nextSelection = selectionChanged ? selection : existing.view.selection;
           const modelChanged = !sameConfig(existing.view.definition, nextDefinition) || !sameConfig(existing.view.selection, nextSelection);
-          const runtimeChanged=prune(existing,nextDefinition,sourceChanged);
-          const liveBaseline=resolvePivotParams(validateAnalyticalModel(nextDefinition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
-          const groupsChanged=!sameConfig(existing.groupCandidates,liveBaseline.candidates)||!sameConfig(existing.groupDiagnostics,liveBaseline.diagnostics);
-          existing.groupCandidates=snapshotCandidates(liveBaseline.candidates);existing.groupDiagnostics=liveBaseline.diagnostics;
+          const model=validateAnalyticalModel(nextDefinition.analytical).model;
+          const runtimeChanged=prune(existing,nextDefinition,model,sourceChanged);
+          const liveBaseline=resolvePivotParams(model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
+          // A hidden baseline must remain current for Reset, but only effective
+          // runtime inputs or diagnostics require a new calculated result.
+          const candidatesChanged = !sameConfig(existing.groupCandidates, liveBaseline.candidates);
+          const groupsChanged = !sameConfig(existing.groupDiagnostics, liveBaseline.diagnostics)
+            || (candidatesChanged && !sameConfig(
+              composePivotParams(existing.groupCandidates, existing.runtimeParams),
+              composePivotParams(liveBaseline.candidates, existing.runtimeParams)));
+          if (candidatesChanged) existing.groupCandidates=snapshotCandidates(liveBaseline.candidates);
+          existing.groupDiagnostics=liveBaseline.diagnostics;
           if (sourceChanged) {
             const owner = backendRows.get(dashboard.id)?.get(card.id);
             if (owner) {
@@ -636,11 +736,13 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             }
           }
           existing.card = structuredClone(card);
-          if (modelChanged) {
+          const presentationOnly = modelChanged && !sourceChanged && !runtimeChanged && !groupsChanged
+            && updateWidths(runtime, existing, nextDefinition, nextSelection);
+          if (modelChanged && !presentationOnly) {
             existing.view = { ...existing.view, definition: structuredClone(nextDefinition), selection: structuredClone(nextSelection) };
           }
           if(sourceChanged && existing.managed){disposeNode(existing);existing.executor=undefined;existing.managed=undefined;}
-          if (sourceChanged || paramsChanged || modelChanged || runtimeChanged || groupsChanged)
+          if (sourceChanged || paramsChanged || (modelChanged && !presentationOnly) || runtimeChanged || groupsChanged)
             invalidate(runtime, card.id, sourceChanged);
           if (!card.linkedChart && !isLinkedMetricCard(card) && !isWorkerTableProducer(card)) {
             disposeNode(existing);
@@ -772,11 +874,17 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       if (!node || !runtime)
         return;
       if (durable) node.card = { ...node.card, table: structuredClone(definition.table), tableDefinition: structuredClone(definition), tableSelection: structuredClone(selection) };
-      const runtimeChanged=prune(node,definition);
-      const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,node.card.bindings,runtime.groups,runtime.groupsDisabled);
-      node.groupCandidates=snapshotCandidates(baseline.candidates);node.groupDiagnostics=baseline.diagnostics;
+      const model=validateAnalyticalModel(definition.analytical).model;
+      const runtimeChanged=prune(node,definition,model);
+      const baseline=resolvePivotParams(model,node.card.bindings,runtime.groups,runtime.groupsDisabled);
+      if (!sameConfig(node.groupCandidates, baseline.candidates)) node.groupCandidates=snapshotCandidates(baseline.candidates);
+      node.groupDiagnostics=baseline.diagnostics;
       if (!runtimeChanged && sameConfig(node.view.definition, definition) && sameConfig(node.view.selection, selection)) {
         void ensure(d, id);
+        return;
+      }
+      if (!runtimeChanged && updateWidths(runtime, node, definition, selection)) {
+        emit();
         return;
       }
       node.view = { ...node.view, definition: structuredClone(definition), selection: structuredClone(selection) };
@@ -916,6 +1024,9 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       };
     },
     disposeDashboard(d: string) {
+      // Includes placeholders read before acquisition or for a missing owner.
+      const prefix = JSON.stringify([d]).slice(0, -1) + ',';
+      for (const key of missingViews.keys()) if (key.startsWith(prefix)) missingViews.delete(key);
       const runtime = dashboards.get(d);
       backendRows.delete(d);
       if (!runtime)

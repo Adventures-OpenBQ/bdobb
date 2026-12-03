@@ -1,33 +1,41 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTableView } from './useTableView';
 import { tableExecutionStore, type ViewState } from '../stores/tableExecutionStore';
 import type { Revision, RowBlock, RowRequest, TotalResult } from '../lib/tableExecution/types';
 export const TABLE_BLOCK_SIZE = 100;
 export const TABLE_CACHE_BLOCKS = 12;
 const key = (r: Revision | undefined) => JSON.stringify(r);
 const blockKey = (r: Pick<RowRequest, "groupPath" | "offset">) => JSON.stringify([r.groupPath, r.offset]);
+type PendingRead = { controller: AbortController; block?: RowBlock };
 type Snapshot = { identity: string; view: ViewState; blocks: RowBlock[]; totals: TotalResult };
 /** Joins schema, rows and totals before publishing, and fences every later delivery. */
 // A newer view replaced this one mid-read; its own reads follow, so this is not an error.
 const superseded = (e: unknown) => (e as { descriptor?: { code?: string } } | null)?.descriptor?.code === 'REVISION_MISMATCH';
 
 export function useTableResult(dashboardId: string, widgetId: string, store = tableExecutionStore) {
-  const current = useSyncExternalStore(store.subscribe, () => store.readView(dashboardId, widgetId));
+  const current = useTableView(dashboardId, widgetId, store);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState<string>();
   const generation = useRef(0);
-  const pending = useRef(new Map<string, AbortController>());
+  const pending = useRef(new Map<string, PendingRead>());
   const snapshotRef = useRef(snapshot); snapshotRef.current = snapshot;
   const currentRef = useRef(current); currentRef.current = current;
+  useEffect(() => {
+    // A resolved read still coalesces requests until React publishes its block.
+    for (const [id, read] of pending.current) {
+      if (read.block && snapshot?.blocks.includes(read.block)) pending.current.delete(id);
+    }
+  }, [snapshot]);
   useEffect(() => {
     store.ensureTable(dashboardId, widgetId);
   }, [store, dashboardId, widgetId]);
   useEffect(() => {
     const pendingReads = pending.current;
     const version = ++generation.current;
-    for (const controller of pendingReads.values()) controller.abort();
+    for (const read of pendingReads.values()) read.controller.abort();
     pendingReads.clear();
     const candidate = currentRef.current;
     const executor = store.readExecutor(dashboardId, widgetId);
@@ -41,29 +49,41 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
       if (key(block.revision) !== key(revision) || key(totals.revision) !== key(revision)) return;
       setError(undefined); setSnapshot({ identity: JSON.stringify([dashboardId, widgetId]), view: candidate, blocks: [block], totals });
     }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setError('Could not load table rows'); });
-    return () => { controller.abort(); for (const c of pendingReads.values()) c.abort(); pendingReads.clear(); };
-    // Model readiness is the publication trigger; status-only changes retain delivered rows.
-  }, [store, dashboardId, widgetId, current.ready, current.active]);
+    return () => { controller.abort(); for (const read of pendingReads.values()) read.controller.abort(); pendingReads.clear(); };
+    // New results publish fresh revision objects. Width-only metadata overlays
+    // retain them, so they must not restart reads or discard cached blocks.
+  }, [store, dashboardId, widgetId, current.ready?.revision, current.active]);
   const requestRows = useCallback((request: RowRequest) => {
     const old = snapshotRef.current; const executor = store.readExecutor(dashboardId, widgetId);
     if (!old?.view.active || old.identity !== JSON.stringify([dashboardId, widgetId]) || !executor || key(old.view.active) !== key(store.readView(dashboardId, widgetId).active)) return;
     const bounded = { ...request, limit: Math.min(TABLE_BLOCK_SIZE, request.limit) };
     const id = blockKey(bounded);
-    if (pending.current.has(id) || old.blocks.some(b => blockKey(b) === id && b.rows.length >= Math.min(bounded.limit, b.siblingCount - b.offset))) return;
-    if (pending.current.size >= TABLE_CACHE_BLOCKS) {
+    const covers = (block: RowBlock) => block.rows.length >= Math.min(bounded.limit, block.siblingCount - block.offset);
+    const inFlight = pending.current.get(id);
+    if ((inFlight && (!inFlight.block || covers(inFlight.block))) || old.blocks.some(b => blockKey(b) === id && covers(b))) return;
+    if (!inFlight && pending.current.size >= TABLE_CACHE_BLOCKS) {
       const oldest = pending.current.entries().next().value;
-      if (oldest) { oldest[1].abort(); pending.current.delete(oldest[0]); }
+      if (oldest) { oldest[1].controller.abort(); pending.current.delete(oldest[0]); }
     }
-    const controller = new AbortController(); pending.current.set(id, controller);
+    const controller = new AbortController(), read: PendingRead = { controller }; pending.current.set(id, read);
     const version = generation.current; const revision = old.view.active;
     void executor.rows(revision, bounded, controller.signal).then(block => {
       if (controller.signal.aborted || version !== generation.current || key(block.revision) !== key(revision)) return;
+      read.block = block;
       setError(undefined);
-      setSnapshot(s => s && key(s.view.active) === key(revision) ? { ...s, blocks: [...s.blocks.filter(b => blockKey(b) !== id), block].slice(-TABLE_CACHE_BLOCKS) } : s);
-    }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setError('Could not load table rows'); }).finally(() => { if (pending.current.get(id) === controller) pending.current.delete(id); });
+      setSnapshot(s => !controller.signal.aborted && version === generation.current && s?.identity === old.identity && key(s.view.active) === key(revision) ? { ...s, blocks: [...s.blocks.filter(b => blockKey(b) !== id), block].slice(-TABLE_CACHE_BLOCKS) } : s);
+    }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setError('Could not load table rows'); }).finally(() => { if (!read.block && pending.current.get(id) === read) pending.current.delete(id); });
   }, [store, dashboardId, widgetId]);
   const delivered = snapshot?.identity === JSON.stringify([dashboardId, widgetId]) ? snapshot : undefined;
+  const ready = delivered?.view.active === current.active && delivered?.view.ready?.revision === current.ready?.revision ? current.ready : delivered?.view.ready;
+  useEffect(() => {
+    if (!delivered || delivered.view.ready === ready) return;
+    // Retain metadata with the delivered result too: a later result's pending
+    // join must keep the latest widths, not fall back to the original metadata.
+    setSnapshot(previous => previous?.view === delivered.view ? { ...previous, view: { ...previous.view, ready } } : previous);
+  }, [delivered, ready]);
   const view = delivered ? { ...delivered.view, definition: current.definition, selection: current.selection,
+    ready,
     status: current.error ? current.status : key(delivered.view.active) !== key(current.active) || current.status === 'updating' ? 'updating' as const : current.status,
     stale: current.stale, error: current.error ?? error } : { ...current, ready: undefined, active: undefined, error: current.error ?? error };
   return { view, blocks: delivered?.blocks ?? [], totals: delivered?.totals, requestRows };

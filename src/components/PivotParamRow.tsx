@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {PivotGroupLink} from './PivotGroupLink';
 import {GroupInspectionButton} from './LinkedGroupInspector';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { memberLabel, paramRow, setFilterKeys, setPageKeys, type PivotParamView } from '../lib/tableModel/pivotParams';
 import {categoryAuthoringRecipe} from '../lib/tableModel/categoryAuthoringRecipe';
@@ -12,6 +12,8 @@ import type { ModelEdit } from '../stores/tableCommitCoordinator';
 import { useDashboardStore } from '../stores/dashboardStore';
 import { activeRuntimeKeys } from '../lib/tableExecution/runtimeParams';
 import { tableExecutionStore } from '../stores/tableExecutionStore';
+import { useTableView } from '../hooks/useTableView';
+import { useTableParameters } from '../hooks/useTableParameters';
 import { useTableCommit } from '../hooks/useTableCommit';
 import { useTableMetadata } from '../hooks/useTableMetadata';
 
@@ -75,10 +77,9 @@ function ParamField({dashboardId,widgetId,revision,param,readonly,onEditModel,on
 }
 /** Header subscribes; RuntimeTable remains the sole coordinator owner. */
 export function PivotParamRow({dashboardId,widgetId,raw,viewer:viewerHint,ordinary}:{dashboardId:string;widgetId:string;raw:unknown;viewer:boolean;ordinary?:ReactNode}) {
- const view=useSyncExternalStore(tableExecutionStore.subscribe,()=>tableExecutionStore.readView(dashboardId,widgetId));
- const runtime=useSyncExternalStore(tableExecutionStore.subscribe,()=>tableExecutionStore.readRuntimeParams(dashboardId,widgetId));
- const candidates=useSyncExternalStore(tableExecutionStore.subscribe,()=>tableExecutionStore.readGroupCandidates(dashboardId,widgetId));
- const dashboard=useDashboardStore(s=>s.dashboards.find(d=>d.id===dashboardId));
+ const view=useTableView(dashboardId,widgetId);
+ const {runtime,candidates}=useTableParameters(dashboardId,widgetId);
+ const groups=useDashboardStore(s=>s.dashboards.find(d=>d.id===dashboardId)?.groups);
  const viewer=useDashboardStore(s=>s.viewer);
  void viewerHint; // Presentation hints cannot grant authority.
  const commits=useTableCommit(dashboardId,widgetId);
@@ -95,7 +96,7 @@ export function PivotParamRow({dashboardId,widgetId,raw,viewer:viewerHint,ordina
   const edit=async(edit:ModelEdit)=>{current();return commits.editModel(edit);};
   const candidate=candidates.find(c=>c.key===param.key);
   const match=view.ready?.inspection.paramMatches?.find(m=>m.key===param.key&&m.source==='group'&&m.groupId===candidate?.entry.groupId);
-  const group=dashboard?.groups?.find(g=>g.id===candidate?.entry.groupId);
+  const group=groups?.find(g=>g.id===candidate?.entry.groupId);
   const baseline=candidate&&!(viewer&&entry?.source==='viewer')?`Linked baseline · ${group?.name??candidate.entry.groupId} · ${candidate.entry.transportValue} · ${view.stale?'pending':match?`${match.matchedCount} matched · ${match.status==='refused'?'refused · authored selection retained':match.status??'resolved'}`:'status unavailable'}`:undefined;
   const summary=candidate?`${candidate.entry.transportValue.slice(0,64)||'Empty'}${candidate.entry.transportValue.length>64?'…':''} · ${view.stale?'pending':match?`${match.matchedCount} matched · ${match.status??'resolved'}${match.matched.length?` · ${match.matched.join(', ')}${match.matchedCount>match.matched.length?' (preview)':''}`:''}`:'status unavailable'}`:undefined;
   const displayed=viewer&&entry?.source==='viewer'?{...param,memberKeys:entry.memberKeys}:param;

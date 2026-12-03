@@ -56,3 +56,26 @@ describe("msToNextMinute", () => {
     expect(msToNextMinute(Date.UTC(2026, 0, 1, 0, 0, 59, 999))).toBe(1);
   });
 });
+
+it('does not schedule or tick when disabled',()=>{
+ vi.setSystemTime(new Date('2026-01-15T17:30:20Z'));
+ const {result}=renderHook(()=>useMinuteTick(false));
+ expect(vi.getTimerCount()).toBe(0);
+ act(()=>void vi.advanceTimersByTime(100000));
+ expect(result.current.toISOString()).toBe('2026-01-15T17:30:20.000Z');
+});
+
+it('starts at the next current boundary when enabled and clears on disable',()=>{
+ vi.setSystemTime(new Date('2026-01-15T17:30:20Z'));
+ const {result,rerender,unmount}=renderHook(({enabled})=>useMinuteTick(enabled),{initialProps:{enabled:false}});
+ act(()=>void vi.advanceTimersByTime(10000));
+ rerender({enabled:true});expect(vi.getTimerCount()).toBe(1);
+ act(()=>void vi.advanceTimersByTime(30000));
+ expect(result.current.toISOString()).toBe('2026-01-15T17:31:00.000Z');
+ rerender({enabled:false});expect(vi.getTimerCount()).toBe(0);
+ act(()=>void vi.advanceTimersByTime(90000));
+ rerender({enabled:true});expect(vi.getTimerCount()).toBe(1);
+ act(()=>void vi.advanceTimersByTime(30000));
+ expect(result.current.toISOString()).toBe('2026-01-15T17:33:00.000Z');
+ unmount();expect(vi.getTimerCount()).toBe(0);
+});

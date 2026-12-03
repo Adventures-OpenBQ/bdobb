@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { validateTableModel } from '../tableModel/validation';
-import { paramRow, setFilterKeys } from '../tableModel/pivotParams';
+import { setFilterKeys } from '../tableModel/pivotParams';
 import type { TableModelV1 } from '../tableModel/types';
 import type { TableDefinition } from './types';
 import { ExecutionProtocolError } from './validation';
@@ -29,7 +29,13 @@ export function runtimePlainData(raw:unknown):void {
  };
  visit(raw,0);if(bytes(JSON.stringify(raw))>RUNTIME_PARAM_LIMITS.payloadBytes)reject('Runtime payload exceeds byte limit');
 }
-export function activeRuntimeKeys(model:TableModelV1):Map<string,string>{return new Map(paramRow(model).filter(p=>p.source!=='page'||model.enabled).map(p=>[p.key,p.categoryId]));}
+export function activeRuntimeKeys(model:TableModelV1):Map<string,string>{
+ // Execution identities do not need control labels or authored member lists.
+ const keys=new Map<string,string>(),page=model.layout.page;
+ if(page&&model.params.promotePage&&model.enabled)keys.set('pivot:page',page.categoryId);
+ for(const filter of model.params.filters)keys.set(`pivot:filter:${filter.categoryId}`,filter.categoryId);
+ return keys;
+}
 export function validateRuntimeParams(raw:unknown,definition?:TableDefinition):RuntimeParams {
  if(raw===undefined)return {};
  runtimePlainData(raw);if(raw===null||Array.isArray(raw)||typeof raw!=='object')reject('Expected runtime parameter map');
@@ -54,9 +60,10 @@ export function validateRuntimeParams(raw:unknown,definition?:TableDefinition):R
 function values(raw:unknown,allowEmpty=false):void {if(!Array.isArray(raw)||raw.length>1024||raw.some(v=>typeof v!=='string'||!allowEmpty&&!v.length||bytes(v)>16384))reject('Invalid bounded runtime values');}
 export function effectiveRuntimeModel(model:TableModelV1,runtime:RuntimeParams):{model:TableModelV1}{
  let effective=model;
+ let active:Map<string,string>|undefined;
  for(const [key,entry]of Object.entries(runtime)){
   if(entry.source!=='viewer')reject('Group runtime parameters are unsupported');
-  const category=activeRuntimeKeys(model).get(key);if(!category)reject('Unknown or dormant promoted runtime key');
+  const category=(active??=activeRuntimeKeys(model)).get(key);if(!category)reject('Unknown or dormant promoted runtime key');
   if(key==='pivot:page'){
    if(entry.memberKeys===null){const layout={...effective.layout};delete layout.page;effective={...effective,layout};}
    else {effective={...effective,layout:{...effective.layout,page:{...effective.layout.page!,memberKeys:[...new Set(entry.memberKeys)]}}};}
@@ -66,8 +73,9 @@ export function effectiveRuntimeModel(model:TableModelV1,runtime:RuntimeParams):
 }
 export function runtimeMatches(runtime:RuntimeParams,model:TableModelV1,pool:import('../tableModel/facets').EligiblePool,groups:Record<string,import('../tableModel/groupResolution').GroupResolution>={}):ParamMatch[]{
  let budget:number=RUNTIME_PARAM_LIMITS.previewBytes-Object.keys(runtime).length*8;
+ let active:Map<string,string>|undefined;
  return Object.entries(runtime).map(([key,entry])=>{
-  const category=activeRuntimeKeys(model).get(key)!;const observed=pool.observedMembers.get(category);const eligible=pool.eligibleMembers.get(category);
+  const category=(active??=activeRuntimeKeys(model)).get(key)!;const observed=pool.observedMembers.get(category);const eligible=pool.eligibleMembers.get(category);
   // Absence needs membership evidence from every acquired row, even rows source constraints exclude.
   const classificationComplete=pool.classificationComplete&&pool.universe.categories.has(category)&&pool.universe.rows.every(row=>pool.universe.members.get(row.id)?.get(category)?.ok===true);
   const group=groups[key];
@@ -75,14 +83,19 @@ export function runtimeMatches(runtime:RuntimeParams,model:TableModelV1,pool:imp
   const matchedKeys:string[]=[],matched:string[]=[],unmatched:string[]=[];let matchedCount=0,unmatchedCount=0,excludedCount=0,truncated=false;
   for(const value of keys){
    const member=observed?.get(value);
-   if(member){matchedCount++;if(!eligible?.has(value))excludedCount++;const label=truncateLabel(member.label);const size=bytes(JSON.stringify([value,label]))+2;if(bytes(value)<=RUNTIME_PARAM_LIMITS.valueBytes&&matchedKeys.length<8&&size<=budget){matchedKeys.push(value);matched.push(label);budget-=size;if(label!==member.label)truncated=true;}else truncated=true;}
-   else if(classificationComplete){unmatchedCount++;const size=bytes(JSON.stringify(value))+1;if(unmatched.length<8&&size<=budget){unmatched.push(value);budget-=size;}else truncated=true;}
+   if(member){
+    matchedCount++;if(!eligible?.has(value))excludedCount++;
+    if(matchedKeys.length>=8||bytes(value)>RUNTIME_PARAM_LIMITS.valueBytes){truncated=true;continue;}
+    const label=truncateLabel(member.label);const size=bytes(JSON.stringify([value,label]))+2;
+    if(size<=budget){matchedKeys.push(value);matched.push(label);budget-=size;if(label!==member.label)truncated=true;}else truncated=true;
+   }
+   else if(classificationComplete){unmatchedCount++;if(unmatched.length>=8){truncated=true;continue;}const size=bytes(JSON.stringify(value))+1;if(size<=budget){unmatched.push(value);budget-=size;}else truncated=true;}
   }
-  if(group)for(const value of group.unmatched){unmatchedCount++;const size=bytes(JSON.stringify(value))+1;if(unmatched.length<8&&size<=budget){unmatched.push(value);budget-=size;}else truncated=true;}
+  if(group)for(const value of group.unmatched){unmatchedCount++;if(unmatched.length>=8){truncated=true;continue;}const size=bytes(JSON.stringify(value))+1;if(size<=budget){unmatched.push(value);budget-=size;}else truncated=true;}
   return {key,matchedKeys,matched,unmatched,matchedCount,unmatchedCount,excludedCount,totalCount:keys.length+(group?.unmatched.length??0),classificationComplete,truncated:truncated||!classificationComplete,...(entry.source==='group'?{source:'group' as const,groupId:entry.groupId,inputCount:group?.inputCount??0,status:group?.status??'refused',...(group?.reason?{reason:group.reason}:{})}:{})};
  });
 }
-function truncateLabel(value:string):string {let result='';for(const char of value){if(bytes(result+char)>256)break;result+=char;}return result;}
+function truncateLabel(value:string):string {let result='',size=0;for(const char of value){const next=size+bytes(char);if(next>256)break;result+=char;size=next;}return result;}
 export function validateParamMatches(raw:unknown):void {
  runtimePlainData(raw);if(!Array.isArray(raw)||raw.length>64||bytes(JSON.stringify(raw))>RUNTIME_PARAM_LIMITS.matchBytes)reject('Invalid bounded runtime matches');
  let previews=0;

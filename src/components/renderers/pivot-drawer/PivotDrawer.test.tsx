@@ -85,3 +85,17 @@ it('pins Arrange first and shares one Saved tab between saved definitions and th
  fireEvent.click(screen.getByRole('tab',{name:'Saved'}));expect(getDrawerState('shell-test','card').active).toBe('statement');
  fireEvent.keyDown(screen.getByRole('tab',{name:'Saved'}),{key:'Home'});expect(screen.getByRole('tab',{name:'arrange'})).toHaveFocus();
 });
+
+it('focuses the final tab after first-open geometry replaces provisional orientation',()=>{
+ const provisional={...split,orientation:'horizontal' as const,initialized:false};
+ const view=render(<PivotDrawer dashboardId="shell-test" widgetId="card" sections={sections} layout={provisional}/>);
+ act(()=>dispatchDrawer('shell-test','card',{kind:'toggle'}));
+ const measured={...split,initialized:true};
+ view.rerender(<PivotDrawer dashboardId="shell-test" widgetId="card" sections={sections} layout={measured}/>);
+ expect(screen.getByRole('tab',{name:'arrange'})).toHaveFocus();
+ act(()=>dispatchDrawer('shell-test','card',{kind:'close'}));
+ view.rerender(<PivotDrawer dashboardId="shell-test" widgetId="card" sections={sections} layout={provisional}/>);
+ act(()=>dispatchDrawer('shell-test','card',{kind:'toggle'}));
+ view.rerender(<PivotDrawer dashboardId="shell-test" widgetId="card" sections={sections} layout={measured}/>);
+ expect(screen.getByRole('tab',{name:'arrange'})).toHaveFocus();
+});
