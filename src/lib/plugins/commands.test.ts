@@ -331,3 +331,10 @@ describe("core:backend:stream", () => {
     expect(relay.calls).toEqual(["open", "send", "close"]);
   });
 });
+
+test("capabilitiesTrait advertises the streams only when the permission is granted", () => {
+  expect(capabilitiesTrait(["core:backend:call"])).not.toContain("stream:chart-stream");
+  const caps = capabilitiesTrait(["core:backend:call", "core:backend:stream"]);
+  expect(caps).toEqual(expect.arrayContaining(["stream:chart-stream", "stream:study-series", "core:backend:stream"]));
+  expect(caps).toEqual([...caps].sort());
+});

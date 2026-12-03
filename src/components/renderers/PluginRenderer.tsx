@@ -9,14 +9,18 @@ import { logError } from "../../lib/logger";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
-import { capabilitiesTrait, dispatchCommand, RateLimiter } from "../../lib/plugins/commands";
+import { StreamRelayImpl } from "../../lib/plugins/streams";
+import { createStreamResolver } from "../../lib/plugins/streamResolver";
+import { capabilitiesTrait, dispatchCommand, RateLimiter, type CommandContext } from "../../lib/plugins/commands";
 import { usePluginHandles } from "../../lib/plugins/exports";
 import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
 import type { BackendConfig, DashboardCard, WidgetDef } from "../../lib/types";
+import { useBackendsStore } from "../../stores/backendsStore";
 import { useDashboardStore } from "../../stores/dashboardStore";
+import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
 import { PluginSettingsForm } from "./PluginSettingsForm";
 
 const NOTICE_MS = 8000;
@@ -33,6 +37,17 @@ type Props = {
   /** The card's Parameters panel while it is open and editable: where the plugin's settings form draws. */
   settingsHost?: HTMLElement | null;
 };
+
+// The first chart-stream widget whose backend is online right now.
+function findChartStreamBackend(): { backend: BackendConfig; widget: WidgetDef } | undefined {
+  const { backends, statuses } = useBackendsStore.getState();
+  for (const widget of useWidgetRegistryStore.getState().widgets) {
+    if (!widget.chartStreamV1 || !widget.wsEndpoint) continue;
+    const backend = backends.find((b) => b.id === widget.backendId);
+    if (backend && statuses[backend.id] === "online") return { backend, widget };
+  }
+  return undefined;
+}
 
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
@@ -98,13 +113,15 @@ export function PluginRenderer({ data, card, resolved, settingsHost, backend, ef
     if (!onPlatform || !bundle || !frameWindow) return;
     const start = latest.current;
     seeded.current = start.traits;
-    const commands = {
+    const commands: CommandContext = {
       plugin: start.resolved.plugin,
       get backend() { return latest.current.backend; },
       permissions: start.resolved.widget.permissions,
       notifyLimiter: new RateLimiter(NOTIFY_RATE.perSecond, NOTIFY_RATE.burst),
       notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
     };
+    // The relay is wired once the host exists: its emit posts to this card's frame. Only a granted widget gets one.
+    let relay: StreamRelayImpl | undefined;
     const handle = startPluginHost(frameWindow, {
       // A copy per mount: load transfers the buffer, which would detach the caller's.
       module: bundle.entry.slice(0),
@@ -163,9 +180,17 @@ export function PluginRenderer({ data, card, resolved, settingsHost, backend, ef
       onLog: () => {},
       onCsp: () => {},
     });
+    if (start.resolved.widget.permissions.includes("core:backend:stream")) {
+      relay = new StreamRelayImpl({
+        resolve: createStreamResolver({ cardBackend: () => latest.current.backend, findChartStreamBackend }),
+        emit: (events) => handle.sendEvent(events),
+      });
+      commands.streams = relay;
+    }
     handle.setScheme(start.mode);
     hostRef.current = handle;
     return () => {
+      relay?.dispose();
       handle.dispose();
       hostRef.current = null;
       usePluginHandles.setState((s) => {

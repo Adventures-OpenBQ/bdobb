@@ -50,9 +50,14 @@ const IMPLEMENTED: Record<string, string> = {
 // Permissions of upstream commands this host does not carry out; left out of `capabilities` so a module degrades.
 const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:data:query", "core:presets"];
 
+// Advertised only with core:backend:stream, so a module sees a stream exists only when it may open one.
+const STREAM_CAPABILITIES = ["stream:chart-stream", "stream:study-series"];
+
 /** The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run. */
 export function capabilitiesTrait(permissions: readonly string[]): string[] {
-  return [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p)).sort();
+  const caps = [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p));
+  if (permissions.includes("core:backend:stream")) caps.push(...STREAM_CAPABILITIES);
+  return caps.sort();
 }
 
 /** Token bucket (upstream RateLimiter); `now` is injectable for tests. */
@@ -104,11 +109,14 @@ function linkOf(url: unknown): string {
   return parsed.toString();
 }
 
+/** The query parameters a chart may pass to ta_snapshot; the study-series stream accepts the same set. */
+export const TA_SNAPSHOT_PARAMS: readonly string[] = ["symbol", "interval", "source", "macro", "indicators", "anchor", "start", "end", "provider", "basis", "session", "warmup"];
+
 // Chart reads always use the configured card backend and its host-owned credentials.
 const chartReads: Record<string, readonly string[]> = {
   series: ["symbol", "interval", "start", "end", "provider", "session"],
   ta_registry: [],
-  ta_snapshot: ["symbol", "interval", "source", "macro", "indicators", "anchor", "start", "end", "provider", "basis", "session", "warmup"],
+  ta_snapshot: TA_SNAPSHOT_PARAMS,
   symbol_meta: ["symbol"],
 };
 

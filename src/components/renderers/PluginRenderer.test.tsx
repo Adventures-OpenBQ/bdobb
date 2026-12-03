@@ -20,6 +20,7 @@ import { useSettingsStore } from "../../stores/settingsStore";
 import { useDashboardStore } from "../../stores/dashboardStore";
 import { MAX_CONFIG_BYTES } from "../../lib/plugins/limits";
 import { usePluginHandles } from "../../lib/plugins/exports";
+import { StreamRelayImpl } from "../../lib/plugins/streams";
 
 // Synchronous stand-in for MessageChannel, as in host.test.ts.
 class FakePort {
@@ -343,5 +344,38 @@ describe("PluginRenderer", () => {
     expect(typeof live?.handle.callExport).toBe("function");
     unmount();
     expect(usePluginHandles.getState().live[card.id]).toBeUndefined();
+  });
+
+  describe("live streams", () => {
+    const streaming: ResolvedPluginWidget = { ...resolved, widget: { ...resolved.widget, permissions: ["core:backend:stream"] } };
+    const open = (id: number) => guest!.postMessage({ t: "invoke", id, name: "core:backend:stream:open", msg: { stream: "nope" } });
+    async function running(r: ResolvedPluginWidget) {
+      const result = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={r} />);
+      ready();
+      send(HELLO);
+      send({ t: "loaded", exports: [] });
+      return result;
+    }
+
+    test("a widget holding core:backend:stream reaches the card's relay", async () => {
+      await running(streaming);
+      await act(async () => void open(1));
+      // The relay answers its own refusal; a context without one would answer "unavailable".
+      expect(sent("result")).toEqual([{ t: "result", id: 1, ok: false, error: { name: "out_of_scope", message: "Unknown stream" } }]);
+    });
+
+    test("a widget without the permission is refused before any relay", async () => {
+      await running(resolved);
+      await act(async () => void open(1));
+      expect(sent("result")).toEqual([{ t: "result", id: 1, ok: false, error: { name: "not_granted", message: expect.any(String) } }]);
+    });
+
+    test("the relay is disposed with the host, and a widget without the permission gets none", async () => {
+      const dispose = vi.spyOn(StreamRelayImpl.prototype, "dispose");
+      (await running(resolved)).unmount();
+      expect(dispose).not.toHaveBeenCalled();
+      (await running(streaming)).unmount();
+      expect(dispose).toHaveBeenCalledTimes(1);
+    });
   });
 });
