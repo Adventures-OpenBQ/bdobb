@@ -1,14 +1,15 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, test } from "vitest";
-import { getPluginVizTypes, resolvePluginType, usePluginRegistryStore, type InstalledPlugin, type PluginWidgetDef } from "./registry";
+import type { InstalledPlugin, PluginWidgetDef } from "./manifest";
+import { getPluginVizTypes, resolvePluginType, usePluginRegistryStore } from "./registry";
 import { buildTraitState } from "./traits";
 
 function widget(over: Partial<PluginWidgetDef> = {}): PluginWidgetDef {
-  return { id: "fig", handles: [{ type: "plotly" }], permissions: [], grid: { w: 6, h: 4 }, ...over };
+  return { id: "fig", name: "Fig", description: "", params: [], handles: [{ type: "plotly" }], permissions: [], grid: { w: 6, h: 4 }, ...over };
 }
 function plugin(over: Partial<InstalledPlugin> = {}): InstalledPlugin {
-  return { id: "plotly", version: "1.0.0", entry: { module: "entry.js", styles: [] }, files: {}, widgets: [widget()], ...over };
+  return { id: "plotly", version: "1.0.0", name: "Plotly", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {}, widgets: [widget()], ...over };
 }
 
 beforeEach(() => usePluginRegistryStore.getState().setInstalled([]));

@@ -9,7 +9,7 @@ vi.mock("../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platf
 import { PluginRenderer } from "./PluginRenderer";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { SHELL_READY } from "../../lib/plugins/protocol";
-import type { ResolvedPluginWidget } from "../../lib/plugins/registry";
+import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import type { DashboardCard, WidgetDef } from "../../lib/types";
 import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
 import { useSettingsStore } from "../../stores/settingsStore";
@@ -45,8 +45,8 @@ let guest: FakePort | null;
 let frameWindow: { postMessage: ReturnType<typeof vi.fn> };
 
 const resolved: ResolvedPluginWidget = {
-  plugin: { id: "plotly", version: "1.0.0", entry: { module: "entry.js", styles: [] }, files: {}, widgets: [] },
-  widget: { id: "fig", handles: [{ type: "plotly" }], permissions: ["core:ui:notify"], grid: { w: 6, h: 4 } },
+  plugin: { id: "plotly", version: "1.0.0", name: "Plotly", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {}, widgets: [] },
+  widget: { id: "fig", name: "Fig", description: "", params: [], handles: [{ type: "plotly" }], permissions: ["core:ui:notify"], grid: { w: 6, h: 4 } },
 };
 const card = { id: "c1", widgetId: "w", backendId: "b", params: { symbol: "AAPL" } } as unknown as DashboardCard;
 const widgetDef = { id: "w", type: "plotly" } as unknown as WidgetDef;
