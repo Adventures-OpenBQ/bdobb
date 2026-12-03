@@ -104,7 +104,7 @@ import { TradingViewRenderer } from "./renderers/TradingViewRenderer";
 import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
 import { PluginRenderer } from "./renderers/PluginRenderer";
-import { resolvePluginType } from "../lib/plugins/registry";
+import { resolvePluginType, usePluginRegistryStore } from "../lib/plugins/registry";
 import { RawRequestView } from "./renderers/RawRequestView";
 import {
   TableRenderer,
@@ -187,6 +187,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // Everything the viewer window hides, a locked card hides too.
   const readOnly = viewer || locked;
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
+  // Re-render when plugins finish loading at startup: the body's resolvePluginType reads the registry directly.
+  usePluginRegistryStore((s) => s.vizHandlers);
   // ParamControls fetches this card's optionsEndpoint param options, so it
   // needs the BackendConfig the card is bound to. useWidgetData resolves the
   // same one internally for its own fetch; this is the only other place the
