@@ -1,0 +1,104 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+import { confirm, open } from "@tauri-apps/plugin-dialog";
+import { useCallback, useEffect, useState } from "react";
+import type { InstalledPlugin } from "../../../lib/plugins/manifest";
+import { installPackageFromFolder, listInstalledPlugins, refreshInstalledPlugins, removePlugin } from "../../../lib/plugins/packages";
+import { isPluginHostPlatform } from "../../../lib/plugins/platform";
+
+const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+// installPackageFromFolder reports a rejected manifest as one message, "plugin.json is not valid: a; b".
+const MANIFEST_PREFIX = /^.* is not valid: /;
+const reasonsOf = (message: string) => (MANIFEST_PREFIX.test(message) ? message.replace(MANIFEST_PREFIX, "").split("; ") : [message]);
+
+const typesOf = (p: InstalledPlugin) => [...new Set(p.widgets.flatMap((w) => w.handles.map((h) => h.type)))];
+
+export function PluginsSection() {
+  const onPlatform = isPluginHostPlatform();
+  const [plugins, setPlugins] = useState<InstalledPlugin[]>([]);
+  const [installing, setInstalling] = useState(false);
+  const [reasons, setReasons] = useState<string[]>([]);
+
+  const reload = useCallback(async () => {
+    try {
+      setPlugins(await listInstalledPlugins());
+    } catch (err) {
+      setReasons([`Could not list plugins: ${errorMessage(err)}`]);
+    }
+  }, []);
+  useEffect(() => {
+    if (onPlatform) void reload();
+  }, [onPlatform, reload]);
+
+  if (!onPlatform) return <p className="bd-muted">Plugins are available on the desktop app.</p>;
+
+  async function install() {
+    setReasons([]);
+    // recursive: without it the picked package's subfolders fall outside the fs scope.
+    const dir = await open({ directory: true, recursive: true });
+    if (typeof dir !== "string") return;
+    setInstalling(true);
+    try {
+      await installPackageFromFolder(dir);
+      await refreshInstalledPlugins();
+      await reload();
+    } catch (err) {
+      setReasons(reasonsOf(errorMessage(err)));
+    } finally {
+      setInstalling(false);
+    }
+  }
+
+  async function remove(p: InstalledPlugin) {
+    const ok = await confirm(`Remove the plugin ${p.name} ${p.version}? No dashboard is changed.`, {
+      title: "Remove plugin",
+      kind: "warning",
+      okLabel: "Remove",
+      cancelLabel: "Cancel",
+    });
+    if (!ok) return;
+    setReasons([]);
+    try {
+      await removePlugin(p.id, p.version);
+      await refreshInstalledPlugins();
+      await reload();
+    } catch (err) {
+      setReasons([`Could not remove ${p.name}: ${errorMessage(err)}`]);
+    }
+  }
+
+  return (
+    <>
+      <p className="bd-muted">Plugins add widget types. Installing a plugin trusts it: only install packages you got from a source you trust.</p>
+      <div className="bd-inline">
+        <button type="button" className="bd-button" disabled={installing} onClick={() => void install()}>
+          Install from folder…
+        </button>
+        {installing ? <span className="bd-muted" role="status">Installing…</span> : null}
+      </div>
+      {reasons.length > 0 ? (
+        <div className="bd-notice bd-notice--error" role="alert">
+          <ul>
+            {reasons.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {plugins.length === 0 ? <p className="bd-muted">No plugins installed.</p> : null}
+      {plugins.map((p) => (
+        <div key={`${p.id}@${p.version}`} className="bd-inline">
+          <div>
+            <div>{`${p.id} ${p.version}`}</div>
+            <div>{p.name}</div>
+            <div className="bd-muted">{`Handles: ${typesOf(p).join(", ")}`}</div>
+          </div>
+          <button type="button" className="bd-button" onClick={() => void remove(p)}>
+            Remove
+          </button>
+        </div>
+      ))}
+    </>
+  );
+}
