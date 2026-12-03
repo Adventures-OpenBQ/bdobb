@@ -4,7 +4,7 @@
 // and PluginWidget.tsx (Apache-2.0): five commands are carried out, every other name answers `unavailable`.
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { fetchWidgetPath } from "../dataClient";
+import { fetchSnapshotPng, fetchWidgetPath } from "../dataClient";
 import type { BackendConfig } from "../types";
 import { logError } from "../logger";
 import { saveBinaryFile } from "../saveTextFile";
@@ -101,12 +101,22 @@ const chartReads: Record<string, readonly string[]> = {
 };
 
 const savedChart = /^charts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// The one binary read: a saved chart's snapshot PNG. Nothing else reaches the network as bytes.
+const snapshotPng = /^charts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/snapshots\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/;
 
 async function run(ctx: CommandContext, name: string, args: Record<string, unknown>, buffers: ArrayBuffer[]): Promise<Result> {
   switch (name) {
     case "core:backend:call": {
       const { path, params = {} } = args;
       if (typeof path !== "string") return fail("invalid_args", "Expected a chart data path");
+      if (snapshotPng.test(path)) {
+        if (!ctx.backend) return fail("unavailable", "The chart has no connected backend");
+        if (!(typeof params === "object" && params !== null && !Array.isArray(params) && Object.keys(params).length === 0))
+          return fail("invalid_args", "The snapshot path takes no parameters");
+        const result = await fetchSnapshotPng(ctx.backend, path);
+        // fetchSnapshotPng's bytes own their whole buffer (readCapped), so it is exactly the PNG.
+        return result.status === 404 ? { value: { status: 404 } } : { value: { status: 200 }, buffers: [result.bytes.buffer as ArrayBuffer] };
+      }
       const permitted = Object.hasOwn(chartReads, path) ? chartReads[path] : savedChart.test(path) ? [] : undefined;
       if (!permitted)
         return fail("out_of_scope", "Only chart data endpoints are available");

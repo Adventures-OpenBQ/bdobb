@@ -45,6 +45,8 @@ import {
   fetchAppsJson,
   DOCUMENT_MAX_BYTES,
   fetchDocumentBytes,
+  fetchSnapshotPng,
+  SNAPSHOT_PNG_MAX_BYTES,
   fetchWidgetDocuments,
   fetchWidgetsJson,
   HttpError,
@@ -1368,6 +1370,61 @@ describe("fetchDocumentBytes", () => {
   it("throws the HTTP status for a refused document", async () => {
     vi.mocked(pluginFetch).mockResolvedValueOnce(new Response("<Error/>", { status: 403 }));
     await expect(fetchDocumentBytes("https://docs.example.com/a.pdf")).rejects.toThrow("HTTP 403");
+  });
+});
+
+describe("fetchSnapshotPng", () => {
+  const CHART = "0b6f3c1e-5d2a-4c8e-9f01-a1b2c3d4e5f6";
+  const SHOT = "7e9d2c40-1a3b-4f5c-8d6e-0123456789ab";
+  const path = `charts/${CHART}/snapshots/${SHOT}.png`;
+  const png = { "content-type": "image/png" };
+  const withKey = (authLocation: AuthLocation): BackendConfig =>
+    makeBackend({ baseUrl: "http://host:6900", authLocation, headerName: "x-key", headerValue: "s3cret" });
+
+  it("returns the PNG bytes with the backend credential attached", async () => {
+    vi.mocked(pluginFetch).mockResolvedValueOnce(new Response(new Uint8Array([137, 80, 78, 71]), { headers: png }));
+    const r = await fetchSnapshotPng(withKey("header"), path);
+    expect(r).toEqual({ status: 200, bytes: new Uint8Array([137, 80, 78, 71]) });
+    const [url, init] = vi.mocked(pluginFetch).mock.calls.at(-1) as [string, RequestInit];
+    expect(url).toBe(`http://host:6900/${path}`);
+    expect(new Headers(init.headers).get("x-key")).toBe("s3cret");
+  });
+
+  it("places a query credential on the URL", async () => {
+    vi.mocked(pluginFetch).mockResolvedValueOnce(new Response(new Uint8Array([1]), { headers: png }));
+    await fetchSnapshotPng(withKey("query"), path);
+    const [url] = vi.mocked(pluginFetch).mock.calls.at(-1) as [string];
+    expect(url).toBe(`http://host:6900/${path}?x-key=s3cret`);
+  });
+
+  it("answers bytes whose buffer holds exactly the PNG and nothing else", async () => {
+    vi.mocked(pluginFetch).mockResolvedValueOnce(new Response(new Uint8Array([137, 80, 78, 71]), { headers: png }));
+    const r = await fetchSnapshotPng(backend, path);
+    if (r.status !== 200) throw new Error("expected 200");
+    expect(r.bytes.byteOffset).toBe(0);
+    expect(r.bytes.buffer.byteLength).toBe(4);
+  });
+
+  it("maps a 404 to { status: 404 } without throwing", async () => {
+    vi.mocked(pluginFetch).mockResolvedValueOnce(new Response(null, { status: 404 }));
+    await expect(fetchSnapshotPng(backend, path)).resolves.toEqual({ status: 404 });
+  });
+
+  it("throws the HTTP status for any other refusal", async () => {
+    vi.mocked(pluginFetch).mockResolvedValueOnce(new Response("nope", { status: 500 }));
+    await expect(fetchSnapshotPng(backend, path)).rejects.toThrow("HTTP 500");
+  });
+
+  it("throws for a non-PNG content type", async () => {
+    vi.mocked(pluginFetch).mockResolvedValueOnce(new Response(new Uint8Array([1]), { headers: { "content-type": "text/html" } }));
+    await expect(fetchSnapshotPng(backend, path)).rejects.toThrow(/PNG/);
+  });
+
+  it("refuses a body whose declared size is over 16 MiB", async () => {
+    vi.mocked(pluginFetch).mockResolvedValueOnce(
+      new Response(new Uint8Array([1]), { headers: { ...png, "content-length": String(SNAPSHOT_PNG_MAX_BYTES + 1) } }),
+    );
+    await expect(fetchSnapshotPng(backend, path)).rejects.toThrow(/16 MB/);
   });
 });
 

@@ -13,8 +13,8 @@ vi.mock("../saveTextFile", () => ({ saveBinaryFile }));
 vi.mock("../logger", () => ({ logError }));
 vi.mock("./packages", async (actual) => ({ ...(await actual<object>()), loadAsset }));
 
-vi.mock("../dataClient", () => ({ fetchWidgetPath: vi.fn() }));
-import { fetchWidgetPath } from "../dataClient";
+vi.mock("../dataClient", () => ({ fetchWidgetPath: vi.fn(), fetchSnapshotPng: vi.fn() }));
+import { fetchSnapshotPng, fetchWidgetPath } from "../dataClient";
 import type { BackendConfig } from "../types";
 import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
 import { BundleIntegrityError } from "./packages";
@@ -89,6 +89,50 @@ describe("chart data reads", () => {
     await expect(dispatchCommand(allowed, "core:backend:call", { path: "/other" })).rejects.toMatchObject({ code: "out_of_scope" });
     await expect(dispatchCommand(allowed, "core:backend:call", { ...msg, params: { other: "1" } })).rejects.toMatchObject({ code: "invalid_args" });
     expect(fetchWidgetPath).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("snapshot PNG read", () => {
+  const CHART = "0b6f3c1e-5d2a-4c8e-9f01-a1b2c3d4e5f6";
+  const SHOT = "7e9d2c40-1a3b-4f5c-8d6e-0123456789ab";
+  const good = `charts/${CHART}/snapshots/${SHOT}.png`;
+  const backend = { id: "charts" } as BackendConfig;
+  const allowed = (): CommandContext => ({ ...ctx, permissions: ["core:backend:call"], backend });
+  beforeEach(() => {
+    vi.mocked(fetchSnapshotPng).mockReset();
+    vi.mocked(fetchWidgetPath).mockReset();
+  });
+  test("admits the fixed snapshot path and returns the bytes as a buffer", async () => {
+    vi.mocked(fetchSnapshotPng).mockResolvedValue({ status: 200, bytes: new Uint8Array([137, 80, 78, 71]) });
+    const r = await dispatchCommand(allowed(), "core:backend:call", { path: good });
+    expect(r.value).toEqual({ status: 200 });
+    expect(new Uint8Array(r.buffers![0])).toEqual(new Uint8Array([137, 80, 78, 71]));
+    expect(fetchSnapshotPng).toHaveBeenCalledWith(backend, good);
+    expect(fetchWidgetPath).not.toHaveBeenCalled();
+  });
+  test("needs the core:backend:call permission", async () => {
+    await expect(dispatchCommand(ctx, "core:backend:call", { path: good })).rejects.toMatchObject({ code: "not_granted" });
+    expect(fetchSnapshotPng).not.toHaveBeenCalled();
+  });
+  test("passes a 404 through as { status: 404 } with no buffer", async () => {
+    vi.mocked(fetchSnapshotPng).mockResolvedValue({ status: 404 });
+    await expect(dispatchCommand(allowed(), "core:backend:call", { path: good })).resolves.toEqual({ value: { status: 404 } });
+  });
+  test("refuses parameters on the snapshot path", async () => {
+    await expect(dispatchCommand(allowed(), "core:backend:call", { path: good, params: { a: "1" } })).rejects.toMatchObject({ code: "invalid_args" });
+    expect(fetchSnapshotPng).not.toHaveBeenCalled();
+  });
+  test("refuses a malformed snapshot path (query, uppercase, traversal)", async () => {
+    for (const path of [`${good}?t=1`, good.toUpperCase(), `charts/../${SHOT}/snapshots/${SHOT}.png`, `${good}/x`, `/${good}`])
+      await expect(dispatchCommand(allowed(), "core:backend:call", { path })).rejects.toMatchObject({ code: "out_of_scope" });
+    expect(fetchSnapshotPng).not.toHaveBeenCalled();
+  });
+  test("a non-PNG, oversize, or other failure becomes unavailable; no backend is unavailable", async () => {
+    vi.mocked(fetchSnapshotPng).mockRejectedValue(new Error("the snapshot is not a PNG"));
+    await expect(dispatchCommand(allowed(), "core:backend:call", { path: good })).rejects.toMatchObject({ code: "unavailable" });
+    vi.mocked(fetchSnapshotPng).mockClear();
+    await expect(dispatchCommand({ ...allowed(), backend: undefined }, "core:backend:call", { path: good })).rejects.toMatchObject({ code: "unavailable" });
+    expect(fetchSnapshotPng).not.toHaveBeenCalled();
   });
 });
 
