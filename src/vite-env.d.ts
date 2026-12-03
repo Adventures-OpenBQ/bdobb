@@ -9,3 +9,5 @@ interface ImportMetaEnv {
   /** Its Authorization header value, e.g. `Basic <base64 of user:password>`. */
   readonly VITE_DEFAULT_BACKEND_AUTH?: string;
 }
+
+declare module "virtual:bdobb-vega" { const source: string; export default source; }

@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import { logError } from "../../lib/logger";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
+import { bundledVega, loadBundledVega } from "../../lib/plugins/bundledVega";
+import { isTauri } from "@tauri-apps/api/core";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { capabilitiesTrait, dispatchCommand, RateLimiter } from "../../lib/plugins/commands";
 import { usePluginHandles } from "../../lib/plugins/exports";
@@ -41,7 +43,7 @@ const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
 export function PluginRenderer({ widget, data, card, resolved, backend, params, onApplyParams, settingsHost }: Props) {
-  const onPlatform = isPluginHostPlatform();
+  const onPlatform = resolved === bundledVega ? isTauri() : isPluginHostPlatform();
   const mode = useSettingsStore((s) => s.settings.theme);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);
@@ -95,7 +97,7 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
     if (!onPlatform) return;
     let live = true;
     const plugin = latest.current.resolved.plugin;
-    loadBundle(plugin).then(
+    (plugin === bundledVega.plugin ? loadBundledVega() : loadBundle(plugin)).then(
       (b) => live && setLoaded({ key: `${plugin.id}@${plugin.version}`, bundle: b }),
       (err: unknown) => {
         if (!live) return;
