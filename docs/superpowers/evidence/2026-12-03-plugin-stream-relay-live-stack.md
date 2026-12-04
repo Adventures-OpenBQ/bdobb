@@ -186,3 +186,27 @@ networking), as a percentage of one core.
 Both experiments were uncommitted builds, measured once each and then
 discarded. Not checked: whether the polling build shows the same dot, and why
 an opacity animation repaints so much in a plugin frame.
+
+## Fifth run, 2026-12-04: the committed pieces together
+
+Nothing patched by hand this time: openbq-docker `88606f9` (the perf carry
+merged into the Art's Charts backend: lease removal, root ticket routes, kdb
+prune fix, default `maxSockets` of 24 with no setting given) and the widget
+at arts-charts `435485b` (1.2.1, status dot no longer pulses). Same host
+build, dashboard and method as the fourth run. The kdb image was again the
+earlier secured image with the vendored source copied over it.
+
+| | 1.2.1 on the relay | 1.1.0 polling |
+|---|---|---|
+| Candle polls (`/series`) in 180 s | 0 | 16 |
+| Study polls (`/ta_snapshot`) in 180 s | 0 | 24 |
+| Client CPU, percent of one core (GPU / web content / app) | 46.2 (12.4 / 26.1 / 5.7) | 63.2 (18.2 / 29.6 / 14.9) |
+| Busiest containers | live-grid 31%, kdb 20%, openbq-api 15% | openbq-api 44%, chart server 34%, gateway 20% |
+
+Chart and study sockets were accepted once at start-up and not again in four
+minutes; the gateway logged no `4001` close and live-grid no reset. The relay
+now costs less client CPU than polling, and less server CPU.
+
+Not covered: iPad, a direct connection to the chart server, study lag behind
+candles, a store old enough for the prune to remove ticks, runs longer than
+a few minutes. One run each.
