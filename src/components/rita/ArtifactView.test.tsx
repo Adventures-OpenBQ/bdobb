@@ -107,7 +107,7 @@ describe("ArtifactView plugin artifacts", () => {
   });
 
   it("forces every trait read-only and namespaces the card id, whatever the widget declares", () => {
-    const rw = { ...snapshotPlugin.widgets[0], model: { traits: { data: { bind: "data", access: "read" }, state: { bind: "state", access: "readwrite" }, params: { bind: "params", access: "readwrite" } } } };
+    const rw = { ...snapshotPlugin.widgets[0], permissions: [...snapshotPlugin.widgets[0].permissions, "core:params:write"], model: { traits: { data: { bind: "data", access: "read" }, state: { bind: "state", access: "readwrite" }, params: { bind: "params", access: "readwrite" } } } };
     const plugin = { ...snapshotPlugin, widgets: [rw] } as InstalledPlugin;
     usePluginRegistryStore.getState().setInstalled([plugin]);
     const base = { data: snapshotContent, params: {}, theme: "dark", config: {}, state: null, capabilities: {} };

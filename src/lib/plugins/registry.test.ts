@@ -89,9 +89,18 @@ describe("buildTraitState", () => {
         },
       },
     });
-    expect(buildTraitState(w, base)).toEqual({
+    expect(buildTraitState({ ...w, permissions: ["core:params:write"] }, base)).toEqual({
       state: { filter: "x", k: 1, rows: [1], look: { mode: "dark" } },
       writable: ["filter"],
     });
+  });
+
+  // As upstream's bindingsOf: a params binding is writable only with core:params:write.
+  test("params and param:<name> bindings stay read-only without core:params:write", () => {
+    const w = widget({
+      model: { traits: { all: { bind: "params", access: "readwrite" }, one: { bind: "param:filter", access: "readwrite" }, s: { bind: "state", access: "readwrite" } } },
+    });
+    expect(buildTraitState({ ...w, permissions: [] }, base).writable).toEqual(["s"]);
+    expect(buildTraitState({ ...w, permissions: ["core:params:write"] }, base).writable).toEqual(["all", "one", "s"]);
   });
 });
