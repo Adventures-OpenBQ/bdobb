@@ -9,6 +9,7 @@ import scatter from "plotly.js/lib/scatter";
 import heatmap from "plotly.js/lib/heatmap";
 import pie from "plotly.js/lib/pie";
 import indicator from "plotly.js/lib/indicator";
+import mesh3d from "plotly.js/lib/mesh3d";
 import surface from "plotly.js/lib/surface";
 import waterfall from "plotly.js/lib/waterfall";
 import sankey from "plotly.js/lib/sankey";
@@ -18,7 +19,7 @@ import treemap from "plotly.js/lib/treemap";
 import type { Data, PlotlyHTMLElement } from "plotly.js/lib/core";
 import type { PlotlyFigure } from "./chartShapes";
 
-const REGISTERED_TRACES = [scatter, candlestick, bar, heatmap, pie, indicator, waterfall, sankey, box, sunburst, treemap, surface];
+const REGISTERED_TRACES = [scatter, candlestick, bar, heatmap, pie, indicator, waterfall, sankey, box, sunburst, treemap, surface, mesh3d];
 
 Plotly.register(REGISTERED_TRACES);
 
