@@ -23,6 +23,7 @@ vi.mock("plotly.js/lib/scatter", () => ({ default: { name: "scatter" } }));
 vi.mock("plotly.js/lib/bar", () => ({ default: { name: "bar" } }));
 vi.mock("plotly.js/lib/heatmap", () => ({ default: { name: "heatmap" } }));
 vi.mock("plotly.js/lib/mesh3d", () => ({ default: { name: "mesh3d" } }));
+vi.mock("plotly.js/lib/sankey", () => ({ default: { name: "sankey" } }));
 vi.mock("plotly.js/lib/surface", () => ({ default: { name: "surface" } }));
 
 import { REGISTERED_TRACE_TYPES, renderPlot } from "./plotly";
@@ -34,6 +35,10 @@ import { REGISTERED_TRACE_TYPES, renderPlot } from "./plotly";
 // own CONFIG and layout handling run for real.
 
 describe("REGISTERED_TRACE_TYPES", () => {
+  it("registers Sankey for IMF disruption capacity flows", () => {
+    expect(REGISTERED_TRACE_TYPES.has("sankey")).toBe(true);
+    expect(register).toHaveBeenCalledWith(expect.arrayContaining([{ name: "sankey" }]));
+  });
   it("registers mesh3d for triangulated surfaces", () => { expect(REGISTERED_TRACE_TYPES.has("mesh3d")).toBe(true); });
   it("registers the linked FX surface trace", () => { expect(REGISTERED_TRACE_TYPES.has("surface")).toBe(true); });
   it("includes every trace chartShapes can produce", () => {
