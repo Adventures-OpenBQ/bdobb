@@ -154,3 +154,35 @@ hours, about an hour after the second run.
 Not covered: where the client CPU goes, study lag behind candles, a store old
 enough for the prune to remove ticks (this one was minutes old), iPad, a direct
 connection to the chart server.
+
+## Fourth run, 2026-12-04: where the relay's client CPU goes
+
+Same stack and dashboard as the third run, US market hours. The earlier CPU
+figures were `ps` percentages of the two busiest processes; they left out the
+WebKit GPU process and were as noisy as the difference being measured (this
+run they put all three widgets at 52 to 54%). The figures below are CPU
+seconds used over 180 s by the QA app's own processes (app, web content, GPU,
+networking), as a percentage of one core.
+
+| Widget build | GPU | Web content | App | Total |
+|---|---|---|---|---|
+| 1.2.1 on the relay (arts-charts `845b0a6`) | 37.9 | 47.4 | 19.2 | 106.5 |
+| 1.2.0 on the relay | 40.5 | 49.5 | 13.8 | 106.0 |
+| 1.1.0 polling | 19.3 | 29.6 | 15.4 | 64.7 |
+| 1.2.1, redraw capped at four a second (experiment) | 33.8 | 43.0 | 16.5 | 95.6 |
+| 1.2.1, status dot animation off (experiment) | 12.5 | 26.9 | 5.5 | 47.0 |
+
+- **The cost is the pulsing "live" status dot**, not the stream. The rule
+  `.chart-status-dot[data-state="live"]` in `client/src/arts-charts.css` runs
+  an endless opacity animation; a card on the relay shows it all the time. A
+  stack sample of the web content process was dominated by DOM layer and text
+  painting, not JavaScript or canvas. With the animation off, eight relayed
+  cards cost less than the polling build.
+- 1.2.1's skipping of empty change frames makes no measurable difference here
+  (106.5 against 106.0); the store held minutes of candles, where that work is
+  small.
+- Capping redraws at four a second saves about a tenth.
+
+Both experiments were uncommitted builds, measured once each and then
+discarded. Not checked: whether the polling build shows the same dot, and why
+an opacity animation repaints so much in a plugin frame.
