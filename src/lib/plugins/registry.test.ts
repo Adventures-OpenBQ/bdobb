@@ -58,6 +58,22 @@ describe("buildTraitState", () => {
     expect(buildTraitState(w, base)).toEqual({ state: { mapping: base.widgetData }, writable: [] });
   });
 
+  test("parameter bindings need permission while state and config keep their own access", () => {
+    const w = widget({ model: { traits: {
+      all: { bind: "params", access: "readwrite" },
+      filter: { bind: "param:filter", access: "readwrite" },
+      readonly: { bind: "param:other", access: "read" },
+      state: { bind: "state", access: "readwrite" },
+      settings: { bind: "config", access: "readwrite" },
+      setting: { bind: "config:k", access: "readwrite" },
+    } } });
+    const denied = buildTraitState({ ...w, permissions: ["core:data:read"] }, base);
+    expect(denied.state).toMatchObject({ all: base.params, filter: "x" });
+    expect(denied.writable).toEqual(["state", "settings", "setting"]);
+    expect(buildTraitState({ ...w, permissions: ["core:params:write"] }, base).writable)
+      .toEqual(["all", "filter", "state", "settings", "setting"]);
+  });
+
   test("a param:filter binding maps to params.filter and readwrite marks it writable", () => {
     const w = widget({
       model: {
@@ -69,7 +85,7 @@ describe("buildTraitState", () => {
         },
       },
     });
-    expect(buildTraitState(w, base)).toEqual({
+    expect(buildTraitState({ ...w, permissions: ["core:params:write"] }, base)).toEqual({
       state: { filter: "x", k: 1, rows: [1], look: { mode: "dark" } },
       writable: ["filter"],
     });
