@@ -120,6 +120,48 @@ def command(args, **kwargs):
     return p.stdout
 
 
+def image_ocr(path, work):
+    """Use a temporary decoded copy for static Apple CgBI icons only."""
+    with path.open('rb') as stream:
+        header = stream.read(16)
+        if header != bytes.fromhex('89504e470d0a1a0a0000000443674249'):
+            return command(['tesseract', path, 'stdout'])
+        stream.seek(8)
+        size = path.stat().st_size
+        dimensions = None
+        while stream.tell() < size:
+            chunk = stream.read(8)
+            length = int.from_bytes(chunk[:4], 'big')
+            kind = chunk[4:]
+            end = stream.tell() + length + 4
+            if len(chunk) != 8 or end > size or kind in {b'acTL', b'fcTL', b'fdAT'}:
+                raise GateError('Unsupported optimized PNG stream')
+            if kind == b'IHDR':
+                if dimensions is not None or length != 13:
+                    raise GateError('Invalid optimized PNG dimensions')
+                dimensions = stream.read(8)
+                width = int.from_bytes(dimensions[:4], 'big')
+                height = int.from_bytes(dimensions[4:], 'big')
+                if not width or not height or width * height > 16_777_216:
+                    raise GateError('Optimized PNG exceeds pixel budget')
+            stream.seek(end)
+            if kind == b'IEND':
+                if length or end != size:
+                    raise GateError('Invalid optimized PNG ending')
+                break
+        else:
+            raise GateError('Incomplete optimized PNG')
+    if dimensions is None:
+        raise GateError('Missing optimized PNG dimensions')
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        decoded = Path(tmp) / 'decoded.png'
+        command(['xcrun', 'pngcrush', '-revert-iphone-optimizations', path, decoded])
+        with decoded.open('rb') as stream:
+            if stream.read(24) != bytes.fromhex('89504e470d0a1a0a0000000d49484452') + dimensions:
+                raise GateError('Optimized PNG conversion failed')
+        return command(['tesseract', decoded, 'stdout'])
+
+
 def scanner():
     path = os.environ.get('GITLEAKS_BIN') or shutil.which('gitleaks') or str(Path.home()/'.local/bin'/('gitleaks.exe' if os.name=='nt' else 'gitleaks'))
     if not path:
@@ -544,7 +586,7 @@ class Scan:
             elif suffix=='.gif':
                 self.gif(path,label)
             else:
-                self.add_text(command(['tesseract',path,'stdout']),label+'!ocr')
+                self.add_text(image_ocr(path,self.work),label+'!ocr')
                 self.add_text(path.read_bytes(),label+'!metadata')
         elif path.name.lower().endswith(('.js.map','.mjs.map','.cjs.map','.css.map')):
             self.source_map(path,label)
@@ -576,7 +618,7 @@ class Scan:
                 extracted=Path(d)/'contents'
                 extract_7z_checked(path,extracted,tool=tool)
                 self.directory(extracted,label+'!unpacked',True,depth+1)
-        elif suffix in {'.zip','.docx','.xlsx','.pptx','.jar','.whl','.nupkg','.apk','.aab'}:
+        elif suffix in {'.zip','.docx','.xlsx','.pptx','.jar','.whl','.nupkg','.apk','.aab','.ipa'}:
             with zipfile.ZipFile(path) as z:
                 for m in z.infolist():
                     self.validate_member(m.filename)

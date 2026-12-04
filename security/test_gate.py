@@ -43,6 +43,26 @@ class GateTests(unittest.TestCase):
         if rule:
             self.assertIn(rule, result.stdout + result.stderr)
 
+    def test_ipa_scans_compressed_members(self):
+        archive = self.root / 'example.ipa'
+        with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as ipa:
+            ipa.writestr('Payload/Example.app/config.txt', '.'.join(map(str, range(100, 104))))
+        self.assert_blocked(self.run_gate('artifacts', archive), 'private-ip')
+
+    @unittest.skipUnless(shutil.which('xcrun') and shutil.which('tesseract'), 'requires Xcode PNG tools and OCR')
+    def test_optimized_ios_icon_is_read_by_ocr(self):
+        from PIL import Image, ImageDraw, ImageFont
+        source = self.root / 'source.png'
+        icon = self.root / 'icon.png'
+        picture = Image.new('RGB', (600, 110), 'white')
+        ImageDraw.Draw(picture).text((20, 20), '.'.join(map(str, range(100, 104))), fill='black', font=ImageFont.load_default(size=52))
+        picture.save(source)
+        subprocess.run(['xcrun', 'pngcrush', '-iphone', str(source), str(icon)], check=True, capture_output=True)
+        original = icon.read_bytes()
+        self.assertEqual(original[12:16], b'CgBI')
+        self.assert_blocked(self.run_gate('artifacts', icon), 'private-ip')
+        self.assertEqual(icon.read_bytes(), original)
+
     def test_tailscale_variants_and_inline_bypasses(self):
         for kind in ['auth', 'api', 'client', 'unknown']:
             with self.subTest(kind=kind):
