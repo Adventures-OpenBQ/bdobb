@@ -4,7 +4,7 @@
 /// <reference types="vitest" />
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { buildSync, build as bundleModule } from "esbuild";
@@ -30,8 +30,9 @@ function bundledChart(name: "day-charts" | "live-charts"): Plugin {
         jsx: "automatic", minify: true, define: { "process.env.NODE_ENV": '"production"' },
       });
       for (const file of Object.keys(result.metafile.inputs)) this.addWatchFile(file);
-      const entry = result.outputFiles.find(f => f.path.endsWith("/entry.js"))!;
-      const css = result.outputFiles.find(f => f.path.endsWith("/entry.css"));
+      const entry = result.outputFiles.find(f => win32.basename(f.path) === "entry.js");
+      if (!entry) throw new Error(`Missing entry.js in ${name} bundle`);
+      const css = result.outputFiles.find(f => win32.basename(f.path) === "entry.css");
       const manifestPath = here(`./plugins/${name}/plugin.json`);
       const framePath = here(`./plugins/${name}/frame.css`);
       this.addWatchFile(manifestPath);
