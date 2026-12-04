@@ -1,0 +1,17 @@
+FINOS Workspace plugin shell (shell.js)
+Copyright 2026 OpenBB, Inc.
+Copyright 2026 FINOS
+Copyright 2026 BrightQuery
+
+shell.js is vendored byte-for-byte, without modification, from
+https://github.com/finos-labs/finos-workspace
+(frontend/src/plugins/shell/shell.js, upstream commit 688a52df34373667332c49eaec304811200412f9).
+SHA-256: a3727a99121edc7a6a315dec3a3a31434b815c659c89c2cea7b1b9e02ca28291
+
+It is licensed under the Apache License, Version 2.0; the full text is in
+LICENSES/Apache-2.0.txt at the repository root and at
+http://www.apache.org/licenses/LICENSE-2.0
+
+This product includes software developed at OpenBB, Inc. (https://openbb.co/).
+This product includes software developed at the Fintech Open Source Foundation (https://www.finos.org/).
+This product includes software developed at BrightQuery (https://www.brightquery.com/).

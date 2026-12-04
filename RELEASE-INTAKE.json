@@ -1,0 +1,12 @@
+{
+  "version": 8,
+  "source_commit": "e767b797d4e476d4710eb27dc0f4b51ae9d50d5f",
+  "source_tree": "90f9b5efdbfd442cce28b83b114e368026ff8dec",
+  "public_baseline_commit": "09f132ca3b4bc2ab63d75c60d950c6f95bf374d9",
+  "export_kind": "exact tracked tree in fresh canonical history",
+  "reason": "Exclude removed private-tailnet validation transcript from pre-existing ancestry",
+  "tracked_source_files": 4730,
+  "source_history_preserved_separately": true,
+  "original_source_manifest_preserved": true,
+  "created": "2026-12-04T07:16:15.915061+00:00"
+}
