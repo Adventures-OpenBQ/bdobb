@@ -121,3 +121,36 @@ retained window's old edge and, in the kdb chart source
 
 Ticks dropped at the 48-hour edge therefore end subscriptions that only care
 about the newest candle. Not fixed here.
+
+## Third run, 2026-12-04 (after the kdb prune fix)
+
+Change under test: the kdb chart source resets a reader only when a prune took
+changes it had not been sent (openbq-kdb `1861667`, vendored in openbq-docker
+`dc71106`; both local and unpushed). The kdb image was the earlier secured
+image with the vendored source copied over it. Everything else as in the
+second run, including the gateway build copy without the lease. US market
+hours, about an hour after the second run.
+
+| | 1.2.0 on the relay | 1.1.0 polling |
+|---|---|---|
+| Candle polls (`/series`) in 180 s | 0 | 16 |
+| Study polls (`/ta_snapshot`) in 180 s | 0 | 24 |
+| Chart socket accepts after start-up | 0 in 7 minutes | n/a |
+| Web content CPU, average of 18 samples | 55.9% | 30.3% |
+| App process CPU, average | 17.9% | 16.2% |
+| Busiest containers | live-grid 39%, kdb 24%, openbq-api 21% | openbq-api 101%, chart server 22%, kdb 19% |
+
+- **The 60-second turnover is gone.** Nine chart sockets were accepted in the
+  first minute and none after, across seven one-minute prunes; no
+  `coverage_lost` or resync was logged. Cards read "Live · chart stream +
+  study-series" and showed the current minute's bar.
+- **The relay still costs more client CPU than polling**: 74% against 47%
+  (web content plus app). The resubscribe was therefore not the cause; the
+  cost is in handling the stream itself, in the frames or the host relay. Not
+  investigated.
+- Server load moves the same way as before: openbq-api drops from about one
+  full core to a fifth, the chart server to near idle, and live-grid rises.
+
+Not covered: where the client CPU goes, study lag behind candles, a store old
+enough for the prune to remove ticks (this one was minutes old), iPad, a direct
+connection to the chart server.
