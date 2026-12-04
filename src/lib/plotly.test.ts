@@ -25,11 +25,13 @@ vi.mock("plotly.js/lib/heatmap", () => ({ default: { name: "heatmap" } }));
 vi.mock("plotly.js/lib/pie", () => ({ default: { name: "pie" } }));
 vi.mock("plotly.js/lib/waterfall", () => ({ default: { name: "waterfall" } }));
 vi.mock("plotly.js/lib/mesh3d", () => ({ default: { name: "mesh3d" } }));
+vi.mock("plotly.js/lib/sankey", () => ({ default: { name: "sankey" } }));
 vi.mock("plotly.js/lib/surface", () => ({ default: { name: "surface" } }));
 
 import { REGISTERED_TRACE_TYPES, renderPlot } from "./plotly";
 
 describe("REGISTERED_TRACE_TYPES", () => {
+  it("registers Sankey diagrams", () => { expect(REGISTERED_TRACE_TYPES.has("sankey")).toBe(true); });
   it("registers mesh3d for triangulated surfaces", () => { expect(REGISTERED_TRACE_TYPES.has("mesh3d")).toBe(true); });
   it("includes every trace chartShapes can produce", () => {
     expect(REGISTERED_TRACE_TYPES.has("scatter")).toBe(true);

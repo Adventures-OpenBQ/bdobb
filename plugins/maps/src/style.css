@@ -17,3 +17,7 @@
 .bdobb-maps-scale {width:126px;max-width:100%}
 .bdobb-maps-gradient {height:7px;border:1px solid currentColor;border-radius:3px}
 .bdobb-maps-ticks {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+
+.map-event-hover { pointer-events: none; }
+.map-event-hover .maplibregl-popup-content,
+.map-event-details .maplibregl-popup-content { white-space: pre-line; color: #172131; }
