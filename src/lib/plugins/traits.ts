@@ -32,10 +32,12 @@ export function buildTraitState(
   const state: Record<string, unknown> = {};
   const writable: string[] = [];
   const canWriteParams = widget.permissions.includes("core:params:write");
+  const canWriteState = widget.permissions.includes("core:state:write");
   for (const [name, { bind, access }] of Object.entries(traits)) {
     state[name] = readBinding(bind, base);
-    // As upstream's bindingsOf: the card's params are writable only with core:params:write.
-    if (access === "readwrite" && WRITABLE.test(bind) && (!/^params?(:|$)/.test(bind) || canWriteParams)) writable.push(name);
+    // As upstream's bindingsOf: params need core:params:write, state needs core:state:write.
+    const permitted = /^params?(:|$)/.test(bind) ? canWriteParams : bind === "state" ? canWriteState : true;
+    if (access === "readwrite" && WRITABLE.test(bind) && permitted) writable.push(name);
   }
   return { state, writable };
 }

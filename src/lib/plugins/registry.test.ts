@@ -80,7 +80,14 @@ describe("buildTraitState", () => {
     const w = widget({
       model: { traits: { all: { bind: "params", access: "readwrite" }, one: { bind: "param:filter", access: "readwrite" }, s: { bind: "state", access: "readwrite" } } },
     });
-    expect(buildTraitState({ ...w, permissions: [] }, base).writable).toEqual(["s"]);
-    expect(buildTraitState({ ...w, permissions: ["core:params:write"] }, base).writable).toEqual(["all", "one", "s"]);
+    expect(buildTraitState({ ...w, permissions: ["core:state:write"] }, base).writable).toEqual(["s"]);
+    expect(buildTraitState({ ...w, permissions: ["core:params:write", "core:state:write"] }, base).writable).toEqual(["all", "one", "s"]);
+  });
+
+  // As upstream's bindingsOf: a state binding is writable only with core:state:write.
+  test("a state binding stays read-only without core:state:write", () => {
+    const w = widget({ model: { traits: { s: { bind: "state", access: "readwrite" } } } });
+    expect(buildTraitState({ ...w, permissions: [] }, base).writable).toEqual([]);
+    expect(buildTraitState({ ...w, permissions: ["core:state:write"] }, base).writable).toEqual(["s"]);
   });
 });
