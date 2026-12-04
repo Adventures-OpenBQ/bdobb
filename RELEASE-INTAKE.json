@@ -1,0 +1,12 @@
+{
+  "version": 10,
+  "source_commit": "9ce29e31612fd47fc1a8cf7ae6cd27c723789fcf",
+  "source_tree": "f1038647af86bb16b7b0cc52d7cd8a96053c1694",
+  "public_baseline_commit": "f45ccfabc29fbaf51374e4bd6cf75a6f7db4373f",
+  "export_kind": "exact tracked tree in fresh canonical history",
+  "reason": "Preserve reviewed source blobs in fresh canonical history; retain original ancestry separately",
+  "tracked_source_files": 5369,
+  "source_history_preserved_separately": true,
+  "original_source_manifest_preserved": true,
+  "created": "2026-12-04T13:46:01.570193+00:00"
+}
