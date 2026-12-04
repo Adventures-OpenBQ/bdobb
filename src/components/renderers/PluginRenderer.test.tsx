@@ -163,7 +163,7 @@ describe("PluginRenderer", () => {
 
   test("parameter writes use the supplied group-aware callback and refuse undeclared names", async () => {
     const mapping = { map: { latitude: "lat" } };
-    const writable = { ...resolved, widget: { ...resolved.widget, model: { traits: {
+    const writable = { ...resolved, widget: { ...resolved.widget, permissions: ["core:params:write"], model: { traits: {
       params: { bind: "params", access: "readwrite" as const },
       selection: { bind: "param:symbol", access: "readwrite" as const },
       unknown: { bind: "param:undeclared", access: "readwrite" as const },
