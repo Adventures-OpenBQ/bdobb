@@ -12,7 +12,7 @@ test("globe retains the camera and complete accessible table in source order",()
   const node=renderMapTable(map.table!);
   expect(node.querySelector("caption")?.textContent).toBe("Shipping");
   expect([...node.querySelectorAll("th[scope=col]")].map(td=>td.textContent)).toEqual(table.headers);
-  expect([...node.querySelectorAll("tbody tr")].map(tr=>Array.from(tr.cells,td=>td.textContent))).toEqual([["1","<img src=x>",""],["2","Port B","-0.5"]]);
+  expect([...node.querySelectorAll<HTMLTableRowElement>("tbody tr")].map(tr=>Array.from(tr.cells,td=>td.textContent))).toEqual([["1","<img src=x>",""],["2","Port B","-0.5"]]);
   expect(node.querySelector("img")).toBeNull();
   expect(()=>normalizeMap({view,points:[],table:{headers:["Rank"],rows:[[1,2]]}})).toThrow(/table/);
 });
