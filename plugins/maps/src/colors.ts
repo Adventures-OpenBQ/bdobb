@@ -11,6 +11,7 @@ function domain(l:MapLayer):[number,number]|undefined {
  return min===Infinity ? undefined : [min,max];
 }
 export function layerColor(l:MapLayer):unknown {
+ if(l.pointColor)return l.pointColor;
  const cats=categories(l);if(cats.length>32)throw Error('Map categories exceed the 32-category limit.');
  if(cats.length)return ['match',['get','category',['get','__map']],...cats.flatMap((c,i)=>[c,palette[i%palette.length]]),missing];
  if(l.features.some(f=>typeof f.display.markerColor==='string'))return ['match',['get','markerColor',['get','__map']],'positive','#34d399','negative','#fb7185','neutral',missing,palette[0]];
@@ -19,6 +20,7 @@ export function layerColor(l:MapLayer):unknown {
  return ['case',['==',['typeof',value],'number'],color,missing];
 }
 export function layerLegend(l:MapLayer):{label:string;color:string}[] {
+ if(l.pointColor)return [{label:l.name,color:l.pointColor}];
  const cats=categories(l);if(cats.length)return cats.slice(0,32).map((label,i)=>({label,color:palette[i%palette.length]}));
  const d=domain(l);if(!d)return l.kind==='regions' ? [{label:'No value',color:missing}] : [];
  const entries=[{label:String(d[0]),color:d[0]===d[1] ? high : low}];if(d[0]!==d[1])entries.push({label:String(d[1]),color:high});

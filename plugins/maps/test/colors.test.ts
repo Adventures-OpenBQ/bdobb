@@ -2,6 +2,7 @@
 import {expect,test} from 'vitest';
 import {createExpression} from '@maplibre/maplibre-gl-style-spec';
 import type {MapLayer} from '../src/model';
+import {normalizeMap} from "../src/normalize";
 import {layerColor,layerLegend} from '../src/colors';
 const layer=(values:unknown[]):MapLayer=>({id:'l',kind:'regions',name:'Rates',visible:true,opacity:1,features:values.map((value,i)=>({id:String(i),geometry:null,properties:{},display:{value}}))});
 function color(expression:unknown,value:unknown,category?:string){
@@ -26,4 +27,12 @@ test('fixed timeline domain keeps a value the same color across slices',()=>{
 test('a region layer with only missing values paints its no-value swatch',()=>{
  const empty=layer([null,undefined]);
  expect(layerLegend(empty)).toEqual([{label:'No value',color:layerColor(empty)}]);
+});
+
+test("event layers keep their declared severity color on points and in the legend", () => {
+  const layer = normalizeMap({layers:[{kind:"points",name:"Orange",pointColor:"#ff7f0e",
+    points:[{lat:10,lon:20,radius:8,details:"Event details"}]}]}).layers[0];
+  expect(layerColor(layer)).toBe("#ff7f0e");
+  expect(layerLegend(layer)).toEqual([{label:"Orange",color:"#ff7f0e"}]);
+  expect(layer.features[0].display.radius).toBe(8);
 });
