@@ -210,8 +210,9 @@ The `boundParams` trait is removed from host and widget.
   build the package, then run FINOS's `scripts.plugin_check` from a checkout
   of `finos-labs/finos-workspace` pinned to a commit recorded in the repo.
   Any reported error fails the job. Moving the pin is a reviewed change.
-- BDOBB's host tests gain the same package as a fixture, so a host change
-  that breaks it fails there too.
+- BDOBB's host tests gain the package's `plugin.json` as a fixture (the
+  manifest only: the built code is BUSL and stays out of the AGPL host), so
+  a host change that stops accepting it fails there too.
 
 ## Order of work
 
