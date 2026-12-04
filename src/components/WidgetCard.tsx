@@ -34,6 +34,7 @@ import { ParamControls } from "./ParamControls";
 import { MenuPanel } from "./RowContextMenu";
 import { WidgetFormPanel } from "./WidgetFormPanel";
 import { WidgetTabs } from "./WidgetTabs";
+import type { MeshCameraMemory } from "../lib/meshCamera";
 import { ChartRenderer } from "./renderers/ChartRenderer";
 import { ClockRenderer } from "./renderers/ClockRenderer";
 import { ErrorState } from "./renderers/ErrorState";
@@ -165,6 +166,10 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
     s.backends.find((b) => b.id === (widget?.backendId ?? card.backendId)),
   );
   const dashboard = useDashboardStore((s) => s.dashboards.find((d) => d.id === s.activeId));
+  const meshCamera = useMemo(() => ({
+    owner: JSON.stringify([dashboard?.id, card.id, card.widgetId, backend?.id]),
+    current: null as MeshCameraMemory["current"],
+  }), [dashboard?.id, card.id, card.widgetId, backend?.id]);
   const applyCardParams = useDashboardStore((s) => s.applyCardParams);
   const setCardMinimized = useDashboardStore((s) => s.setCardMinimized);
   const patchCardField = useDashboardStore((s) => s.patchCardField);
@@ -1087,6 +1092,7 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
     if (view === "raw") return <RawJsonView data={data} />;
     if (view === "chart") return <ChartRenderer
         data={tableRows(data, widget?.table) ?? data}
+        meshCamera={meshCamera}
         uirevision={paramsKey(query)}
         columns={widget?.table?.columns}
         chartType={widget?.chartView?.chartType}
@@ -1120,6 +1126,7 @@ export function WidgetCard({ card, onRemove, viewer = false, headless = false }:
       case "chart":
         return <ChartRenderer
         data={data}
+        meshCamera={meshCamera}
         uirevision={paramsKey(query)}
         columns={widget?.table?.columns}
         chartType={widget?.chartView?.chartType}
