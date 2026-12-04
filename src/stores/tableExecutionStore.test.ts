@@ -10,6 +10,7 @@ import { providerHandler } from '../test/tableProviderBoundary';
 import { input } from '../lib/tableExecution/fixtures';
 import type { ExecutionRequest } from '../lib/tableExecution/types';
 import type { DashboardCard, Dashboard } from '../lib/types';
+const dashboard = (cards: DashboardCard[]) => ({ id: 'd', tabs: [{ id: 'tab', name: 'Tab', cards }] } as Dashboard);
 describe.each(['typescript','rust'] as const)('%s provider', engine => {
  const createWorkerExecutor=(id:string,factory:()=>Worker)=>createTableProvider(id,engine,{workerFactory:factory});
  const createWorkerHandler=(send:Parameters<typeof providerHandler>[1])=>providerHandler(engine,send);
@@ -27,7 +28,6 @@ class WorkerBoundary {
   }
 }
 const card = (id: string, source?: string): DashboardCard => ({ id, widgetId: 'local_table', backendId: 'builtin', params: { file: id }, layout: { x: 0, y: 0, w: 1, h: 1 }, ...(source ? { linkedSource: { kind: 'widget', sourceWidgetId: source } } : {}) });
-const dashboard = (cards: DashboardCard[]) => ({ id: 'd', tabs: [{ id: 'tab', name: 'Tab', cards }] } as Dashboard);
 function setup(cards: DashboardCard[]) {
   let acquisitions = 0;
   const registered = new Map<string, typeof input>();
@@ -943,7 +943,7 @@ it('disposing a dashboard releases the backend rows its tables were handed', asy
     store.setBackendRows('d', bt.id, [{ px: 1 }]);
     store.disposeDashboard('d');
     // Released: a fresh acquisition waits for rows instead of reading the old ones.
-    const outcome = await Promise.race([backendTableSource(bt).acquire(new AbortController().signal).then(() => 'old rows'), new Promise(r => setTimeout(() => r('waiting'), 20))]);
+    const outcome = await Promise.race([backendTableSource(bt, 'd').acquire(new AbortController().signal).then(() => 'old rows'), new Promise(r => setTimeout(() => r('waiting'), 20))]);
     expect(outcome).toBe('waiting');
   } finally {
     useWidgetRegistryStore.setState({ widgets: [] });
@@ -1017,4 +1017,60 @@ describe('backend table starting pivot (worker-path default)', () => {
     store.setBackendRows('d', 'bt', [{ region: 'y', revenue: 2 }], { spec, pivot: pivot2, sorting });
     expect(store.readView('d', 'bt').definition.table.pivot).toEqual(pivot2);
   });
+});
+
+it('finishes only the still-owned statement rows after fiscal metadata arrives', async () => {
+  const store = createTableExecutionStore({ source: backendTableSource });
+  const bt: DashboardCard = { id: 'income', widgetId: 'income', backendId: 'b1', params: { symbol: 'NVDA' }, layout: { x: 0, y: 0, w: 1, h: 1 } };
+  useWidgetRegistryStore.setState({ widgets: [{ id: 'income', backendId: 'b1', type: 'table', name: 'Income', endpoint: '', params: [] } as never] });
+  const raw = [{ heading: '2026-10-31' }];
+  const corrected = [{ heading: 'FY2027-Q3' }];
+  const read = async (id: string) => {
+    const input = await backendTableSource(bt, id).acquire(new AbortController().signal);
+    return input.kind === 'dataset' ? input.dataset.rows[0].values.heading : undefined;
+  };
+  const defer = () => {
+    let release!: (rows: typeof corrected) => void;
+    const response = new Promise<typeof corrected>(resolve => { release = resolve; });
+    const detach = store.setBackendRows('d', bt.id, raw, { finishLabels: () => response });
+    detach?.();
+    return async () => { release(corrected); await response; };
+  };
+  try {
+    store.syncDashboard(dashboard([bt]));
+    store.syncDashboard({ ...dashboard([bt]), id: 'other' });
+    store.setBackendRows('other', bt.id, [{ heading: 'other dashboard' }]);
+    const finish = defer();
+    expect(await read('d')).toBe('2026-10-31');
+    await finish();
+    expect(await read('d')).toBe('FY2027-Q3');
+    expect(await read('other')).toBe('other dashboard');
+    const superseded = defer();
+    await Promise.resolve(); // The detached lookup is already in flight.
+    store.setBackendRows('d', bt.id, [{ heading: 'new response' }]);
+    await superseded();
+    expect(await read('d')).toBe('new response');
+    const failed = defer();
+    await Promise.resolve(); // The detached lookup is already in flight.
+    store.setBackendRows('d', bt.id, new Error('income failed'));
+    await failed();
+    await expect(read('d')).rejects.toThrow('income failed');
+    const rebound = defer();
+    await Promise.resolve(); // The detached lookup is already in flight.
+    store.syncDashboard(dashboard([{ ...bt, params: { symbol: 'MSFT' } }]));
+    await rebound();
+    expect(await read('d')).toBe('2026-10-31');
+    store.setBackendRows('d', bt.id, [{ heading: 'last response' }]);
+    const disposed = defer();
+    await Promise.resolve(); // The detached lookup is already in flight.
+    store.disposeDashboard('d');
+    store.syncDashboard(dashboard([bt]));
+    store.setBackendRows('d', bt.id, [{ heading: 'new dashboard instance' }]);
+    await disposed();
+    expect(await read('d')).toBe('new dashboard instance');
+  } finally {
+    store.disposeDashboard('d');
+    store.disposeDashboard('other');
+    useWidgetRegistryStore.setState({ widgets: [] });
+  }
 });
