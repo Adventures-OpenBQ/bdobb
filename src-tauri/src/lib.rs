@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 mod migrate;
-mod plugin_scheme;
 mod save_panel;
 mod video_wrapper;
 mod youtube_pip;
