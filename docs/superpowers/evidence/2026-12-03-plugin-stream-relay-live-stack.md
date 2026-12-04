@@ -64,3 +64,38 @@ afterwards.
 - Whether the reader resumes or takes a full snapshot after each 30-second close.
 - iPad, and any run longer than a few minutes.
 - CPU figures are `ps` samples ten seconds apart on one machine, one run each.
+
+## Second run, 2026-12-04 (after the gateway and chart server fixes)
+
+Changes under test, all local and unpushed: the gateway's chart socket lease
+removed (uncommitted on `claude/main-chart-stream-perf`, applied to a build copy
+for this run), the gateway's root `/widgets.json` and `/ws_ticket` and the chart
+server's own desktop ticket (openbq-docker `b5d894a`, arts-charts `4cea57b`).
+Same host build, widget ZIP and eleven-card dashboard; both backends connected
+through the gateway (Live Grid at `/grid`, Art's Charts at its root). US market
+hours, so tick volume and CPU are not comparable with the first run.
+
+| | 1.2.0 on the relay | 1.1.0 polling |
+|---|---|---|
+| Candle polls (`/series`) in 180 s | 0 | 23 |
+| Study polls (`/ta_snapshot`) in 180 s | 0 | 24 |
+| Web content CPU, average of 18 samples | 47.9% | 34.7% |
+| App process CPU, average | 15.5% | 18.8% |
+| Busiest containers | live-grid 40% | openbq-api 77%, chart server 23% |
+
+- **Studies stream.** Each card opened one `study-series` socket on a gateway
+  ticket; none reconnected in eight minutes, and study polling stopped. Cards
+  read "Live · chart-stream + study-series".
+- **Chart sockets still turn over, now every 60 seconds** instead of 30: nine
+  `chart_stream_ws` accepts a minute for nine sockets, the host's own Live Chart
+  card included. Cause not found. It is not the gateway heartbeat (study sockets
+  on the same path stay up) and not the removed lease. live-grid can end a
+  subscription with `resync_required`; a hand-written test client was sent one
+  (`slow_consumer`), but what the real readers receive was not captured.
+- **The relay costs more client CPU than polling** in this run (63% against 54%,
+  web content plus app), while moving server load from openbq-api and the chart
+  server to live-grid. The once-a-minute resubscribe of every card is the
+  likely part of that, not shown.
+
+Not covered in this run: study lag behind candles (not measured), a direct
+connection to the chart server using its own ticket, iPad.
