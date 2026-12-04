@@ -1,0 +1,105 @@
+{
+  "manifestVersion": 1,
+  "id": "arts-charts",
+  "version": "2.0.0",
+  "publisher": {
+    "name": "SecretoftheUniverse.com LLC"
+  },
+  "checksum": "sha256-19xsmGcj45auW71ei4VPAgtA5RJVbuWe0Z3VLu6yRsE",
+  "name": "Art's Charts",
+  "host": {
+    "api": 1,
+    "afm": "0.11"
+  },
+  "entry": {
+    "module": "entry.js",
+    "styles": [
+      "entry.css"
+    ]
+  },
+  "contributes": {
+    "widgets": [
+      {
+        "id": "arts_charts",
+        "name": "Art's Charts",
+        "category": "Art's Charts",
+        "description": "Price, volume, technical studies and chart drawings.",
+        "handles": [
+          {
+            "type": "arts-charts"
+          }
+        ],
+        "permissions": [
+          "core:data:query",
+          "core:data:read",
+          "core:data:stream",
+          "core:params:write",
+          "core:state:write",
+          "core:download:save",
+          "core:ui:open-link"
+        ],
+        "params": [
+          {
+            "paramName": "symbol",
+            "label": "Symbol",
+            "type": "text",
+            "value": "AAPL",
+            "groupType": "symbol"
+          },
+          {
+            "paramName": "interval",
+            "label": "Interval",
+            "type": "text",
+            "value": "1d"
+          },
+          {
+            "paramName": "indicators",
+            "label": "Studies",
+            "type": "text",
+            "value": "sma:period=20,rsi:period=14"
+          },
+          {
+            "paramName": "macro",
+            "label": "Macro",
+            "type": "text",
+            "value": "none"
+          },
+          {
+            "paramName": "chart_id",
+            "label": "Saved chart ID",
+            "type": "text",
+            "value": ""
+          }
+        ],
+        "grid": {
+          "w": 40,
+          "h": 18
+        },
+        "model": {
+          "traits": {
+            "data": {
+              "bind": "data",
+              "access": "read"
+            },
+            "params": {
+              "bind": "params",
+              "access": "readwrite"
+            },
+            "state": {
+              "bind": "state",
+              "access": "readwrite"
+            },
+            "theme": {
+              "bind": "theme",
+              "access": "read"
+            },
+            "capabilities": {
+              "bind": "capabilities",
+              "access": "read"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
