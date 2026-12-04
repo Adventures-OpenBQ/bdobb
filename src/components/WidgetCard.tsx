@@ -68,6 +68,7 @@ import { MenuPanel } from "./RowContextMenu";
 import { WidgetFormPanel } from "./WidgetFormPanel";
 import { WidgetTabs } from "./WidgetTabs";
 import type { MeshCameraMemory } from "../lib/meshCamera";
+import { imfPortWatchMap } from "../lib/imfPortWatchMap";
 import { ChartRenderer } from "./renderers/ChartRenderer";
 import { ClockRenderer } from "./renderers/ClockRenderer";
 import { ErrorState } from "./renderers/ErrorState";
@@ -501,6 +502,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const hasControls = widget ? visibleParams(widget).length > 0 : false;
   const hasChartParameters = !readOnly && Boolean(card.linkedChart && card.linkedSource);
   const hasVideoParameters = !readOnly && widget?.type === "youtube";
+  const portWatch = useMemo(() => imfPortWatchMap(widget?.id, data), [widget?.id, data]);
   const hasPluginSettings = !!resolvePluginType(widget?.type)?.widget.settings;
   // Does the ◷ do anything on this card? Yes when the hook has a request to
   // repeat (fetchesData), or when the renderer takes `refreshKey` and does
@@ -1447,6 +1449,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // Raw is returned BEFORE type dispatch, which is why a widget type that
     // must suppress the raw view has to do so explicitly (SP5's keys widget).
     if (view === "raw") return <RawJsonView data={data} />;
+    if (portWatch && widget && (view === "chart" || widget.type === "chart" && !view)) {
+      if ("message" in portWatch) return <p className="empty-state">{portWatch.message}</p>;
+      const maps = resolvePluginType("imf-portwatch-map");
+      return maps ? <PluginRenderer widget={widget} data={portWatch} card={card} resolved={maps} params={params} onApplyParams={edits => readOnly ? Promise.resolve() : applyPluginParams(edits)} />
+        : <p className="empty-state">Install the Maps add-in with PortWatch support to open this chart.</p>;
+    }
     if (shippingMap && widget && (view === "chart" || widget.type === "chart" && !view)) {
       const maps = resolvePluginType("imf-shipping-map");
       return maps ? <PluginRenderer widget={widget} data={shippingMap} card={card} resolved={maps}

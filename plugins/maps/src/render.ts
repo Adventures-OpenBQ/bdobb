@@ -222,7 +222,38 @@ export async function render({model,el,signal,experimental}:Input) {
           if(v.place)warnings.push(`Opening place “${String(v.place)}” is unavailable in the offline index.`);
           status.textContent=[`${count} features · ${d.layers.length} layers`,...warnings].join("\n");
           const pointLayers=d.layers.filter(layer=>layer.features.some(f=>typeof f.properties.details==="string" && f.geometry?.type==="Point")).map(layer=>layer.id+"-points").filter(id=>active.getLayer(id));
+          // Hover on desktop, tap to pin on touch. Only explicit detail points
+          // participate; keep ordinary map feature selection unchanged.
+          const detailLayers = d.layers.filter(layer => layer.pointColor && layer.features.length)
+            .map(layer => layer.id + "-points").filter(id => active.getLayer(id));
+          let hover: Popup | undefined;
+          let pinned: Popup | undefined;
+          let last: string | undefined;
+          const clearHover = () => { hover?.remove(); hover=undefined; last=undefined; };
+          if (detailLayers.length) {
+            active.on("mousemove", event => {
+              const feature = active.queryRenderedFeatures(event.point,{layers:detailLayers})[0];
+              const details = feature?.properties.details;
+              if (typeof details !== "string" || pinned?.isOpen()) { clearHover(); return; }
+              if (details === last) return;
+              clearHover();
+              last=details;
+              hover = new Popup({closeButton:false,closeOnClick:false,className:"map-event-hover"})
+                .setLngLat(event.lngLat).setText(details).addTo(active);
+            });
+            active.getCanvas().addEventListener("mouseleave", clearHover);
+          }
           active.on("click",event=>{
+            if (detailLayers.length) {
+              clearHover();
+              pinned?.remove();
+              const eventFeature = active.queryRenderedFeatures(event.point,{layers:detailLayers})[0];
+              if (typeof eventFeature?.properties.details === "string") {
+                pinned = new Popup({className:"map-event-details"}).setLngLat(event.lngLat)
+                  .setText(eventFeature.properties.details).addTo(active);
+                return;
+              }
+            }
             // Query rendered circles so hidden layers and the far side of the globe
             // cannot steal a tap. Choose the nearest center when touch targets overlap.
             if(pointLayers.length) {
