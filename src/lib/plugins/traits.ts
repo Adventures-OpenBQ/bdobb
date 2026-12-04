@@ -6,14 +6,13 @@ import type { PluginWidgetDef } from "./manifest";
 export type BaseTraits = {
   data: unknown;
   params: Record<string, unknown>;
-  boundParams?: readonly string[];
   theme: unknown;
   config: Record<string, unknown>;
   state: unknown;
   capabilities: unknown;
 };
 
-const BASE_NAMES = ["data", "params", "boundParams", "theme", "config", "state", "capabilities"] as const;
+const BASE_NAMES = ["data", "params", "theme", "config", "state", "capabilities"] as const;
 // Only these may be written by the module; everything else is read-only whatever the manifest says.
 const WRITABLE = /^(params|param:.+|state|config|config:.+)$/;
 

@@ -44,9 +44,13 @@ const IMPLEMENTED: Record<string, string> = {
 // core:backend:call is upstream's call to a plugin's own bundled server, which this host has none of.
 const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:backend:call", "core:presets"];
 
-/** The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run. */
-export function capabilitiesTrait(permissions: readonly string[]): string[] {
+/**
+ * The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run,
+ * and one `bound:<param>` per group-linked param (FINOS has no boundParams trait; its hosts never send these).
+ */
+export function capabilitiesTrait(permissions: readonly string[], boundParams: readonly string[] = []): string[] {
   const caps = [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p));
+  caps.push(...boundParams.map((p) => `bound:${p}`));
   return caps.sort();
 }
 

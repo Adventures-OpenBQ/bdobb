@@ -160,7 +160,7 @@ describe("PluginRenderer", () => {
     send({ t: "loaded", exports: [] });
     rerender(<PluginRenderer {...props} effectiveParams={{ symbol: "MSFT" }} />);
     expect(container.querySelector("iframe")).toBe(frame);
-    expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "MSFT" }, boundParams: ["symbol"] } });
+    expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "MSFT" }, capabilities: ["bound:symbol", "core:default", "core:ui:notify"] } });
   });
 
   test("a theme change reaches the running frame without remounting it", async () => {

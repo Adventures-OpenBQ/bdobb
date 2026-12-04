@@ -287,6 +287,11 @@ describe("cleanFilename", () => {
   });
 });
 
+test("capabilitiesTrait carries one bound:<param> per group-linked param, sorted in, and none otherwise", () => {
+  expect(capabilitiesTrait(["core:data:query"], ["symbol", "interval"])).toEqual(["bound:interval", "bound:symbol", "core:data:query", "core:default"]);
+  expect(capabilitiesTrait(["core:data:query"]).some((c) => c.startsWith("bound:"))).toBe(false);
+});
+
 test("capabilitiesTrait is the sorted permissions plus core:default", () => {
   expect(capabilitiesTrait(["core:data:stream", "core:data:query"])).toEqual(["core:data:query", "core:data:stream", "core:default"]);
 });

@@ -58,11 +58,10 @@ export function PluginRenderer({ widget, data, card, resolved, settingsHost, bac
       buildTraitState(resolved.widget, {
         data,
         params: effectiveParams,
-        boundParams,
         theme: { mode },
         config: card.plugin?.config ?? {},
         state: card.plugin?.state,
-        capabilities: capabilitiesTrait(resolved.widget.permissions),
+        capabilities: capabilitiesTrait(resolved.widget.permissions, boundParams),
       }),
     [resolved.widget, data, effectiveParams, boundParams, card.plugin, mode],
   );
