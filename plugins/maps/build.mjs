@@ -61,5 +61,5 @@ const own=JSON.parse(await readFile(join(root,"package.json"),"utf8"));
 for(const name of Object.keys(own.dependencies).sort())await collectLicenses(await packageAt(name,root));
 await writeFile(join(out,"THIRD_PARTY_NOTICES.txt"),notices.join("\n\n")+"\n");
 const files={};for(const file of ["entry.js","entry.css","assets/worker.cjs","assets/geography.json","plugin.json","assets/MapLibre-LICENSE.txt","THIRD_PARTY_NOTICES.txt"]){const bytes=await readFile(join(out,file));files[file]={size:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};}
-await writeFile(join(out,"integrity.json"),JSON.stringify({version:"0.1.0",files},null,2)+'\n');
+await writeFile(join(out,"integrity.json"),JSON.stringify({version:"0.1.1",files},null,2)+'\n');
 console.log(`Built Maps add-in: ${Object.keys(files).length} pinned local files`);
