@@ -6,6 +6,13 @@ Date: 2026-12-03. Repos: Adventures-OpenBQ/bdobb (branch
 user's approval. Supersedes, for `main`, part 3 of the v12 wiring
 (`2026-10-26-v12-rita-inline-snapshots-design.md`), whose server half stands.
 
+> **Superseded in part, 2026-12-04.** The inline-drawing part of this design
+> is superseded by `2026-12-04-finos-valid-arts-charts-design.md`: snapshots
+> are no longer carried in the chat transcript. The `arts_chart_snapshot`
+> widget, `contributes.artifacts` and the chat artifact surface are removed,
+> and Rita's `snapshot_chart` answers a text reference (chart id, snapshot id,
+> revision) instead of an artifact. The server still renders and keeps the PNG.
+
 ## Base
 
 The host work builds on the staged, uncommitted ZIP-install change on this
