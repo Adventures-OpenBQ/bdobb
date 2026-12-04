@@ -50,6 +50,79 @@ try{
  await frame.waitForTimeout(1200);const canvas=frame.locator('.maplibregl-canvas');assert(await canvas.isVisible());await page.screenshot({path:join(output,'points.png')});
  const before=await canvas.boundingBox();await page.locator('iframe').evaluate(el=>el.style.width='650px');await frame.waitForTimeout(200);const after=await canvas.boundingBox();assert(before.width>after.width);
  await frame.getByRole('checkbox').first().uncheck();await frame.waitForTimeout(100);await page.screenshot({path:join(output,'hidden.png')});
+ const flat=fixtures.find(f=>f.id==="maps_footprints" && f.params.extrude==="off");
+ await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),flat);
+ await frame.waitForFunction(()=>document.querySelector(".bdobb-maps")?.getAttribute("aria-busy")==="false");
+ for(const [width,height] of [[550,310],[320,230],[550,310]]) {
+   await page.locator("iframe").evaluate((el,[w,h])=>{el.style.width=w+"px";el.style.height=h+"px";},[width,height]);
+   await frame.waitForFunction(w=>document.querySelector(".maplibregl-canvas").clientWidth===w,width);
+   const credit=frame.locator(".maplibregl-ctrl-attrib");
+   if(!await credit.locator(".maplibregl-ctrl-attrib-inner").isVisible())await credit.locator("summary").click();
+   await frame.waitForTimeout(250);
+   const rect=await credit.evaluate(el=>el.getBoundingClientRect().toJSON());
+   // Reveal the pixels behind the credit without changing its layout.
+   await credit.evaluate(el=>el.style.opacity="0");
+   const image=await page.locator("iframe").screenshot();
+   await credit.evaluate(el=>el.style.opacity="");
+   const hidden=await page.evaluate(async ({bytes,rect})=>{
+     const img=new Image();img.src="data:image/png;base64,"+bytes;await img.decode();
+     const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+     const ctx=c.getContext("2d");ctx.drawImage(img,0,0);
+     const {data}=ctx.getImageData(Math.ceil(rect.x),Math.ceil(rect.y),Math.floor(rect.width),Math.floor(rect.height));
+     let count=0;
+     for(let i=0;i<data.length;i+=4)if(data[i]>180 && data[i+1]>110 && data[i+2]<90)count++;
+     return count;
+   },{bytes:image.toString("base64"),rect});
+   assert.equal(hidden,0,"Building outline pixels under expanded attribution at "+width+"x"+height);
+ }
+ await page.locator("iframe").evaluate(el=>{el.style.width="650px";el.style.height="600px";});
+ const ca=fixtures.find(f=>f.id==="maps_group_map" && f.params.state==="CA");
+ const tx=fixtures.find(f=>f.id==="maps_group_map" && f.params.state==="TX");
+ const ia=fixtures.find(f=>f.id==="maps_group_map" && f.params.state==="IA");
+ await frame.evaluate(c=>window.replaceInput(c.payload,c.mapping,c.params),ia);
+ await frame.getByText("Des Moines",{exact:true}).waitFor();
+ await frame.evaluate(c=>{
+   window.changeInput("params",c.params);
+   window.changeInput("data",c.payload);
+ },ca);
+ await frame.getByText("San Francisco",{exact:true}).waitFor();
+ // Expanded attribution must leave all linked California tags readable as the card resizes.
+ for(const [width,height] of [[320,230],[900,600],[320,230]]) {
+   await page.locator("iframe").evaluate((el,[w,h])=>{el.style.width=w+"px";el.style.height=h+"px";},[width,height]);
+   await frame.waitForFunction(w=>document.querySelector(".maplibregl-canvas").clientWidth===w,width);
+   const credit=frame.locator(".maplibregl-ctrl-attrib");
+   if(!await credit.locator(".maplibregl-ctrl-attrib-inner").isVisible())await credit.locator("summary").click();
+   await frame.waitForTimeout(250);
+   const labels=await frame.locator(".maplibregl-marker").evaluateAll(nodes=>{
+     const credit=document.querySelector(".maplibregl-ctrl-attrib").getBoundingClientRect();
+     const canvas=document.querySelector(".maplibregl-canvas").getBoundingClientRect();
+     return nodes.filter(node=>{
+       const r=node.getBoundingClientRect();
+       return r.left>=canvas.left && r.right<=canvas.right && r.top>=canvas.top && r.bottom<=canvas.bottom &&
+         (r.bottom<=credit.top || r.top>=credit.bottom || r.right<=credit.left || r.left>=credit.right);
+     }).map(node=>node.textContent).sort();
+   });
+   assert.deepEqual(labels,["Los Angeles","San Diego","San Francisco"],"Readable California tags at "+width+"x"+height);
+ }
+ await page.locator("iframe").screenshot({path:join(output,"linked-california-restored.png")});
+ await page.locator("iframe").evaluate(el=>{el.style.width="650px";el.style.height="600px";});
+ await frame.getByRole("button",{name:"Zoom in",exact:true}).click();
+ await frame.waitForFunction(()=>window.testModel.get("state")?.viewport?.zoom>0);
+ await frame.evaluate(c=>{
+   window.changeInput("params",c.params);
+   window.changeInput("data",c.payload);
+ },tx);
+ await frame.getByText("Houston",{exact:true}).waitFor({state:"attached"});
+ await frame.waitForFunction(()=>document.querySelector(".bdobb-maps")?.getAttribute("aria-busy")==="false");
+ const visibleStores=await frame.locator(".maplibregl-marker").evaluateAll(nodes=>{
+   const canvas=document.querySelector(".maplibregl-canvas").getBoundingClientRect();
+   return nodes.filter(marker=>{
+     const point=marker.getBoundingClientRect();
+     return point.left>=canvas.left && point.right<=canvas.right && point.top>=canvas.top && point.bottom<=canvas.bottom;
+   }).map(marker=>marker.textContent).sort();
+ });
+ assert.deepEqual(visibleStores,["Austin","Dallas","Houston","San Antonio"]);
+ await page.screenshot({path:join(output,"linked-texas.png")});
  const scenarios=[],checked=new Set([JSON.stringify({id:fixture.id,params:fixture.params})]);
  for(const [id,param] of [["maps_marks","signs"],["maps_marks","ranks"],["maps_marks","categories"],["maps_flows","lines"],["maps_flows","arrows"],["maps_footprints","off"],["maps_footprints","on"],["maps_density","heat"],["maps_density","clusters"],["maps_layers","tilted"],["maps_file","geojson"],["maps_file","kml"],["maps_file","gpx"],["maps_file","kmz"],["maps_file","shapefile"],["maps_points","city"],["maps_regions","states"],["maps_regions","counties"],["maps_regions","countries"],["maps_regions","provinces"],["maps_flows","flows"],["maps_density","columns"]]) {
   const c=fixtures.find(f=>f.id===id && Object.values(f.params).includes(param));assert(c);
