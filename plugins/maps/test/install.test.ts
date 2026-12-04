@@ -19,6 +19,7 @@ test("actual built package installs, verifies entry/worker, and refuses a tamper
   try {
     const {installPackageFromFolder,loadBundle,loadAsset,listInstalledPlugins,BundleIntegrityError}=await import("../../../src/lib/plugins/packages");
     const installed=await installPackageFromFolder(resolve("plugins/maps/dist"));
+    expect(installed.widgets[0].permissions).toContain("core:params:write");
     expect(installed.id).toBe("bdobb-maps");expect(await listInstalledPlugins()).toHaveLength(1);
     expect((await loadBundle(installed)).entry.byteLength).toBeGreaterThan(100000);
     expect((await loadAsset(installed,"assets/worker.cjs")).byteLength).toBeGreaterThan(100000);
