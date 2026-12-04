@@ -42,6 +42,8 @@ function display(row: RecordValue, mapping: RecordValue) {
     const field = typeof mapping[key] === "string" ? mapping[key] as string : key;
     if (field in row) d[key] = row[field];
   }
+  if(finite(row.radius))d.radius=Math.min(48,Math.max(2,row.radius));
+  if(typeof d.markerColor==="string" && /^#[0-9a-f]{6}$/i.test(d.markerColor))d.literalColor=d.markerColor;
   return structuredClone(d);
 }
 function rowFeature(raw: unknown, mapping: RecordValue, id: string): MapFeature {
@@ -73,6 +75,7 @@ function regions(raw: unknown) {
 }
 function viewOf(payload: RecordValue) {
   const view=structuredClone(object(payload.view ?? {},"view"));
+  if (view.projection !== undefined && !["globe","mercator"].includes(String(view.projection))) fail("view projection");
   if ("center" in view)position(view.center);
   if ("bounds" in view) {
     const b=view.bounds;if(!Array.isArray(b) || b.length!==4 || !b.every(finite))fail("bounds");
@@ -90,6 +93,17 @@ export function normalizeMap(payload: unknown, mapping: unknown = {}, _params: R
   const p=Array.isArray(payload) ? {rows:payload} : object(payload,"payload");
   const result: MapDescription={layers:[],sources:list(data.sources ?? [],"declared sources").map(s=>structuredClone(object(s,"source"))),view:viewOf(p)};
   if(typeof (p.title ?? data.title)==="string")result.title=(p.title ?? data.title) as string;
+  if (p.table !== undefined) {
+    const table = object(p.table, "table");
+    const headers = list(table.headers, "table headers").map(v => typeof v === "string" ? v : fail("table header"));
+    if (!headers.length) fail("empty table header");
+    const rows = list(table.rows, "table rows").map(raw => {
+      const cells = list(raw, "table row");
+      if (cells.length !== headers.length) fail("table column count");
+      return cells.map(v => v === null || typeof v === "string" || finite(v) ? v : fail("table cell"));
+    });
+    result.table = {headers, rows, ...(typeof table.title === "string" && {title:table.title})};
+  }
   const sourceIds=new Set(result.sources.map(s=>s.id));
   function declared(id: unknown): string {if(typeof id!=="string" || !sourceIds.has(id))return fail("undeclared source");return id;}
   if(record(p.basemap))result.basemap=declared(p.basemap.source);

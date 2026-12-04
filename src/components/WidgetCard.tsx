@@ -91,6 +91,7 @@ import { PictureInPictureMute, PictureInPictureRenderer } from "./renderers/Pict
 import { NewsfeedRenderer } from "./renderers/NewsfeedRenderer";
 import { LiveGridRenderer } from "./renderers/LiveGridRenderer";
 import { OmniRenderer } from "./renderers/OmniRenderer";
+import { imfShippingMap } from "../lib/imfShippingMap";
 import { bundledVega } from "../lib/plugins/bundledVega";
 import { isTauri } from "@tauri-apps/api/core";
 import { vegaLiteToPlotly } from "../lib/vegaLite";
@@ -460,6 +461,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const acquired = fiscalRows.data;
   const { ag, agOk, data: translatedData, tableSpec } = useAgTranslation(widget, acquired);
   const data = widget?.type === "table" && isTableSnapshotEnvelope(translatedData) ? translatedData.rows : translatedData;
+  const shippingMap = useMemo(() => imfShippingMap(widget?.id, data), [widget?.id, data]);
   // Rows the table runtime holds (local, managed, linked) carry the same "as reported" mark as a diagnostic.
   const fiscalNote = fiscalRows.asReported || !!executionView.ready?.diagnostics.some((d) => d.code === FISCAL_AS_REPORTED.code);
   const localFiscal = widget?.type === "local_table" && (fiscalNote || !!card.params.fiscalYearEndBackend);
@@ -1440,6 +1442,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // Raw is returned BEFORE type dispatch, which is why a widget type that
     // must suppress the raw view has to do so explicitly (SP5's keys widget).
     if (view === "raw") return <RawJsonView data={data} />;
+    if (shippingMap && widget && (view === "chart" || widget.type === "chart" && !view)) {
+      const maps = resolvePluginType("imf-shipping-map");
+      return maps ? <PluginRenderer widget={widget} data={shippingMap} card={card} resolved={maps}
+        params={params} onApplyParams={edits => readOnly ? Promise.resolve() : applyPluginParams(edits)} />
+        : <p className="empty-state">Install Maps 0.2.0 or later in Settings → Plugins to open this shipping chart.</p>;
+    }
     if (view === "chart") return <ChartRenderer
         data={tableRows(data, tableSpec) ?? data}
         uirevision={paramsKey(query)}

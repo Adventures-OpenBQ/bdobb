@@ -33,13 +33,37 @@ const inner=`<!doctype html><meta http-equiv="Content-Security-Policy" content="
 const html=`<!doctype html><style>html,body{margin:0}iframe{width:900px;height:600px;border:0}</style><iframe sandbox="allow-scripts" srcdoc="${inner.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')}"></iframe>`;
 const server=createServer((_req,res)=>{res.writeHead(200,{"content-type":"text/html"});res.end(html);});await new Promise(r=>server.listen(0,"127.0.0.1",r));const address=server.address();
 const browser=await chromium.launch({headless:true,args:mode==="no-webgl" ? ["--disable-webgl"] : ["--enable-webgl","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
-const page=await browser.newPage({viewport:{width:1000,height:700}});const errors=[],requests=[];page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+const page=await browser.newPage({viewport:{width:1000,height:700},hasTouch:mode==="globe"});const errors=[],requests=[];page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
 if(bridge)await page.exposeBinding('hostMapResource',(_source,name,args)=>bridge.invoke(name,args));
 let result={status:"FAIL",errors,requests};
 try{
  await page.goto(`http://127.0.0.1:${address.port}`);const frame=page.frames().find(f=>f.parentFrame());assert(frame);
  await frame.waitForSelector('.bdobb-maps-status');
- if(mode!=="normal") {
+ if(mode==="globe"){
+  const data={view:{projection:"globe",center:[30,10]},table:{title:"Shipping",headers:["Rank","Port","Traffic"],rows:[[1,"East",9],[2,"West",7]]},
+    points:[{lon:30,lat:10,radius:7,markerColor:"#ff0022",details:"East <b>9</b>"},{lon:-80,lat:24,details:"West 7"}]};
+  await frame.evaluate(payload=>window.replaceInput(payload,{},{}),data);
+  await frame.waitForFunction(()=>document.querySelector(".bdobb-maps[data-projection=globe]")?.getAttribute("aria-busy")==="false");
+  const canvas=frame.locator(".maplibregl-canvas"),box=await canvas.boundingBox();
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  assert.equal(await frame.locator("tbody tr").count(),2);
+  await page.screenshot({path:join(output,"initial.png")});
+  await page.touchscreen.tap(x+11,y);
+  await frame.locator(".maplibregl-popup-content").filter({hasText:"East <b>9</b>"}).waitFor();
+  assert.equal(await frame.locator(".maplibregl-popup-content b").count(),0);
+  await page.screenshot({path:join(output,"touch-details.png")});
+  await frame.locator(".maplibregl-popup-close-button").click();
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+88,y+20,{steps:10});await page.mouse.up();
+  await frame.waitForFunction(()=>Math.abs((window.testModel.get("state")?.viewport?.center?.[0]??30)-30)>2);
+  const camera=await frame.evaluate(()=>window.testModel.get("state").viewport);
+  await page.screenshot({path:join(output,"rotated.png")});
+  await page.locator("iframe").evaluate(el=>el.style.width="700px");
+  await frame.waitForFunction(()=>document.querySelector(".maplibregl-canvas")?.clientWidth===420);
+  assert.deepEqual(await frame.evaluate(()=>window.testModel.get("state").viewport),camera);
+  await frame.evaluate(()=>window.disposeMap());
+  assert.equal(requests.filter(u=>/^https?:/.test(u)).length,1);assert.deepEqual(errors,[]);
+  result={...result,status:"PASS",initial:data.view,afterDrag:camera,nearbyTouchOpenedDetails:true,tableRows:2};
+ } else if(mode!=="normal") {
   await frame.waitForFunction(()=>/worker failed|WebGL/i.test(document.querySelector('.bdobb-maps-status')?.textContent??''),undefined,{timeout:15000});
   assert(!errors.some(e=>e.includes("dispatchEvent")));
   result={...result,status:'PASS',failure_mode:mode,message:await frame.locator('.bdobb-maps-status').textContent()};
