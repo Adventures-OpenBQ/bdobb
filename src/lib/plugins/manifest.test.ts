@@ -34,6 +34,14 @@ describe("readManifest", () => {
     expect(readManifest(withHandle("chart"), "0.1.0").ok).toBe(false);
     expect(readManifest(withHandle("Bad Type"), "0.1.0").ok).toBe(false);
   });
+  test("reads publisher and checksum, and rejects malformed ones", () => {
+    const checksum = `sha256-${"A".repeat(43)}`;
+    const r = readManifest({ ...m, publisher: { name: "Acme" }, checksum }, "0.1.0");
+    expect(r).toMatchObject({ ok: true, plugin: { publisher: { name: "Acme" }, checksum } });
+    expect(readManifest(m, "0.1.0")).toMatchObject({ ok: true, plugin: { id: "plotly-charts" } });
+    for (const bad of [{ checksum: "sha256-short" }, { checksum: `sha256-${"A".repeat(42)}=` }, { publisher: {} }, { publisher: { name: "" } }, { publisher: { name: "A", url: "http://x.com" } }])
+      expect(readManifest({ ...m, ...bad }, "0.1.0").ok).toBe(false);
+  });
   test("rejects an unknown top-level key", () => { expect(readManifest({ ...m, surprise: 1 }, "0.1.0").ok).toBe(false); });
   test("rejects a manifest carrying signatures", () => { expect(readManifest({ ...m, signatures: [] }, "0.1.0").ok).toBe(false); });
   test("treats non-object input as errors, never throws", () => {
