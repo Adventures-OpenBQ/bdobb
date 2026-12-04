@@ -3,6 +3,8 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { isPlotlyFigure, rowFigure, rowsOf, type PlotlyFigure } from "../../lib/chartShapes";
+import { MeshViewport } from "./MeshViewport";
+import { prepareMeshView, type MeshCameraMemory } from "../../lib/meshCamera";
 import type { ColumnSpec } from "../../lib/types";
 import { logError } from "../../lib/logger";
 import { purgePlot, REGISTERED_TRACE_TYPES, renderPlot, resizePlot } from "../../lib/plotly";
@@ -49,16 +51,19 @@ function unregisteredTraceType(figure: PlotlyFigure): string | null {
 export function ChartRenderer({
   data,
   uirevision = "chart",
+  meshCamera,
   columns,
   chartType,
 }: {
   data: unknown;
   uirevision?: string;
+  meshCamera?: MeshCameraMemory & { owner: string };
   /** The widget's columnsDefs, for their chartDataType. */
   columns?: ColumnSpec[];
   /** The widget's chartView.chartType. */
   chartType?: string;
 }) {
+  const localCamera = useRef<MeshCameraMemory["current"]>(null);
   const node = useRef<HTMLDivElement | null>(null);
   const resolvedTheme = useResolvedTheme();
   const figure = useMemo(
@@ -121,11 +126,17 @@ export function ChartRenderer({
   useEffect(() => {
     const el = node.current;
     if (!el || !drawable) return;
-    renderPlot(el, drawable, uirevision).catch((err: unknown) => {
+    let active = true;
+    let stopFollowingCamera: (() => void) | undefined;
+    const view = prepareMeshView(drawable, JSON.stringify([meshCamera?.owner, uirevision]), meshCamera ?? localCamera);
+    renderPlot(el, view?.figure ?? drawable, uirevision).then(() => {
+      if (active) stopFollowingCamera = view?.follow(el);
+    }).catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
       void logError(`chart render failed: ${message}`);
     });
-  }, [drawable, uirevision]);
+    return () => { active = false; stopFollowingCamera?.(); };
+  }, [drawable, uirevision, meshCamera]);
 
   if (!figure) return <p className="empty-state">Nothing chartable in this payload.</p>;
   if (unregisteredType !== null) {
@@ -135,5 +146,7 @@ export function ChartRenderer({
       </p>
     );
   }
-  return <div className="chart-plot" ref={attachNode} data-testid="chart-plot" />;
+  const plot = <div className="chart-plot" ref={attachNode} data-testid="chart-plot" />;
+  return drawable?.data.some(trace => traceType(trace) === "mesh3d")
+    ? <MeshViewport figure={drawable}>{plot}</MeshViewport> : plot;
 }
