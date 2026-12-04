@@ -27,7 +27,6 @@ export type PluginWidgetDef = {
   grid: { w: number; h: number; minW?: number; minH?: number };
   exports?: never;
 };
-export type PluginArtifactDef = { type: string; widget: string };
 export type InstalledPlugin = {
   id: string;
   version: string;
@@ -38,7 +37,6 @@ export type InstalledPlugin = {
   digest: string;
   csp: Record<string, string[]>;
   widgets: PluginWidgetDef[];
-  artifacts: PluginArtifactDef[];
 };
 export type ResolvedPluginWidget = { plugin: InstalledPlugin; widget: PluginWidgetDef };
 export type ManifestResult = { ok: true; plugin: Omit<InstalledPlugin, "files" | "digest"> } | { ok: false; errors: string[] };
@@ -48,8 +46,6 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 const VIZ_TYPE = /^[a-z][a-z0-9-]{0,47}$/;
 // Widget id, trait bind length and settings property names follow the upstream host schema (host/types.ts) and the settings paragraph of package-and-manifest.
 const WIDGET_ID = /^[a-z][a-z0-9_-]{0,47}$/;
-const ARTIFACT_TYPE = /^[a-z][a-z0-9_-]{0,47}$/;
-export const BUILTIN_ARTIFACT_TYPES: ReadonlySet<string> = new Set(["markdown", "text", "table", "chart", "html", "tool-error"]);
 const SETTING_NAME = /^[A-Za-z0-9_]+$/;
 const MAX_BIND = 80;
 const SKILL_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -182,7 +178,6 @@ export function readManifest(json: unknown, fallbackVersion?: string): ManifestR
   }
 
   const widgets: PluginWidgetDef[] = [];
-  const artifacts: PluginArtifactDef[] = [];
   const c = json.contributes;
   if (!isObj(c)) errs.push("contributes must be an object");
   else {
@@ -195,18 +190,6 @@ export function readManifest(json: unknown, fallbackVersion?: string): ManifestR
         if (seen.has(w.id)) errs.push(`contributes.widgets[${i}].id "${w.id}" is duplicated`);
         seen.add(w.id);
         widgets.push(w);
-      });
-    }
-    if (c.artifacts !== undefined) {
-      if (!Array.isArray(c.artifacts)) errs.push("contributes.artifacts must be an array");
-      else c.artifacts.forEach((a: unknown, i: number) => {
-        const at = `contributes.artifacts[${i}]`;
-        if (!isObj(a)) return void errs.push(`${at} must be an object`);
-        if (!isStr(a.type) || !ARTIFACT_TYPE.test(a.type)) return void errs.push(`${at}.type must match ${ARTIFACT_TYPE}`);
-        if (BUILTIN_ARTIFACT_TYPES.has(a.type)) return void errs.push(`${at}.type "${a.type}" is a built-in artifact type`);
-        if (artifacts.some((x) => x.type === a.type)) return void errs.push(`${at}.type "${a.type}" is duplicated`);
-        if (!isStr(a.widget) || !widgets.some((w) => w.id === a.widget)) return void errs.push(`${at}.widget must name a widget declared in contributes.widgets`);
-        artifacts.push({ type: a.type, widget: a.widget });
       });
     }
     if (c.skills !== undefined) {
@@ -233,7 +216,6 @@ export function readManifest(json: unknown, fallbackVersion?: string): ManifestR
       entry: { module: e.module, styles: e.styles ?? [] },
       csp,
       widgets,
-      artifacts,
     },
   };
 }

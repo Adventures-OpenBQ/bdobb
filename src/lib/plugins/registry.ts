@@ -8,7 +8,6 @@ import type { InstalledPlugin, ResolvedPluginWidget } from "./manifest";
 type RegistryState = {
   plugins: InstalledPlugin[];
   vizHandlers: Record<string, { pluginId: string; widgetId: string }>;
-  artifactHandlers: Record<string, { pluginId: string; widgetId: string }>;
   setInstalled(plugins: InstalledPlugin[]): void;
 };
 
@@ -21,18 +20,10 @@ function handlersOf(plugins: InstalledPlugin[]): RegistryState["vizHandlers"] {
   return handlers;
 }
 
-function artifactsOf(plugins: InstalledPlugin[]): RegistryState["artifactHandlers"] {
-  const handlers: RegistryState["artifactHandlers"] = {};
-  for (const plugin of plugins)
-    for (const { type, widget } of plugin.artifacts) if (!(type in handlers)) handlers[type] = { pluginId: plugin.id, widgetId: widget };
-  return handlers;
-}
-
 export const usePluginRegistryStore = create<RegistryState>((set) => ({
   plugins: [],
   vizHandlers: {},
-  artifactHandlers: {},
-  setInstalled: (plugins) => set({ plugins, vizHandlers: handlersOf(plugins), artifactHandlers: artifactsOf(plugins) }),
+  setInstalled: (plugins) => set({ plugins, vizHandlers: handlersOf(plugins) }),
 }));
 
 export function getPluginVizTypes(): Set<string> {
@@ -46,18 +37,4 @@ export function resolvePluginType(type: string | undefined): ResolvedPluginWidge
   const plugin = handler && plugins.find((p) => p.id === handler.pluginId);
   const widget = plugin?.widgets.find((w) => w.id === handler!.widgetId);
   return plugin && widget ? { plugin, widget } : null;
-}
-
-export function resolvePluginArtifact(type: string | undefined): ResolvedPluginWidget | null {
-  if (!type) return null;
-  const { plugins, artifactHandlers } = usePluginRegistryStore.getState();
-  const handler = Object.hasOwn(artifactHandlers, type) ? artifactHandlers[type] : undefined;
-  const plugin = handler && plugins.find((p) => p.id === handler.pluginId);
-  const widget = plugin?.widgets.find((w) => w.id === handler!.widgetId);
-  return plugin && widget ? { plugin, widget } : null;
-}
-
-export function pluginArtifactBackendId(plugin: InstalledPlugin, widgets: readonly { type: string; backendId: string }[]): string | undefined {
-  const handled = new Set(plugin.widgets.flatMap((w) => w.handles.map((h) => h.type)));
-  return widgets.find((w) => handled.has(w.type))?.backendId;
 }

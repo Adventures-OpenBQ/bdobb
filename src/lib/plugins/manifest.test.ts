@@ -6,7 +6,6 @@ import { plotlyManifest } from "./plotlyManifest.fixture";
 
 const m = plotlyManifest as Record<string, unknown> & { contributes: { widgets: Record<string, unknown>[] } };
 const withHandle = (type: string) => ({ ...m, contributes: { ...m.contributes, widgets: [{ ...m.contributes.widgets[0], handles: [{ type }] }] } });
-const withArtifacts = (arr: unknown) => ({ ...m, contributes: { ...m.contributes, artifacts: arr } });
 const mNoVersion = Object.fromEntries(Object.entries(m).filter(([k]) => k !== "version"));
 
 describe("readManifest", () => {
@@ -41,68 +40,12 @@ describe("readManifest", () => {
     for (const bad of [null, [], "x", 3, { ...m, contributes: 5 }, { ...m, host: [] }, { ...m, contributes: { widgets: [null] } }])
       expect(readManifest(bad, "0.1.0").ok).toBe(false);
   });
-  test("accepts contributes.artifacts mapping a type to a declared widget", () => {
-    const r = readManifest(withArtifacts([{ type: "arts_chart_snapshot", widget: m.contributes.widgets[0].id }]), "0.1.0");
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.plugin.artifacts).toEqual([{ type: "arts_chart_snapshot", widget: m.contributes.widgets[0].id }]);
-  });
-  test("accepts the Art's Charts 1.1.0 manifest shape (two widgets, the second a bare data-only snapshot)", () => {
-    const artsCharts = {
-      manifestVersion: 1,
-      id: "arts-charts",
-      version: "1.1.0",
-      name: "Art's Charts",
-      host: { api: 1, afm: "0.11" },
-      entry: { module: "entry.js", styles: ["entry.css"] },
-      contributes: {
-        widgets: [
-          {
-            id: "arts_charts",
-            name: "Art's Charts",
-            category: "Art's Charts",
-            description: "Price, volume, technical studies and chart drawings.",
-            handles: [{ type: "arts-charts" }],
-            permissions: ["core:backend:call", "core:download:save", "core:ui:open-link"],
-            params: [{ paramName: "symbol", label: "Symbol", type: "text", value: "AAPL", groupType: "symbol" }],
-            grid: { w: 40, h: 18 },
-            model: {
-              traits: {
-                params: { bind: "params", access: "readwrite" },
-                state: { bind: "state", access: "readwrite" },
-                theme: { bind: "theme", access: "read" },
-                capabilities: { bind: "capabilities", access: "read" },
-                boundParams: { bind: "boundParams", access: "read" },
-              },
-            },
-          },
-          {
-            id: "arts_chart_snapshot",
-            name: "Art's Charts snapshot",
-            description: "A chart snapshot Rita took in a chat.",
-            permissions: ["core:backend:call"],
-            model: { traits: { data: { bind: "data", access: "read" } } },
-          },
-        ],
-        artifacts: [{ type: "arts_chart_snapshot", widget: "arts_chart_snapshot" }],
-      },
-    };
-    const r = readManifest(artsCharts);
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.plugin.artifacts).toEqual([{ type: "arts_chart_snapshot", widget: "arts_chart_snapshot" }]);
-  });
-  test("a manifest with no artifacts key yields an empty artifacts list", () => {
-    const r = readManifest(plotlyManifest, "0.1.0");
-    if (r.ok) expect(r.plugin.artifacts).toEqual([]);
-  });
-  test("refuses a built-in artifact type, a duplicate type, and an unknown widget id", () => {
-    const wid = m.contributes.widgets[0].id;
-    expect(readManifest(withArtifacts([{ type: "chart", widget: wid }]), "0.1.0").ok).toBe(false);
-    expect(readManifest(withArtifacts([{ type: "tool-error", widget: wid }]), "0.1.0").ok).toBe(false);
-    expect(readManifest(withArtifacts([{ type: "a", widget: wid }, { type: "a", widget: wid }]), "0.1.0").ok).toBe(false);
-    expect(readManifest(withArtifacts([{ type: "a", widget: "no-such-widget" }]), "0.1.0").ok).toBe(false);
-  });
-  test("refuses an artifact type that breaks the pattern", () => {
-    const wid = m.contributes.widgets[0].id;
-    expect(readManifest(withArtifacts([{ type: "Bad Type", widget: wid }]), "0.1.0").ok).toBe(false);
+  test("does not read contributes.artifacts: the key is ignored and the plugin has no artifacts", () => {
+    const withKey = { ...m, contributes: { ...m.contributes, artifacts: [{ type: "arts_chart_snapshot", widget: m.contributes.widgets[0].id }] } };
+    for (const input of [plotlyManifest, withKey]) {
+      const r = readManifest(input, "0.1.0");
+      expect(r.ok).toBe(true);
+      if (r.ok) expect("artifacts" in r.plugin).toBe(false);
+    }
   });
 });

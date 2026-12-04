@@ -55,7 +55,7 @@ let guest: FakePort | null;
 let frameWindow: { postMessage: ReturnType<typeof vi.fn> };
 
 const resolved: ResolvedPluginWidget = {
-  plugin: { id: "plotly", version: "1.0.0", name: "Plotly", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {}, widgets: [], artifacts: [] },
+  plugin: { id: "plotly", version: "1.0.0", name: "Plotly", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {}, widgets: [] },
   widget: { id: "fig", name: "Fig", description: "", params: [], handles: [{ type: "plotly" }], permissions: ["core:ui:notify"], grid: { w: 6, h: 4 } },
 };
 const card = { id: "c1", widgetId: "w", backendId: "b", params: { symbol: "AAPL" } } as unknown as DashboardCard;

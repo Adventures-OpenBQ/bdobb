@@ -1,24 +1,16 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { ClientArtifact } from "../../lib/agent/types";
 import { isPlotlyFigure, type PlotlyFigure } from "../../lib/chartShapes";
 import { isRecord } from "../../lib/isRecord";
 import { logError } from "../../lib/logger";
-import { isPluginHostPlatform } from "../../lib/plugins/platform";
-import { pluginArtifactBackendId, resolvePluginArtifact, usePluginRegistryStore } from "../../lib/plugins/registry";
-import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
-import type { DashboardCard, WidgetDef } from "../../lib/types";
-import { useBackendsStore } from "../../stores/backendsStore";
-import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
-import { PluginRenderer } from "../renderers/PluginRenderer";
 import { purgePlot, REGISTERED_TRACE_TYPES, renderPlot } from "../../lib/plotly";
 import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { DATA_IMAGE, LOCAL_IMAGE, MarkdownRenderer } from "../renderers/MarkdownRenderer";
 
 export const MAX_ARTIFACT_ROWS = 50;
-export const ARTS_CHART_SNAPSHOT_SCHEMA = "arts-chart-snapshot/1";
 const numberFormat = new Intl.NumberFormat();
 
 function cell(v: unknown): string {
@@ -139,40 +131,6 @@ function ArtifactHtml({ name, content }: { name?: string; content: string }) {
   );
 }
 
-const NO_PARAMS = {};
-
-/** The widget with every trait forced to "read" and no live-stream permission: a chat frame is read-only and never streams. */
-function readOnly(resolved: ResolvedPluginWidget): ResolvedPluginWidget {
-  const traits = resolved.widget.model?.traits;
-  const permissions = resolved.widget.permissions.filter((p) => p !== "core:backend:stream");
-  const model = traits && { ...resolved.widget.model, traits: Object.fromEntries(Object.entries(traits).map(([name, t]) => [name, { ...t, access: "read" as const }])) };
-  return { ...resolved, widget: { ...resolved.widget, permissions, ...(model && { model }) } };
-}
-
-/** An artifact type an installed plugin widget draws; content is untrusted and goes to the frame as data only. */
-function PluginArtifact({ artifact }: { artifact: ClientArtifact }) {
-  usePluginRegistryStore((s) => s.plugins); // an install re-resolves
-  const widgets = useWidgetRegistryStore((s) => s.widgets);
-  const found = resolvePluginArtifact(artifact.type);
-  const resolved = useMemo(() => found && readOnly(found), [found?.plugin, found?.widget]); // eslint-disable-line react-hooks/exhaustive-deps
-  const backendId = resolved ? pluginArtifactBackendId(resolved.plugin, widgets) : undefined;
-  const backend = useBackendsStore((s) => s.backends.find((b) => b.id === backendId));
-  if (resolved && isPluginHostPlatform()) {
-    // Namespaced: the uuid is the agent's to choose, and must never name a dashboard card or a live plugin handle.
-    const card = { id: `artifact:${artifact.uuid}`, widgetId: resolved.widget.id, backendId: "", params: {} } as unknown as DashboardCard;
-    const widget = { id: resolved.widget.id, type: artifact.type } as unknown as WidgetDef;
-    return (
-      <div className="artifact-plugin" key={artifact.uuid}>
-        <PluginRenderer widget={widget} data={artifact.content} card={card} resolved={resolved} backend={backend} effectiveParams={NO_PARAMS} />
-      </div>
-    );
-  }
-  if (isRecord(artifact.content) && artifact.content.schema === ARTS_CHART_SNAPSHOT_SCHEMA) {
-    return <p className="artifact-note">Install the Art's Charts widget to see this snapshot</p>;
-  }
-  return <pre>{JSON.stringify(artifact.content, null, 2)}</pre>;
-}
-
 function Body({ artifact }: { artifact: ClientArtifact }) {
   const { type, content, name } = artifact;
   if (type === "tool-error" && isRecord(content)) {
@@ -199,7 +157,7 @@ function Body({ artifact }: { artifact: ClientArtifact }) {
   if (type === "html" && typeof content === "string") {
     return <ArtifactHtml name={name} content={content} />;
   }
-  return <PluginArtifact artifact={artifact} />;
+  return <pre>{JSON.stringify(content, null, 2)}</pre>;
 }
 
 export function ArtifactView({ artifact }: { artifact: ClientArtifact }) {
