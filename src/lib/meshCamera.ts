@@ -44,16 +44,19 @@ export function prepareMeshView(figure: PlotlyFigure, scope: string, memory: Mes
   }
   function follow(node: HTMLElement) {
     const graph = node as MeshPlot;
+    const interactedScenes = new Set<string>();
     function rememberRelayout(changes: Record<string, unknown>) {
       for (const [id, entry] of retained) {
         const camera = changes[id + ".camera"];
-        if (camera && typeof camera === "object") entry.camera = structuredClone(camera);
+        if (camera && typeof camera === "object") {
+          interactedScenes.add(id);
+          entry.camera = structuredClone(camera);
+        }
       }
     }
-    const touchedScenes = new Set<string>();
-    function saveTouchedCameras() {
+    function saveInteractedCameras() {
       if (!graph.layout) return;
-      for (const id of touchedScenes) {
+      for (const id of interactedScenes) {
         const scene = graph._fullLayout?.[id]?._scene;
         if (!scene) continue;
         scene.saveLayout(graph.layout);
@@ -64,25 +67,25 @@ export function prepareMeshView(figure: PlotlyFigure, scope: string, memory: Mes
       for (const id of retained.keys()) {
         const canvas = graph._fullLayout?.[id]?._scene?.glplot?.canvas;
         if (canvas && canvas === event.target) {
-          touchedScenes.add(id);
-          saveTouchedCameras();
+          interactedScenes.add(id);
+          saveInteractedCameras();
           break;
         }
       }
     }
-    // The GL controller can keep moving after touchend. Plotly's responsive
+    // The GL camera can settle after Plotly publishes a drag or touch ends. Plotly's responsive
     // window listener and our card observer both schedule a delayed autosize
     // that reapplies the saved layout. Refresh it before either redraw.
     const win = node.ownerDocument.defaultView;
-    win?.addEventListener("resize", saveTouchedCameras, true);
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(saveTouchedCameras);
+    win?.addEventListener("resize", saveInteractedCameras, true);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(saveInteractedCameras);
     observer?.observe(node);
     graph.on?.("plotly_relayout", rememberRelayout);
     node.addEventListener("touchend", finishTouch, { passive: true });
     node.addEventListener("touchcancel", finishTouch, { passive: true });
     return () => {
-      saveTouchedCameras();
-      win?.removeEventListener("resize", saveTouchedCameras, true);
+      saveInteractedCameras();
+      win?.removeEventListener("resize", saveInteractedCameras, true);
       observer?.disconnect();
       graph.removeListener?.("plotly_relayout", rememberRelayout);
       node.removeEventListener("touchend", finishTouch);

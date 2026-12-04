@@ -64,6 +64,40 @@ describe("native mesh camera", () => {
     }
   });
 
+  it("snapshots the settled mouse scene before resize without retaining an untouched scene", () => {
+    const input = {
+      data: [{ type: "mesh3d" }, { type: "mesh3d", scene: "scene2" }],
+      layout: { scene: { camera: home }, scene2: { camera: home } },
+    };
+    const memory: MeshCameraMemory = { current: null };
+    const view = prepareMeshView(input, "BTC", memory)!;
+    const layout = view.figure.layout as typeof input.layout;
+    const events = new EventEmitter();
+    const settled = { eye: { x: 2.18, y: -0.18, z: 1.12 } };
+    const untouched = vi.fn();
+    const graph = Object.assign(document.createElement("div"), {
+      layout,
+      _fullLayout: {
+        scene: { _scene: { getCamera: () => home, saveLayout: untouched } },
+        scene2: { _scene: { getCamera: () => settled, saveLayout: () => { layout.scene2.camera = settled; } } },
+      },
+      on: events.on.bind(events), removeListener: events.removeListener.bind(events),
+    });
+    const stop = view.follow(graph);
+    try {
+      events.emit("plotly_relayout", { autosize: true, "scene.aspectmode": "cube" });
+      layout.scene2.camera = rotated;
+      events.emit("plotly_relayout", { "scene2.camera": rotated });
+      window.dispatchEvent(new Event("resize"));
+      expect(layout.scene2.camera).toEqual(settled);
+      expect(untouched).not.toHaveBeenCalled();
+      expect(input.layout.scene2.camera).toEqual(home);
+    } finally {
+      stop();
+    }
+    expect(prepareMeshView(input, "ETH", memory)!.figure.layout.scene2).toMatchObject({ camera: home });
+  });
+
   it("records committed mouse cameras per scene and respects provider revisions", () => {
     const memory: MeshCameraMemory = { current: null };
     const make=(revision:number) => ({data:[{type:"mesh3d",scene:"scene2"}],layout:{scene2:{camera:home,uirevision:revision}}});
