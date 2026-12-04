@@ -1,0 +1,415 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { startPluginHost, type PluginHostOptions } from "./host";
+import { FRAME_SANDBOX, pluginFrameSrc } from "./frame";
+import { CommandError, MAX_GUEST_MESSAGE_BYTES, SHELL_PORT, SHELL_READY } from "./protocol";
+import { COMMAND_TIMEOUT_MS, LOAD_TIMEOUTS_MS, MAX_PENDING_COMMANDS, PING_INTERVAL_MS } from "./limits";
+
+// Synchronous stand-in for MessageChannel: Node's real ports deliver through libuv, which fake timers cannot drive.
+class FakePort {
+  other!: FakePort;
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  closed = false;
+  postMessage(data: unknown) {
+    if (!this.closed && !this.other.closed) this.other.onmessage?.({ data });
+  }
+  close() {
+    this.closed = true;
+  }
+}
+class FakeChannel {
+  port1 = new FakePort();
+  port2 = new FakePort();
+  constructor() {
+    this.port1.other = this.port2;
+    this.port2.other = this.port1;
+  }
+}
+
+type Msg = { t: string; [k: string]: unknown };
+const HELLO = { t: "hello", runtime: 1, afm: "0.11", canary: [{ name: "s", ok: true }] };
+
+function setup(over: Partial<PluginHostOptions> = {}) {
+  const received: Msg[] = [];
+  let guest: FakePort | null = null;
+  let autoPong = false;
+  const frameWindow = {
+    postMessage: vi.fn((_msg: unknown, _origin: string, transfer: FakePort[]) => {
+      guest = transfer[0];
+      guest.onmessage = (e) => {
+        const m = e.data as Msg;
+        received.push(m);
+        if (autoPong && m.t === "ping") guest!.postMessage({ t: "pong", seq: m.seq });
+      };
+    }),
+  };
+  const opts: PluginHostOptions = {
+    module: new ArrayBuffer(16),
+    styles: ["a{}"],
+    initialTraits: { data: [1], state: { n: 1 }, params: { p: 1 } },
+    writable: ["state"],
+    permissions: ["core:ui:notify"],
+    onInvoke: vi.fn(async () => ({ value: 42 })),
+    onWrite: vi.fn((t: Record<string, unknown>) => t),
+    onError: vi.fn(),
+    onLoaded: vi.fn(),
+    onLog: vi.fn(),
+    onCsp: vi.fn(),
+    ...over,
+  };
+  const handle = startPluginHost(frameWindow as unknown as Window, opts);
+  const ready = (source: unknown = frameWindow) => {
+    const ev = new MessageEvent("message", { data: { type: SHELL_READY } });
+    Object.defineProperty(ev, "source", { value: source });
+    window.dispatchEvent(ev);
+  };
+  const send = (m: unknown) => guest!.postMessage(m);
+  const sent = (t: string) => received.filter((m) => m.t === t);
+  const start = () => {
+    ready();
+    send(HELLO);
+    send({ t: "loaded", exports: ["exportData"] });
+  };
+  return {
+    opts,
+    handle,
+    frameWindow,
+    ready,
+    send,
+    sent,
+    start,
+    guest: () => guest!,
+    pong: () => (autoPong = true),
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal("MessageChannel", FakeChannel);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("handshake", () => {
+  test("a correct hello receives load", () => {
+    const s = setup();
+    s.ready();
+    expect(s.frameWindow.postMessage).toHaveBeenCalledWith({ type: SHELL_PORT }, "*", [expect.any(FakePort)]);
+    s.send(HELLO);
+    const [load] = s.sent("load");
+    expect(load).toEqual({
+      t: "load",
+      entry: s.opts.module,
+      styles: ["a{}"],
+      state: s.opts.initialTraits,
+      writable: ["state"],
+      permissions: ["core:ui:notify"],
+      timeouts: LOAD_TIMEOUTS_MS,
+    });
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["a wrong runtime", { runtime: 2 }],
+    ["a wrong AFM version", { afm: "0.12" }],
+    ["a failed canary", { canary: [{ name: "s", ok: true }, { name: "eval", ok: false }] }],
+    ["an empty canary", { canary: [] }],
+  ])("%s never receives load", (_name, patch) => {
+    const s = setup();
+    s.ready();
+    s.send({ ...HELLO, ...patch });
+    expect(s.sent("load")).toEqual([]);
+    expect(s.opts.onError).toHaveBeenCalledWith("load", expect.any(String));
+    expect(s.sent("dispose")).toHaveLength(1);
+  });
+
+  test("ws-shell-ready is accepted only from the frame window, and only once", () => {
+    const s = setup();
+    s.ready({});
+    s.ready(null);
+    expect(s.frameWindow.postMessage).not.toHaveBeenCalled();
+    s.ready();
+    s.ready();
+    expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(1);
+  });
+
+  test("a module larger than 1 MiB is delivered in load without a violation", () => {
+    const module = new ArrayBuffer(MAX_GUEST_MESSAGE_BYTES * 3);
+    const s = setup({ module });
+    s.ready();
+    s.send(HELLO);
+    expect((s.sent("load")[0].entry as ArrayBuffer).byteLength).toBe(module.byteLength);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+
+  test("loaded reports exports", () => {
+    const s = setup();
+    s.start();
+    expect(s.opts.onLoaded).toHaveBeenCalledWith(["exportData"]);
+  });
+});
+
+describe("failures end the frame", () => {
+  test("an error in the render phase ends the frame and surfaces the message", () => {
+    const s = setup();
+    s.ready();
+    s.send(HELLO);
+    s.send({ t: "error", phase: "render", message: "boom" });
+    expect(s.opts.onError).toHaveBeenCalledWith("render", "boom");
+    expect(s.sent("dispose")).toHaveLength(1);
+    expect(s.guest().other.closed).toBe(true);
+  });
+
+  test("initialize that never completes times out and ends the frame", () => {
+    const s = setup();
+    s.ready();
+    s.send(HELLO);
+    vi.advanceTimersByTime(LOAD_TIMEOUTS_MS.initialize + LOAD_TIMEOUTS_MS.render);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2000);
+    expect(s.opts.onError).toHaveBeenCalledWith("initialize", expect.any(String));
+    expect(s.sent("dispose")).toHaveLength(1);
+  });
+
+  test("custom timeouts are sent to the guest and govern the deadline", () => {
+    const s = setup({ timeouts: { initialize: 100, render: 200 } });
+    s.ready();
+    s.send(HELLO);
+    expect(s.sent("load")[0].timeouts).toEqual({ initialize: 100, render: 200 });
+    vi.advanceTimersByTime(2300);
+    expect(s.opts.onError).toHaveBeenCalledTimes(1);
+  });
+
+  test("an oversized guest message counts as a violation and three dispose the frame", () => {
+    const s = setup();
+    s.start();
+    const big = { t: "log", level: "info", text: "x".repeat(MAX_GUEST_MESSAGE_BYTES) };
+    s.send(big);
+    s.send(big);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    expect(s.opts.onLog).not.toHaveBeenCalled();
+    s.send(big);
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", expect.stringContaining("too large"));
+    expect(s.sent("dispose")).toHaveLength(1);
+  });
+
+  test("violations older than the window do not count", () => {
+    const s = setup();
+    s.start();
+    s.pong();
+    s.send({ t: "nope" });
+    s.send({ t: "nope" });
+    vi.advanceTimersByTime(10_001);
+    s.send({ t: "nope" });
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    s.send({ t: "nope" });
+    s.send({ t: "nope" });
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", expect.stringContaining("not understood"));
+  });
+
+  test("a guest over the message rate (burst 200) is ended", () => {
+    const s = setup();
+    s.start();
+    for (let i = 0; i < 198; i++) s.send({ t: "log", level: "info", text: "" });
+    expect(s.opts.onLog).toHaveBeenCalledTimes(198);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    for (let i = 0; i < 3; i++) s.send({ t: "log", level: "info", text: "" });
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", expect.stringContaining("rate"));
+  });
+
+  test("missed pings end the frame as not responding", () => {
+    const s = setup();
+    s.start();
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 3);
+    expect(s.sent("ping").map((m) => m.seq)).toEqual([1, 2, 3]);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(PING_INTERVAL_MS);
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", "Not responding");
+    expect(s.sent("dispose")).toHaveLength(1);
+  });
+
+  test("a guest that answers pings stays alive", () => {
+    const s = setup();
+    s.start();
+    s.pong();
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 20);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+});
+
+describe("guest traffic", () => {
+  test("a parent-document securitypolicyviolation is ignored; port csp messages are reported", () => {
+    const s = setup();
+    s.start();
+    document.dispatchEvent(new Event("securitypolicyviolation"));
+    expect(s.opts.onCsp).not.toHaveBeenCalled();
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    s.send({ t: "csp", directive: "connect-src", origin: "https://x" });
+    expect(s.opts.onCsp).toHaveBeenCalledWith("connect-src", "https://x");
+  });
+
+  test("writes go through onWrite and are echoed; non-writable traits echo their last value", () => {
+    const s = setup({ onWrite: vi.fn(() => ({ state: { n: 9 } })) });
+    s.start();
+    s.send({ t: "write", traits: { state: { n: 2 }, params: { p: 5 } } });
+    expect(s.opts.onWrite).toHaveBeenCalledWith({ state: { n: 2 } });
+    expect(s.sent("echo")).toEqual([{ t: "echo", traits: { state: { n: 9 }, params: { p: 1 } } }]);
+  });
+
+  test("a throwing onWrite echoes the previous value", () => {
+    const s = setup({
+      onWrite: vi.fn(() => {
+        throw new Error("refused");
+      }),
+    });
+    s.start();
+    s.send({ t: "write", traits: { state: { n: 2 } } });
+    expect(s.sent("echo")).toEqual([{ t: "echo", traits: { state: { n: 1 } } }]);
+  });
+
+  test("invoke answers with the result, a command error code, or unavailable", async () => {
+    const onInvoke = vi
+      .fn()
+      .mockResolvedValueOnce({ value: 42 })
+      .mockRejectedValueOnce(new CommandError("not_granted", "no"))
+      .mockRejectedValueOnce(new Error("bad"));
+    const s = setup({ onInvoke });
+    s.start();
+    s.send({ t: "invoke", id: 1, name: "core:ui:notify", msg: { a: 1 } });
+    s.send({ t: "invoke", id: 2, name: "x" });
+    s.send({ t: "invoke", id: 3, name: "y" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onInvoke).toHaveBeenCalledWith("core:ui:notify", { a: 1 }, undefined);
+    expect(s.sent("result")).toEqual([
+      { t: "result", id: 1, ok: true, value: 42 },
+      { t: "result", id: 2, ok: false, error: { name: "not_granted", message: "no" } },
+      { t: "result", id: 3, ok: false, error: { name: "unavailable", message: "bad" } },
+    ]);
+  });
+
+  test("an invoke that never settles answers timeout", async () => {
+    const s = setup({ onInvoke: vi.fn(() => new Promise<never>(() => {})) });
+    s.start();
+    s.pong();
+    s.send({ t: "invoke", id: 7, name: "x" });
+    await vi.advanceTimersByTimeAsync(COMMAND_TIMEOUT_MS);
+    expect(s.sent("result")).toEqual([{ t: "result", id: 7, ok: false, error: { name: "timeout", message: expect.any(String) } }]);
+  });
+
+  test("more than MAX_PENDING_COMMANDS in flight are rate limited", () => {
+    const s = setup({ onInvoke: vi.fn(() => new Promise<never>(() => {})) });
+    s.start();
+    for (let id = 0; id <= MAX_PENDING_COMMANDS; id++) s.send({ t: "invoke", id, name: "x" });
+    expect(s.sent("result")).toEqual([
+      { t: "result", id: MAX_PENDING_COMMANDS, ok: false, error: { name: "rate_limited", message: expect.any(String) } },
+    ]);
+  });
+
+  test("pushTraits before loaded is held and sent on loaded; after loaded it is sent at once", () => {
+    const s = setup();
+    s.ready();
+    s.send(HELLO);
+    s.handle.pushTraits({ data: [2] });
+    expect(s.sent("push")).toEqual([]);
+    s.send({ t: "loaded", exports: [] });
+    expect(s.sent("push")).toEqual([{ t: "push", traits: { data: [2] } }]);
+    s.handle.pushTraits({ data: [3] });
+    expect(s.sent("push")).toHaveLength(2);
+  });
+
+  test("setScheme posts the mode, including one set before the handshake", () => {
+    const s = setup();
+    s.handle.setScheme("light");
+    s.ready();
+    expect(s.sent("scheme")).toEqual([{ t: "scheme", mode: "light" }]);
+    s.handle.setScheme("dark");
+    expect(s.sent("scheme")).toHaveLength(2);
+  });
+});
+
+describe("callExport", () => {
+  test("resolves with the guest's result", async () => {
+    const s = setup();
+    s.start();
+    const p = s.handle.callExport("exportData", [1], 1000);
+    const [call] = s.sent("call-export");
+    expect(call).toEqual({ t: "call-export", id: expect.any(Number), member: "exportData", args: [1], timeout: 1000 });
+    s.send({ t: "export-result", id: call.id, ok: true, value: "v" });
+    await expect(p).resolves.toEqual({ ok: true, value: "v" });
+  });
+
+  test("resolves with the guest's error", async () => {
+    const s = setup();
+    s.start();
+    const p = s.handle.callExport("exportData", [], 1000);
+    s.send({ t: "export-result", id: s.sent("call-export")[0].id, ok: false, error: { name: "Error", message: "no" } });
+    await expect(p).resolves.toEqual({ ok: false, error: { name: "Error", message: "no" } });
+  });
+
+  test("times out when the guest never answers", async () => {
+    const s = setup();
+    s.start();
+    s.pong();
+    const p = s.handle.callExport("exportData", [], 1000);
+    vi.advanceTimersByTime(3000);
+    await expect(p).resolves.toEqual({ ok: false, error: { name: "timeout", message: expect.any(String) } });
+  });
+
+  test("is unavailable before loaded and settles when disposed", async () => {
+    const s = setup();
+    await expect(s.handle.callExport("exportData", [], 1000)).resolves.toMatchObject({ ok: false });
+    s.start();
+    const p = s.handle.callExport("exportData", [], 1000);
+    s.handle.dispose();
+    await expect(p).resolves.toMatchObject({ ok: false, error: { name: "unavailable" } });
+  });
+});
+
+describe("dispose", () => {
+  test("dispose tears down listeners and timers", () => {
+    const s = setup();
+    s.start();
+    s.handle.dispose();
+    expect(s.sent("dispose")).toHaveLength(1);
+    expect(s.guest().other.closed).toBe(true);
+    expect(s.guest().other.onmessage).toBeNull();
+    s.handle.dispose();
+    expect(s.sent("dispose")).toHaveLength(1);
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 10 + LOAD_TIMEOUTS_MS.initialize * 3);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(s.sent("ping")).toEqual([]);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+
+  test("after dispose the window listener is gone and no callback fires", () => {
+    const s = setup();
+    s.handle.dispose();
+    s.ready();
+    expect(s.frameWindow.postMessage).not.toHaveBeenCalled();
+    s.handle.pushTraits({ data: [1] });
+    s.handle.setScheme("dark");
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+
+  test("dispose is safe when the frame is gone", () => {
+    const s = setup();
+    s.start();
+    s.guest().onmessage = () => {
+      throw new Error("frame gone");
+    };
+    expect(() => s.handle.dispose()).not.toThrow();
+  });
+});
+
+describe("frame", () => {
+  test("sandbox and src by user agent", () => {
+    expect(FRAME_SANDBOX).toBe("allow-scripts");
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh)");
+    expect(pluginFrameSrc()).toBe("bdobb-plugin://localhost/");
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+    expect(pluginFrameSrc()).toBe("http://bdobb-plugin.localhost/");
+  });
+});

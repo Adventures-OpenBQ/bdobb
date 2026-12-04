@@ -1,0 +1,19 @@
+/* Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only */
+.bdobb-maps {height:100%;min-height:220px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;font:12px system-ui;color:#e5e7eb;background:#172131}
+.bdobb-maps-canvas {position:relative;min-height:0;min-width:0}
+.bdobb-maps-status {padding:2px 8px;border-radius:4px;white-space:pre-wrap;max-height:50px;overflow:auto}
+.bdobb-maps-status:empty {display:none}
+.bdobb-maps-layers {padding:3px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.bdobb-maps-layers label {display:flex;gap:5px;align-items:center}
+.bdobb-maps .maplibregl-popup-content {color:#111827;max-width:260px;white-space:pre-wrap}
+
+.bdobb-maps-layers {max-height:70px;overflow:auto}
+.bdobb-maps-legend {display:flex;gap:8px;flex-wrap:wrap;font-size:10px}
+.bdobb-maps-legend span {display:inline-flex;gap:3px;align-items:center}
+.bdobb-maps-legend i {display:inline-block;width:10px;height:10px}
+.bdobb-maps-source-credit{font-size:10px;opacity:.75;margin:0 0 4px 20px;max-width:220px}
+
+.bdobb-maps[data-theme="light"] {color:#172131;background:#f3f6fa}
+.bdobb-maps-scale {width:126px;max-width:100%}
+.bdobb-maps-gradient {height:7px;border:1px solid currentColor;border-radius:3px}
+.bdobb-maps-ticks {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
