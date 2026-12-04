@@ -1,0 +1,1037 @@
+{
+  "groups": [
+    {
+      "condition": "chromium-typescript-32-wide",
+      "startup": {
+        "pairs": 20,
+        "baselineMedianMs": 1313.03814600005,
+        "candidateMedianMs": 1311.4085624999861,
+        "baselineP95Ms": 1791.4560000000056,
+        "candidateP95Ms": 1652.5852080000332,
+        "pairedMedianRatio": 0.984968869329411
+      },
+      "actions": [
+        {
+          "name": "unrelated dashboard rename",
+          "pairs": 20,
+          "baselineMedianMs": 24.136208499970962,
+          "candidateMedianMs": 24.38779200000863,
+          "baselineP95Ms": 26.350582999992184,
+          "candidateP95Ms": 25.373583000036888,
+          "pairedMedianRatio": 1.0109561712236266
+        },
+        {
+          "name": "independent card title",
+          "pairs": 20,
+          "baselineMedianMs": 60.99020799995924,
+          "candidateMedianMs": 54.13700050000625,
+          "baselineP95Ms": 99.32770899997558,
+          "candidateP95Ms": 69.99779200000921,
+          "pairedMedianRatio": 0.9247696079643788
+        },
+        {
+          "name": "root width drag",
+          "pairs": 20,
+          "baselineMedianMs": 428.6729789999954,
+          "candidateMedianMs": 427.1310414999898,
+          "baselineP95Ms": 491.1033330000937,
+          "candidateP95Ms": 445.5991669999785,
+          "pairedMedianRatio": 0.9958426792803167
+        },
+        {
+          "name": "open Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 119.10570850000659,
+          "candidateMedianMs": 122.71195849997457,
+          "baselineP95Ms": 162.86087500001304,
+          "candidateP95Ms": 142.91562500002328,
+          "pairedMedianRatio": 1.0042220786254425
+        },
+        {
+          "name": "page Saved definitions",
+          "pairs": 20,
+          "baselineMedianMs": 65.66235450003296,
+          "candidateMedianMs": 60.528312500042375,
+          "baselineP95Ms": 96.79845900001237,
+          "candidateP95Ms": 74.33283400000073,
+          "pairedMedianRatio": 0.9653686343593683
+        },
+        {
+          "name": "close Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 65.42864599998575,
+          "candidateMedianMs": 63.69133299996611,
+          "baselineP95Ms": 83.29470900003798,
+          "candidateP95Ms": 74.08095900004264,
+          "pairedMedianRatio": 0.9963543724259896
+        },
+        {
+          "name": "one card layout",
+          "pairs": 20,
+          "baselineMedianMs": 52.01691700000083,
+          "candidateMedianMs": 52.07960450000246,
+          "baselineP95Ms": 106.00050000002375,
+          "candidateP95Ms": 92.98537499998929,
+          "pairedMedianRatio": 0.9859369922642278
+        },
+        {
+          "name": "cached table scroll",
+          "pairs": 20,
+          "baselineMedianMs": 144.78752099997655,
+          "candidateMedianMs": 161.09393799999089,
+          "baselineP95Ms": 232.63637500000186,
+          "candidateP95Ms": 222.99316700000782,
+          "pairedMedianRatio": 1.074510116859483
+        },
+        {
+          "name": "effective group B",
+          "pairs": 20,
+          "baselineMedianMs": 1021.0508750000445,
+          "candidateMedianMs": 1027.2438125000044,
+          "baselineP95Ms": 1483.4280410000356,
+          "candidateP95Ms": 1456.7912500000093,
+          "pairedMedianRatio": 1.028110060432298
+        },
+        {
+          "name": "masked incoming group A",
+          "pairs": 20,
+          "baselineMedianMs": 75.2287709999946,
+          "candidateMedianMs": 75.7437919999793,
+          "baselineP95Ms": 118.47875000000931,
+          "candidateP95Ms": 97.76675000000978,
+          "pairedMedianRatio": 0.9934909312497616
+        },
+        {
+          "name": "Refresh corrected source",
+          "pairs": 20,
+          "baselineMedianMs": 1525.9188749999885,
+          "candidateMedianMs": 1579.1629164999613,
+          "baselineP95Ms": 2106.3390409999993,
+          "candidateP95Ms": 2152.8109169999952,
+          "pairedMedianRatio": 1.0081420702281791
+        },
+        {
+          "name": "Reset latest group",
+          "pairs": 20,
+          "baselineMedianMs": 971.0557084999746,
+          "candidateMedianMs": 980.2253960000235,
+          "baselineP95Ms": 1409.37254199991,
+          "candidateP95Ms": 1424.0557079999708,
+          "pairedMedianRatio": 1.0182702004521933
+        },
+        {
+          "name": "disable groups",
+          "pairs": 20,
+          "baselineMedianMs": 1520.7813965000096,
+          "candidateMedianMs": 1503.0450830000336,
+          "baselineP95Ms": 1936.754083000007,
+          "candidateP95Ms": 2088.435999999987,
+          "pairedMedianRatio": 1.018489868139064
+        },
+        {
+          "name": "enable groups",
+          "pairs": 20,
+          "baselineMedianMs": 983.8217500000173,
+          "candidateMedianMs": 995.4272084999975,
+          "baselineP95Ms": 1369.7994590000017,
+          "candidateP95Ms": 1482.5858749999898,
+          "pairedMedianRatio": 0.9974354908609767
+        },
+        {
+          "name": "empty group value",
+          "pairs": 20,
+          "baselineMedianMs": 383.07168749999255,
+          "candidateMedianMs": 378.3231875000056,
+          "baselineP95Ms": 541.6568330000155,
+          "candidateP95Ms": 539.0286659999983,
+          "pairedMedianRatio": 1.009318591853373
+        },
+        {
+          "name": "unmatched group empty result",
+          "pairs": 20,
+          "baselineMedianMs": 361.72570799998357,
+          "candidateMedianMs": 349.73206249998475,
+          "baselineP95Ms": 519.1517499999609,
+          "candidateP95Ms": 533.8492500000284,
+          "pairedMedianRatio": 1.0068008161982573
+        },
+        {
+          "name": "restore group A",
+          "pairs": 20,
+          "baselineMedianMs": 974.5347919999622,
+          "candidateMedianMs": 962.1367290000198,
+          "baselineP95Ms": 1398.0219580000266,
+          "candidateP95Ms": 1409.518625000026,
+          "pairedMedianRatio": 1.0227610803687868
+        },
+        {
+          "name": "equivalent parameter ordering",
+          "pairs": 20,
+          "baselineMedianMs": 1025.056041999982,
+          "candidateMedianMs": 32.79047950000677,
+          "baselineP95Ms": 1363.5504579999251,
+          "candidateP95Ms": 38.32941700000083,
+          "pairedMedianRatio": 0.03216645045706169
+        }
+      ]
+    },
+    {
+      "condition": "chromium-typescript-8-wide",
+      "startup": {
+        "pairs": 20,
+        "baselineMedianMs": 1079.0276875000418,
+        "candidateMedianMs": 1062.7467079999624,
+        "baselineP95Ms": 1276.3986249999725,
+        "candidateP95Ms": 1155.9105829999316,
+        "pairedMedianRatio": 1.002628741558415
+      },
+      "actions": [
+        {
+          "name": "unrelated dashboard rename",
+          "pairs": 20,
+          "baselineMedianMs": 16.045541499974206,
+          "candidateMedianMs": 16.15174999998999,
+          "baselineP95Ms": 22.928749999962747,
+          "candidateP95Ms": 24.320084000006318,
+          "pairedMedianRatio": 1.001054782534586
+        },
+        {
+          "name": "independent card title",
+          "pairs": 20,
+          "baselineMedianMs": 43.694707999995444,
+          "candidateMedianMs": 32.77583300002152,
+          "baselineP95Ms": 52.31916600000113,
+          "candidateP95Ms": 50.09550000005402,
+          "pairedMedianRatio": 0.7452527099123993
+        },
+        {
+          "name": "root width drag",
+          "pairs": 20,
+          "baselineMedianMs": 422.7728959999804,
+          "candidateMedianMs": 420.0456664999947,
+          "baselineP95Ms": 429.6134580000071,
+          "candidateP95Ms": 425.2652080000262,
+          "pairedMedianRatio": 0.9936837401693177
+        },
+        {
+          "name": "open Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 86.9672080000164,
+          "candidateMedianMs": 83.32433299999684,
+          "baselineP95Ms": 97.97958399995696,
+          "candidateP95Ms": 91.11583399993833,
+          "pairedMedianRatio": 0.9993855223986301
+        },
+        {
+          "name": "page Saved definitions",
+          "pairs": 20,
+          "baselineMedianMs": 56.51412499998696,
+          "candidateMedianMs": 55.97522950000712,
+          "baselineP95Ms": 72.10204199998407,
+          "candidateP95Ms": 61.20262500003446,
+          "pairedMedianRatio": 0.9948458965796249
+        },
+        {
+          "name": "close Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 43.97414599993499,
+          "candidateMedianMs": 38.680666499974905,
+          "baselineP95Ms": 55.308709000004455,
+          "candidateP95Ms": 54.991542000032496,
+          "pairedMedianRatio": 0.8946695354960058
+        },
+        {
+          "name": "one card layout",
+          "pairs": 20,
+          "baselineMedianMs": 21.627583500056062,
+          "candidateMedianMs": 17.79537499998696,
+          "baselineP95Ms": 26.569458000012673,
+          "candidateP95Ms": 25.39158299996052,
+          "pairedMedianRatio": 0.9473440487884783
+        },
+        {
+          "name": "cached table scroll",
+          "pairs": 20,
+          "baselineMedianMs": 103.36831200002052,
+          "candidateMedianMs": 101.99456299998565,
+          "baselineP95Ms": 121.14912499999627,
+          "candidateP95Ms": 105.55262500001118,
+          "pairedMedianRatio": 0.9947190494134153
+        },
+        {
+          "name": "effective group B",
+          "pairs": 20,
+          "baselineMedianMs": 867.0252709999913,
+          "candidateMedianMs": 868.0027295000036,
+          "baselineP95Ms": 1071.4490840000217,
+          "candidateP95Ms": 915.5390409999527,
+          "pairedMedianRatio": 1.0079282043482989
+        },
+        {
+          "name": "masked incoming group A",
+          "pairs": 20,
+          "baselineMedianMs": 38.52964550003526,
+          "candidateMedianMs": 32.88802099999157,
+          "baselineP95Ms": 42.35599999997066,
+          "candidateP95Ms": 39.44395900005475,
+          "pairedMedianRatio": 0.9374646481710565
+        },
+        {
+          "name": "Refresh corrected source",
+          "pairs": 20,
+          "baselineMedianMs": 1400.9043755000166,
+          "candidateMedianMs": 1396.4696664999647,
+          "baselineP95Ms": 1659.7188749999623,
+          "candidateP95Ms": 1505.5840000000317,
+          "pairedMedianRatio": 1.0003729945619535
+        },
+        {
+          "name": "Reset latest group",
+          "pairs": 20,
+          "baselineMedianMs": 858.4834584999771,
+          "candidateMedianMs": 873.8544584999327,
+          "baselineP95Ms": 1082.3961250000284,
+          "candidateP95Ms": 941.8025420000777,
+          "pairedMedianRatio": 1.0094499863148425
+        },
+        {
+          "name": "disable groups",
+          "pairs": 20,
+          "baselineMedianMs": 1360.7947920000006,
+          "candidateMedianMs": 1370.4169994999975,
+          "baselineP95Ms": 1640.1095410000416,
+          "candidateP95Ms": 1458.2606249999953,
+          "pairedMedianRatio": 1.0028150168637842
+        },
+        {
+          "name": "enable groups",
+          "pairs": 20,
+          "baselineMedianMs": 848.5610625000554,
+          "candidateMedianMs": 863.6384375000343,
+          "baselineP95Ms": 1062.0123330000206,
+          "candidateP95Ms": 932.8002080000006,
+          "pairedMedianRatio": 1.0094824046391597
+        },
+        {
+          "name": "empty group value",
+          "pairs": 20,
+          "baselineMedianMs": 308.234478999977,
+          "candidateMedianMs": 310.86843750003027,
+          "baselineP95Ms": 390.75908299995353,
+          "candidateP95Ms": 333.8074579999957,
+          "pairedMedianRatio": 1.001065608335025
+        },
+        {
+          "name": "unmatched group empty result",
+          "pairs": 20,
+          "baselineMedianMs": 289.92718749996857,
+          "candidateMedianMs": 290.17047949996777,
+          "baselineP95Ms": 365.12054099998204,
+          "candidateP95Ms": 332.7565000000177,
+          "pairedMedianRatio": 1.005809098570691
+        },
+        {
+          "name": "restore group A",
+          "pairs": 20,
+          "baselineMedianMs": 849.0511455000087,
+          "candidateMedianMs": 856.9255835000076,
+          "baselineP95Ms": 975.7112079999642,
+          "candidateP95Ms": 924.880999999994,
+          "pairedMedianRatio": 1.0053655026662978
+        },
+        {
+          "name": "equivalent parameter ordering",
+          "pairs": 20,
+          "baselineMedianMs": 912.9981250000419,
+          "candidateMedianMs": 23.976687999995193,
+          "baselineP95Ms": 1014.9420410000021,
+          "candidateP95Ms": 25.27791599999182,
+          "pairedMedianRatio": 0.02585072582418086
+        }
+      ]
+    },
+    {
+      "condition": "chromium-typescript-8-labels",
+      "startup": {
+        "pairs": 20,
+        "baselineMedianMs": 354.251438000123,
+        "candidateMedianMs": 353.7104790000012,
+        "baselineP95Ms": 439.74929199996404,
+        "candidateP95Ms": 439.1077080001123,
+        "pairedMedianRatio": 0.9966363838682248
+      },
+      "actions": [
+        {
+          "name": "unrelated dashboard rename",
+          "pairs": 20,
+          "baselineMedianMs": 17.29127049993258,
+          "candidateMedianMs": 15.984832999994978,
+          "baselineP95Ms": 23.979624999919906,
+          "candidateP95Ms": 25.164624999975786,
+          "pairedMedianRatio": 0.9675986925308467
+        },
+        {
+          "name": "independent card title",
+          "pairs": 20,
+          "baselineMedianMs": 26.31895850005094,
+          "candidateMedianMs": 18.799958499963395,
+          "baselineP95Ms": 51.65116699994542,
+          "candidateP95Ms": 61.02050000010058,
+          "pairedMedianRatio": 0.8816596402040923
+        },
+        {
+          "name": "root width drag",
+          "pairs": 20,
+          "baselineMedianMs": 416.66675049997866,
+          "candidateMedianMs": 415.4709164999658,
+          "baselineP95Ms": 427.3364579998888,
+          "candidateP95Ms": 423.064500000095,
+          "pairedMedianRatio": 0.9960607517561679
+        },
+        {
+          "name": "open Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 73.29610399994999,
+          "candidateMedianMs": 74.26058350002859,
+          "baselineP95Ms": 91.22383300005458,
+          "candidateP95Ms": 92.19799999985844,
+          "pairedMedianRatio": 1.002224519777724
+        },
+        {
+          "name": "close Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 37.88154149998445,
+          "candidateMedianMs": 34.9587289999472,
+          "baselineP95Ms": 48.44604100007564,
+          "candidateP95Ms": 47.71720799989998,
+          "pairedMedianRatio": 0.9830703366109855
+        },
+        {
+          "name": "one card layout",
+          "pairs": 20,
+          "baselineMedianMs": 25.187249999959022,
+          "candidateMedianMs": 23.420937500079162,
+          "baselineP95Ms": 26.74200000008568,
+          "candidateP95Ms": 30.403457999927923,
+          "pairedMedianRatio": 0.9229450740031294
+        },
+        {
+          "name": "cached table scroll",
+          "pairs": 20,
+          "baselineMedianMs": 107.83649949985556,
+          "candidateMedianMs": 110.22391649987549,
+          "baselineP95Ms": 153.6824159999378,
+          "candidateP95Ms": 164.6328340000473,
+          "pairedMedianRatio": 1.0118711715831163
+        },
+        {
+          "name": "effective group B",
+          "pairs": 20,
+          "baselineMedianMs": 84.73241600010078,
+          "candidateMedianMs": 84.2994994999608,
+          "baselineP95Ms": 105.44604200008325,
+          "candidateP95Ms": 99.7493330000434,
+          "pairedMedianRatio": 1.0022275129655953
+        },
+        {
+          "name": "masked incoming group A",
+          "pairs": 20,
+          "baselineMedianMs": 33.52956250007264,
+          "candidateMedianMs": 33.98422899993602,
+          "baselineP95Ms": 46.162250000052154,
+          "candidateP95Ms": 41.58729199995287,
+          "pairedMedianRatio": 1.0035957763957077
+        },
+        {
+          "name": "Refresh corrected source",
+          "pairs": 20,
+          "baselineMedianMs": 299.1696879998781,
+          "candidateMedianMs": 208.19712549995165,
+          "baselineP95Ms": 377.26929199998267,
+          "candidateP95Ms": 269.267833000049,
+          "pairedMedianRatio": 0.6931887596838948
+        },
+        {
+          "name": "Reset latest group",
+          "pairs": 20,
+          "baselineMedianMs": 91.70516649994534,
+          "candidateMedianMs": 91.73564550001174,
+          "baselineP95Ms": 118.297082999954,
+          "candidateP95Ms": 105.45424999995157,
+          "pairedMedianRatio": 1.0019170539347555
+        },
+        {
+          "name": "disable groups",
+          "pairs": 20,
+          "baselineMedianMs": 170.24970800010487,
+          "candidateMedianMs": 164.32216700003482,
+          "baselineP95Ms": 219.0959590000566,
+          "candidateP95Ms": 201.48800000012852,
+          "pairedMedianRatio": 0.986676008325344
+        },
+        {
+          "name": "enable groups",
+          "pairs": 20,
+          "baselineMedianMs": 87.29127099993639,
+          "candidateMedianMs": 91.53918750002049,
+          "baselineP95Ms": 132.90116699994542,
+          "candidateP95Ms": 111.89666700013913,
+          "pairedMedianRatio": 1.058840788377763
+        },
+        {
+          "name": "empty group value",
+          "pairs": 20,
+          "baselineMedianMs": 74.72231200011447,
+          "candidateMedianMs": 74.76324999995995,
+          "baselineP95Ms": 94.01029099989682,
+          "candidateP95Ms": 95.67766599985771,
+          "pairedMedianRatio": 0.9975964784780789
+        },
+        {
+          "name": "unmatched group empty result",
+          "pairs": 20,
+          "baselineMedianMs": 74.68435400002636,
+          "candidateMedianMs": 74.03127099992707,
+          "baselineP95Ms": 105.52474999986589,
+          "candidateP95Ms": 92.57558399997652,
+          "pairedMedianRatio": 0.9981088412985659
+        },
+        {
+          "name": "restore group A",
+          "pairs": 20,
+          "baselineMedianMs": 79.93391650007106,
+          "candidateMedianMs": 72.1707704999717,
+          "baselineP95Ms": 118.9917500000447,
+          "candidateP95Ms": 84.75158299994655,
+          "pairedMedianRatio": 0.891204190892433
+        },
+        {
+          "name": "equivalent parameter ordering",
+          "pairs": 20,
+          "baselineMedianMs": 107.89181250007823,
+          "candidateMedianMs": 19.00035449990537,
+          "baselineP95Ms": 153.97237500012852,
+          "candidateP95Ms": 23.993957999860868,
+          "pairedMedianRatio": 0.16475152949625332
+        }
+      ]
+    },
+    {
+      "condition": "webkit-typescript-8-wide",
+      "startup": {
+        "pairs": 20,
+        "baselineMedianMs": 1436.4379999999655,
+        "candidateMedianMs": 1417.2037915000692,
+        "baselineP95Ms": 1583.704875000054,
+        "candidateP95Ms": 1517.0442920001224,
+        "pairedMedianRatio": 0.9967239110275967
+      },
+      "actions": [
+        {
+          "name": "unrelated dashboard rename",
+          "pairs": 20,
+          "baselineMedianMs": 12.056604000041261,
+          "candidateMedianMs": 12.206146000185981,
+          "baselineP95Ms": 13.642332999967039,
+          "candidateP95Ms": 13.427999999839813,
+          "pairedMedianRatio": 1.0015440459205527
+        },
+        {
+          "name": "independent card title",
+          "pairs": 20,
+          "baselineMedianMs": 19.757250000024214,
+          "candidateMedianMs": 19.96939600002952,
+          "baselineP95Ms": 31.565958000021055,
+          "candidateP95Ms": 23.63641700008884,
+          "pairedMedianRatio": 1.0089603849182809
+        },
+        {
+          "name": "root width drag",
+          "pairs": 20,
+          "baselineMedianMs": 373.1656039999798,
+          "candidateMedianMs": 367.85270799999125,
+          "baselineP95Ms": 377.65775000001304,
+          "candidateP95Ms": 373.3043329999782,
+          "pairedMedianRatio": 0.9904001884378879
+        },
+        {
+          "name": "open Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 124.65985400020145,
+          "candidateMedianMs": 121.29631250002421,
+          "baselineP95Ms": 145.30649999994785,
+          "candidateP95Ms": 133.01312500005588,
+          "pairedMedianRatio": 1.0292192654992331
+        },
+        {
+          "name": "page Saved definitions",
+          "pairs": 20,
+          "baselineMedianMs": 53.55722900014371,
+          "candidateMedianMs": 47.844625500030816,
+          "baselineP95Ms": 60.85079100029543,
+          "candidateP95Ms": 59.55374999996275,
+          "pairedMedianRatio": 0.8973833667703704
+        },
+        {
+          "name": "close Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 91.30216700013261,
+          "candidateMedianMs": 84.49379199999385,
+          "baselineP95Ms": 104.70141700003296,
+          "candidateP95Ms": 94.90058299992234,
+          "pairedMedianRatio": 0.9295155697883108
+        },
+        {
+          "name": "one card layout",
+          "pairs": 20,
+          "baselineMedianMs": 26.014979499974288,
+          "candidateMedianMs": 21.272187500144355,
+          "baselineP95Ms": 38.83325000014156,
+          "candidateP95Ms": 37.58741600019857,
+          "pairedMedianRatio": 0.9882973075533451
+        },
+        {
+          "name": "cached table scroll",
+          "pairs": 20,
+          "baselineMedianMs": 113.70495849987492,
+          "candidateMedianMs": 118.61666650010739,
+          "baselineP95Ms": 143.36170800030231,
+          "candidateP95Ms": 130.13695900002494,
+          "pairedMedianRatio": 0.9551229329033615
+        },
+        {
+          "name": "effective group B",
+          "pairs": 20,
+          "baselineMedianMs": 1168.4870210001245,
+          "candidateMedianMs": 1144.3552084999392,
+          "baselineP95Ms": 1431.8103750001173,
+          "candidateP95Ms": 1327.1679579997435,
+          "pairedMedianRatio": 0.9892229044005225
+        },
+        {
+          "name": "masked incoming group A",
+          "pairs": 20,
+          "baselineMedianMs": 30.558020500000566,
+          "candidateMedianMs": 30.8698335000081,
+          "baselineP95Ms": 40.37974999984726,
+          "candidateP95Ms": 36.09987500007264,
+          "pairedMedianRatio": 1.0046665765403104
+        },
+        {
+          "name": "Refresh corrected source",
+          "pairs": 20,
+          "baselineMedianMs": 1760.4487709999084,
+          "candidateMedianMs": 1800.2458124998957,
+          "baselineP95Ms": 2049.226208999986,
+          "candidateP95Ms": 2044.6419999999925,
+          "pairedMedianRatio": 1.014952902866339
+        },
+        {
+          "name": "Reset latest group",
+          "pairs": 20,
+          "baselineMedianMs": 1167.6329580000602,
+          "candidateMedianMs": 1207.304041500087,
+          "baselineP95Ms": 1387.0082499999553,
+          "candidateP95Ms": 1283.5621250001714,
+          "pairedMedianRatio": 0.9795564716966072
+        },
+        {
+          "name": "disable groups",
+          "pairs": 20,
+          "baselineMedianMs": 1658.1714374999283,
+          "candidateMedianMs": 1699.7208125001052,
+          "baselineP95Ms": 2031.4555000001565,
+          "candidateP95Ms": 1938.5159579999745,
+          "pairedMedianRatio": 1.0170306781123464
+        },
+        {
+          "name": "enable groups",
+          "pairs": 20,
+          "baselineMedianMs": 1116.2340414999053,
+          "candidateMedianMs": 1121.073124999879,
+          "baselineP95Ms": 1380.9949580000248,
+          "candidateP95Ms": 1307.1534170000814,
+          "pairedMedianRatio": 1.0083483187462812
+        },
+        {
+          "name": "empty group value",
+          "pairs": 20,
+          "baselineMedianMs": 418.44100000010803,
+          "candidateMedianMs": 429.0550210000947,
+          "baselineP95Ms": 510.34299999987707,
+          "candidateP95Ms": 527.8523329999298,
+          "pairedMedianRatio": 1.0233715748198255
+        },
+        {
+          "name": "unmatched group empty result",
+          "pairs": 20,
+          "baselineMedianMs": 384.13064599991776,
+          "candidateMedianMs": 411.9019169998355,
+          "baselineP95Ms": 459.98795800004154,
+          "candidateP95Ms": 479.2809170000255,
+          "pairedMedianRatio": 1.0428856816835088
+        },
+        {
+          "name": "restore group A",
+          "pairs": 20,
+          "baselineMedianMs": 1091.2768334997818,
+          "candidateMedianMs": 1136.648854500032,
+          "baselineP95Ms": 1248.0802919999696,
+          "candidateP95Ms": 1281.9777500000782,
+          "pairedMedianRatio": 1.0197622985036578
+        },
+        {
+          "name": "equivalent parameter ordering",
+          "pairs": 20,
+          "baselineMedianMs": 1174.5617084999103,
+          "candidateMedianMs": 19.93762500025332,
+          "baselineP95Ms": 1318.2945000000764,
+          "candidateP95Ms": 25.421707999892533,
+          "pairedMedianRatio": 0.016981092818532672
+        }
+      ]
+    },
+    {
+      "condition": "webkit-typescript-32-wide",
+      "startup": {
+        "pairs": 20,
+        "baselineMedianMs": 1907.8476455002092,
+        "candidateMedianMs": 1960.1093955000397,
+        "baselineP95Ms": 2179.5644169999287,
+        "candidateP95Ms": 2428.944792000111,
+        "pairedMedianRatio": 1.0130716098878847
+      },
+      "actions": [
+        {
+          "name": "unrelated dashboard rename",
+          "pairs": 20,
+          "baselineMedianMs": 12.168520500184968,
+          "candidateMedianMs": 11.968541499925777,
+          "baselineP95Ms": 13.747125000227243,
+          "candidateP95Ms": 12.99295900017023,
+          "pairedMedianRatio": 0.9738494850346189
+        },
+        {
+          "name": "independent card title",
+          "pairs": 20,
+          "baselineMedianMs": 26.68033350002952,
+          "candidateMedianMs": 25.859250500099733,
+          "baselineP95Ms": 33.11229100031778,
+          "candidateP95Ms": 33.88679200038314,
+          "pairedMedianRatio": 0.951863979750313
+        },
+        {
+          "name": "root width drag",
+          "pairs": 20,
+          "baselineMedianMs": 412.4212084999308,
+          "candidateMedianMs": 409.7220209997613,
+          "baselineP95Ms": 447.57216700026765,
+          "candidateP95Ms": 448.577459000051,
+          "pairedMedianRatio": 0.9950865244478023
+        },
+        {
+          "name": "open Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 178.76214600005187,
+          "candidateMedianMs": 182.36481200018898,
+          "baselineP95Ms": 228.80349999992177,
+          "candidateP95Ms": 217.67570800008252,
+          "pairedMedianRatio": 1.0351364638572824
+        },
+        {
+          "name": "page Saved definitions",
+          "pairs": 20,
+          "baselineMedianMs": 77.50862500001676,
+          "candidateMedianMs": 77.67795850010589,
+          "baselineP95Ms": 97.31283300044015,
+          "candidateP95Ms": 103.98033400019631,
+          "pairedMedianRatio": 1.0142092474591045
+        },
+        {
+          "name": "close Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 186.72168749989942,
+          "candidateMedianMs": 189.60470799985342,
+          "baselineP95Ms": 227.11091700010002,
+          "candidateP95Ms": 227.59954199986532,
+          "pairedMedianRatio": 1.0001706391285734
+        },
+        {
+          "name": "one card layout",
+          "pairs": 20,
+          "baselineMedianMs": 102.62360399984755,
+          "candidateMedianMs": 63.56818750011735,
+          "baselineP95Ms": 111.95787500031292,
+          "candidateP95Ms": 105.20112500013784,
+          "pairedMedianRatio": 0.7652186349374839
+        },
+        {
+          "name": "cached table scroll",
+          "pairs": 20,
+          "baselineMedianMs": 153.4319170000963,
+          "candidateMedianMs": 150.65104199992493,
+          "baselineP95Ms": 193.9586249999702,
+          "candidateP95Ms": 260.9126249998808,
+          "pairedMedianRatio": 0.9979242026053736
+        },
+        {
+          "name": "effective group B",
+          "pairs": 20,
+          "baselineMedianMs": 1200.8869999998715,
+          "candidateMedianMs": 1232.831896000076,
+          "baselineP95Ms": 1365.4446669998579,
+          "candidateP95Ms": 1541.2158340001479,
+          "pairedMedianRatio": 0.999580299813033
+        },
+        {
+          "name": "masked incoming group A",
+          "pairs": 20,
+          "baselineMedianMs": 66.41864549997263,
+          "candidateMedianMs": 64.58347900002263,
+          "baselineP95Ms": 87.28737499983981,
+          "candidateP95Ms": 85.71350000007078,
+          "pairedMedianRatio": 0.9845073471294717
+        },
+        {
+          "name": "Refresh corrected source",
+          "pairs": 20,
+          "baselineMedianMs": 1805.205979499966,
+          "candidateMedianMs": 1870.1229164998513,
+          "baselineP95Ms": 2078.4383330000564,
+          "candidateP95Ms": 2432.445832999889,
+          "pairedMedianRatio": 0.9952542985906019
+        },
+        {
+          "name": "Reset latest group",
+          "pairs": 20,
+          "baselineMedianMs": 1239.5212920000777,
+          "candidateMedianMs": 1279.5280415001325,
+          "baselineP95Ms": 1434.3748750002123,
+          "candidateP95Ms": 1550.0854169996455,
+          "pairedMedianRatio": 1.0368497890375372
+        },
+        {
+          "name": "disable groups",
+          "pairs": 20,
+          "baselineMedianMs": 1749.1403754998464,
+          "candidateMedianMs": 1771.137812500121,
+          "baselineP95Ms": 1965.9035840001889,
+          "candidateP95Ms": 2050.5578749999404,
+          "pairedMedianRatio": 1.0025997222435097
+        },
+        {
+          "name": "enable groups",
+          "pairs": 20,
+          "baselineMedianMs": 1173.5540419998579,
+          "candidateMedianMs": 1195.4021044997498,
+          "baselineP95Ms": 1337.2642500000075,
+          "candidateP95Ms": 1418.3375840000808,
+          "pairedMedianRatio": 1.0105072031844515
+        },
+        {
+          "name": "empty group value",
+          "pairs": 20,
+          "baselineMedianMs": 446.5014374998864,
+          "candidateMedianMs": 448.37881250027567,
+          "baselineP95Ms": 522.0849999999627,
+          "candidateP95Ms": 583.0965419998392,
+          "pairedMedianRatio": 0.9947052681891844
+        },
+        {
+          "name": "unmatched group empty result",
+          "pairs": 20,
+          "baselineMedianMs": 432.85052049998194,
+          "candidateMedianMs": 420.7268960000947,
+          "baselineP95Ms": 511.34145799977705,
+          "candidateP95Ms": 625.0199579996988,
+          "pairedMedianRatio": 1.0093256227408076
+        },
+        {
+          "name": "restore group A",
+          "pairs": 20,
+          "baselineMedianMs": 1166.864416499855,
+          "candidateMedianMs": 1179.591124500148,
+          "baselineP95Ms": 1349.960875000339,
+          "candidateP95Ms": 1439.3292499999516,
+          "pairedMedianRatio": 0.9972914299019717
+        },
+        {
+          "name": "equivalent parameter ordering",
+          "pairs": 20,
+          "baselineMedianMs": 1214.394811999984,
+          "candidateMedianMs": 28.929353999905288,
+          "baselineP95Ms": 1406.1638340000063,
+          "candidateP95Ms": 31.733041999861598,
+          "pairedMedianRatio": 0.022980407465395106
+        }
+      ]
+    },
+    {
+      "condition": "webkit-typescript-8-labels",
+      "startup": {
+        "pairs": 20,
+        "baselineMedianMs": 548.3930829996243,
+        "candidateMedianMs": 548.5974584994838,
+        "baselineP95Ms": 714.3262909995392,
+        "candidateP95Ms": 722.2676249993965,
+        "pairedMedianRatio": 1.0015032733019438
+      },
+      "actions": [
+        {
+          "name": "unrelated dashboard rename",
+          "pairs": 20,
+          "baselineMedianMs": 11.790770499967039,
+          "candidateMedianMs": 11.881229000166059,
+          "baselineP95Ms": 18.117291999980807,
+          "candidateP95Ms": 19.706249999813735,
+          "pairedMedianRatio": 1.0163200946294135
+        },
+        {
+          "name": "independent card title",
+          "pairs": 20,
+          "baselineMedianMs": 19.919916999526322,
+          "candidateMedianMs": 20.14685400016606,
+          "baselineP95Ms": 33.456249999813735,
+          "candidateP95Ms": 27.175332999788225,
+          "pairedMedianRatio": 1.006913226096265
+        },
+        {
+          "name": "root width drag",
+          "pairs": 20,
+          "baselineMedianMs": 359.18414599983953,
+          "candidateMedianMs": 360.27339550014585,
+          "baselineP95Ms": 377.52220799960196,
+          "candidateP95Ms": 374.3233749996871,
+          "pairedMedianRatio": 0.9986116876320053
+        },
+        {
+          "name": "open Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 86.97566649969667,
+          "candidateMedianMs": 90.00052100000903,
+          "baselineP95Ms": 95.78629199974239,
+          "candidateP95Ms": 95.93816599994898,
+          "pairedMedianRatio": 0.9985994659317048
+        },
+        {
+          "name": "close Saved editor",
+          "pairs": 20,
+          "baselineMedianMs": 35.008186999941245,
+          "candidateMedianMs": 36.12335450015962,
+          "baselineP95Ms": 49.711542000062764,
+          "candidateP95Ms": 40.80729200039059,
+          "pairedMedianRatio": 1.0360515325690338
+        },
+        {
+          "name": "one card layout",
+          "pairs": 20,
+          "baselineMedianMs": 20.645500000100583,
+          "candidateMedianMs": 20.15295849973336,
+          "baselineP95Ms": 31.0372919999063,
+          "candidateP95Ms": 28.315624999813735,
+          "pairedMedianRatio": 0.9763765185172278
+        },
+        {
+          "name": "cached table scroll",
+          "pairs": 20,
+          "baselineMedianMs": 397.33397899987176,
+          "candidateMedianMs": 398.2282710005529,
+          "baselineP95Ms": 503.9559999993071,
+          "candidateP95Ms": 479.02066600043327,
+          "pairedMedianRatio": 1.0111303663597642
+        },
+        {
+          "name": "effective group B",
+          "pairs": 20,
+          "baselineMedianMs": 84.55450000008568,
+          "candidateMedianMs": 84.44441650016233,
+          "baselineP95Ms": 111.27929199952632,
+          "candidateP95Ms": 109.03879200015217,
+          "pairedMedianRatio": 1.0003576002057661
+        },
+        {
+          "name": "masked incoming group A",
+          "pairs": 20,
+          "baselineMedianMs": 30.55272900010459,
+          "candidateMedianMs": 30.42272949987091,
+          "baselineP95Ms": 39.305250000208616,
+          "candidateP95Ms": 47.210167000070214,
+          "pairedMedianRatio": 1.0211111298968087
+        },
+        {
+          "name": "Refresh corrected source",
+          "pairs": 20,
+          "baselineMedianMs": 565.0855829995126,
+          "candidateMedianMs": 499.36731249978766,
+          "baselineP95Ms": 755.2404580004513,
+          "candidateP95Ms": 682.7772909998894,
+          "pairedMedianRatio": 0.8920058885080006
+        },
+        {
+          "name": "Reset latest group",
+          "pairs": 20,
+          "baselineMedianMs": 151.7426665003877,
+          "candidateMedianMs": 153.66720850020647,
+          "baselineP95Ms": 204.65137499943376,
+          "candidateP95Ms": 214.50808299984783,
+          "pairedMedianRatio": 1.009460013660565
+        },
+        {
+          "name": "disable groups",
+          "pairs": 20,
+          "baselineMedianMs": 401.88710399949923,
+          "candidateMedianMs": 401.387645999901,
+          "baselineP95Ms": 523.5951249999925,
+          "candidateP95Ms": 485.98962499946356,
+          "pairedMedianRatio": 0.9973207892518463
+        },
+        {
+          "name": "enable groups",
+          "pairs": 20,
+          "baselineMedianMs": 135.4350209995173,
+          "candidateMedianMs": 139.6997500001453,
+          "baselineP95Ms": 172.15083299949765,
+          "candidateP95Ms": 177.66199999954551,
+          "pairedMedianRatio": 1.0189990719410957
+        },
+        {
+          "name": "empty group value",
+          "pairs": 20,
+          "baselineMedianMs": 78.6858540000394,
+          "candidateMedianMs": 78.3939790003933,
+          "baselineP95Ms": 107.87541599944234,
+          "candidateP95Ms": 97.16420900076628,
+          "pairedMedianRatio": 0.9956166263374446
+        },
+        {
+          "name": "unmatched group empty result",
+          "pairs": 20,
+          "baselineMedianMs": 85.48389599984512,
+          "candidateMedianMs": 79.54508349997923,
+          "baselineP95Ms": 124.3613749993965,
+          "candidateP95Ms": 105.0605410002172,
+          "pairedMedianRatio": 0.9648747532516178
+        },
+        {
+          "name": "restore group A",
+          "pairs": 20,
+          "baselineMedianMs": 79.76720849983394,
+          "candidateMedianMs": 79.00977049954236,
+          "baselineP95Ms": 102.25854100007564,
+          "candidateP95Ms": 101.54025000054389,
+          "pairedMedianRatio": 0.9992778938880118
+        },
+        {
+          "name": "equivalent parameter ordering",
+          "pairs": 20,
+          "baselineMedianMs": 126.21608350006863,
+          "candidateMedianMs": 18.042395999655128,
+          "baselineP95Ms": 175.04437499959022,
+          "candidateP95Ms": 29.7581250006333,
+          "pairedMedianRatio": 0.14188306278165164
+        }
+      ]
+    }
+  ],
+  "exclusions": []
+}

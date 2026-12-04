@@ -1,0 +1,17 @@
+{
+  "status": "complete",
+  "measuredPairs": 8,
+  "measuredReplays": 16,
+  "discardedWarmupPairs": 2,
+  "independentSummaryRecomputed": true,
+  "rawScriptSha256": "80fd4c8f4e0486683410e0e29ff94b98101b558a6c2a98b85902a5dcbece1637",
+  "publishedRunner": "Home prefix normalized; house license headers added. Run metadata identifies original executed script. Original remains under /tmp.",
+  "hashes": {
+    "records.json.gz": "567eeb5cd2f21f1340800733c8d0f9de033f5ffa22c2a26ff93866a0549c40dc",
+    "run.json.gz": "29d0b4a3a901784b5316d9250cda2872b8b5f10c95d36c9ec24508820a1898d8",
+    "summary.json.gz": "ecf44dc6436740e0de7a61f853f33cdb7ca7cc36b2f56fe58105a9c493787794",
+    "complete.json.gz": "d1062fcfba061c46af1dea1becc7019c9f63cb04492aaa0276570764a600dc99",
+    "runner.mjs": "a7efa3fd266d76aba0c39f1ffeae20e4ade32260d4b9ba97b206b3aff6abecd3",
+    "run.log": "52af3f353a177674e83a404b15071b2e86cb52a8300e49e9a7df317c9aa6d534"
+  }
+}

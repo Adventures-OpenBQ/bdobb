@@ -1,0 +1,25 @@
+{
+  "scope": "20 accepted paired Chromium TypeScript 32-card trials in two blocks",
+  "sourceRefs": {
+    "baseline": "fc0b7136",
+    "candidate": "428d9093"
+  },
+  "recomputedSummary": true,
+  "fileSha256": {
+    "samples.json": "933073d578b990f96b79754d8b21b36ab42ddba033d02aa1213db96c4a3f0a31",
+    "diagnostics.json": "fc154f5e3b105a1dc4fb9f99bc77bfe1d552e95dbfbb92ac16ce17a1f03cb09b",
+    "summary.json": "b64309ea63d44b2d46b4f2302b905ed1f4bf33ad301ab39b4a09a8bd74b05449",
+    "run.json": "0d2a9db166d595032a5623a9fdc002bc28f51473e1b1c1410f04486efcce4c6c",
+    "complete.json": "e528df08be03b4a58283621dbed199ca965bb9b7a88eb11a3f32e5c8b9626024"
+  },
+  "mainThreadTaskTime": {
+    "baseline": {
+      "medianMs": 2191.102,
+      "p95Ms": 3277.965000000002
+    },
+    "candidate": {
+      "medianMs": 2058.407500000001,
+      "p95Ms": 3081.9249999999997
+    }
+  }
+}

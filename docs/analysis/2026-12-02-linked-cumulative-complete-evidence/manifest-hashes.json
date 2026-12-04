@@ -1,0 +1,15 @@
+{
+  "originalSourceHashes": {
+    "baseline-typescript-timing-manifest.json": "88223d5aa76e63ce16dfd8408da51b6aeb1c3194bd6f69fdbc146a6459ed8403",
+    "baseline-typescript-counts-manifest.json": "9f5b238a6483cd2395ebf27ef89954d95008240f81cd08c964cb5b78c605e500",
+    "candidate-typescript-timing-manifest.json": "ed195455a59cfefdbaca392ffda73a36f7502d193d2da9181d522522842055ce",
+    "candidate-typescript-counts-manifest.json": "97b176979626c931efefdbf1d9fe7908522a0f9877525fb8b6c01576cb1915c1"
+  },
+  "publishedHashes": {
+    "baseline-typescript-timing-manifest.json": "29005b70f4c10ed53e83f9b7b6b2bfb193dca43339a4db51cd8b47b0c26139b9",
+    "baseline-typescript-counts-manifest.json": "8cb556eb96564b5eeb0a81025b51cb3ac134e0e05eede7b9e334984a3d739e1e",
+    "candidate-typescript-timing-manifest.json": "e99c9b3c7bb6120eaec4ff95bf8341a6d0de9025b82d1baa9930cb4aae0d4db9",
+    "candidate-typescript-counts-manifest.json": "54c644aedbfe92455488be7c586646c0898e24afe3d74b5a50a08cdf0a970681"
+  },
+  "publishedTextPaths": "Home-directory prefixes normalized to <user-home>; source manifests unchanged."
+}

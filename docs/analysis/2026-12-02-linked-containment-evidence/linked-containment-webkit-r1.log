@@ -1,0 +1,21 @@
+START control
+Replay failure context {"errors":[],"network":[],"actions":["unrelated dashboard rename","independent card title","root width drag"],"url":"http://127.0.0.1:55227/"}
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 20000ms exceeded.
+Call log:
+[2m  - waiting for locator('[data-card-id="root"]').getByRole('button', { name: 'Pivot', exact: true })[22m
+
+    at <user-home>/.codex/worktrees/linked-benchmark-candidate/openbq-bdobb-v10-main-push/scripts/linked-cumulative-browser.mjs:74:100
+    at act (<user-home>/.codex/worktrees/linked-benchmark-candidate/openbq-bdobb-v10-main-push/scripts/linked-cumulative-browser.mjs:62:207)
+    at async runSample (<user-home>/.codex/worktrees/linked-benchmark-candidate/openbq-bdobb-v10-main-push/scripts/linked-cumulative-browser.mjs:74:3)
+    at async file:///private/tmp/linked-containment-webkit-r1.mjs:9:344 {
+  log: [
+    `  - waiting for locator('[data-card-id="root"]').getByRole('button', { name: 'Pivot', exact: true })`
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v26.13.1

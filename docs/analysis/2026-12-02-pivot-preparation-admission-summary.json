@@ -1,0 +1,2471 @@
+{
+  "kind": "operation-counts-and-logical-accounting-not-timings-or-heap",
+  "rawSha256": "2dc36e17de7db3f1001a2014be98a2d42e4de9625e3c3420322463832fac121b",
+  "gzipSha256": "620095449231b6222cc96772811b66d9c668eafd8454ef760ae61f5673064911",
+  "crossModeSnapshots": 90,
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "toolchain": {
+      "rust": "1.98.1",
+      "target": "wasm32-unknown-unknown",
+      "wasmBindgen": "0.2.128",
+      "wasmBindgenTarget": "web",
+      "protocolVersion": 1,
+      "sharedMemory": false
+    }
+  },
+  "sourceHashes": {
+    "scripts/experiment-pivot-formula-revisions.mjs": {
+      "sha256": "98f34cef8f2be3f76085e0ef08ce488c8d33848004d4a282cdf3e37a8119c003"
+    },
+    "scripts/pivot-formula-revision-probe-utils.mjs": {
+      "sha256": "b19eb989b1e7214682ffe6b3d111dc681bc9bc37c4a1c5ca868e2d655aacbc26"
+    },
+    "scripts/pivot-formula-revision-probe-utils.test.mjs": {
+      "sha256": "0d87b04438cc92084bc60aeab52f8e900dbc2e473f5b94eaa7ab5df95e92fe50"
+    },
+    "scripts/pivot-toolchain.json": {
+      "sha256": "d0bee12b219f6b3d8be97d9f9a19f4c93c4ce6dacf062dbfb284a388da1fe581"
+    },
+    "pnpm-lock.yaml": "9486bccd26c6bea4f064de086ec6e0ba2b485e132b676a4f31c49f1a3f5a59f5",
+    "scripts/pivot-source-preparation-prototype.mjs": {
+      "sha256": "5fa3da140e596c94d550e6491e9f7687e85ae5a0195429ce5e837b634c7df910"
+    },
+    "scripts/pivot-source-preparation-prototype.test.mjs": {
+      "sha256": "4c21d655c739ff966e22adefda504c3b2312a06cbb69ad380723f2cf3356ef63"
+    },
+    "scripts/pivot-preparation-retention.mjs": {
+      "sha256": "dc0cc3faaaba631d49330e5b31e4d149bf37cdd7e6d5704b31618f2ca64823fe"
+    },
+    "scripts/pivot-preparation-retention.test.mjs": {
+      "sha256": "11dd6b5151f1012741de447f41a46713bbb90910c3eba19ded315c5cb5e09746"
+    },
+    "src/lib/tableExecution/rust/wireCodec.ts": {
+      "sha256": "ad6be668ad364809e0dc4ffe5e947bc27774f89cdafcfd2dfe3eb0de07d16c1e"
+    },
+    "src/lib/tableExecution/rust/rust.worker.ts": {
+      "sha256": "268deeb6e70d0d92f0b1b9ae4e729a90b59e0abc93b707c5fadedda4a28f9962"
+    },
+    "src/lib/tableExecution/rust/runtime.ts": {
+      "sha256": "41fb44644b247cff1c6ae0de72128a0aa808a0202b9ca3d0b7986e6d8aefc862"
+    },
+    "src/lib/tableExecution/table.worker.ts": {
+      "sha256": "839296b3144e4bf742af0dcc223ed5e0ec45ddafdb65bf14b8832f18d58c92ab"
+    },
+    "src/lib/tableExecution/rust/resources.ts": {
+      "sha256": "541f200d12d1b800f41dbdafd1769deb1c438521ed12bdcab23ec47f44931373"
+    },
+    "src/lib/tableExecution/validation.ts": {
+      "sha256": "f0221829291fa6c0c22fad1a53d1e52370381ce9e01c621c38b8669b5205a7fb"
+    },
+    "src/lib/statementFiscal.ts": {
+      "sha256": "94cdfc539e1af877626f6a113bc16647dd17c734417c0ff92ed28cb8a244ad6a"
+    },
+    "src/lib/localTableData.ts": {
+      "sha256": "68286203aa007f3e7bc9c436be1409314f81b6c83e78ac4e7156dd7341f822e3"
+    },
+    "src/lib/tableExecution/resultStore.ts": {
+      "sha256": "bf236c05f9ba81de990efbc5bd44e5bfc212814a11e080b720a908ecd57834b3"
+    },
+    "src/lib/tableExecution/identityWitness.ts": {
+      "sha256": "cc19e6e1ee4a3c17e981532f6a5037e9295d265c38b582b823c127ad199c5dc0"
+    },
+    "src/lib/tableModel/unpivot.ts": {
+      "sha256": "e5d01d71c15e2122cf58fa98e9baf5132e92eea63d83210ec200d8e892a59f7a"
+    },
+    "src/lib/tableExecution/engine.ts": {
+      "sha256": "81a8dfeb3daa0c80185ca14764882085b9aaf8a7455d14bbe56819dac4fb75c3"
+    },
+    "src/lib/tableExecution/formulaAuthoring.ts": {
+      "sha256": "e67dc5d45c08681aaaca548f17300616b698f018486e486c90685c390a6c13e1"
+    },
+    "src/lib/statementModel/compile.ts": {
+      "sha256": "c1d15bcf0a60f4ed816a0685af32b8fcaa850cccd182781d7df35085f6260651"
+    },
+    "src/lib/tableExecution/rust/orderingBridge.ts": {
+      "sha256": "5dcb25c7f890c0ab179286f0c2f98fc4e6149069eab4991f7b31d42e4ffcb95b"
+    },
+    "src/lib/tableExecution/rust/generated/pivot_wasm.js": {
+      "sha256": "6f2f4749c60d83a92661e993a0c4e7f28a9e3f1a55e4b68ec4fd867ad78e7585"
+    },
+    "src/lib/tableExecution/workerClient.ts": {
+      "sha256": "dec984fe5e9022968d82e00585a75786e295ebbbee2da6143de9e7c5e64c9686"
+    },
+    "src/lib/tableExecution/rust/protocol.ts": {
+      "sha256": "23c5634e93ae19ebfd6babe8eed7504b108f50b88c29ce335cd45601e6b7dc44"
+    },
+    "src/lib/periods.ts": {
+      "sha256": "e82a70e47da317d0c019430b0e7fa76493e05a026c51169f5db2dd9a6546dc17"
+    },
+    "src/lib/pivotConfig.ts": {
+      "sha256": "96473b518e3c1fcd29d6831b7d8cb0aaf9a7d9eeb33864927621a49b1a06177a"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/index.mjs": {
+      "sha256": "ab2b1b2a3b0976495b43e0f26b2e5484b3f284c63bfdbaf22d2234daff79146d"
+    },
+    "src/lib/widgetData/identity.ts": {
+      "sha256": "efbbb468d3472caa03748557ff7cb3ebfadb348c41985f4a653ae3efbae8ae48"
+    },
+    "src/lib/statementModel/types.ts": {
+      "sha256": "d733a64940ad5b49662ad1bd3f099a916a796e035ad64efbdf54830ba0faf6d5"
+    },
+    "src/lib/pivotKeys.ts": {
+      "sha256": "ed3ecdd8c4962ba14b3a1b8f284c86299fb5309acd21f74000197122ad9919f8"
+    },
+    "src/lib/tableModel/calculate.ts": {
+      "sha256": "cbc5eaf5ff55c3d78d54900cf8a0fbcf84a6b2508d627380fcc5776572cc8c16"
+    },
+    "src/lib/statementModel/validation.ts": {
+      "sha256": "1d53dfb008d37a2a598c56da9c11effad181821756eaf8f8390d6106b5c7b6b5"
+    },
+    "src/lib/tableExecution/runtimeParams.ts": {
+      "sha256": "2b9fde8fef9e4f2be7d25d5aa3e1737fc1a6cd637fd4114463950b27b814cd04"
+    },
+    "src/lib/tableExecution/formulaAuthoringProtocol.ts": {
+      "sha256": "2330b1ab60efcaabadb92f86466137a8bcfed338de7660f9ea998c5c2d76cd13"
+    },
+    "src/lib/tableModel/validation.ts": {
+      "sha256": "c5cbef804c5ed8cb4ea6e1b9f510e670f3b2bc3837652e20a2d3b1f66a0c4b09"
+    },
+    "src/lib/types.ts": {
+      "sha256": "fa5d4315052a5f323f0e472319fedfdf8b72d20e9431567f211d121c9bc6650c"
+    },
+    "src/lib/tableModel/formulaSyntax.ts": {
+      "sha256": "0beab2afd3c8129217267770cd1f444e8411eb2b64bda4c7c10d0af48c679977"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/CalendarDate.mjs": {
+      "sha256": "ca1b61cda7bf967e974ae5246ca3a23e2d99aabc76c0591b06341f9709bfcac8"
+    },
+    "src/lib/isRecord.ts": {
+      "sha256": "66c45d430b41e4954f752cc17d2490aeeff08a6a201885c2ddf969a595905951"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/PersianCalendar.mjs": {
+      "sha256": "c4fa486414de3604ce9b52650d1c563bd3ab765f748b0eb6dfa2ecd281fad8fa"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/DateFormatter.mjs": {
+      "sha256": "b52cac5c254d4238c8375e5f6411159e2c678ce494204ccc46d63abba52a5021"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/GregorianCalendar.mjs": {
+      "sha256": "1ee0c564ce4e5a6dc06d92a85795a3b7a76936263d84abd07d72b5bc6e3a8434"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/JapaneseCalendar.mjs": {
+      "sha256": "ad45f7a7b3ea1f6e81146337c0b14ae7f3401fad61a4dbaa8ece9f217d9f45ac"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/EthiopicCalendar.mjs": {
+      "sha256": "50a8826538399793ee62996c22b2ed62db0f4728786211b79455868df3dfbc89"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/BuddhistCalendar.mjs": {
+      "sha256": "09b7bf32fed9b92f879ca9a7aa757e1ccae1028e848a5ee46b14c55f3a8c689b"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/IslamicCalendar.mjs": {
+      "sha256": "9d846cd49ecc4a771284c623d6746a1a1f297905594dccf8aa5ec292c62f5585"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/TaiwanCalendar.mjs": {
+      "sha256": "08a4c68be0647c87de84f5663cfe2c1faf1286b8a8797e4f326935600b749b12"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/HebrewCalendar.mjs": {
+      "sha256": "ec685961a6a25ae39e018d845a511023f8451fb5226e7daf709fd02ce1765c28"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/IndianCalendar.mjs": {
+      "sha256": "2e7d594efce4b3759af1042badd17f33f7577a5916b59c3685a61cc29b303ec3"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/conversion.mjs": {
+      "sha256": "aecf5ca538a7947b705001afb05ff8b5585fc2cc02e3334f6cd876ceb8f6cd27"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/createCalendar.mjs": {
+      "sha256": "f3ce653443e285b74402cd86322e4c1a25d52ef9b1bda33825ddc6b3c64cecf4"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/string.mjs": {
+      "sha256": "15ebfbdd38d188c540315e5678d7a4b332a226e69475d69ddc785a2377e225b6"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/queries.mjs": {
+      "sha256": "5bbf3d45a1d05c33e3fd9803ed3c92d3da53859390ab566641d6744915044236"
+    },
+    "src/lib/statementPresentation.ts": {
+      "sha256": "d7b07ac32f220f3b2a1ad59022358ec226e57b8cffe70a338d4eb84339acb933"
+    },
+    "src/lib/periodicity.ts": {
+      "sha256": "5f59678083fd56c7633a61a9aef03100ad449fd1568ebdbf1ed8560b2e386cc5"
+    },
+    "src/lib/tableExecution/counts.ts": {
+      "sha256": "add79c905fd78d433d32af261f88da08fb40e0b4dc292fea8b20f3fb92f53cd4"
+    },
+    "src/lib/tableFiltering.ts": {
+      "sha256": "c1d14b33477d747a7f0131ef3f57ebaf31f0ddc88581326e9c2d93f1198c02c6"
+    },
+    "node_modules/.pnpm/@tanstack+react-table@8.21.3_react-dom@19.2.8_react@19.2.8__react@19.2.8/node_modules/@tanstack/react-table/build/lib/index.mjs": {
+      "sha256": "532d92888a7b1484a75b62246e302247a5aeecb395a71dfc69bdc57cbd8cf5b9"
+    },
+    "src/lib/pivotTable.ts": {
+      "sha256": "6b64e033e171a22235a18eb6f48c8e40ec44309311a93e9a71c3552d73c95373"
+    },
+    "src/lib/tableExecution/selection.ts": {
+      "sha256": "77d20ba83eca7ae30c2f3b93b9669e666f31d8e98bbfbf3f02bdbec1bbb9a1fe"
+    },
+    "src/lib/tableModel/measureMigration.ts": {
+      "sha256": "c4283c8b3dd060862b51be8e3ea66d7bec211aa9f33693bb9d8034d41a7815f3"
+    },
+    "src/lib/tableModel/pivotParams.ts": {
+      "sha256": "b768244426c75dfe558b10fa44ab5a17a1bfa6c8c19f7e8809735a884e9893e6"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/manipulation.mjs": {
+      "sha256": "f6c9214daffad3595f3defb899781d35893109652859873240ef1b363de33cc1"
+    },
+    "src/lib/tableExecution/inspection.ts": {
+      "sha256": "9b2aa97b24adf892a2f7fc4590b4bf202465caae350a68bf7d517f1442d2849a"
+    },
+    "src/lib/tableRowValues.ts": {
+      "sha256": "a47be0a04bd3998985d0b6b4bb59820b449d73a72b82988dd9ab2664dca048d2"
+    },
+    "src/lib/widgetData/tableOutput.ts": {
+      "sha256": "00d5a7bef0f2f27b1ef77c76985bb3181ac80d5d2f6a66279359d340da7fd967"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/utils.mjs": {
+      "sha256": "dc83c93143c9715741c69dbdf0aa6a415435cc17fa5023f1da473d3e637ecedb"
+    },
+    "src/lib/tableModel/formulaEvaluation.ts": {
+      "sha256": "38e692e30f94aa2aa4431c98251362e9615824136036ee2bf11a4ee7f54deff4"
+    },
+    "src/lib/tableModel/categoryAuthoringRecipe.ts": {
+      "sha256": "102b21c5271dd2550cfcd3571fc22ac2de1170ccd431b7e3e8ce95cd40d4d230"
+    },
+    "src/lib/format.ts": {
+      "sha256": "845cdb845a0d9c5c69a39967f1f1fa61e9c3fe589a36ba667b24690a6c305e3b"
+    },
+    "src/lib/tableModel/formulaBinding.ts": {
+      "sha256": "71d85aab29bfdde4e24ab7c9ed999e9a76e38a78bde5b082ffb41940d41c00e0"
+    },
+    "src/lib/tableModel/facets.ts": {
+      "sha256": "5a9512652a416c995fc68c413186329240c2b277b599cc97bbc89752da3e9610"
+    },
+    "src/lib/tableModel/formulaProvenance.ts": {
+      "sha256": "b7102f900e498960b470eea84a8555741397552c1125cfbff90591c55a45e220"
+    },
+    "src/lib/tableModel/formulaGraph.ts": {
+      "sha256": "01c0b5e90dfdb89ddefed2d85115d9f5c970fa38af5bf6ed36871e13bf826450"
+    },
+    "src/lib/tableModel/fiscalContext.ts": {
+      "sha256": "fe7a07005bb962addd9f38fc7224363199574453340a3624bccc2253bcd4b1e9"
+    },
+    "src/lib/tableModel/scopes.ts": {
+      "sha256": "8e1328dbcd54359e5591949be61b73b9db9712ec7d44de4ec675043e34f0ae16"
+    },
+    "src/lib/tableModel/measures.ts": {
+      "sha256": "37396788a68cb7f23d0d28008263e4eabf112ddad4c059342be3954b10552b68"
+    },
+    "src/lib/tableModel/layoutValues.ts": {
+      "sha256": "26435edbecc5d98a385a6fd82159bdcc3bb91ad5d4ce2e76ee6b6e55f699bb34"
+    },
+    "src/lib/tableModel/groupResolution.ts": {
+      "sha256": "836b4264aa4201b92166519cfeb37176cb69e8bdaa13d9b2702da04917369b12"
+    },
+    "src/lib/tableModel/totals.ts": {
+      "sha256": "610e9f75456f4e1be89f268554c2b9ca8f28a167649859b2b0edc4efd78cb920"
+    },
+    "src/lib/tableModel/resultFilters.ts": {
+      "sha256": "a192ca041990d2ef5ff820b146a43b99e586aa4f89a0aa661d2f308b6f197aec"
+    },
+    "src/lib/tableModel/categories.ts": {
+      "sha256": "205bc99c0138047204205c1c854017998775eefdd15b90e50f7ad31231c17a10"
+    },
+    "node_modules/.pnpm/xlsx@https+++cdn.sheetjs.com+xlsx-0.20.3+xlsx-0.20.3.tgz+sha512-oLDq3jw7AcLqKWH2AhCpVTZ_9192a8fe6d60bcdc287585ba45977a4e/node_modules/xlsx/xlsx.mjs": {
+      "sha256": "1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/weekStartData.mjs": {
+      "sha256": "5788984c1e07007bcb0bec14f09d6ad4a0ca9e8ebdcf6c5fc404d683552a7cbc"
+    },
+    "src/lib/statementRows.ts": {
+      "sha256": "8fc752679f4ec1d1d48a1360c13f7b98ff5b9e4716cee86ca36107cc73993e8f"
+    },
+    "src/lib/transpose.ts": {
+      "sha256": "beb4b9c669a6b3386dc70b040a40ab7e5e1be8802909f3fbb580e2dff0a80a4a"
+    },
+    "src/lib/tableExecution/groupDomain.ts": {
+      "sha256": "efb68966c1b2c2c2c9a3dd835361f5e729a982518ef48732e4b77387a5b2b822"
+    },
+    "node_modules/.pnpm/react@19.2.8/node_modules/react/index.js": {
+      "sha256": "60caffdecbdc5db3bc4ec4e83df9488345ccb271d07533b9210bf5750918d97e"
+    },
+    "node_modules/.pnpm/@tanstack+table-core@8.21.3/node_modules/@tanstack/table-core/build/lib/index.mjs": {
+      "sha256": "2adc319e3a077f6a3d0df8583155626770c713413aaacd09ce77d7d161e9eb95"
+    },
+    "src/lib/tableModel/formulaTokens.ts": {
+      "sha256": "dac2c27fb1fc7cd656af72e4cb7c8e9e358213ace7dddfe9e3374d8a90d08c7a"
+    },
+    "src/lib/statementModel/linePolicy.ts": {
+      "sha256": "57f1176f5aa3ffc28544992e4a94f63dcb616f870617419a551ebccc4c63089d"
+    },
+    "node_modules/.pnpm/react@19.2.8/node_modules/react/cjs/react.production.js": {
+      "sha256": "d348b80a78c8ea0bd02b1990c7b7b514f5c276f9e74fee6e3976297585385961"
+    },
+    "src/lib/export.ts": {
+      "sha256": "bf297e039f737834403333dd3766fdfe9d064a9f862054f799e2d008941f88b9"
+    },
+    "node_modules/.pnpm/react@19.2.8/node_modules/react/cjs/react.development.js": {
+      "sha256": "e7a035fea0b35de567a563966fdb5e05c01f01f8ff776770d3a44794990ba3d7"
+    },
+    "src/lib/tableColumns.ts": {
+      "sha256": "52dd7b775ba04d622a1228d10ebee05127515f4d584cedd0b0b227ea61a6c5e7"
+    },
+    "src/lib/statementTaxonomy.ts": {
+      "sha256": "66f66b221852f441ed769b6febd90b5cd0dfcced6941b31f068844d5db0e8b83"
+    },
+    "src/lib/columnRender.ts": {
+      "sha256": "1defbe49b7bdd9704bb701021ed2e035df26ea2cec39c0eeceda75afba4e30b7"
+    },
+    "src/lib/tableExecution/subsetTransfer.ts": {
+      "sha256": "37af7b3825c91e88c65ff389a7e0fc02a9fdab810e10d42a295e4fadbaa39112"
+    },
+    "src/lib/sparkline.ts": {
+      "sha256": "88d9077d225fe0cd903a3cc827ed9f0f46e91f2f1f5c95c13c80ac49d7bc9931"
+    },
+    "src/lib/logger.ts": {
+      "sha256": "0d19f61f02b94f6f391088f426fb15033fcbf82c5c1fddc3c830d04ba6cba009"
+    },
+    "src/lib/dragDrop.ts": {
+      "sha256": "c96cc05ca5d233af6fdb23b139c38a39e0ee08e4c13fc29cd66c1b135298416f"
+    },
+    "src/lib/serialize.ts": {
+      "sha256": "1238212d3cc89b149ee06a41d0709e6b96c04829507d46aba1bc0374a105a39d"
+    },
+    "node_modules/.pnpm/@tauri-apps+plugin-fs@2.5.1/node_modules/@tauri-apps/plugin-fs/dist-js/index.js": {
+      "sha256": "a36e659932d304fb6b9bf9edc43e375a00c0d317fd9a013902e8bc663e413d24"
+    },
+    "node_modules/.pnpm/@tauri-apps+api@2.11.1/node_modules/@tauri-apps/api/core.js": {
+      "sha256": "b2187a1c0c0a25806dc64f8823757ce553c09d3bbe3e409bd05cab32e245f1c9"
+    },
+    "node_modules/.pnpm/@tauri-apps+api@2.11.1/node_modules/@tauri-apps/api/path.js": {
+      "sha256": "cf1791a47ab820d1c401c1700b310fc6e0c79dbfc1f3d0eae02237f3f92ecde2"
+    },
+    "node_modules/.pnpm/@tauri-apps+api@2.11.1/node_modules/@tauri-apps/api/external/tslib/tslib.es6.js": {
+      "sha256": "88571c39817ebe327cfb45cf2d5ff9e68c544523d526f09ac2cc99acfc8fcf1b"
+    },
+    "crates/pivot-core/src/analytical.rs": {
+      "sha256": "a027c8fb33e0b4df6b0d3ab482f77a8398ec3f1028166bf4161c04c634aad33c"
+    },
+    "crates/pivot-core/src/authoring.rs": {
+      "sha256": "84e61c6278f430c23d22dddcf98cdd2c3d20c43ec820884e94c74a78cf64e2ac"
+    },
+    "crates/pivot-core/src/categories.rs": {
+      "sha256": "b77651882c902f59f0d872be59ebcb5c04ffcb8cadf0b29d27fa90c5bb4e9dd0"
+    },
+    "crates/pivot-core/src/contract.rs": {
+      "sha256": "68e2315cf79ab8eee3d6c4c4d97a5f19c72afc345bb0fac4fff1bc300c1f1a03"
+    },
+    "crates/pivot-core/src/fiscal.rs": {
+      "sha256": "050687c5b3be0acf8527dba049876637b3c54fa786f2af2a49318ca43b1af5d9"
+    },
+    "crates/pivot-core/src/inspection.rs": {
+      "sha256": "70b4da822300bb51830bb19e02b01a57bae65f5714eaf72ad8524145cf81a42a"
+    },
+    "crates/pivot-core/src/lib.rs": {
+      "sha256": "1114de9b2d890db466102f3ae38d0252ae0b04361055d7f96e6ed6853dff1782"
+    },
+    "crates/pivot-core/src/ordering.rs": {
+      "sha256": "1b2b930c39d92762963c8ca1703db11b801a59baf7540f14ccbe867da639f393"
+    },
+    "crates/pivot-core/src/pivot.rs": {
+      "sha256": "542ed50d711372761ca26e7f8e586c2c6e79615cf685c4676f36d35072a5c625"
+    },
+    "crates/pivot-core/src/profile.rs": {
+      "sha256": "ffdcce69de56f1668a15aaefb2affff58498d5add76859b4179aa0fa6cf5cebb"
+    },
+    "crates/pivot-core/src/provider_contract.rs": {
+      "sha256": "cfb27f4fdfaecf1842602dde32ebdb309d2cf8e444bc42d48a4ea03cb98d8b5c"
+    },
+    "crates/pivot-core/src/scopes.rs": {
+      "sha256": "4d2603181554bfd6a7fa65835cbec1dab8b6479862dfc79daeb801d3d8b50d1a"
+    },
+    "crates/pivot-core/src/session.rs": {
+      "sha256": "9c4543e1dbd45cc6d98b78f244c29ac9e23ed190c1e0adcef799829ec793c8fe"
+    },
+    "crates/pivot-core/src/statement.rs": {
+      "sha256": "147ca8356ed70e7da9b144a07c1ff58a3f8f283e13c6f8e2a247a7321fda8879"
+    },
+    "crates/pivot-core/src/validation.rs": {
+      "sha256": "e34f71506080774c21497b265c37ee67f7acc5f6faaf4d3d93deb8e3831db96e"
+    },
+    "crates/pivot-core/src/witness.rs": {
+      "sha256": "c563f993d60402159fc615f03ac38e326df8329c4660912cdb98ffc33d3acc14"
+    },
+    "crates/pivot-core/src/analytical/hierarchy.rs": {
+      "sha256": "d94431bff6142d2a1951aebff9c3ad0b7405a1c55da87dfa992fa07f093b6042"
+    },
+    "crates/pivot-core/src/analytical/projection.rs": {
+      "sha256": "cf21033f21a438c57042052ca6a07797f0a7eb1f45b2fb5655651addafe30948"
+    },
+    "crates/pivot-core/src/analytical/projection_columns.rs": {
+      "sha256": "775d6180181953e07cc323419c63e0341c3c80c2dd48c8f66bddb2608d2cb210"
+    },
+    "crates/pivot-core/src/analytical/qualification.rs": {
+      "sha256": "5f2a47950763d92a4a401fccb01639c6eeff406ab07cd1826ee71d9c38e67d6e"
+    },
+    "crates/pivot-core/src/analytical/totals.rs": {
+      "sha256": "9eae98679374a0752ca5c82ffe656710c0993f5c5a4f55e3b0c176ca1b707909"
+    },
+    "crates/pivot-core/src/formulas/aggregate.rs": {
+      "sha256": "184b6323ce53bb206004a3d699306485096c507b16dda94440f0c89040f6e2e2"
+    },
+    "crates/pivot-core/src/formulas/binding.rs": {
+      "sha256": "ea8e588fb06539f5d66d8984466733fa92be727acbcb9a9decf6a36a6fe461d8"
+    },
+    "crates/pivot-core/src/formulas/graph.rs": {
+      "sha256": "bf8cc8bddd56edfadc0cee9ab5a4cd68af58f3db5b30eee9d9dcd1da54d3f9e3"
+    },
+    "crates/pivot-core/src/formulas/mod.rs": {
+      "sha256": "d56060747016326ca1fca083bd2b930e6f022f032df33478dae483cde3156842"
+    },
+    "crates/pivot-core/src/formulas/source.rs": {
+      "sha256": "c927cc29d9c59da332890c3dee4dae23fd6e71746bb477090148ff70f0b30e17"
+    },
+    "crates/pivot-core/src/formulas/syntax.rs": {
+      "sha256": "001dc6fb3449e58ee5e80a13b851f6a6104ab7dcc1bcf90d61f3513dfdcac184"
+    },
+    "crates/pivot-core/src/scopes/numeric_bounds.rs": {
+      "sha256": "5e61bd078d488376efe9d18832d0f35a38ffd1d189fb987535cf7c000dd91ff3"
+    },
+    "crates/pivot-core/src/session/legacy.rs": {
+      "sha256": "42b03c50ebd3c7dd6444c7e9cc9e2e5c0c9ea9f4aebd40f7b129b3b0ac9c114d"
+    },
+    "crates/pivot-core/src/session/legacy_identity_tests.rs": {
+      "sha256": "8e2fee1e8d625054f237e6a0784b59a482edf24333606cb28cabb977efaa68e4"
+    },
+    "crates/pivot-core/src/session/operations.rs": {
+      "sha256": "e162481a9239d58b64458384a6671fc45b2d68972093bcc71013e92b2273a8e2"
+    },
+    "crates/pivot-core/src/session/prepare.rs": {
+      "sha256": "74f8a6d76d2a47c8a823efea79fc5034d4e6fa9055bf9c49e8a3b83486aa79a6"
+    },
+    "crates/pivot-core/src/session/protocol.rs": {
+      "sha256": "8920b6aea32ff1a60a44620c1b99ea757f2cc24aef6e3b82b576d58a0b280341"
+    },
+    "crates/pivot-core/src/session/resource_types.rs": {
+      "sha256": "06dbf9b4824da05b98c161b281124d4fd386b50ba4910fcd588e9ffa60580fb3"
+    },
+    "crates/pivot-core/src/session/resources.rs": {
+      "sha256": "3b58821a2377bf8b623660b033a45083df5aff72a9cb2145e0c2477ad17508b3"
+    },
+    "crates/pivot-core/src/session/selection.rs": {
+      "sha256": "753fb2431242f025251ef3e5826677f7b6f12dfe07c95c421a3322d52979b0f3"
+    },
+    "crates/pivot-core/src/session/transfer.rs": {
+      "sha256": "a8334c7be1faf900345936f506c555409326af11f894d6e4996341fc9c6e8a12"
+    },
+    "crates/pivot-core/src/session/validation.rs": {
+      "sha256": "4b049659fe958d215f94b2b73c318dfbcba54c23ac105664e505d5f29c76f6e0"
+    },
+    "crates/pivot-core/src/statement/compile.rs": {
+      "sha256": "707ebb1eef5f11c8c408207265abe23d5f8f162d362f95e28c05c00a63b2c902"
+    },
+    "crates/pivot-core/src/statement/policy.rs": {
+      "sha256": "72a853e863a731bcec850271a03f10259021aa37588ff5b9ff302e04d8611b77"
+    },
+    "crates/pivot-core/src/statement/presentation.rs": {
+      "sha256": "35c63824ddb441de456746fc572ef84b613b08469df4ee48e502b5854870ff12"
+    },
+    "crates/pivot-core/src/statement/unpivot.rs": {
+      "sha256": "789e0db9106b758b2ffb9dc157f362d5eec2a63372e566c3b35e9dead2031d9b"
+    },
+    "crates/pivot-core/src/statement/validation.rs": {
+      "sha256": "e88753633113f55c3e2fcd599b0fb2c2e53ed58adf1c2d92703aac1797666679"
+    },
+    "crates/pivot-core/src/formulas/aggregate/input.rs": {
+      "sha256": "fd0058514dc814f7f47f4628c3c5a26ed8125e99b49cf226b66310d87bd45fa6"
+    },
+    "crates/pivot-core/src/formulas/aggregate/metadata.rs": {
+      "sha256": "16dc754c5bd59eea8790aafa89cd3890415b4be19f777a6850282c4218c0a443"
+    },
+    "crates/pivot-core/src/formulas/aggregate/shared_sum.rs": {
+      "sha256": "9c041f2ad18ca02e29a9bf3e2bd4793e5a92bb3fcc106827996f612e1bc1a49f"
+    },
+    "crates/pivot-core/Cargo.toml": {
+      "sha256": "1c74c143efa63d3ec21bdb8d4e4a905e735855bf68169c1ddb626a984d25334c"
+    },
+    "crates/pivot-core/Cargo.lock": {
+      "sha256": "fea4432e1d4409c9faaf662bdf49f6615dcc60a6eea2cc61cc340cb5ee9031f0"
+    },
+    "crates/pivot-wire/src/lib.rs": {
+      "sha256": "017e615a7369e8dffb749ee749ac2bc4a70f5ec7a3fc3c4878bc380c60b1e4ca"
+    },
+    "crates/pivot-wire/src/subset.rs": {
+      "sha256": "e5a8a5a7c9148a3f73a23b1fdd545df9805bf481319f233a1348fec219f9a825"
+    },
+    "crates/pivot-wire/Cargo.toml": {
+      "sha256": "72a752aa6033cb8ceb9383d15b4ad609edacd417017520fbd53c68b930744f26"
+    },
+    "crates/pivot-wire/Cargo.lock": {
+      "sha256": "a8ea33ba68e38b04f1a90680cff1302aa7b7c55a073c4d76deb43210e00a74a0"
+    },
+    "crates/pivot-wasm/src/lib.rs": {
+      "sha256": "6fbc30a70dde9aea953f2fc315643293d0439c8bcdcaaef931f66d791154f031"
+    },
+    "crates/pivot-wasm/Cargo.toml": {
+      "sha256": "5ce5a39b30986fe9a96b5a80bfe087ba59552a7b0de48160929f8c4e7c386d41"
+    },
+    "crates/pivot-wasm/Cargo.lock": {
+      "sha256": "225abdcaabfb879d4fdc6c2ffa027975ab3bb66f10a8b76fd65a393662c1ec6f"
+    },
+    "wasm-probe": "15a9ce5948d6ece9f917aa934ef1dc0e19df667003c6a0915838abfc39787a96",
+    "wasm-glue-probe": "3507c8a340e382c5a5d5fd6fd40b1dac2fda071d64616d7fe97d6819a2b6f064",
+    "wasm-plain": "254dfba2017ba5910b828897d2cc446f8f4c2beaf94c148492dbc26464d7341d",
+    "wasm-glue-plain": "6f2f4749c60d83a92661e993a0c4e7f28a9e3f1a55e4b68ec4fd867ad78e7585"
+  },
+  "runs": {
+    "serialized": {
+      "sourceAdmission": false,
+      "preparationBudget": 9007199254740991,
+      "head": "756dc0a761c224b659b6a69e096329e5dec9e083",
+      "assertions": {
+        "fixtureValues": true,
+        "wireKeyControls": 4,
+        "warmVersusFull": 30,
+        "instrumentedVersusPlain": 30,
+        "exactCrossEngineCases": 14,
+        "knownCycleDependencyMismatch": true
+      },
+      "wasmSha256": "15a9ce5948d6ece9f917aa934ef1dc0e19df667003c6a0915838abfc39787a96",
+      "cases": [
+        {
+          "name": "unchanged",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20369,
+              "preparedHit:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 98086,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "aggregate-edit",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20369,
+              "preparedHit:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 98086,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "source-edit",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20369,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 98086,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "result-filter",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 21035,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 99418,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "cycle",
+          "crossEngineParity": false,
+          "knownCycleDependencyDifferences": 21,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedBypass:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:unrelated": 4,
+              "measureReference:mCost": 8,
+              "aggregateFormula:profit": 4,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "measureReference:mRevenue": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "member-scope",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20369,
+              "preparedHit:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 98086,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "page-change",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 21640,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 3,
+              "aggregateFormula:profit": 3,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 9,
+              "aggregateFormula:margin": 3,
+              "aggregateFormula:percent": 3,
+              "aggregateFormula:unrelated": 3
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 120432,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "checklist-change",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20709,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 3,
+              "aggregateFormula:profit": 3,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 9,
+              "aggregateFormula:margin": 3,
+              "aggregateFormula:percent": 3,
+              "aggregateFormula:unrelated": 3
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 98766,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "source-replacement",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20369,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 98086,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "schema-replacement",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20393,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 98150,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "null-source",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20347,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 98972,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "error-source",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20783,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 101456,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "fiscal-context",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20769,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 98886,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "same-input-reregister",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20369,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 98086,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "caller-payload-mutation",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 40,
+              "preparedKeyCodeUnits:": 20369,
+              "preparedHit:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 98086,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        }
+      ]
+    },
+    "admittedFit": {
+      "sourceAdmission": true,
+      "preparationBudget": 100000,
+      "head": "756dc0a761c224b659b6a69e096329e5dec9e083",
+      "assertions": {
+        "fixtureValues": true,
+        "wireKeyControls": 4,
+        "warmVersusFull": 30,
+        "instrumentedVersusPlain": 30,
+        "exactCrossEngineCases": 14,
+        "knownCycleDependencyMismatch": true
+      },
+      "admissionLifecycle": {
+        "failedImportRevokes": true,
+        "supersededImportCannotReadmit": true,
+        "disposeDuringImportCannotReadmit": true,
+        "recoveryTotalsCorrect": true,
+        "entriesAfterDispose": 0,
+        "accountedBytesAfterDispose": 0,
+        "admissionsAfterDispose": 0
+      },
+      "wasmSha256": "58fe3da8ef639262506a1400b7837f7f0a667bfc43bd8984e4878ecf23010e74",
+      "cases": [
+        {
+          "name": "unchanged",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedHit:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 78522,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "aggregate-edit",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedHit:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 78522,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "source-edit",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 78522,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "result-filter",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 11253,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 79854,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "cycle",
+          "crossEngineParity": false,
+          "knownCycleDependencyDifferences": 21,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedBypass:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:unrelated": 4,
+              "measureReference:mCost": 8,
+              "aggregateFormula:profit": 4,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "measureReference:mRevenue": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "member-scope",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedHit:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 78522,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "page-change",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 11858,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 3,
+              "aggregateFormula:profit": 3,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 9,
+              "aggregateFormula:margin": 3,
+              "aggregateFormula:percent": 3,
+              "aggregateFormula:unrelated": 3
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "checklist-change",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10927,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 3,
+              "aggregateFormula:profit": 3,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 9,
+              "aggregateFormula:margin": 3,
+              "aggregateFormula:percent": 3,
+              "aggregateFormula:unrelated": 3
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 79202,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "source-replacement",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 78522,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "schema-replacement",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10603,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 78570,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "null-source",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 79452,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "error-source",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 81064,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "fiscal-context",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10744,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 78836,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "same-input-reregister",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 78522,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "caller-payload-mutation",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedHit:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 1,
+            "accountedBytesBeforeDispose": 78522,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        }
+      ]
+    },
+    "admittedSmall": {
+      "sourceAdmission": true,
+      "preparationBudget": 50000,
+      "head": "756dc0a761c224b659b6a69e096329e5dec9e083",
+      "assertions": {
+        "fixtureValues": true,
+        "wireKeyControls": 4,
+        "warmVersusFull": 30,
+        "instrumentedVersusPlain": 30,
+        "exactCrossEngineCases": 14,
+        "knownCycleDependencyMismatch": true
+      },
+      "admissionLifecycle": {
+        "failedImportRevokes": true,
+        "supersededImportCannotReadmit": true,
+        "disposeDuringImportCannotReadmit": true,
+        "recoveryTotalsCorrect": true,
+        "entriesAfterDispose": 0,
+        "accountedBytesAfterDispose": 0,
+        "admissionsAfterDispose": 0
+      },
+      "wasmSha256": "c72fd06b916510f7e70d0c7bd1fa95f82f1d8cfcc1377eafd2a80d2847168b12",
+      "cases": [
+        {
+          "name": "unchanged",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "aggregate-edit",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "source-edit",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "result-filter",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 11253,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "cycle",
+          "crossEngineParity": false,
+          "knownCycleDependencyDifferences": 21,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedBypass:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:unrelated": 4,
+              "measureReference:mCost": 8,
+              "aggregateFormula:profit": 4,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "measureReference:mRevenue": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "member-scope",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "page-change",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 11858,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 3,
+              "aggregateFormula:profit": 3,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 9,
+              "aggregateFormula:margin": 3,
+              "aggregateFormula:percent": 3,
+              "aggregateFormula:unrelated": 3
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "checklist-change",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10927,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 3,
+              "aggregateFormula:profit": 3,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 9,
+              "aggregateFormula:margin": 3,
+              "aggregateFormula:percent": 3,
+              "aggregateFormula:unrelated": 3
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "source-replacement",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "schema-replacement",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10603,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "null-source",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "error-source",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "fiscal-context",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10744,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "same-input-reregister",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "caller-payload-mutation",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        }
+      ]
+    },
+    "admittedZero": {
+      "sourceAdmission": true,
+      "preparationBudget": 0,
+      "head": "756dc0a761c224b659b6a69e096329e5dec9e083",
+      "assertions": {
+        "fixtureValues": true,
+        "wireKeyControls": 4,
+        "warmVersusFull": 30,
+        "instrumentedVersusPlain": 30,
+        "exactCrossEngineCases": 14,
+        "knownCycleDependencyMismatch": true
+      },
+      "admissionLifecycle": {
+        "failedImportRevokes": true,
+        "supersededImportCannotReadmit": true,
+        "disposeDuringImportCannotReadmit": true,
+        "recoveryTotalsCorrect": true,
+        "entriesAfterDispose": 0,
+        "accountedBytesAfterDispose": 0,
+        "admissionsAfterDispose": 0
+      },
+      "wasmSha256": "51ecb35003a37a503eccab81428c3c230de9a51aeddec5489a9a059517e5de5f",
+      "cases": [
+        {
+          "name": "unchanged",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "aggregate-edit",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "source-edit",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "result-filter",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 11253,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "cycle",
+          "crossEngineParity": false,
+          "knownCycleDependencyDifferences": 21,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedBypass:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:unrelated": 4,
+              "measureReference:mCost": 8,
+              "aggregateFormula:profit": 4,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "measureReference:mRevenue": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "member-scope",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "page-change",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 11858,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 3,
+              "aggregateFormula:profit": 3,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 9,
+              "aggregateFormula:margin": 3,
+              "aggregateFormula:percent": 3,
+              "aggregateFormula:unrelated": 3
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "checklist-change",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10927,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 3,
+              "aggregateFormula:profit": 3,
+              "measureReference:mRevenue": 12,
+              "measureReference:mCost": 9,
+              "aggregateFormula:margin": 3,
+              "aggregateFormula:percent": 3,
+              "aggregateFormula:unrelated": 3
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "source-replacement",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "schema-replacement",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10603,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "null-source",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "error-source",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "fiscal-context",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10744,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "same-input-reregister",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        },
+        {
+          "name": "caller-payload-mutation",
+          "crossEngineParity": true,
+          "knownCycleDependencyDifferences": 0,
+          "typescript": {
+            "counts": {
+              "compile:": 1,
+              "preparedKeyRowRecords:": 0,
+              "preparedKeyCodeUnits:": 10587,
+              "preparedMiss:": 1,
+              "sourcePass:": 1,
+              "sourceCell:netRevenue": 20,
+              "categories:": 1,
+              "preparedRetentionRefused:": 1,
+              "pool:": 1,
+              "aggregatePass:": 4,
+              "aggregateFormula:profit": 4,
+              "measureReference:mRevenue": 16,
+              "measureReference:mCost": 12,
+              "aggregateFormula:margin": 4,
+              "aggregateFormula:percent": 4,
+              "aggregateFormula:unrelated": 4
+            },
+            "priorRetainedEntries": 0,
+            "accountedBytesBeforeDispose": 0,
+            "accountedBytesAfterDispose": 0,
+            "admissionsAfterDispose": 0,
+            "entriesAfterDispose": 0
+          },
+          "warmEqualsFull": true,
+          "candidateOrInstrumentedEqualsShipped": true
+        }
+      ]
+    }
+  },
+  "studyAssertions": {
+    "encoderRowOccurrencesRemoved": true,
+    "fittingEntryReuses": true,
+    "overBudgetFullCalculation": true,
+    "zeroBudgetFullCalculation": true
+  }
+}

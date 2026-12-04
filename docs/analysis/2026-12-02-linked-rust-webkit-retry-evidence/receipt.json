@@ -1,0 +1,18 @@
+{
+  "status": "passed-retry",
+  "originalFailureRetained": true,
+  "actions": 18,
+  "semanticHash": "0122e79151cff93b83d72ccc9a70737ad4b06424f3cdff3b8de7fb1105ef1ad1",
+  "pairedCandidateFrom": "/tmp/linked-rust-large-four",
+  "hashes": {
+    "run.json": "a634f8249d4400795d9745b1d3a0cc01c1afe45f463c949b516cf5612981cb21",
+    "records.json.gz": "dfe61de8be3a39b9f70ab932d4bcfc608b9d88eea58f7020de36e96e396a874c",
+    "complete.json": "ae4fdd60460cfba07769b86112841b3b9f50c2e7580219ea2c141ffa4e8c8112",
+    "runner.mjs": "3c0e494a09b0cff5ca99f1dff0fa1f33ae6a6125da707687617b0a3ff1bb554d",
+    "retry.log": "1633f463220f1153ed6a681253e171c6f1717b058801f632f3058d74dfa5fa1f"
+  },
+  "originalUnnormalizedHashes": {
+    "runner.mjs": "3a25ab36347a92d6c86106cbeee842d3f8e7272d7b46e2c1a51fa567cf7f293b"
+  },
+  "publishedTextPaths": "Home-directory prefixes normalized to <user-home>; original local runner/log retained under /tmp. Published runner copies include the repository license header."
+}

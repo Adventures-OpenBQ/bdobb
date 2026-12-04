@@ -1,0 +1,567 @@
+{
+  "reference": "f45ccfabc29fbaf51374e4bd6cf75a6f7db4373f",
+  "decision": "experimental only; production source restored; Chromium wide2k regressions block promotion",
+  "rawReportSha256": "fec5d53b5bd30ba2bafc514de85359e8a98359be70d7bf534d2169411e646c37",
+  "workers": 532,
+  "calculations": 1596,
+  "acceptedPairs": 228,
+  "hostSamples": 236,
+  "recognizedForeignSamples": 0,
+  "maintenancePolicy": "absolute-cpu-after-admission-v2",
+  "combinedMaintenanceCpuSeconds": 0.11999999999999034,
+  "percentAnomalySamples": 2,
+  "results": [
+    {
+      "engine": "chromium",
+      "stage": "aa",
+      "workload": "sourceHeavy10k",
+      "action": "aggregate-edit",
+      "pairs": 4,
+      "baselineMedianMs": 134.95000000298023,
+      "candidateMedianMs": 138.99999998509884,
+      "pairedMedianDeltaMs": 0.5499999970197678,
+      "medianPairPercent": 0.6370439944517523,
+      "candidateFaster": 2,
+      "orderMedianDeltaMs": {
+        "prototype/baseline": 0.5499999970197678,
+        "baseline/prototype": 12.999999985098839
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "controls",
+      "workload": "singleLiteral1k",
+      "action": "control-refresh",
+      "pairs": 4,
+      "baselineMedianMs": 9.350000008940697,
+      "candidateMedianMs": 8.0,
+      "pairedMedianDeltaMs": -0.8500000238418579,
+      "medianPairPercent": -9.636015584477033,
+      "candidateFaster": 3,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": 0.09999997913837433,
+        "prototype/baseline": -1.5000000149011612
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "controls",
+      "workload": "error1k",
+      "action": "control-refresh",
+      "pairs": 4,
+      "baselineMedianMs": 26.75000001490116,
+      "candidateMedianMs": 24.350000008940697,
+      "pairedMedianDeltaMs": -2.3999999910593033,
+      "medianPairPercent": -8.977583958065171,
+      "candidateFaster": 3,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -1.550000011920929,
+        "prototype/baseline": -2.3999999910593033
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "controls",
+      "workload": "objectFirst1k",
+      "action": "control-refresh",
+      "pairs": 4,
+      "baselineMedianMs": 12.75,
+      "candidateMedianMs": 11.599999994039536,
+      "pairedMedianDeltaMs": -1.0999999940395355,
+      "medianPairPercent": -8.23600969765106,
+      "candidateFaster": 4,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -1.0999999940395355,
+        "prototype/baseline": -1.1000000089406967
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "primary",
+      "workload": "wideSource2k",
+      "action": "aggregate-edit",
+      "pairs": 16,
+      "baselineMedianMs": 61.55000001192093,
+      "candidateMedianMs": 91.90000000596046,
+      "pairedMedianDeltaMs": 31.44999998807907,
+      "medianPairPercent": 48.399305626939395,
+      "candidateFaster": 6,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": 31.44999998807907,
+        "prototype/baseline": 15.199999988079071
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "primary",
+      "workload": "wideSource2k",
+      "action": "source-correction",
+      "pairs": 16,
+      "baselineMedianMs": 113.29999999701977,
+      "candidateMedianMs": 95.9500000178814,
+      "pairedMedianDeltaMs": -12.450000002980232,
+      "medianPairPercent": -10.007871437549916,
+      "candidateFaster": 9,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -17.549999997019768,
+        "prototype/baseline": -12.450000002980232
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "primary",
+      "workload": "wideSource2k",
+      "action": "filter-change",
+      "pairs": 16,
+      "baselineMedianMs": 73.94999998807907,
+      "candidateMedianMs": 98.3999999910593,
+      "pairedMedianDeltaMs": 23.5,
+      "medianPairPercent": 30.99859324387927,
+      "candidateFaster": 5,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": 23.600000008940697,
+        "prototype/baseline": 12.100000008940697
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "primary",
+      "workload": "sourceHeavy10k",
+      "action": "aggregate-edit",
+      "pairs": 16,
+      "baselineMedianMs": 131.44999998807907,
+      "candidateMedianMs": 100.25,
+      "pairedMedianDeltaMs": -24.0,
+      "medianPairPercent": -18.874930921321635,
+      "candidateFaster": 16,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -22.149999991059303,
+        "prototype/baseline": -31.799999997019768
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "primary",
+      "workload": "sourceHeavy10k",
+      "action": "source-correction",
+      "pairs": 16,
+      "baselineMedianMs": 137.20000000298023,
+      "candidateMedianMs": 116.20000000298023,
+      "pairedMedianDeltaMs": -22.099999994039536,
+      "medianPairPercent": -15.658126504317659,
+      "candidateFaster": 16,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -21.950000002980232,
+        "prototype/baseline": -22.099999994039536
+      }
+    },
+    {
+      "engine": "chromium",
+      "stage": "primary",
+      "workload": "sourceHeavy10k",
+      "action": "filter-change",
+      "pairs": 16,
+      "baselineMedianMs": 171.80000001192093,
+      "candidateMedianMs": 154.79999999701977,
+      "pairedMedianDeltaMs": -17.44999998807907,
+      "medianPairPercent": -10.475067604335141,
+      "candidateFaster": 13,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -11.650000005960464,
+        "prototype/baseline": -21.25
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "aa",
+      "workload": "sourceHeavy10k",
+      "action": "aggregate-edit",
+      "pairs": 4,
+      "baselineMedianMs": 166.0,
+      "candidateMedianMs": 169.5,
+      "pairedMedianDeltaMs": 7.5,
+      "medianPairPercent": 4.594849988188043,
+      "candidateFaster": 1,
+      "orderMedianDeltaMs": {
+        "prototype/baseline": 7.5,
+        "baseline/prototype": -1.5
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "controls",
+      "workload": "singleLiteral1k",
+      "action": "control-refresh",
+      "pairs": 4,
+      "baselineMedianMs": 10.5,
+      "candidateMedianMs": 10.5,
+      "pairedMedianDeltaMs": 0.0,
+      "medianPairPercent": -5.329070518200751e-15,
+      "candidateFaster": 2,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": 0.0,
+        "prototype/baseline": 0.5
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "controls",
+      "workload": "error1k",
+      "action": "control-refresh",
+      "pairs": 4,
+      "baselineMedianMs": 25.0,
+      "candidateMedianMs": 19.0,
+      "pairedMedianDeltaMs": -5.5,
+      "medianPairPercent": -22.416666666666668,
+      "candidateFaster": 4,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -5.0,
+        "prototype/baseline": -5.5
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "controls",
+      "workload": "objectFirst1k",
+      "action": "control-refresh",
+      "pairs": 4,
+      "baselineMedianMs": 16.0,
+      "candidateMedianMs": 15.5,
+      "pairedMedianDeltaMs": -0.5,
+      "medianPairPercent": -0.9157509157509183,
+      "candidateFaster": 2,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": 0.0,
+        "prototype/baseline": -1.5
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "primary",
+      "workload": "wideSource2k",
+      "action": "aggregate-edit",
+      "pairs": 16,
+      "baselineMedianMs": 77.0,
+      "candidateMedianMs": 69.0,
+      "pairedMedianDeltaMs": -6.5,
+      "medianPairPercent": -8.659317211948785,
+      "candidateFaster": 15,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -7.0,
+        "prototype/baseline": -6.5
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "primary",
+      "workload": "wideSource2k",
+      "action": "source-correction",
+      "pairs": 16,
+      "baselineMedianMs": 90.5,
+      "candidateMedianMs": 82.5,
+      "pairedMedianDeltaMs": -8.5,
+      "medianPairPercent": -9.545454545454547,
+      "candidateFaster": 14,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -8.5,
+        "prototype/baseline": -8.5
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "primary",
+      "workload": "wideSource2k",
+      "action": "filter-change",
+      "pairs": 16,
+      "baselineMedianMs": 85.5,
+      "candidateMedianMs": 80.0,
+      "pairedMedianDeltaMs": -8.5,
+      "medianPairPercent": -9.616858237547893,
+      "candidateFaster": 12,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -8.5,
+        "prototype/baseline": -5.0
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "primary",
+      "workload": "sourceHeavy10k",
+      "action": "aggregate-edit",
+      "pairs": 16,
+      "baselineMedianMs": 169.0,
+      "candidateMedianMs": 133.5,
+      "pairedMedianDeltaMs": -34.5,
+      "medianPairPercent": -20.579805996472658,
+      "candidateFaster": 16,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -31.5,
+        "prototype/baseline": -35.0
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "primary",
+      "workload": "sourceHeavy10k",
+      "action": "source-correction",
+      "pairs": 16,
+      "baselineMedianMs": 187.5,
+      "candidateMedianMs": 147.5,
+      "pairedMedianDeltaMs": -36.0,
+      "medianPairPercent": -19.6171893561416,
+      "candidateFaster": 15,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -36.0,
+        "prototype/baseline": -36.0
+      }
+    },
+    {
+      "engine": "webkit",
+      "stage": "primary",
+      "workload": "sourceHeavy10k",
+      "action": "filter-change",
+      "pairs": 16,
+      "baselineMedianMs": 194.0,
+      "candidateMedianMs": 165.0,
+      "pairedMedianDeltaMs": -32.0,
+      "medianPairPercent": -16.324138469953898,
+      "candidateFaster": 15,
+      "orderMedianDeltaMs": {
+        "baseline/prototype": -36.5,
+        "prototype/baseline": -27.0
+      }
+    }
+  ],
+  "entries": [
+    {
+      "label": "excluded-r1/events.jsonl",
+      "file": "00-events.jsonl.gz",
+      "sha256": "36b69d38ddd5d468ad825ba643dee504186279e4967b52ba3a43489049ab5afc",
+      "storedSha256": "569848b343322c5b33b98e9f9b7d2dc425dfb380623de634acf22fb850cae5bc",
+      "bytes": 3557,
+      "originalStoredSha256": "569848b343322c5b33b98e9f9b7d2dc425dfb380623de634acf22fb850cae5bc",
+      "publishedContentSha256": "36b69d38ddd5d468ad825ba643dee504186279e4967b52ba3a43489049ab5afc",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "excluded-r1/report.json",
+      "file": "01-report.json.gz",
+      "sha256": "b0f6f6c9a4bd275b8dbfbfeafcf69b5bb4c393dd4eca08e1782650e4b0a14a69",
+      "storedSha256": "fd8b30de7643f21c0d067863e88f322566709f34ba64cc398cc24f162f8c69c0",
+      "bytes": 83203,
+      "originalStoredSha256": "f2fbd1f4ff08094ee21273c5279a6f46c2cbcd0aad0e3db76b010622817a3222",
+      "publishedContentSha256": "35032db71f7afce086b6e48e9b377e12849d144b159cc47707169409a631d823",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "expected-budget-r1/report.json",
+      "file": "02-report.json.gz",
+      "sha256": "651f86a61e28552ad1083662662836c4d988f531b021e317d01560fd10f71b45",
+      "storedSha256": "f0246d3eef3d7b329defff41c68f27bbfb1e4c514558e58272017f04527e9393",
+      "bytes": 3882,
+      "originalStoredSha256": "b2c6a788984673bb14920c908d2f05fdc6c00b5f6f8ef65a57908e41330ae3db",
+      "publishedContentSha256": "f534ce2e1290b9ca9808d06c45180b7e9720e50acda77450cb4b729069e74491",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "expected-budget-v2/report.json",
+      "file": "03-report.json.gz",
+      "sha256": "16a85b6bbdf74ca63c8e23aa6422b172c80908f0bb35fe05814151f920a1a69e",
+      "storedSha256": "c9be3f6a24ccc882ee35d4d6d30b7d91c4b67e6710c276ab4412dd167682c324",
+      "bytes": 3932,
+      "originalStoredSha256": "daa64a0009c7d9e35e8bc33ec11cf83956115f208f082c649a22f88cc2520cef",
+      "publishedContentSha256": "3fb51890de7c51ab7a33af979b58a9dba11c040bdcf8dc6cd40b6580fc85eed0",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "frozen-manifest-v2.json",
+      "file": "04-frozen-manifest-v2.json.gz",
+      "sha256": "e459455c544ad09ec4d730816990858ee4a4dd13059e6e9c64269cf9ed8fc617",
+      "storedSha256": "1f4af0d9bd09dbe82766411ba1f12af3bb5dca239ac2ebb3e5230c85394cd551",
+      "bytes": 4816,
+      "originalStoredSha256": "23892cd2f7b56a397af538cff6ed46e8c7c807580e197b665b391e694973cbed",
+      "publishedContentSha256": "02719cd42650632d5956b27ed4d616d7fc5015e108800291d7e8e6ad40dc7ddd",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/baseline-formulaEvaluation.ts",
+      "file": "05-baseline-formulaEvaluation.ts.gz",
+      "sha256": "e55879bbc797a71196f1ceb7d911ce476184a1f4bf36fe011516c8a3a136a08c",
+      "storedSha256": "ca238c90ee8d13149e46b364d79b145405934d1e16fa29d98e6a02a50324d574",
+      "bytes": 31090,
+      "originalStoredSha256": "ca238c90ee8d13149e46b364d79b145405934d1e16fa29d98e6a02a50324d574",
+      "publishedContentSha256": "e55879bbc797a71196f1ceb7d911ce476184a1f4bf36fe011516c8a3a136a08c",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/candidate-formulaEvaluation.ts",
+      "file": "06-candidate-formulaEvaluation.ts.gz",
+      "sha256": "2824a6c1f6deaf4f06935964191283825a91e66658fd732fcb099b88b7a0659b",
+      "storedSha256": "e042fd5c148ab794473be60b46bd59d2879ea57216635ca4720ec3a197e0194c",
+      "bytes": 31543,
+      "originalStoredSha256": "e042fd5c148ab794473be60b46bd59d2879ea57216635ca4720ec3a197e0194c",
+      "publishedContentSha256": "2824a6c1f6deaf4f06935964191283825a91e66658fd732fcb099b88b7a0659b",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/enrollment.json",
+      "file": "07-enrollment.json.gz",
+      "sha256": "4df03cdb4b1f61c2f75551666b0345b9db46955e10fe5f2f887a913fc51177c8",
+      "storedSha256": "b98cc025223c4c22f7e3e37d5f6515c83fb5d4d7d787eeea2e0f7deaf4522514",
+      "bytes": 1277,
+      "originalStoredSha256": "4b8c3f3720b5a12843225fe302e2d35907c09b0f3e0126c8e48cb04cadcf1dc9",
+      "publishedContentSha256": "c98ab90deb889e6d94a9ad8317295eece36f4a68b1e458c2516f088768f89787",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/aggregate-layout-profile-enrollment.mjs",
+      "file": "08-aggregate-layout-profile-enrollment.mjs.gz",
+      "sha256": "a5b536cc84de7ca4b9b411daacef778df1f77e2cd58a9bea988b9c80392b9c2e",
+      "storedSha256": "076af896c30576f79faadf936fb395c2dba76864eaf52c9fda20d829e54a4801",
+      "bytes": 3700,
+      "originalStoredSha256": "076af896c30576f79faadf936fb395c2dba76864eaf52c9fda20d829e54a4801",
+      "publishedContentSha256": "a5b536cc84de7ca4b9b411daacef778df1f77e2cd58a9bea988b9c80392b9c2e",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/aggregate-layout-profile-fixture-core.mjs",
+      "file": "09-aggregate-layout-profile-fixture-core.mjs.gz",
+      "sha256": "d97d49fb1452a888357556ff6231e87e5349de77467c944c2412a1e8edfed132",
+      "storedSha256": "c69d4fca84218d611a248fefd6abd7fe5814fa7c1ed3d570111334f0c786c170",
+      "bytes": 14866,
+      "originalStoredSha256": "c69d4fca84218d611a248fefd6abd7fe5814fa7c1ed3d570111334f0c786c170",
+      "publishedContentSha256": "d97d49fb1452a888357556ff6231e87e5349de77467c944c2412a1e8edfed132",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/aggregate-layout-profile-host.mjs",
+      "file": "10-aggregate-layout-profile-host.mjs.gz",
+      "sha256": "ae0c318d35c47e7dfeb89b5a41472fc8284dfeb3ff74edadbf5f7de5c76b43d1",
+      "storedSha256": "79ec7b7d210c4348e4895cadb9f0c7078d1507530a4e59710857a2ee6983c94e",
+      "bytes": 5381,
+      "originalStoredSha256": "79ec7b7d210c4348e4895cadb9f0c7078d1507530a4e59710857a2ee6983c94e",
+      "publishedContentSha256": "ae0c318d35c47e7dfeb89b5a41472fc8284dfeb3ff74edadbf5f7de5c76b43d1",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/aggregate-layout-profile-instrument.mjs",
+      "file": "11-aggregate-layout-profile-instrument.mjs.gz",
+      "sha256": "f35b487e1bcea6b0c576b0e2b3c9885d9663a65a161dc76f9a24d3d645f31d8f",
+      "storedSha256": "7b860b8765a8ab0efa4af398663f4d98f48bd2b1fef6193af1b42a968a89c9ae",
+      "bytes": 7360,
+      "originalStoredSha256": "7b860b8765a8ab0efa4af398663f4d98f48bd2b1fef6193af1b42a968a89c9ae",
+      "publishedContentSha256": "f35b487e1bcea6b0c576b0e2b3c9885d9663a65a161dc76f9a24d3d645f31d8f",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/aggregate-layout-profile-probe.mjs",
+      "file": "12-aggregate-layout-profile-probe.mjs.gz",
+      "sha256": "b351a78db77b53adeb85cf21f36368727d936b3d6e12b92e58620221bd3f3dbc",
+      "storedSha256": "89db8f8b4acf48de0c1865e0fb2d283fb3abc163129692350754178d5caca7f8",
+      "bytes": 4476,
+      "originalStoredSha256": "89db8f8b4acf48de0c1865e0fb2d283fb3abc163129692350754178d5caca7f8",
+      "publishedContentSha256": "b351a78db77b53adeb85cf21f36368727d936b3d6e12b92e58620221bd3f3dbc",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/provenance-key-compare-acceptance.mjs",
+      "file": "13-provenance-key-compare-acceptance.mjs.gz",
+      "sha256": "df62c4370b5eb373ae9296a77aab0a82c2adc5fadd15398db42653bb2481522b",
+      "storedSha256": "8d317afab299d062524e56b2f96d87cfa7b80264f4c7e17685ba008c91b30891",
+      "bytes": 1017,
+      "originalStoredSha256": "8d317afab299d062524e56b2f96d87cfa7b80264f4c7e17685ba008c91b30891",
+      "publishedContentSha256": "df62c4370b5eb373ae9296a77aab0a82c2adc5fadd15398db42653bb2481522b",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/provenance-key-compare-acceptance.test.mjs",
+      "file": "14-provenance-key-compare-acceptance.test.mjs.gz",
+      "sha256": "fde1b14cc61bcee670a014523992e02095239f62fd844130c1c0408493c664cf",
+      "storedSha256": "db5fc805633e22cabcca6519780f0d211d186ad979743355b22f19c870828538",
+      "bytes": 2405,
+      "originalStoredSha256": "db5fc805633e22cabcca6519780f0d211d186ad979743355b22f19c870828538",
+      "publishedContentSha256": "fde1b14cc61bcee670a014523992e02095239f62fd844130c1c0408493c664cf",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/provenance-key-compare-browser.mjs",
+      "file": "15-provenance-key-compare-browser.mjs.gz",
+      "sha256": "851548390a6ed45f89ba3f4a4dc54230277c2a26332740ce55ac094183125226",
+      "storedSha256": "7fa8b36d63ae02d3385c260562362a7092a75dbe86632960a04bd3f2c3d4c2bc",
+      "bytes": 4389,
+      "originalStoredSha256": "7fa8b36d63ae02d3385c260562362a7092a75dbe86632960a04bd3f2c3d4c2bc",
+      "publishedContentSha256": "851548390a6ed45f89ba3f4a4dc54230277c2a26332740ce55ac094183125226",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/harness/provenance-key-compare-run.mjs",
+      "file": "16-provenance-key-compare-run.mjs.gz",
+      "sha256": "16e86c9beb529d280002a8e885152249d8aa882ba6b4ef13dd689cc2a71b683e",
+      "storedSha256": "c5c665da7da7835e504bfa36f47e3e403a4fba2b0c2380fba9d685da21a7086d",
+      "bytes": 14546,
+      "originalStoredSha256": "c5c665da7da7835e504bfa36f47e3e403a4fba2b0c2380fba9d685da21a7086d",
+      "publishedContentSha256": "16e86c9beb529d280002a8e885152249d8aa882ba6b4ef13dd689cc2a71b683e",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/report.json",
+      "file": "17-report.json.gz",
+      "sha256": "fec5d53b5bd30ba2bafc514de85359e8a98359be70d7bf534d2169411e646c37",
+      "storedSha256": "5f10c36913e137ddd862ea4bdb96777a2ce4e4d7dfd963d3697386cd883bcdbc",
+      "bytes": 791442,
+      "originalStoredSha256": "ecbd5ea0e412e7f80fda7caa649d180b0f9d564ea40364ef75557b3e082584be",
+      "publishedContentSha256": "36f2dc8f3954e6c69b90963f715d43e22f7816223fc8ed8860a63eef9cb849a0",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "full-v2/summary.json",
+      "file": "18-summary.json.gz",
+      "sha256": "e956fe665afddcdb828cd4d48061aaf84c4f8c65fcf8af4fdf97655ec8029d3d",
+      "storedSha256": "492dccb7e0139d0ff87ce7cb01ae80b6f4684b3c0a3b2a8c902515a041cf5a6a",
+      "bytes": 20701,
+      "originalStoredSha256": "492dccb7e0139d0ff87ce7cb01ae80b6f4684b3c0a3b2a8c902515a041cf5a6a",
+      "publishedContentSha256": "e956fe665afddcdb828cd4d48061aaf84c4f8c65fcf8af4fdf97655ec8029d3d",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "functional-smoke-r1/report.json",
+      "file": "19-report.json.gz",
+      "sha256": "dc8e7902c04301ef541a05326c4f852e5a237867db348af5bbdf0693bd087aa9",
+      "storedSha256": "aad991e77a88c17441c1ebf72ec26dad97c398ad15778175a0ef00ce1dd83fdc",
+      "bytes": 178498,
+      "originalStoredSha256": "a41c092d9e3aec514706d15fb3a8e0d659823d459a1fb43404c64099e1ed33f5",
+      "publishedContentSha256": "e762d644ed0def16e38a00c014f7f45cabc170a2487d804f910d35cb2c9a97a9",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "functional-smoke-r1/summary.json",
+      "file": "20-summary.json.gz",
+      "sha256": "9d3a7bee80388644c7886efe34c1be675ea476f53f81fe2897d831b04c1faec6",
+      "storedSha256": "6a5593f52ed7eb2b46375a5b1d7678db90553d9422a7ba83127dfe9767c43c13",
+      "bytes": 8222,
+      "originalStoredSha256": "6a5593f52ed7eb2b46375a5b1d7678db90553d9422a7ba83127dfe9767c43c13",
+      "publishedContentSha256": "9d3a7bee80388644c7886efe34c1be675ea476f53f81fe2897d831b04c1faec6",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "functional-smoke-v2/report.json",
+      "file": "21-report.json.gz",
+      "sha256": "d165f16528c17a4e0097af2b939596f7294ee8ca9356291dbf5367a549b7f230",
+      "storedSha256": "005f6f41cf91ada319cfcdfc0770fac40d38fe76dbfdd56f4e717d5133f4298b",
+      "bytes": 181135,
+      "originalStoredSha256": "c50482db6507decf988a6adbd103ff8d1a41b6cdc7463cb7adbc16361d90f380",
+      "publishedContentSha256": "cff40076f1e0f06b64312c40ea4f89bd244c425e5897a0f91cad0dc1abbb37da",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    },
+    {
+      "label": "functional-smoke-v2/summary.json",
+      "file": "22-summary.json.gz",
+      "sha256": "3d330b96a16ed780f73dd75198bacb5895c5663ad003cba46d85f2ed3451bde1",
+      "storedSha256": "f63cb0ab6150de4413ac7f861f5c1d498dae0ded4bef8aa90cd6bf8efa18faa5",
+      "bytes": 8318,
+      "originalStoredSha256": "f63cb0ab6150de4413ac7f861f5c1d498dae0ded4bef8aa90cd6bf8efa18faa5",
+      "publishedContentSha256": "3d330b96a16ed780f73dd75198bacb5895c5663ad003cba46d85f2ed3451bde1",
+      "publicationNote": "Original sha256 describes executed/original payload; stored and published content hashes describe this archive."
+    }
+  ]
+}

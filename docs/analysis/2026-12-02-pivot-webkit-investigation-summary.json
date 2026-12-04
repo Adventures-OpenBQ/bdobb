@@ -1,0 +1,1548 @@
+{
+  "kind": "webkit-source-lookup-investigation",
+  "date": "2026-12-02",
+  "productCodeChanged": false,
+  "pairsIncludingSmoke": 202,
+  "analysisPairs": 200,
+  "rows": [
+    {
+      "cohort": "smoke",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 2,
+            "median": 295,
+            "p95": 300,
+            "min": 290,
+            "max": 300
+          },
+          "dataReadyMs": {
+            "n": 2,
+            "median": 296.5,
+            "p95": 302,
+            "min": 291,
+            "max": 302
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 2,
+            "median": 284.5,
+            "p95": 302,
+            "min": 267,
+            "max": 302
+          },
+          "dataReadyMs": {
+            "n": 2,
+            "median": 286.5,
+            "p95": 304,
+            "min": 269,
+            "max": 304
+          }
+        }
+      },
+      "paired": {
+        "pairs": 2,
+        "medianDeltaMs": -10,
+        "candidateFaster": 1,
+        "ties": 0,
+        "candidateSlower": 1,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 1,
+            "medianDeltaMs": -33,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 1,
+            "medianDeltaMs": 13,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "identical",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 302,
+            "p95": 306,
+            "min": 265,
+            "max": 306
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 304,
+            "p95": 308,
+            "min": 266,
+            "max": 308
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 268.5,
+            "p95": 312,
+            "min": 259,
+            "max": 312
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 270,
+            "p95": 314,
+            "min": 260,
+            "max": 314
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -29.5,
+        "candidateFaster": 6,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -34.5,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": -19,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "identical",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 281,
+            "p95": 302,
+            "min": 252,
+            "max": 302
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 283,
+            "p95": 307,
+            "min": 253,
+            "max": 307
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 281,
+            "p95": 292,
+            "min": 246,
+            "max": 292
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 282,
+            "p95": 294,
+            "min": 247,
+            "max": 294
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -7,
+        "candidateFaster": 5,
+        "ties": 0,
+        "candidateSlower": 3,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -1.5,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": -14,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "phases",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 309.5,
+            "p95": 332,
+            "min": 288,
+            "max": 332
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 311,
+            "p95": 333,
+            "min": 291,
+            "max": 333
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 310,
+            "p95": 327,
+            "min": 268,
+            "max": 327
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 311.5,
+            "p95": 328,
+            "min": 270,
+            "max": 328
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -2.5,
+        "candidateFaster": 4,
+        "ties": 1,
+        "candidateSlower": 3,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -10.5,
+            "candidateFaster": 2,
+            "ties": 1,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": 4,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "phases",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 290.5,
+            "p95": 300,
+            "min": 282,
+            "max": 300
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 292,
+            "p95": 301,
+            "min": 283,
+            "max": 301
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 302.5,
+            "p95": 312,
+            "min": 263,
+            "max": 312
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 304.5,
+            "p95": 316,
+            "min": 264,
+            "max": 316
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": 7,
+        "candidateFaster": 3,
+        "ties": 0,
+        "candidateSlower": 5,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": 18.5,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 3
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": -12,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "phases",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 261.90000000596046,
+            "p95": 274.70000000298023,
+            "min": 228.5,
+            "max": 274.70000000298023
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 262.70000000298023,
+            "p95": 275.29999999701977,
+            "min": 229.20000000298023,
+            "max": 275.29999999701977
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 233.89999999850988,
+            "p95": 253.29999999701977,
+            "min": 211.70000000298023,
+            "max": 253.29999999701977
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 234.60000000149012,
+            "p95": 255.5,
+            "min": 212.29999999701977,
+            "max": 255.5
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -23.30000000447035,
+        "candidateFaster": 6,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -18.350000001490116,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": -33.45000000298023,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "phases",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 232.25,
+            "p95": 240.59999999403954,
+            "min": 222.5,
+            "max": 240.59999999403954
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 233.79999999701977,
+            "p95": 241.09999999403954,
+            "min": 223.1000000089407,
+            "max": 241.09999999403954
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 213.59999999403954,
+            "p95": 218.20000000298023,
+            "min": 210.3999999910593,
+            "max": 218.20000000298023
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 214.25,
+            "p95": 218.79999999701977,
+            "min": 211.19999998807907,
+            "max": 218.79999999701977
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -18.950000002980232,
+        "candidateFaster": 8,
+        "ties": 0,
+        "candidateSlower": 0,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -19.05000000447035,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": -18.69999999552965,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "counterfree",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 309.5,
+            "p95": 342,
+            "min": 293,
+            "max": 345
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 310.5,
+            "p95": 343,
+            "min": 294,
+            "max": 346
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 309,
+            "p95": 323,
+            "min": 266,
+            "max": 325
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 310,
+            "p95": 325,
+            "min": 267,
+            "max": 326
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": -15.5,
+        "candidateFaster": 13,
+        "ties": 0,
+        "candidateSlower": 7,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -21.5,
+            "candidateFaster": 8,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": -6,
+            "candidateFaster": 5,
+            "ties": 0,
+            "candidateSlower": 5
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "counterfree",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 289.5,
+            "p95": 319,
+            "min": 270,
+            "max": 342
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 291,
+            "p95": 321,
+            "min": 272,
+            "max": 344
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 294.5,
+            "p95": 312,
+            "min": 258,
+            "max": 318
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 296,
+            "p95": 318,
+            "min": 260,
+            "max": 319
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": 2,
+        "candidateFaster": 8,
+        "ties": 2,
+        "candidateSlower": 10,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -2,
+            "candidateFaster": 5,
+            "ties": 1,
+            "candidateSlower": 4
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": 10.5,
+            "candidateFaster": 3,
+            "ties": 1,
+            "candidateSlower": 6
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "counterfree",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 253.45000000298023,
+            "p95": 278.29999999701977,
+            "min": 223,
+            "max": 278.40000000596046
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 254.10000000149012,
+            "p95": 279,
+            "min": 225.1000000089407,
+            "max": 279.20000000298023
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 220.34999999403954,
+            "p95": 227.20000000298023,
+            "min": 206.09999999403954,
+            "max": 234.79999999701977
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 221.04999999701977,
+            "p95": 227.70000000298023,
+            "min": 206.79999999701977,
+            "max": 235.70000000298023
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": -39.5,
+        "candidateFaster": 20,
+        "ties": 0,
+        "candidateSlower": 0,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -44.79999998956919,
+            "candidateFaster": 10,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": -19.350000001490116,
+            "candidateFaster": 10,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "counterfree",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 215.19999999552965,
+            "p95": 221.09999999403954,
+            "min": 210.29999999701977,
+            "max": 223.09999999403954
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 215.84999999403954,
+            "p95": 221.69999998807907,
+            "min": 210.8999999910593,
+            "max": 223.79999999701977
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 197.14999999850988,
+            "p95": 207.79999999701977,
+            "min": 193.40000000596046,
+            "max": 216.20000000298023
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 197.90000000596046,
+            "p95": 208.3999999910593,
+            "min": 194,
+            "max": 217.09999999403954
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": -17.049999997019768,
+        "candidateFaster": 19,
+        "ties": 0,
+        "candidateSlower": 1,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -16.94999998807907,
+            "candidateFaster": 10,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": -17.30000000447035,
+            "candidateFaster": 9,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "native-phases",
+      "engine": "nativeWebKit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 269.5,
+            "p95": 279,
+            "min": 265,
+            "max": 279
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 271,
+            "p95": 280,
+            "min": 266,
+            "max": 280
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 273,
+            "p95": 288,
+            "min": 254,
+            "max": 288
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 274,
+            "p95": 290,
+            "min": 256,
+            "max": 290
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": 4.5,
+        "candidateFaster": 3,
+        "ties": 0,
+        "candidateSlower": 5,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -14,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": 17,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 4
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "native-phases",
+      "engine": "nativeWebKit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 293,
+            "p95": 301,
+            "min": 282,
+            "max": 301
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 294.5,
+            "p95": 301,
+            "min": 283,
+            "max": 301
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 238,
+            "p95": 278,
+            "min": 226,
+            "max": 278
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 239.5,
+            "p95": 279,
+            "min": 228,
+            "max": 279
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -50.5,
+        "candidateFaster": 8,
+        "ties": 0,
+        "candidateSlower": 0,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -50.5,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": -51,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "identical-repeat",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 296,
+            "p95": 304,
+            "min": 257,
+            "max": 304
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 297.5,
+            "p95": 305,
+            "min": 258,
+            "max": 306
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 291.5,
+            "p95": 302,
+            "min": 253,
+            "max": 305
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 293,
+            "p95": 305,
+            "min": 255,
+            "max": 306
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": -3,
+        "candidateFaster": 12,
+        "ties": 3,
+        "candidateSlower": 5,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -1.5,
+            "candidateFaster": 5,
+            "ties": 3,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": -6,
+            "candidateFaster": 7,
+            "ties": 0,
+            "candidateSlower": 3
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "identical-repeat",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 284.5,
+            "p95": 296,
+            "min": 244,
+            "max": 303
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 286,
+            "p95": 297,
+            "min": 245,
+            "max": 305
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 279.5,
+            "p95": 295,
+            "min": 249,
+            "max": 306
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 281,
+            "p95": 299,
+            "min": 250,
+            "max": 310
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": 0,
+        "candidateFaster": 9,
+        "ties": 2,
+        "candidateSlower": 9,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -12.5,
+            "candidateFaster": 6,
+            "ties": 0,
+            "candidateSlower": 4
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": 1,
+            "candidateFaster": 3,
+            "ties": 2,
+            "candidateSlower": 5
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "native-counterfree",
+      "engine": "nativeWebKit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 269.5,
+            "p95": 287,
+            "min": 254,
+            "max": 287
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 270.5,
+            "p95": 290,
+            "min": 255,
+            "max": 290
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 257.5,
+            "p95": 290,
+            "min": 252,
+            "max": 290
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 259,
+            "p95": 291,
+            "min": 253,
+            "max": 291
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -5.5,
+        "candidateFaster": 4,
+        "ties": 0,
+        "candidateSlower": 4,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -5.5,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": -2.5,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "allPairsExact": true
+    },
+    {
+      "cohort": "native-counterfree",
+      "engine": "nativeWebKit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 258,
+            "p95": 268,
+            "min": 251,
+            "max": 268
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 258.5,
+            "p95": 270,
+            "min": 252,
+            "max": 270
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 8,
+            "median": 240.5,
+            "p95": 278,
+            "min": 238,
+            "max": 278
+          },
+          "dataReadyMs": {
+            "n": 8,
+            "median": 242,
+            "p95": 279,
+            "min": 240,
+            "max": 279
+          }
+        }
+      },
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -13.5,
+        "candidateFaster": 5,
+        "ties": 0,
+        "candidateSlower": 3,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": -20.5,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": 2,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "allPairsExact": true
+    }
+  ],
+  "phaseMedians": [
+    {
+      "cohort": "smoke",
+      "engine": "webkit",
+      "action": "source-correction",
+      "variant": "baseline",
+      "observations": 2,
+      "workerMs": 281.0,
+      "calculateMs": 280.0,
+      "sourceRowsMs": 30.5,
+      "sourceCategoriesMs": 11.5,
+      "calculateRemainderMs": 238.0,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "smoke",
+      "engine": "webkit",
+      "action": "source-correction",
+      "variant": "prototype",
+      "observations": 2,
+      "workerMs": 270.0,
+      "calculateMs": 270.0,
+      "sourceRowsMs": 15.5,
+      "sourceCategoriesMs": 9.5,
+      "calculateRemainderMs": 245.0,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "phases",
+      "engine": "webkit",
+      "action": "source-correction",
+      "variant": "baseline",
+      "observations": 8,
+      "workerMs": 294.5,
+      "calculateMs": 294.0,
+      "sourceRowsMs": 31.5,
+      "sourceCategoriesMs": 10.0,
+      "calculateRemainderMs": 252.5,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "phases",
+      "engine": "webkit",
+      "action": "source-correction",
+      "variant": "prototype",
+      "observations": 8,
+      "workerMs": 294.0,
+      "calculateMs": 294.0,
+      "sourceRowsMs": 14.0,
+      "sourceCategoriesMs": 9.5,
+      "calculateRemainderMs": 270.0,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "phases",
+      "engine": "webkit",
+      "action": "filter-change",
+      "variant": "baseline",
+      "observations": 8,
+      "workerMs": 291.0,
+      "calculateMs": 290.0,
+      "sourceRowsMs": 32.5,
+      "sourceCategoriesMs": 10.0,
+      "calculateRemainderMs": 247.5,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "phases",
+      "engine": "webkit",
+      "action": "filter-change",
+      "variant": "prototype",
+      "observations": 8,
+      "workerMs": 302.5,
+      "calculateMs": 302.5,
+      "sourceRowsMs": 14.0,
+      "sourceCategoriesMs": 10.5,
+      "calculateRemainderMs": 277.5,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "phases",
+      "engine": "chromium",
+      "action": "source-correction",
+      "variant": "baseline",
+      "observations": 8,
+      "workerMs": 252.85000000149012,
+      "calculateMs": 251.7000000104308,
+      "sourceRowsMs": 28.25,
+      "sourceCategoriesMs": 9.450000002980232,
+      "calculateRemainderMs": 213.30000000447035,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "phases",
+      "engine": "chromium",
+      "action": "source-correction",
+      "variant": "prototype",
+      "observations": 8,
+      "workerMs": 225.14999999850988,
+      "calculateMs": 224.19999999552965,
+      "sourceRowsMs": 16.19999999552965,
+      "sourceCategoriesMs": 9.200000010430813,
+      "calculateRemainderMs": 198.45000000298023,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "phases",
+      "engine": "chromium",
+      "action": "filter-change",
+      "variant": "baseline",
+      "observations": 8,
+      "workerMs": 232.1000000089407,
+      "calculateMs": 231.55000000447035,
+      "sourceRowsMs": 25.19999999552965,
+      "sourceCategoriesMs": 8.200000002980232,
+      "calculateRemainderMs": 198.00000000745058,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "phases",
+      "engine": "chromium",
+      "action": "filter-change",
+      "variant": "prototype",
+      "observations": 8,
+      "workerMs": 213.40000000596046,
+      "calculateMs": 212.89999999850988,
+      "sourceRowsMs": 15.099999994039536,
+      "sourceCategoriesMs": 8.899999998509884,
+      "calculateRemainderMs": 189.15000000596046,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "native-phases",
+      "engine": "nativeWebKit",
+      "action": "source-correction",
+      "variant": "baseline",
+      "observations": 8,
+      "workerMs": 257.0,
+      "calculateMs": 256.5,
+      "sourceRowsMs": 30.5,
+      "sourceCategoriesMs": 8.0,
+      "calculateRemainderMs": 218.5,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "native-phases",
+      "engine": "nativeWebKit",
+      "action": "source-correction",
+      "variant": "prototype",
+      "observations": 8,
+      "workerMs": 259.5,
+      "calculateMs": 259.5,
+      "sourceRowsMs": 14.5,
+      "sourceCategoriesMs": 8.0,
+      "calculateRemainderMs": 236.5,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "native-phases",
+      "engine": "nativeWebKit",
+      "action": "filter-change",
+      "variant": "baseline",
+      "observations": 8,
+      "workerMs": 293.5,
+      "calculateMs": 292.5,
+      "sourceRowsMs": 30.0,
+      "sourceCategoriesMs": 7.0,
+      "calculateRemainderMs": 254.5,
+      "senderPostMs": 0.0
+    },
+    {
+      "cohort": "native-phases",
+      "engine": "nativeWebKit",
+      "action": "filter-change",
+      "variant": "prototype",
+      "observations": 8,
+      "workerMs": 239.0,
+      "calculateMs": 237.5,
+      "sourceRowsMs": 15.0,
+      "sourceCategoriesMs": 7.5,
+      "calculateRemainderMs": 215.0,
+      "senderPostMs": 0.0
+    }
+  ],
+  "savedEvidence": {
+    "file": "2026-12-02-pivot-source-lookups-raw.json.gz",
+    "gzipSha256": "b8c5bce953b5703aa1662cdda459491bff73a29e6a1ec604574fbb90ad334b5a",
+    "pairedOrderAnalysis": [
+      {
+        "workload": "simple1k",
+        "action": "aggregate-edit",
+        "medianPairedDeltaMs": 0.0,
+        "byOrder": {
+          "baseline/prototype": 0.0,
+          "prototype/baseline": 0.0
+        }
+      },
+      {
+        "workload": "simple1k",
+        "action": "source-correction",
+        "medianPairedDeltaMs": 0.0,
+        "byOrder": {
+          "baseline/prototype": 0.0,
+          "prototype/baseline": 0.5
+        }
+      },
+      {
+        "workload": "simple1k",
+        "action": "filter-change",
+        "medianPairedDeltaMs": 0.0,
+        "byOrder": {
+          "baseline/prototype": 0.5,
+          "prototype/baseline": -0.5
+        }
+      },
+      {
+        "workload": "sourceHeavy10k",
+        "action": "aggregate-edit",
+        "medianPairedDeltaMs": -6.5,
+        "byOrder": {
+          "baseline/prototype": -6.0,
+          "prototype/baseline": -11.5
+        }
+      },
+      {
+        "workload": "sourceHeavy10k",
+        "action": "source-correction",
+        "medianPairedDeltaMs": -5.0,
+        "byOrder": {
+          "baseline/prototype": -4.5,
+          "prototype/baseline": -7.0
+        }
+      },
+      {
+        "workload": "sourceHeavy10k",
+        "action": "filter-change",
+        "medianPairedDeltaMs": -0.5,
+        "byOrder": {
+          "baseline/prototype": 0.0,
+          "prototype/baseline": -0.5
+        }
+      },
+      {
+        "workload": "wideSource2k",
+        "action": "aggregate-edit",
+        "medianPairedDeltaMs": -3.5,
+        "byOrder": {
+          "baseline/prototype": -7.0,
+          "prototype/baseline": 8.0
+        }
+      },
+      {
+        "workload": "wideSource2k",
+        "action": "source-correction",
+        "medianPairedDeltaMs": 3.5,
+        "byOrder": {
+          "baseline/prototype": 10.0,
+          "prototype/baseline": 2.0
+        }
+      },
+      {
+        "workload": "wideSource2k",
+        "action": "filter-change",
+        "medianPairedDeltaMs": 7.5,
+        "byOrder": {
+          "baseline/prototype": -2.5,
+          "prototype/baseline": 17.0
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "harness",
+      "command": [
+        "pnpm",
+        "test:pivot:ownership"
+      ],
+      "exitCode": 0,
+      "seconds": 1.1
+    },
+    {
+      "name": "smoke",
+      "command": [
+        "node",
+        "scripts/benchmark-pivot-preparation.mjs",
+        ".superpowers/sdd/2026-12-02-pivot-webkit-investigation/smoke.json"
+      ],
+      "exitCode": 0,
+      "seconds": 4.97
+    },
+    {
+      "name": "identical",
+      "command": [
+        "node",
+        "scripts/benchmark-pivot-preparation.mjs",
+        ".superpowers/sdd/2026-12-02-pivot-webkit-investigation/identical.json"
+      ],
+      "exitCode": 0,
+      "seconds": 27.08
+    },
+    {
+      "name": "phases",
+      "command": [
+        "node",
+        "scripts/benchmark-pivot-preparation.mjs",
+        ".superpowers/sdd/2026-12-02-pivot-webkit-investigation/phases.json"
+      ],
+      "exitCode": 0,
+      "seconds": 52.22
+    },
+    {
+      "name": "counterfree",
+      "command": [
+        "node",
+        "scripts/benchmark-pivot-preparation.mjs",
+        ".superpowers/sdd/2026-12-02-pivot-webkit-investigation/counterfree.json"
+      ],
+      "exitCode": 0,
+      "seconds": 126.37
+    },
+    {
+      "name": "native-phases",
+      "command": [
+        "node",
+        "scripts/benchmark-pivot-preparation-native.mjs",
+        ".superpowers/sdd/2026-12-02-pivot-webkit-investigation/native-phases.json"
+      ],
+      "exitCode": 0,
+      "seconds": 47.94
+    },
+    {
+      "name": "identical-repeat",
+      "command": [
+        "node",
+        "scripts/benchmark-pivot-preparation.mjs",
+        ".superpowers/sdd/2026-12-02-pivot-webkit-investigation/identical-repeat.json"
+      ],
+      "exitCode": 0,
+      "seconds": 66.47
+    },
+    {
+      "name": "native-counterfree",
+      "command": [
+        "node",
+        "scripts/benchmark-pivot-preparation-native.mjs",
+        ".superpowers/sdd/2026-12-02-pivot-webkit-investigation/native-counterfree.json"
+      ],
+      "exitCode": 0,
+      "seconds": 46.61
+    }
+  ],
+  "methodLimits": [
+    "A/A means identical emitted JavaScript under separate worker URLs/VM instances; it does not fix JIT/allocator state.",
+    "All measurements are elapsed wall times, not CPU/GC measurements. Phase probes may affect optimization.",
+    "postMessageMs is sender clone/enqueue only; receiver work and complete transport are outside it.",
+    "Source categories includes originalValues indexing; finalize excludes final return spread.",
+    "The probe supports synchronous sequential registerInput/applyModel, not async imports or overlapping handlers.",
+    "Do not subtract independent A/A medians from A/B effects or add separate phase medians."
+  ],
+  "raw": {
+    "file": "2026-12-02-pivot-webkit-investigation-raw.json.gz",
+    "sha256": "4152d5e2aefe6250df9715eadcace0eda860636d9ba36be263759f3f4ed9dbcf",
+    "gzipSha256": "53ac3cc478e82bbf66d1e185bb3e77a03e59d6a49826ba1eb8327caae66f187e",
+    "uncompressedBytes": 3642438
+  }
+}

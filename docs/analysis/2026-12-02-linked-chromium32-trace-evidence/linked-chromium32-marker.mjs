@@ -1,0 +1,7 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+export function installTraceMarkers(){
+ function wrapMeasure(value){if(!value||value.__traceWrapped)return value;let active=value.active;value.__traceWrapped=true;value.__traceIndex=0;value.__traceVisible=new Set();Object.defineProperty(value,'active',{configurable:true,enumerable:true,get:()=>active,set(next){if(next&&!active){value.__traceIndex++;performance.mark('linked-trace-start-'+value.__traceIndex);}if(!next&&active)performance.mark('linked-trace-end-'+value.__traceIndex);active=next;}});return value;}
+ function wrapApp(value){if(!value||value.__traceWrapped)return value;value.__traceWrapped=true;const original=value.visibleComplete;value.visibleComplete=function(actual,expected){const result=Reflect.apply(original,this,[actual,expected]);const measure=globalThis.__linkedMeasure;if(result&&measure?.active&&measure.__traceIndex===8&&actual&&Object.hasOwn(actual,'top')&&!measure.__traceVisible.has(expected.top)){measure.__traceVisible.add(expected.top);performance.mark('linked-scroll-visible-'+expected.top);}return result;};return value;}
+ for(const[key,wrap]of [['__linkedMeasure',wrapMeasure],['__linkedApp',wrapApp]]){let value=wrap(globalThis[key]);Object.defineProperty(globalThis,key,{configurable:true,get:()=>value,set(next){value=wrap(next);}});}
+}

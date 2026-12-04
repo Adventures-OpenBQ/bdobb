@@ -1,0 +1,19 @@
+{
+  "status": "incomplete",
+  "attempted": 4,
+  "passed": 3,
+  "failed": "webkit baseline startup ready timeout after 60000ms; zero actions",
+  "harnessRechecked": true,
+  "hashes": {
+    "records.json.gz": "3f62d0b87f8f5630dc448ed51b0ff1f21ed9f4cbae1893f64ebdded9dc8ac2b9",
+    "run.json": "d156cc49f5961548e5ba5685cf15b8e121d7f177c1e433b5088113bad4a46748",
+    "runner.mjs": "3a59f5523e806bd761fedcc43b9286fcde885b354845518e979f01c8b88b97b4",
+    "failure.log": "cfbdb3c299b0eba3e6a9b738f0a2826e746d19607281e077c676ceceec3cf4bb",
+    "summary.json": "8619193438374762b314dd950a10dac7db32db96cd2623d3fd9df803115ae053"
+  },
+  "originalUnnormalizedHashes": {
+    "failure.log": "5aabb656597a13c34203ed893f6e00dab4095ae741f117d1183946d780643545",
+    "runner.mjs": "82622c5bdc753c9e20f3de64a1700998fca03156567f164961cf2d322617668b"
+  },
+  "publishedTextPaths": "Home-directory prefixes normalized to <user-home>; original local runner/log retained under /tmp. Published runner copies include the repository license header."
+}

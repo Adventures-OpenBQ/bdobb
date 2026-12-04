@@ -1,0 +1,10 @@
+START control
+LAYERS control 0 draws 0
+PASS control
+START paint
+LAYERS paint 0 draws 0
+PASS paint
+START visibility
+LAYERS visibility 0 draws 0
+PASS visibility
+COMPLETE /tmp/linked-layer-spike-r1

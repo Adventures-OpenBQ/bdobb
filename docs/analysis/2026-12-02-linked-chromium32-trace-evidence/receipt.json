@@ -1,0 +1,22 @@
+{
+  "status": "complete",
+  "traces": 4,
+  "untracedWarmups": 2,
+  "independentWindowAndDurationRecomputed": true,
+  "traceDataLoss": "Runner asserts false before accepting each capture",
+  "publishedScripts": "Home prefix normalized; house license headers added; original script hashes retained in run metadata; originals under /tmp.",
+  "fullTraces": "Retained locally under /tmp/linked-chromium32-trace-r1; published files contain exact main-thread scrolling windows only. Full raw trace hashes retained in summaries.",
+  "hashes": {
+    "2-baseline-scroll-events.json.gz": "8ab5727203ec93a43714bd70ae281401658ffd5a12d468c2759bd9ab961bca46",
+    "3-candidate-scroll-events.json.gz": "4cad7f6a05edf2ee2d1a2dc3845731ded7ef6e2beef36beab67fc5228ab507b9",
+    "4-candidate-scroll-events.json.gz": "1a78e63bd4908d669a0cdde7222c7f7b772ee609ce28337acc5f4a101e6a37e2",
+    "5-baseline-scroll-events.json.gz": "bcbcc3ce9692278c038284145f7ef31ad15211dc719d7ddcdb57c5c6648f62d9",
+    "records.json.gz": "8296260d425108d59d6bc78cd83afaf483052a0701a9bea80f3a2d22e0d790da",
+    "run.json.gz": "7b1a0f0d96dbc3114b946dd541a798c7d619b54bcdf607788a18fed221b9e4dd",
+    "complete.json.gz": "90ed3160be1337eff3ad2c8768256270c2df1c88a5001ce67b0a1a8049f952fa",
+    "linked-chromium32-trace-r1.mjs": "511fa901a1329ad36b59997391abd9f8520a6c82c73371c1c9b0357b07389870",
+    "linked-chromium32-marker.mjs": "1368a6dff626118b1b6817eef8cad25d6d9349a1e36520f5fa9bdc6e09ec97a7",
+    "run.log": "a9b5cbc485d31634cca49f7cbd02918e0a0e229a4b616cf73659c8b45a6d0258",
+    "summary.json": "d83374e031e7606767fe7309e17250ab255c3bd5358d91658e4f893cf1358a7e"
+  }
+}

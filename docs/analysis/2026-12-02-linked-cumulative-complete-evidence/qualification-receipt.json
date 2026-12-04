@@ -1,0 +1,57 @@
+[
+  {
+    "condition": "chromium-typescript-8-wide",
+    "path": "/tmp/linked-typescript-remaining-r3/qualification/chromium-typescript-8-wide",
+    "hashes": {
+      "qualification-chromium-typescript-8-wide-samples.json.gz": "1cdec9f1061ba7f9081c2dcc8417a967ad7c302b912db17ab2d41674647fb2a0",
+      "qualification-chromium-typescript-8-wide-diagnostics.json.gz": "898115cc421b6ffe2103d3e5f0d475704cc7cb48687916c197e968f5c09da5b3",
+      "qualification-chromium-typescript-8-wide-summary.json.gz": "f581abf36e0942f56a04a4e926171b95eacffae0df4249af0dc726a5a917e9c4",
+      "qualification-chromium-typescript-8-wide-run.json.gz": "985705637486f3355f4cb798d872506e49e8bc6e78df1a250ab7c58a01fa07ea",
+      "qualification-chromium-typescript-8-wide-complete.json.gz": "076253a936167586324c97b076244a580af60f9b92eccca09433afe25163922e"
+    }
+  },
+  {
+    "condition": "chromium-typescript-8-labels",
+    "path": "/tmp/linked-typescript-remaining-r4/qualification/chromium-typescript-8-labels",
+    "hashes": {
+      "qualification-chromium-typescript-8-labels-samples.json.gz": "7650f2a6ea24147ca14828fa28abf31c1822cb8594e7e7d445db60af899207bc",
+      "qualification-chromium-typescript-8-labels-diagnostics.json.gz": "e32077c0f25fdc8154ac9afa0f5e29d85219c8dc4de58f951e7602b663694264",
+      "qualification-chromium-typescript-8-labels-summary.json.gz": "13016ddc67835ce1801a6c58272777808bd9c5ea9882ce6e54328d9ca3d0b5cf",
+      "qualification-chromium-typescript-8-labels-run.json.gz": "0cf311acd77463b56028f8976db87b9c1e78a537627b367f2aed836db57a2d3e",
+      "qualification-chromium-typescript-8-labels-complete.json.gz": "690f0db8a7a0093246206e9e892cb87c7bca337aeb55c37af0bb506d45a649d9"
+    }
+  },
+  {
+    "condition": "webkit-typescript-8-wide",
+    "path": "/tmp/linked-typescript-remaining-r4/qualification/webkit-typescript-8-wide",
+    "hashes": {
+      "qualification-webkit-typescript-8-wide-samples.json.gz": "361259f4b3d66254e314418a8f69c904bfe07ae97375a6b0829c60937558f902",
+      "qualification-webkit-typescript-8-wide-diagnostics.json.gz": "9cf15395614ac83656628095b4fc84a29cd381549a8e6f1418a3193e3ca74885",
+      "qualification-webkit-typescript-8-wide-summary.json.gz": "c9ad5cd7ad53b779beb5f9ec2904d34b040afc5e3b56e9d7fbf5e54da7749229",
+      "qualification-webkit-typescript-8-wide-run.json.gz": "01304316243937f534b8013a25f043fa95fab81f72c67af1dd75f79e1d89962e",
+      "qualification-webkit-typescript-8-wide-complete.json.gz": "db3c653ab8cd44d1eb10fb620e5d55114cddd570f35c16cae6829d1c4c87b8f1"
+    }
+  },
+  {
+    "condition": "webkit-typescript-32-wide",
+    "path": "/tmp/linked-typescript-remaining-r4/qualification/webkit-typescript-32-wide",
+    "hashes": {
+      "qualification-webkit-typescript-32-wide-samples.json.gz": "230f78c1357889d500859d662e5e91ac49feff24a2b12af302d0ec4685b2ac36",
+      "qualification-webkit-typescript-32-wide-diagnostics.json.gz": "bb9282b211b516815c8f2643afb9d6acd92a2de4b297afbec2cea7cc177d93b5",
+      "qualification-webkit-typescript-32-wide-summary.json.gz": "242112b791c9dcbc0377cbfdc24c72cca7592a207878e85c3e64db1d8d52f271",
+      "qualification-webkit-typescript-32-wide-run.json.gz": "adfd7f6cb06581eef70e15c608a85fd21582a5f61aabe390fdfda7b470fa0e10",
+      "qualification-webkit-typescript-32-wide-complete.json.gz": "32852cb3a1c9917f44b098261c1a35c55af5d0aed1f0d49eac3dfa7619e39f24"
+    }
+  },
+  {
+    "condition": "webkit-typescript-8-labels",
+    "path": "/tmp/linked-typescript-remaining-r4/qualification/webkit-typescript-8-labels",
+    "hashes": {
+      "qualification-webkit-typescript-8-labels-samples.json.gz": "6e8013f4b72a33396dc112ffb923d865193dde70cb992d5e6371bd451d36414e",
+      "qualification-webkit-typescript-8-labels-diagnostics.json.gz": "898529fcae90fa3829e27a34001129e49b7bffde0adf414285186c4909616c73",
+      "qualification-webkit-typescript-8-labels-summary.json.gz": "6937315bf0d7ed9b44b5b5cf5167fd6fd98b51310c84ab544a4387beba42310b",
+      "qualification-webkit-typescript-8-labels-run.json.gz": "39e854ecc1c670e6efe42292ea190eacb624fe8068e403d9a9721234850c0504",
+      "qualification-webkit-typescript-8-labels-complete.json.gz": "b6ad620d8bdc8efe3fa7b4fb7e110910d6f1fafc36c8d10f2585321fa6b5e8f6"
+    }
+  }
+]

@@ -1,0 +1,21 @@
+START chromium baseline
+PASS chromium baseline 0 0122e79151cff93b83d72ccc9a70737ad4b06424f3cdff3b8de7fb1105ef1ad1
+START chromium candidate
+PASS chromium candidate 0 0122e79151cff93b83d72ccc9a70737ad4b06424f3cdff3b8de7fb1105ef1ad1
+START webkit candidate
+PASS webkit candidate 0 0122e79151cff93b83d72ccc9a70737ad4b06424f3cdff3b8de7fb1105ef1ad1
+START webkit baseline
+Replay failure context {"errors":[],"network":[],"actions":[],"url":"http://127.0.0.1:57761/"}
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 60000ms exceeded.
+    at ready (<user-home>/.codex/worktrees/linked-benchmark-candidate/openbq-bdobb-v10-main-push/scripts/linked-cumulative-browser.mjs:55:37)
+    at runSample (<user-home>/.codex/worktrees/linked-benchmark-candidate/openbq-bdobb-v10-main-push/scripts/linked-cumulative-browser.mjs:58:113)
+    at async file:///private/tmp/linked-rust-large-four.mjs:19:52 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v26.13.1

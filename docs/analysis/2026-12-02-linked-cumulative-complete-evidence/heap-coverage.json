@@ -1,0 +1,32 @@
+[
+  {
+    "condition": "chromium-typescript-32-wide",
+    "baselineMiB": 231.18255615234375,
+    "candidateMiB": 230.91185760498047
+  },
+  {
+    "condition": "chromium-typescript-8-wide",
+    "baselineMiB": 87.60973358154297,
+    "candidateMiB": 87.37743759155273
+  },
+  {
+    "condition": "chromium-typescript-8-labels",
+    "baselineMiB": 103.38873672485352,
+    "candidateMiB": 103.7292251586914
+  },
+  {
+    "condition": "webkit-typescript-8-wide",
+    "baselineMiB": null,
+    "candidateMiB": null
+  },
+  {
+    "condition": "webkit-typescript-32-wide",
+    "baselineMiB": null,
+    "candidateMiB": null
+  },
+  {
+    "condition": "webkit-typescript-8-labels",
+    "baselineMiB": null,
+    "candidateMiB": null
+  }
+]

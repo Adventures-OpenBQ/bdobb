@@ -1,0 +1,2052 @@
+{
+  "reference": "f45ccfabc29fbaf51374e4bd6cf75a6f7db4373f",
+  "decision": "No candidate qualifies; keep product unchanged and borrowing experimental.",
+  "primary": [
+    {
+      "browser": "chromium",
+      "version": "151.0.7922.34",
+      "workload": "wideSource2k",
+      "action": "source-correction",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": -10.099999994039536,
+        "candidateFaster": 8,
+        "ties": 0,
+        "candidateSlower": 8,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": 8.799999997019768,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 5
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": -26.049999982118607,
+            "candidateFaster": 5,
+            "ties": 0,
+            "candidateSlower": 3
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": 6.3499999940395355,
+        "candidateFaster": 2,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": 17.74999998509884,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": -12.699999988079071,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "baselineMedianMs": 95.25,
+      "candidateMedianMs": 81.29999999701977
+    },
+    {
+      "browser": "chromium",
+      "version": "151.0.7922.34",
+      "workload": "wideSource2k",
+      "action": "filter-change",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": 9.75,
+        "candidateFaster": 0,
+        "ties": 0,
+        "candidateSlower": 16,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": 9.799999997019768,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 8
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": 9.400000020861626,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 8
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": -0.8500000089406967,
+        "candidateFaster": 3,
+        "ties": 0,
+        "candidateSlower": 1,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": -2.8499999940395355,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": 0.09999999403953552,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "baselineMedianMs": 70.6000000089407,
+      "candidateMedianMs": 80.29999999701977
+    },
+    {
+      "browser": "chromium",
+      "version": "151.0.7922.34",
+      "workload": "sourceHeavy10k",
+      "action": "source-correction",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": 2.5,
+        "candidateFaster": 7,
+        "ties": 0,
+        "candidateSlower": 9,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": -1.5500000268220901,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 4
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": 4.950000002980232,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 5
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": 16.450000002980232,
+        "candidateFaster": 1,
+        "ties": 0,
+        "candidateSlower": 3,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": 3.4000000059604645,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": 19.05000001192093,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "baselineMedianMs": 137.79999999701977,
+      "candidateMedianMs": 138.59999999403954
+    },
+    {
+      "browser": "chromium",
+      "version": "151.0.7922.34",
+      "workload": "sourceHeavy10k",
+      "action": "filter-change",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": 8.299999997019768,
+        "candidateFaster": 2,
+        "ties": 0,
+        "candidateSlower": 14,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": 12.800000011920929,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 7
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": 8.299999997019768,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 7
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": 1.4500000178813934,
+        "candidateFaster": 2,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": 17.600000008940697,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": -13.249999985098839,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      },
+      "baselineMedianMs": 212.15000000596046,
+      "candidateMedianMs": 217.69999998807907
+    },
+    {
+      "browser": "chromium",
+      "version": "151.0.7922.34",
+      "workload": "simple1k",
+      "action": "filter-change",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": 0.4000000059604645,
+        "candidateFaster": 7,
+        "ties": 0,
+        "candidateSlower": 9,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": 0.29999999701976776,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 4
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": 0.949999988079071,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 5
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": -0.2499999850988388,
+        "candidateFaster": 2,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": -0.7000000178813934,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": -0.2499999701976776,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "baselineMedianMs": 21.349999994039536,
+      "candidateMedianMs": 21.55000001192093
+    },
+    {
+      "browser": "webkit",
+      "version": "26.5",
+      "workload": "wideSource2k",
+      "action": "source-correction",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": -6.5,
+        "candidateFaster": 13,
+        "ties": 1,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": -7,
+            "candidateFaster": 7,
+            "ties": 1,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": -6.5,
+            "candidateFaster": 6,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": -5.5,
+        "candidateFaster": 3,
+        "ties": 1,
+        "candidateSlower": 0,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": -11.5,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": -3.5,
+            "candidateFaster": 1,
+            "ties": 1,
+            "candidateSlower": 0
+          }
+        }
+      },
+      "baselineMedianMs": 101,
+      "candidateMedianMs": 95
+    },
+    {
+      "browser": "webkit",
+      "version": "26.5",
+      "workload": "wideSource2k",
+      "action": "filter-change",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": -1,
+        "candidateFaster": 12,
+        "ties": 1,
+        "candidateSlower": 3,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": -3,
+            "candidateFaster": 7,
+            "ties": 1,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": -1,
+            "candidateFaster": 5,
+            "ties": 0,
+            "candidateSlower": 3
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": -3,
+        "candidateFaster": 3,
+        "ties": 0,
+        "candidateSlower": 1,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": -0.5,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": -3.5,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      },
+      "baselineMedianMs": 86,
+      "candidateMedianMs": 84.5
+    },
+    {
+      "browser": "webkit",
+      "version": "26.5",
+      "workload": "sourceHeavy10k",
+      "action": "source-correction",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": -3,
+        "candidateFaster": 10,
+        "ties": 1,
+        "candidateSlower": 5,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": -5,
+            "candidateFaster": 7,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": 8.5,
+            "candidateFaster": 3,
+            "ties": 1,
+            "candidateSlower": 4
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": -7.5,
+        "candidateFaster": 3,
+        "ties": 0,
+        "candidateSlower": 1,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": -4.5,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": -42,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      },
+      "baselineMedianMs": 191,
+      "candidateMedianMs": 188
+    },
+    {
+      "browser": "webkit",
+      "version": "26.5",
+      "workload": "sourceHeavy10k",
+      "action": "filter-change",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": -3,
+        "candidateFaster": 9,
+        "ties": 0,
+        "candidateSlower": 7,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": -3,
+            "candidateFaster": 5,
+            "ties": 0,
+            "candidateSlower": 3
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": -3,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 4
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": 0.5,
+        "candidateFaster": 1,
+        "ties": 1,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": 2.5,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": 0.5,
+            "candidateFaster": 0,
+            "ties": 1,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "baselineMedianMs": 197.5,
+      "candidateMedianMs": 190.5
+    },
+    {
+      "browser": "webkit",
+      "version": "26.5",
+      "workload": "simple1k",
+      "action": "filter-change",
+      "paired": {
+        "pairs": 16,
+        "medianDeltaMs": -0.5,
+        "candidateFaster": 8,
+        "ties": 4,
+        "candidateSlower": 4,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 8,
+            "medianDeltaMs": -0.5,
+            "candidateFaster": 4,
+            "ties": 2,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 8,
+            "medianDeltaMs": -0.5,
+            "candidateFaster": 4,
+            "ties": 2,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "aaPaired": {
+        "pairs": 4,
+        "medianDeltaMs": 1,
+        "candidateFaster": 0,
+        "ties": 0,
+        "candidateSlower": 4,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 2,
+            "medianDeltaMs": 1.5,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 2,
+            "medianDeltaMs": 1,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "baselineMedianMs": 20,
+      "candidateMedianMs": 19.5
+    }
+  ],
+  "controls": {
+    "repro": {
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": 12.249999985098839,
+        "candidateFaster": 4,
+        "ties": 0,
+        "candidateSlower": 4,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": 12.249999985098839,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": 11.05000002682209,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      },
+      "medians": {
+        "baseline": {
+          "registrationReadyMs": 8.100000023841858,
+          "applyOnlyReadyMs": 84.04999999701977,
+          "dataReadyMs": 94.04999999701977
+        },
+        "prototype": {
+          "registrationReadyMs": 8.100000008940697,
+          "applyOnlyReadyMs": 91.6000000089407,
+          "dataReadyMs": 100.05000001192093
+        }
+      }
+    },
+    "settled": {
+      "paired": {
+        "pairs": 8,
+        "medianDeltaMs": -4.5,
+        "candidateFaster": 5,
+        "ties": 0,
+        "candidateSlower": 3,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 4,
+            "medianDeltaMs": 3.2000000029802322,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 4,
+            "medianDeltaMs": -4.5,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      },
+      "medians": {
+        "baseline": {
+          "registrationReadyMs": 8.799999997019768,
+          "applyOnlyReadyMs": 103.19999998807907,
+          "dataReadyMs": 112.25
+        },
+        "prototype": {
+          "registrationReadyMs": 8.699999988079071,
+          "applyOnlyReadyMs": 98.95000000298023,
+          "dataReadyMs": 107.99999998509884
+        }
+      }
+    }
+  },
+  "validation": {
+    "reproObservations": 16,
+    "settledObservations": 16,
+    "aaObservations": 80,
+    "mainObservations": 320,
+    "differentialLabels": 198,
+    "sourceEntryBudget": {
+      "baseline": 1,
+      "generic": 0,
+      "private-data": 0,
+      "private-keys": 0
+    },
+    "primaryHostSamples": 76,
+    "matchedForeignRunnerSamples": 42,
+    "heavyCPUProfiles": 12,
+    "lightTraceObservations": 12,
+    "allocationProfiles": 8
+  },
+  "diagnosticLimitations": [
+    "CPU/detailed-GC trace strongly perturbed timings; no action CPU attribution from its sample sums.",
+    "Light trace GC overlap is diagnostic association, not full causal proof.",
+    "250ms settling control does not qualify no-idle performance.",
+    "Matching maps apply only to inspected retained/reconstructed outputs, not every transient representation or IC."
+  ],
+  "representationProbe": {
+    "flags": [
+      "--js-flags=--allow-natives-syntax"
+    ],
+    "diagnosticOnly": true,
+    "firstRowConstruction": {
+      "wide2k": {
+        "baseline": {
+          "warm": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          },
+          "corrected": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          }
+        },
+        "private-data": {
+          "warm": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          },
+          "corrected": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          }
+        }
+      },
+      "source10k": {
+        "baseline": {
+          "warm": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          },
+          "corrected": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          }
+        },
+        "private-data": {
+          "warm": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          },
+          "corrected": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          }
+        }
+      },
+      "simple1k": {
+        "baseline": {
+          "warm": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          },
+          "corrected": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          }
+        },
+        "private-data": {
+          "warm": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          },
+          "corrected": {
+            "sourceFast": true,
+            "actualFast": true,
+            "referenceFast": true,
+            "spreadFast": true,
+            "keysFast": true,
+            "actualVsReference": true,
+            "actualVsSpread": true,
+            "actualVsKeys": true,
+            "referenceVsSpread": true,
+            "referenceVsKeys": true,
+            "sameObjectAsPool": true,
+            "exactValues": true
+          }
+        }
+      }
+    }
+  },
+  "lightGC": {
+    "method": "Worker-thread X GC-event interval union clipped to action window inferred from host end Date.now and duration; marker Performance timeOrigin+now maps clock domains. Millisecond host-end rounding; inclusive named event totals overlap and are not summed. Diagnostic trace only,90ms mode threshold predeclared; no exclusion.",
+    "rows": [
+      {
+        "pair": 0,
+        "variant": "baseline",
+        "dataReadyMs": 115.59999999403954,
+        "mode": "slow",
+        "gcUnionMs": 17.9,
+        "incrementalMarkingMs": 12.92000000000001,
+        "gcNameInclusiveMs": {
+          "V8.GCIncrementalMarkingStart": 0.128,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.030000000000000002,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.002,
+          "V8.GC_MC_INCREMENTAL_START": 0.12,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.009999999999999998,
+          "V8.GC_MC_MARK_ROOTS": 0.045,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE": 0.001,
+          "V8.GCIncrementalMarking": 12.92000000000001,
+          "V8.GC_MC_INCREMENTAL": 12.561000000000012,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.2840000000000002,
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.008,
+          "MajorGC": 3.762,
+          "V8.GCFinalizeMC": 3.75,
+          "V8.GC_MARK_COMPACTOR": 3.746,
+          "V8.GC_MC_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK": 0.445,
+          "V8.GC_MC_MARK_FINISH_INCREMENTAL": 0.001,
+          "V8.GC_MC_MARK_CLIENT_HEAPS": 0.001,
+          "V8.GC_MC_MARK_RETAIN_MAPS": 0.005,
+          "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL": 0.235,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING": 0.227,
+          "V8.GC_MC_MARK_EMBEDDER_TRACING": 0.005,
+          "V8.GC_CONSERVATIVE_STACK_SCANNING": 0.001,
+          "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL": 0.131,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR": 0.121,
+          "V8.GC_MC_CLEAR": 0.204,
+          "V8.GC_MC_CLEAR_JOIN_JOB": 0.195,
+          "V8.GC_MC_CLEAR_WEAK_COLLECTIONS": 0.002,
+          "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_MAPS": 0.009,
+          "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE": 0.006,
+          "V8.GC_MC_CLEAR_WEAK_GLOBAL_HANDLES": 0.007,
+          "V8.GC_MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE": 0.003,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL": 0.003,
+          "V8.GC_MC_CLEAR_EXTERNAL_STRING_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_SWEEP_EXTERNAL_POINTER_TABLE": 0.009,
+          "V8.GC_MC_CLEAR_STRING_TABLE": 0.042,
+          "V8.GC_MC_SWEEP": 0.07800000000000001,
+          "V8.GC_MC_EVACUATE": 2.9819999999999998,
+          "V8.GC_MC_EVACUATE_PROLOGUE": 0.024,
+          "V8.GC_MC_EVACUATE_COPY": 2.281,
+          "V8.GC_MC_EVACUATE_COPY_PARALLEL": 1.885,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS": 0.669,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS": 0.079,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS": 0.005,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN": 0.552,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL": 0.484,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK": 0.001,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES": 0.028,
+          "V8.GC_MC_EVACUATE_CLEAN_UP": 0.005,
+          "V8.GC_MC_EVACUATE_EPILOGUE": 0.001,
+          "V8.GC_MC_EVACUATE_REBALANCE": 0.001,
+          "V8.GC_MC_FINISH": 0.034,
+          "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS": 0.005,
+          "V8.GC_MC_SWEEP_START_JOBS": 0.003,
+          "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE": 0.017,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.004,
+          "V8.GC_HEAP_EPILOGUE": 0.003,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.003,
+          "MinorGC": 1.079,
+          "V8.GC_HEAP_PROLOGUE": 0.002,
+          "V8.GCScavenger": 1.041,
+          "V8.GC_MC_COMPLETE_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_MC_COMPLETE_SWEEPING": 0.002,
+          "V8.GC_SCAVENGER": 0.998,
+          "V8.GC_SCAVENGER_SCAVENGE": 0.984,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.022,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.078,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 0.716,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.119,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 0.304,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.006,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.037000000000000005,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.008,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.007,
+          "V8.GC_SCAVENGER_RESIZE_NEW_SPACE": 0.002,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.004,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.001,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.002
+        },
+        "clockOffsetDriftUs": 218.0,
+        "workerPid": 42446,
+        "workerTid": 21823436,
+        "window": {
+          "start": 212883689835.0,
+          "end": 212883805435.0
+        }
+      },
+      {
+        "pair": 0,
+        "variant": "prototype",
+        "dataReadyMs": 109.5,
+        "mode": "slow",
+        "gcUnionMs": 17.773,
+        "incrementalMarkingMs": 12.896999999999998,
+        "gcNameInclusiveMs": {
+          "V8.GCIncrementalMarkingStart": 0.14,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.027,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.01,
+          "V8.GC_MC_INCREMENTAL_START": 0.131,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.002,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.011,
+          "V8.GC_MC_MARK_ROOTS": 0.047,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE": 0.001,
+          "V8.GCIncrementalMarking": 12.896999999999998,
+          "V8.GC_MC_INCREMENTAL": 12.49900000000002,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.2920000000000002,
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.007,
+          "MajorGC": 3.736,
+          "V8.GC_HEAP_PROLOGUE": 0.003,
+          "V8.GCFinalizeMC": 3.724,
+          "V8.GC_MARK_COMPACTOR": 3.72,
+          "V8.GC_MC_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK": 0.731,
+          "V8.GC_MC_MARK_FINISH_INCREMENTAL": 0.002,
+          "V8.GC_MC_MARK_CLIENT_HEAPS": 0.001,
+          "V8.GC_MC_MARK_RETAIN_MAPS": 0.003,
+          "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL": 0.385,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING": 0.278,
+          "V8.GC_MC_MARK_EMBEDDER_TRACING": 0.005,
+          "V8.GC_CONSERVATIVE_STACK_SCANNING": 0.001,
+          "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL": 0.239,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR": 0.002,
+          "V8.GC_MC_CLEAR": 0.185,
+          "V8.GC_MC_CLEAR_JOIN_JOB": 0.176,
+          "V8.GC_MC_CLEAR_WEAK_COLLECTIONS": 0.003,
+          "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_MAPS": 0.011,
+          "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE": 0.005,
+          "V8.GC_MC_CLEAR_SWEEP_EXTERNAL_POINTER_TABLE": 0.023,
+          "V8.GC_MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE": 0.004,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL": 0.006,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRUSTED": 0.001,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRIVIAL": 0.034,
+          "V8.GC_MC_SWEEP": 0.175,
+          "V8.GC_MC_EVACUATE": 2.643,
+          "V8.GC_MC_EVACUATE_PROLOGUE": 0.025,
+          "V8.GC_MC_EVACUATE_COPY": 1.847,
+          "V8.GC_MC_EVACUATE_COPY_PARALLEL": 1.596,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS": 0.755,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS": 0.079,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS": 0.001,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN": 0.647,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL": 0.556,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK": 0.001,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES": 0.023,
+          "V8.GC_MC_EVACUATE_CLEAN_UP": 0.005,
+          "V8.GC_MC_EVACUATE_EPILOGUE": 0.007,
+          "V8.GC_MC_SWEEP_NEW_LO": 0.001,
+          "V8.GC_MC_EVACUATE_REBALANCE": 0.001,
+          "V8.GC_MC_FINISH": 0.043,
+          "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_MC_SWEEP_START_JOBS": 0.003,
+          "V8.GC_MC_EPILOGUE": 0.001,
+          "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE": 0.009,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.004,
+          "V8.GC_HEAP_EPILOGUE": 0.003,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.005,
+          "MinorGC": 0.988,
+          "V8.GCScavenger": 0.9570000000000001,
+          "V8.GC_MC_COMPLETE_SWEEPING": 0.003,
+          "V8.GC_SCAVENGER": 0.9139999999999999,
+          "V8.GC_SCAVENGER_SCAVENGE": 0.901,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.017,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.003,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.05,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 0.6699999999999999,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.057,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 0.20800000000000002,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.012,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.001,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.041,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.006,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.011,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.004
+        },
+        "clockOffsetDriftUs": 27.0,
+        "workerPid": 42446,
+        "workerTid": 21823570,
+        "window": {
+          "start": 212884009204.0,
+          "end": 212884118704.0
+        }
+      },
+      {
+        "pair": 1,
+        "variant": "prototype",
+        "dataReadyMs": 107.19999998807907,
+        "mode": "slow",
+        "gcUnionMs": 16.909,
+        "incrementalMarkingMs": 12.417000000000009,
+        "gcNameInclusiveMs": {
+          "V8.GCIncrementalMarkingStart": 0.148,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.027999999999999997,
+          "V8.GC_MC_INCREMENTAL_START": 0.141,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.009999999999999998,
+          "V8.GC_MC_MARK_ROOTS": 0.054000000000000006,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE": 0.001,
+          "V8.GCIncrementalMarking": 12.417000000000009,
+          "V8.GC_MC_INCREMENTAL": 12.082,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.2940000000000002,
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.009000000000000001,
+          "MajorGC": 3.399,
+          "V8.GC_HEAP_PROLOGUE": 0.003,
+          "V8.GCFinalizeMC": 3.387,
+          "V8.GC_MARK_COMPACTOR": 3.384,
+          "V8.GC_MC_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK": 0.582,
+          "V8.GC_MC_MARK_FINISH_INCREMENTAL": 0.001,
+          "V8.GC_MC_MARK_RETAIN_MAPS": 0.003,
+          "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL": 0.479,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING": 0.47200000000000003,
+          "V8.GC_MC_MARK_EMBEDDER_TRACING": 0.007,
+          "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL": 0.011,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR": 0.003,
+          "V8.GC_MC_CLEAR": 0.222,
+          "V8.GC_MC_CLEAR_JOIN_JOB": 0.215,
+          "V8.GC_MC_CLEAR_WEAK_COLLECTIONS": 0.002,
+          "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_MAPS": 0.007,
+          "V8.GC_MC_CLEAR_FLUSHED_JS_FUNCTIONS": 0.001,
+          "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE": 0.006,
+          "V8.GC_MC_CLEAR_SWEEP_EXTERNAL_POINTER_TABLE": 0.009,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL": 0.002,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRUSTED": 0.001,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRIVIAL": 0.035,
+          "V8.GC_MC_CLEAR_JS_WEAK_REFERENCES": 0.001,
+          "V8.GC_MC_CLEAR_STRING_TABLE": 0.043000000000000003,
+          "V8.GC_MC_SWEEP": 0.174,
+          "V8.GC_MC_EVACUATE": 2.4579999999999997,
+          "V8.GC_MC_EVACUATE_PROLOGUE": 0.025,
+          "V8.GC_MC_EVACUATE_COPY": 1.65,
+          "V8.GC_MC_EVACUATE_COPY_PARALLEL": 1.473,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS": 0.769,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS": 0.08,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS": 0.001,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN": 0.661,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL": 0.606,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK": 0.002,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES": 0.022,
+          "V8.GC_MC_EVACUATE_CLEAN_UP": 0.005,
+          "V8.GC_MC_EVACUATE_EPILOGUE": 0.007,
+          "V8.GC_MC_FINISH": 0.044,
+          "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_MC_SWEEP_START_JOBS": 0.003,
+          "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE": 0.008,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.004,
+          "V8.GC_HEAP_EPILOGUE": 0.003,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.003,
+          "MinorGC": 0.933,
+          "V8.GCScavenger": 0.901,
+          "V8.GC_MC_COMPLETE_SWEEPING": 0.003,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.001,
+          "V8.GC_SCAVENGER": 0.864,
+          "V8.GC_SCAVENGER_SCAVENGE": 0.85,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.014,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.003,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.048,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 0.632,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.049,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 0.348,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.01,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.001,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.039,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.006,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.011,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_SCAVENGER_RESIZE_NEW_SPACE": 0.002
+        },
+        "clockOffsetDriftUs": 65.0,
+        "workerPid": 42446,
+        "workerTid": 21823645,
+        "window": {
+          "start": 212884320362.0,
+          "end": 212884427562.0
+        }
+      },
+      {
+        "pair": 1,
+        "variant": "baseline",
+        "dataReadyMs": 70.09999999403954,
+        "mode": "fast",
+        "gcUnionMs": 3.565,
+        "incrementalMarkingMs": 0.065,
+        "gcNameInclusiveMs": {
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.008,
+          "MinorGC": 3.3860000000000006,
+          "V8.GC_HEAP_PROLOGUE": 0.004,
+          "V8.GCScavenger": 3.309,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.003,
+          "V8.GC_SCAVENGER": 3.2859999999999996,
+          "V8.GC_SCAVENGER_SCAVENGE": 3.2550000000000003,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.045,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.017,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.082,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 2.734,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.131,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 2.2180000000000004,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.034999999999999996,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.014,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.107,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.030000000000000006,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.023,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.008,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.007,
+          "V8.GC_HEAP_EPILOGUE": 0.006,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.004,
+          "V8.GC_SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS": 0.009000000000000001,
+          "V8.GC_HEAP_PROLOGUE_SAFEPOINT": 0.002,
+          "V8.GC_SCAVENGER_RESIZE_NEW_SPACE": 0.001,
+          "V8.GCIncrementalMarkingStart": 0.102,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.003,
+          "V8.GC_MC_INCREMENTAL_START": 0.095,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.006,
+          "V8.GC_MC_MARK_ROOTS": 0.011,
+          "V8.GCIncrementalMarking": 0.065,
+          "V8.GC_MC_INCREMENTAL": 0.063,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.022
+        },
+        "clockOffsetDriftUs": 16.75,
+        "workerPid": 42446,
+        "workerTid": 21823727,
+        "window": {
+          "start": 212884637650.0,
+          "end": 212884707750.0
+        }
+      },
+      {
+        "pair": 2,
+        "variant": "baseline",
+        "dataReadyMs": 75.7999999821186,
+        "mode": "fast",
+        "gcUnionMs": 3.949,
+        "incrementalMarkingMs": 0.16900000000000004,
+        "gcNameInclusiveMs": {
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.01,
+          "MinorGC": 3.621,
+          "V8.GC_HEAP_PROLOGUE": 0.005,
+          "V8.GCScavenger": 3.544,
+          "V8.GC_SCAVENGER": 3.5170000000000003,
+          "V8.GC_SCAVENGER_SCAVENGE": 3.484,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.04,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.015,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.08800000000000001,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 2.94,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.198,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 2.2809999999999997,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.036,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.013000000000000001,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.109,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.029999999999999995,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.027,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.011,
+          "V8.GC_SCAVENGER_RESIZE_NEW_SPACE": 0.003,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.008,
+          "V8.GC_HEAP_EPILOGUE": 0.004,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.005,
+          "V8.GC_SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS": 0.01,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.01,
+          "V8.GC_HEAP_PROLOGUE_SAFEPOINT": 0.002,
+          "V8.GCIncrementalMarkingStart": 0.144,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.003,
+          "V8.GC_MC_INCREMENTAL_START": 0.125,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.011,
+          "V8.GC_MC_MARK_ROOTS": 0.014,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE": 0.001,
+          "V8.GCIncrementalMarking": 0.16900000000000004,
+          "V8.GC_MC_INCREMENTAL": 0.16400000000000003,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.017
+        },
+        "clockOffsetDriftUs": 14.0,
+        "workerPid": 42446,
+        "workerTid": 21823798,
+        "window": {
+          "start": 212884933859.00003,
+          "end": 212885009659.0
+        }
+      },
+      {
+        "pair": 2,
+        "variant": "prototype",
+        "dataReadyMs": 106.59999999403954,
+        "mode": "slow",
+        "gcUnionMs": 16.402,
+        "incrementalMarkingMs": 12.423999999999992,
+        "gcNameInclusiveMs": {
+          "V8.GCIncrementalMarkingStart": 0.142,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.028999999999999998,
+          "V8.GC_MC_INCREMENTAL_START": 0.131,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.009000000000000001,
+          "V8.GC_MC_MARK_ROOTS": 0.045,
+          "V8.GCIncrementalMarking": 12.423999999999992,
+          "V8.GC_MC_INCREMENTAL": 12.059999999999992,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.2870000000000002,
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.005,
+          "MajorGC": 2.859,
+          "V8.GC_HEAP_PROLOGUE": 0.003,
+          "V8.GCFinalizeMC": 2.849,
+          "V8.GC_MARK_COMPACTOR": 2.846,
+          "V8.GC_HEAP_PROLOGUE_SAFEPOINT": 0.001,
+          "V8.GC_MC_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK": 0.22,
+          "V8.GC_MC_MARK_FINISH_INCREMENTAL": 0.002,
+          "V8.GC_MC_MARK_CLIENT_HEAPS": 0.001,
+          "V8.GC_MC_MARK_RETAIN_MAPS": 0.003,
+          "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL": 0.123,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING": 0.05300000000000001,
+          "V8.GC_MC_MARK_EMBEDDER_TRACING": 0.002,
+          "V8.GC_CONSERVATIVE_STACK_SCANNING": 0.001,
+          "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL": 0.013,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR": 0.003,
+          "V8.GC_MC_CLEAR": 0.125,
+          "V8.GC_MC_CLEAR_JOIN_JOB": 0.117,
+          "V8.GC_MC_CLEAR_WEAK_COLLECTIONS": 0.001,
+          "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_MAPS": 0.008,
+          "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE": 0.006,
+          "V8.GC_MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE": 0.003,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRIVIAL": 0.031,
+          "V8.GC_MC_SWEEP": 0.155,
+          "V8.GC_MC_EVACUATE": 2.3729999999999998,
+          "V8.GC_MC_EVACUATE_PROLOGUE": 0.025,
+          "V8.GC_MC_EVACUATE_COPY": 1.59,
+          "V8.GC_MC_EVACUATE_COPY_PARALLEL": 1.426,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS": 0.744,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS": 0.075,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS": 0.001,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN": 0.636,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL": 0.574,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK": 0.001,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES": 0.026,
+          "V8.GC_MC_EVACUATE_CLEAN_UP": 0.004,
+          "V8.GC_MC_EVACUATE_EPILOGUE": 0.004,
+          "V8.GC_MC_FINISH": 0.046,
+          "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_MC_SWEEP_START_JOBS": 0.002,
+          "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE": 0.011,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.004,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.004,
+          "MinorGC": 0.968,
+          "V8.GCScavenger": 0.9359999999999999,
+          "V8.GC_MC_COMPLETE_SWEEPING": 0.004,
+          "V8.GC_SCAVENGER": 0.898,
+          "V8.GC_SCAVENGER_SCAVENGE": 0.887,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.012,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.003,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.045,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 0.6739999999999999,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.039,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 0.43199999999999994,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.01,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.002,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.043,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.007,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.008,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.005,
+          "V8.GC_HEAP_EPILOGUE": 0.002,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.001
+        },
+        "clockOffsetDriftUs": -33.0,
+        "workerPid": 42446,
+        "workerTid": 21823862,
+        "window": {
+          "start": 212885215088.0,
+          "end": 212885321688.0
+        }
+      },
+      {
+        "pair": 3,
+        "variant": "prototype",
+        "dataReadyMs": 106.2999999821186,
+        "mode": "slow",
+        "gcUnionMs": 17.351,
+        "incrementalMarkingMs": 12.49100000000001,
+        "gcNameInclusiveMs": {
+          "V8.GCIncrementalMarkingStart": 0.206,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.036000000000000004,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.013000000000000001,
+          "V8.GC_MC_INCREMENTAL_START": 0.193,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.002,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.026000000000000002,
+          "V8.GC_MC_MARK_ROOTS": 0.052000000000000005,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE": 0.001,
+          "V8.GCIncrementalMarking": 12.49100000000001,
+          "V8.GC_MC_INCREMENTAL": 12.119000000000014,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.2700000000000002,
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.006,
+          "MajorGC": 3.636,
+          "V8.GC_HEAP_PROLOGUE": 0.002,
+          "V8.GCFinalizeMC": 3.623,
+          "V8.GC_MARK_COMPACTOR": 3.621,
+          "V8.GC_MC_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK": 0.57,
+          "V8.GC_MC_MARK_FINISH_INCREMENTAL": 0.002,
+          "V8.GC_MC_MARK_CLIENT_HEAPS": 0.001,
+          "V8.GC_MC_MARK_RETAIN_MAPS": 0.003,
+          "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL": 0.346,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING": 0.169,
+          "V8.GC_MC_MARK_EMBEDDER_TRACING": 0.007,
+          "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL": 0.129,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR": 0.003,
+          "V8.GC_MC_CLEAR": 0.249,
+          "V8.GC_MC_CLEAR_JOIN_JOB": 0.24,
+          "V8.GC_MC_CLEAR_WEAK_COLLECTIONS": 0.005,
+          "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_MAPS": 0.009,
+          "V8.GC_MC_CLEAR_JS_WEAK_REFERENCES": 0.001,
+          "V8.GC_MC_CLEAR_WEAK_GLOBAL_HANDLES": 0.006,
+          "V8.GC_MC_CLEAR_FLUSHABLE_BYTECODE": 0.004,
+          "V8.GC_MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE": 0.013,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL": 0.011,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRIVIAL": 0.066,
+          "V8.GC_MC_CLEAR_STRING_TABLE": 0.011,
+          "V8.GC_MC_SWEEP": 0.17,
+          "V8.GC_MC_EVACUATE": 2.667,
+          "V8.GC_MC_EVACUATE_PROLOGUE": 0.027,
+          "V8.GC_MC_EVACUATE_COPY": 1.88,
+          "V8.GC_MC_EVACUATE_COPY_PARALLEL": 1.624,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS": 0.75,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS": 0.082,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN": 0.637,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL": 0.601,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK": 0.002,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES": 0.024,
+          "V8.GC_MC_EVACUATE_CLEAN_UP": 0.004,
+          "V8.GC_MC_EVACUATE_EPILOGUE": 0.004,
+          "V8.GC_MC_SWEEP_NEW_LO": 0.001,
+          "V8.GC_MC_EVACUATE_REBALANCE": 0.001,
+          "V8.GC_MC_FINISH": 0.048,
+          "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_MC_SWEEP_START_JOBS": 0.002,
+          "V8.GC_MC_EPILOGUE": 0.001,
+          "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE": 0.013,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.004,
+          "V8.GC_HEAP_EPILOGUE": 0.003,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.004,
+          "MinorGC": 1.008,
+          "V8.GCScavenger": 0.974,
+          "V8.GC_MC_COMPLETE_SWEEPING": 0.004,
+          "V8.GC_SCAVENGER": 0.919,
+          "V8.GC_SCAVENGER_SCAVENGE": 0.9059999999999999,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.012,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.002,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.049,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 0.666,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.052000000000000005,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 0.253,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.01,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.001,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.053,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.009000000000000001,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.011,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_SCAVENGER_RESIZE_NEW_SPACE": 0.001
+        },
+        "clockOffsetDriftUs": 107.25,
+        "workerPid": 42446,
+        "workerTid": 21823935,
+        "window": {
+          "start": 212885524238.75003,
+          "end": 212885630538.75
+        }
+      },
+      {
+        "pair": 3,
+        "variant": "baseline",
+        "dataReadyMs": 114.89999997615814,
+        "mode": "slow",
+        "gcUnionMs": 17.36,
+        "incrementalMarkingMs": 13.29999999999999,
+        "gcNameInclusiveMs": {
+          "V8.GCIncrementalMarkingStart": 0.14,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.038,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.002,
+          "V8.GC_MC_INCREMENTAL_START": 0.133,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.009999999999999998,
+          "V8.GC_MC_MARK_ROOTS": 0.047,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE": 0.001,
+          "V8.GCIncrementalMarking": 13.29999999999999,
+          "V8.GC_MC_INCREMENTAL": 12.927999999999992,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.32100000000000023,
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.007,
+          "MajorGC": 3.137,
+          "V8.GC_HEAP_PROLOGUE": 0.005,
+          "V8.GCFinalizeMC": 3.124,
+          "V8.GC_MARK_COMPACTOR": 3.121,
+          "V8.GC_MC_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK": 0.144,
+          "V8.GC_MC_MARK_FINISH_INCREMENTAL": 0.002,
+          "V8.GC_MC_MARK_RETAIN_MAPS": 0.003,
+          "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL": 0.059,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING": 0.055000000000000014,
+          "V8.GC_MC_MARK_EMBEDDER_TRACING": 0.013000000000000005,
+          "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL": 0.012,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR": 0.002,
+          "V8.GC_MC_CLEAR": 0.196,
+          "V8.GC_MC_CLEAR_JOIN_JOB": 0.189,
+          "V8.GC_MC_CLEAR_WEAK_COLLECTIONS": 0.002,
+          "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_MAPS": 0.009,
+          "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE": 0.005,
+          "V8.GC_MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE": 0.004,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL": 0.003,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRIVIAL": 0.04,
+          "V8.GC_MC_CLEAR_STRING_TABLE": 0.044,
+          "V8.GC_MC_SWEEP": 0.20500000000000002,
+          "V8.GC_MC_EVACUATE": 2.674,
+          "V8.GC_MC_EVACUATE_PROLOGUE": 0.025,
+          "V8.GC_MC_EVACUATE_COPY": 1.95,
+          "V8.GC_MC_EVACUATE_COPY_PARALLEL": 1.61,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS": 0.685,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS": 0.08,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN": 0.575,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL": 0.53,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK": 0.001,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES": 0.024,
+          "V8.GC_MC_EVACUATE_CLEAN_UP": 0.005,
+          "V8.GC_MC_EVACUATE_EPILOGUE": 0.005,
+          "V8.GC_MC_EVACUATE_REBALANCE": 0.001,
+          "V8.GC_MC_FINISH": 0.029,
+          "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_MC_SWEEP_START_JOBS": 0.002,
+          "V8.GC_MC_EPILOGUE": 0.001,
+          "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE": 0.01,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.004,
+          "V8.GC_HEAP_EPILOGUE": 0.003,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.005,
+          "MinorGC": 0.771,
+          "V8.GCScavenger": 0.738,
+          "V8.GC_MC_COMPLETE_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_MC_COMPLETE_SWEEPING": 0.001,
+          "V8.GC_SCAVENGER": 0.6930000000000001,
+          "V8.GC_SCAVENGER_SCAVENGE": 0.681,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.012,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.049,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 0.475,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.07300000000000001,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.008,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.033,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.006,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.009000000000000001,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.001,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 0.191,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.001,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.001
+        },
+        "clockOffsetDriftUs": -5.0,
+        "workerPid": 42446,
+        "workerTid": 21824009,
+        "window": {
+          "start": 212885838633.00003,
+          "end": 212885953533.0
+        }
+      },
+      {
+        "pair": 4,
+        "variant": "baseline",
+        "dataReadyMs": 71.2999999821186,
+        "mode": "fast",
+        "gcUnionMs": 3.737,
+        "incrementalMarkingMs": 0.10600000000000001,
+        "gcNameInclusiveMs": {
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.008,
+          "MinorGC": 3.5080000000000005,
+          "V8.GC_HEAP_PROLOGUE": 0.005,
+          "V8.GCScavenger": 3.4289999999999994,
+          "V8.GC_SCAVENGER": 3.4030000000000005,
+          "V8.GC_SCAVENGER_SCAVENGE": 3.374,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.05,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.019000000000000003,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.08800000000000001,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 2.8289999999999997,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.11,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 2.377,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.033,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.010000000000000002,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.098,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.032,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.024000000000000004,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.01,
+          "V8.GC_SCAVENGER_RESIZE_NEW_SPACE": 0.004,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.006,
+          "V8.GC_HEAP_EPILOGUE": 0.004,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.004,
+          "V8.GC_SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS": 0.01,
+          "V8.GC_HEAP_PROLOGUE_SAFEPOINT": 0.001,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.002,
+          "V8.GCIncrementalMarkingStart": 0.111,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.003,
+          "V8.GC_MC_INCREMENTAL_START": 0.101,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK_ROOTS": 0.01,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.009,
+          "V8.GCIncrementalMarking": 0.10600000000000001,
+          "V8.GC_MC_INCREMENTAL": 0.10500000000000001,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.017
+        },
+        "clockOffsetDriftUs": 43.0,
+        "workerPid": 42446,
+        "workerTid": 21824092,
+        "window": {
+          "start": 212886168401.00003,
+          "end": 212886239701.0
+        }
+      },
+      {
+        "pair": 4,
+        "variant": "prototype",
+        "dataReadyMs": 66.30000001192093,
+        "mode": "fast",
+        "gcUnionMs": 3.184,
+        "incrementalMarkingMs": 0,
+        "gcNameInclusiveMs": {
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.006,
+          "MinorGC": 3.175,
+          "V8.GC_HEAP_PROLOGUE": 0.004,
+          "V8.GCScavenger": 3.1139999999999994,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.003,
+          "V8.GC_SCAVENGER": 3.091,
+          "V8.GC_SCAVENGER_SCAVENGE": 3.064,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.036000000000000004,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.013999999999999999,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.068,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 2.626,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.10200000000000001,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 1.9659999999999997,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.025,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.01,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.092,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.027,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.02,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.006,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.004,
+          "V8.GC_HEAP_EPILOGUE": 0.004,
+          "V8.GC_SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS": 0.007,
+          "V8.GC_SCAVENGER_RESIZE_NEW_SPACE": 0.001,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.003,
+          "V8.GC_HEAP_PROLOGUE_SAFEPOINT": 0.002
+        },
+        "clockOffsetDriftUs": -45.25,
+        "workerPid": 42446,
+        "workerTid": 21824166,
+        "window": {
+          "start": 212886440376.25,
+          "end": 212886506676.25
+        }
+      },
+      {
+        "pair": 5,
+        "variant": "prototype",
+        "dataReadyMs": 111.80000001192093,
+        "mode": "slow",
+        "gcUnionMs": 17.977,
+        "incrementalMarkingMs": 13.912999999999986,
+        "gcNameInclusiveMs": {
+          "V8.GCIncrementalMarkingStart": 0.177,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.032,
+          "V8.GC_MC_INCREMENTAL_START": 0.168,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.002,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.034,
+          "V8.GC_MC_MARK_ROOTS": 0.048,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE": 0.002,
+          "V8.GCIncrementalMarking": 13.912999999999986,
+          "V8.GC_MC_INCREMENTAL": 13.499000000000002,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.32200000000000023,
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.004,
+          "MajorGC": 2.925,
+          "V8.GC_HEAP_PROLOGUE": 0.003,
+          "V8.GCFinalizeMC": 2.913,
+          "V8.GC_MARK_COMPACTOR": 2.911,
+          "V8.GC_HEAP_PROLOGUE_SAFEPOINT": 0.002,
+          "V8.GC_MC_PROLOGUE": 0.001,
+          "V8.GC_MC_MARK": 0.23,
+          "V8.GC_MC_MARK_FINISH_INCREMENTAL": 0.002,
+          "V8.GC_MC_MARK_CLIENT_HEAPS": 0.001,
+          "V8.GC_MC_MARK_RETAIN_MAPS": 0.003,
+          "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL": 0.127,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING": 0.06100000000000001,
+          "V8.GC_MC_MARK_EMBEDDER_TRACING": 0.011000000000000003,
+          "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL": 0.014,
+          "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR": 0.003,
+          "V8.GC_MC_CLEAR": 0.184,
+          "V8.GC_MC_CLEAR_JOIN_JOB": 0.175,
+          "V8.GC_MC_CLEAR_WEAK_COLLECTIONS": 0.001,
+          "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_MAPS": 0.009,
+          "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE": 0.006,
+          "V8.GC_MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE": 0.003,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL": 0.003,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRUSTED": 0.001,
+          "V8.GC_MC_CLEAR_WEAK_REFERENCES_TRIVIAL": 0.036,
+          "V8.GC_MC_CLEAR_JS_WEAK_REFERENCES": 0.001,
+          "V8.GC_MC_CLEAR_EXTERNAL_STRING_TABLE": 0.001,
+          "V8.GC_MC_CLEAR_SWEEP_EXTERNAL_POINTER_TABLE": 0.009,
+          "V8.GC_MC_CLEAR_STRING_TABLE": 0.020999999999999998,
+          "V8.GC_MC_SWEEP": 0.185,
+          "V8.GC_MC_EVACUATE": 2.366,
+          "V8.GC_MC_EVACUATE_PROLOGUE": 0.025,
+          "V8.GC_MC_EVACUATE_COPY": 1.575,
+          "V8.GC_MC_EVACUATE_COPY_PARALLEL": 1.417,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS": 0.752,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS": 0.093,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN": 0.628,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL": 0.563,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK": 0.002,
+          "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES": 0.025,
+          "V8.GC_MC_EVACUATE_CLEAN_UP": 0.005,
+          "V8.GC_MC_EVACUATE_EPILOGUE": 0.006,
+          "V8.GC_MC_SWEEP_NEW_LO": 0.001,
+          "V8.GC_MC_EVACUATE_REBALANCE": 0.001,
+          "V8.GC_MC_FINISH": 0.055,
+          "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS": 0.005,
+          "V8.GC_MC_SWEEP_START_JOBS": 0.009,
+          "V8.GC_MC_EPILOGUE": 0.001,
+          "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE": 0.009,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.005,
+          "V8.GC_HEAP_EPILOGUE": 0.003,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.003,
+          "MinorGC": 0.9550000000000001,
+          "V8.GCScavenger": 0.923,
+          "V8.GC_MC_COMPLETE_SWEEPING": 0.008,
+          "V8.GC_SCAVENGER": 0.873,
+          "V8.GC_SCAVENGER_SCAVENGE": 0.858,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.015,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.002,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.046,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 0.635,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.047,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 0.319,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.01,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.002,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.044,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.008,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.009000000000000001,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.004,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.008
+        },
+        "clockOffsetDriftUs": 7.75,
+        "workerPid": 42446,
+        "workerTid": 21824236,
+        "window": {
+          "start": 212886715004.0,
+          "end": 212886826804.0
+        }
+      },
+      {
+        "pair": 5,
+        "variant": "baseline",
+        "dataReadyMs": 68.60000002384186,
+        "mode": "fast",
+        "gcUnionMs": 3.658,
+        "incrementalMarkingMs": 0.056999999999999995,
+        "gcNameInclusiveMs": {
+          "V8.GC_HEAP_EXTERNAL_PROLOGUE": 0.007,
+          "MinorGC": 3.462999999999999,
+          "V8.GC_HEAP_PROLOGUE": 0.004,
+          "V8.GCScavenger": 3.39,
+          "V8.GC_TIME_TO_SAFEPOINT": 0.002,
+          "V8.GC_SCAVENGER": 3.3680000000000003,
+          "V8.GC_SCAVENGER_SCAVENGE": 3.3409999999999997,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY": 0.041,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL": 0.015000000000000001,
+          "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES": 0.079,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE": 2.8419999999999996,
+          "V8.GC_SCAVENGER_SCAVENGE_ROOTS": 0.16,
+          "V8.GC_SCAVENGER_SCAVENGE_PARALLEL": 1.6219999999999997,
+          "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS": 0.024,
+          "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL": 0.010000000000000002,
+          "V8.GC_SCAVENGER_SCAVENGE_FINALIZE": 0.096,
+          "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED": 0.026,
+          "V8.GC_SCAVENGER_FREE_REMEMBERED_SET": 0.023999999999999997,
+          "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS": 0.009000000000000001,
+          "V8.GC_SCAVENGER_RESIZE_NEW_SPACE": 0.001,
+          "V8.GC_HEAP_EPILOGUE_SAFEPOINT": 0.006,
+          "V8.GC_HEAP_EPILOGUE": 0.004,
+          "V8.GC_HEAP_EXTERNAL_EPILOGUE": 0.004,
+          "V8.GC_SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS": 0.009000000000000001,
+          "V8.GCIncrementalMarkingStart": 0.127,
+          "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED": 0.005,
+          "V8.GC_MC_INCREMENTAL_START": 0.113,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE": 0.002,
+          "V8.GC_MC_MARK_EMBEDDER_PROLOGUE": 0.008,
+          "V8.GC_MC_MARK_ROOTS": 0.011,
+          "V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE": 0.002,
+          "V8.GCIncrementalMarking": 0.056999999999999995,
+          "V8.GC_MC_INCREMENTAL": 0.055999999999999994,
+          "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING": 0.018000000000000002
+        },
+        "clockOffsetDriftUs": 11.75,
+        "workerPid": 42446,
+        "workerTid": 21824303,
+        "window": {
+          "start": 212887035197.99997,
+          "end": 212887103798.0
+        }
+      }
+    ],
+    "modes": {
+      "fast": {
+        "n": 5,
+        "gcUnionMedianMs": 3.658,
+        "incrementalMedianMs": 0.065,
+        "dataReadyMedianMs": 70.09999999403954
+      },
+      "slow": {
+        "n": 7,
+        "gcUnionMedianMs": 17.36,
+        "incrementalMedianMs": 12.896999999999998,
+        "dataReadyMedianMs": 109.5
+      }
+    }
+  },
+  "allocations": {
+    "sampling": {
+      "samplingInterval": 32768,
+      "stackDepth": 64,
+      "includeObjectsCollectedByMajorGC": true,
+      "includeObjectsCollectedByMinorGC": true
+    },
+    "rows": [
+      {
+        "pair": 0,
+        "variant": "baseline",
+        "workload": "wideSource2k",
+        "action": "filter-change",
+        "groups": {
+          "other": 34975432,
+          "evaluateAggregateFormulas": 26818716,
+          "pivotTable": 25906900,
+          "unattributedMissingNode": 188204,
+          "evaluateSourceFormulas": 53162528,
+          "deriveCategories": 27558364
+        },
+        "sampleBytes": 168610144,
+        "missingSamples": 1
+      },
+      {
+        "pair": 0,
+        "variant": "prototype",
+        "workload": "wideSource2k",
+        "action": "filter-change",
+        "groups": {
+          "unattributedMissingNode": 221072,
+          "other": 34450608,
+          "evaluateAggregateFormulas": 22309676,
+          "pivotTable": 25767536,
+          "evaluateSourceFormulas": 50413268,
+          "deriveCategories": 19573936
+        },
+        "sampleBytes": 152736096,
+        "missingSamples": 2
+      },
+      {
+        "pair": 1,
+        "variant": "prototype",
+        "workload": "wideSource2k",
+        "action": "filter-change",
+        "groups": {
+          "unattributedMissingNode": 188256,
+          "other": 33086416,
+          "evaluateAggregateFormulas": 24178348,
+          "pivotTable": 25927920,
+          "evaluateSourceFormulas": 50521236,
+          "deriveCategories": 18728928
+        },
+        "sampleBytes": 152631104,
+        "missingSamples": 1
+      },
+      {
+        "pair": 1,
+        "variant": "baseline",
+        "workload": "wideSource2k",
+        "action": "filter-change",
+        "groups": {
+          "other": 32651328,
+          "evaluateAggregateFormulas": 26880976,
+          "pivotTable": 27886540,
+          "evaluateSourceFormulas": 48337716,
+          "deriveCategories": 29499360,
+          "unattributedMissingNode": 188204
+        },
+        "sampleBytes": 165444124,
+        "missingSamples": 1
+      },
+      {
+        "pair": 0,
+        "variant": "baseline",
+        "workload": "sourceHeavy10k",
+        "action": "filter-change",
+        "groups": {
+          "unattributedMissingNode": 188204,
+          "other": 143227212,
+          "evaluateAggregateFormulas": 74084976,
+          "pivotTable": 17537368,
+          "deriveCategories": 15898020,
+          "evaluateSourceFormulas": 59576088
+        },
+        "sampleBytes": 310511868,
+        "missingSamples": 1
+      },
+      {
+        "pair": 0,
+        "variant": "prototype",
+        "workload": "sourceHeavy10k",
+        "action": "filter-change",
+        "groups": {
+          "other": 143897084,
+          "evaluateAggregateFormulas": 74757848,
+          "pivotTable": 18448644,
+          "evaluateSourceFormulas": 59296760,
+          "deriveCategories": 11224292,
+          "unattributedMissingNode": 188256
+        },
+        "sampleBytes": 307812884,
+        "missingSamples": 1
+      },
+      {
+        "pair": 1,
+        "variant": "prototype",
+        "workload": "sourceHeavy10k",
+        "action": "filter-change",
+        "groups": {
+          "unattributedMissingNode": 188256,
+          "other": 146898636,
+          "evaluateAggregateFormulas": 76985916,
+          "pivotTable": 18418812,
+          "evaluateSourceFormulas": 58440356,
+          "deriveCategories": 10637900
+        },
+        "sampleBytes": 311569876,
+        "missingSamples": 1
+      },
+      {
+        "pair": 1,
+        "variant": "baseline",
+        "workload": "sourceHeavy10k",
+        "action": "filter-change",
+        "groups": {
+          "other": 144400848,
+          "evaluateAggregateFormulas": 75430716,
+          "pivotTable": 17036928,
+          "deriveCategories": 17725148,
+          "evaluateSourceFormulas": 59753008,
+          "unattributedMissingNode": 188204
+        },
+        "sampleBytes": 314534852,
+        "missingSamples": 1
+      }
+    ],
+    "fixtures": {
+      "sourceHeavy10k": {
+        "categoryMedianBytes": {
+          "baseline": 16811584.0,
+          "prototype": 10931096.0
+        },
+        "categoryReductionPercent": 34.97878605609085,
+        "totalMedianBytes": {
+          "baseline": 312523360.0,
+          "prototype": 309691380.0
+        }
+      },
+      "wideSource2k": {
+        "categoryMedianBytes": {
+          "baseline": 28528862.0,
+          "prototype": 19151432.0
+        },
+        "categoryReductionPercent": 32.86997567586116,
+        "totalMedianBytes": {
+          "baseline": 167027134.0,
+          "prototype": 152683600.0
+        }
+      }
+    }
+  },
+  "versions": {
+    "node": "v26.13.1",
+    "playwright": "1.62.1",
+    "esbuild": "0.25.12"
+  },
+  "priorReceiptSha256": "7cad1082c3dcef673315d5183debf4ff27d439b20c80c04f7537a95cb29018dc",
+  "hostAudit": {
+    "classification": "shared-host cohort; not qualified for isolated performance attribution",
+    "rawMatchingSamples": 42,
+    "totalSamples": 76,
+    "notes": [
+      "AA has zero matching samples; main has 42 of 61 matching samples.",
+      "Tauri iOS build node launchers mostly report 0% CPU; a distinct Vite build reports active CPU.",
+      "Sampler is periodic and filters executable names; it cannot exclude other unsampled/native build activity. No observations excluded or rerun."
+    ],
+    "caseWindowsWithTwoSecondMargin": [
+      {
+        "browser": "chromium",
+        "workload": "wideSource2k",
+        "action": "source-correction",
+        "timestampedObservations": 32,
+        "samples": 6,
+        "matching": 0,
+        "activeCpuSamples": 0,
+        "maxCpu": 0
+      },
+      {
+        "browser": "chromium",
+        "workload": "wideSource2k",
+        "action": "filter-change",
+        "timestampedObservations": 32,
+        "samples": 6,
+        "matching": 0,
+        "activeCpuSamples": 0,
+        "maxCpu": 0
+      },
+      {
+        "browser": "chromium",
+        "workload": "sourceHeavy10k",
+        "action": "source-correction",
+        "timestampedObservations": 32,
+        "samples": 9,
+        "matching": 0,
+        "activeCpuSamples": 0,
+        "maxCpu": 0
+      },
+      {
+        "browser": "chromium",
+        "workload": "sourceHeavy10k",
+        "action": "filter-change",
+        "timestampedObservations": 32,
+        "samples": 11,
+        "matching": 8,
+        "activeCpuSamples": 8,
+        "maxCpu": 293.4
+      },
+      {
+        "browser": "chromium",
+        "workload": "simple1k",
+        "action": "filter-change",
+        "timestampedObservations": 32,
+        "samples": 3,
+        "matching": 3,
+        "activeCpuSamples": 3,
+        "maxCpu": 293.4
+      },
+      {
+        "browser": "webkit",
+        "workload": "wideSource2k",
+        "action": "source-correction",
+        "timestampedObservations": 32,
+        "samples": 7,
+        "matching": 7,
+        "activeCpuSamples": 2,
+        "maxCpu": 139.9
+      },
+      {
+        "browser": "webkit",
+        "workload": "wideSource2k",
+        "action": "filter-change",
+        "timestampedObservations": 32,
+        "samples": 7,
+        "matching": 7,
+        "activeCpuSamples": 0,
+        "maxCpu": 0
+      },
+      {
+        "browser": "webkit",
+        "workload": "sourceHeavy10k",
+        "action": "source-correction",
+        "timestampedObservations": 32,
+        "samples": 12,
+        "matching": 12,
+        "activeCpuSamples": 0,
+        "maxCpu": 0
+      },
+      {
+        "browser": "webkit",
+        "workload": "sourceHeavy10k",
+        "action": "filter-change",
+        "timestampedObservations": 32,
+        "samples": 12,
+        "matching": 12,
+        "activeCpuSamples": 0,
+        "maxCpu": 0
+      },
+      {
+        "browser": "webkit",
+        "workload": "simple1k",
+        "action": "filter-change",
+        "timestampedObservations": 32,
+        "samples": 3,
+        "matching": 3,
+        "activeCpuSamples": 0,
+        "maxCpu": 0
+      }
+    ]
+  },
+  "rawSha256": "a38fb5cb7f0c16d33d68e70dd5c4411cd419dffe5f5bca64fab5c04ef48c1b78",
+  "archivedFileCount": 81,
+  "uniqueBlobCount": 54
+}

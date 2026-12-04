@@ -1,0 +1,10 @@
+START control
+LAYERS control 240 draws 201
+PASS control
+START paint
+LAYERS paint 240 draws 201
+PASS paint
+START visibility
+LAYERS visibility 101 draws 82
+PASS visibility
+COMPLETE /tmp/linked-layer-spike-r2

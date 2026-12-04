@@ -1,0 +1,25 @@
+{
+  "scope": "four diagnostic Rust replays, 32 cards, 2000 rows, 128 root categories, 25 formulas",
+  "harness": {
+    "linked-cumulative-bridge.mjs": "1046419fcc1569fc2c48937de117f9404a639b19f34c1f112d90b8d4f8dd2127",
+    "linked-cumulative-browser.mjs": "7566d6349f421ae937ae21c936fe6db37d5b444b7ff818517c786a473dc4e998",
+    "linked-cumulative-build.mjs": "fd5eaacd40cd2db882fee78c3aeda4e2f35345ecacbca7e17c83152cadf3c911",
+    "linked-cumulative-contract.mjs": "a8fa89e547a33911727be7d345c8a807aa69c8c3af86f9cfdb5c54f5d3ad06b0",
+    "linked-cumulative-core.mjs": "fe6b8a936dc0d27a8a6372178659d8635181b6d5953dc4838665bfaab6399bd7",
+    "linked-cumulative-memory.mjs": "a6426dc4fe99d4416ed34d8c497db9f1aa12a4da4005a75c1ea7e94a2f222c51",
+    "linked-cumulative-observer.mjs": "819fcff19f5bb79f232352ba34d91c7df9b420415088949702c2c065c4fcb3ad",
+    "linked-cumulative-report.mjs": "4b03936a12ed54956f876df0edf11e1b67e30f22e3216f058cf280da951b83fd"
+  },
+  "node": "v26.13.1",
+  "expectedRefs": {
+    "baseline": "fc0b7136598bce5bf1926aaeaa291b2d77ab01ab",
+    "candidate": "428d909337f1c35830e1bb8b64559f51a19dbdb9"
+  },
+  "order": [
+    "webkit:baseline"
+  ],
+  "retryOf": "/tmp/linked-rust-large-four",
+  "readinessTimeoutMs": 60000,
+  "scriptHash": "f12df99bf7350071ef286d32d2fe0f161e1363efc755bad11067c4807e622a43",
+  "startedAt": "2026-12-02T22:03:20.788Z"
+}

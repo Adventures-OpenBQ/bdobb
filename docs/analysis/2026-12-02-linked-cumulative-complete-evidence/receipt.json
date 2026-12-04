@@ -1,0 +1,76 @@
+{
+  "status": "complete",
+  "conditions": 6,
+  "acceptedPairs": 120,
+  "acceptedReplays": 240,
+  "diagnosticReplays": 12,
+  "sources": [
+    {
+      "condition": "chromium-typescript-32-wide",
+      "path": "/tmp/linked-cumulative-shipping-core32-complete-r2",
+      "hashes": {
+        "chromium-typescript-32-wide-samples.json.gz": "f7cb74bffc4787fb96309fd023f410899f8a79967f2d5a666379eadd32d079fc",
+        "chromium-typescript-32-wide-diagnostics.json.gz": "b495f271b2a7cd4af2040c808f7fc3e309779a105b6d7b9c29a814e76bb40830",
+        "chromium-typescript-32-wide-summary.json.gz": "d3c0395b2b0943ff6f4affb21d437f7ed2ff39ed5aaddf3c8454087183dd009f",
+        "chromium-typescript-32-wide-run.json.gz": "3d443e175737a10f246199fe66bf9676f2c074059735c93c09f0854d83a3d3ba",
+        "chromium-typescript-32-wide-complete.json.gz": "cd18e6519dedcc47cfaabe933066619556c2b85a09814124a8de857978f1a988"
+      }
+    },
+    {
+      "condition": "chromium-typescript-8-wide",
+      "path": "/tmp/linked-typescript-remaining-r5/measured/chromium-typescript-8-wide",
+      "hashes": {
+        "chromium-typescript-8-wide-samples.json.gz": "0246af07f1484a3f1e1695ece5515d763d44667296093a93aee4c4ac52ba50cd",
+        "chromium-typescript-8-wide-diagnostics.json.gz": "b1d1d049c82d4a3d96e2bf533817b2c96910feede3e1b9857460c29e905642f7",
+        "chromium-typescript-8-wide-summary.json.gz": "3f1c20417eaea06e649779bf5eb61034bf41d184771bdf3017c69470b36da5f5",
+        "chromium-typescript-8-wide-run.json.gz": "a81891167270f38edf94576705e3a1e0238a3b6883fb51876cf1473c2b676e10",
+        "chromium-typescript-8-wide-complete.json.gz": "b7f03a03b102a626adbd436f37e105ec487465ca75e5ed3dc092e32133513f90"
+      }
+    },
+    {
+      "condition": "chromium-typescript-8-labels",
+      "path": "/tmp/linked-typescript-remaining-r5/measured/chromium-typescript-8-labels",
+      "hashes": {
+        "chromium-typescript-8-labels-samples.json.gz": "b5a53f9410843f0d5cb6180b0a91d97a1e2e60a2f166a73b4b11d9f5b8a542c3",
+        "chromium-typescript-8-labels-diagnostics.json.gz": "5521ce17dd5b6529b5ce6048ec3693cdf03ad17460a1cd6247d6580273813634",
+        "chromium-typescript-8-labels-summary.json.gz": "475e41e22fdc7f7452959acce18cdea60090bc3c311e210d3b6d7b2bb5c64161",
+        "chromium-typescript-8-labels-run.json.gz": "504f05ffb556d03e2edb72ce98e299f3eecce4cc494edeabf832a3d75e1015d4",
+        "chromium-typescript-8-labels-complete.json.gz": "7f77182c9286034cd862c16b280868f84e7f1e5d73038a65ee28d9765a7c313f"
+      }
+    },
+    {
+      "condition": "webkit-typescript-8-wide",
+      "path": "/tmp/linked-typescript-remaining-r5/measured/webkit-typescript-8-wide",
+      "hashes": {
+        "webkit-typescript-8-wide-samples.json.gz": "8fb2c8a4088f124f65c8a5b95b678d08783b307008ce25865c082d2ce5e87455",
+        "webkit-typescript-8-wide-diagnostics.json.gz": "617cd659a7966bded2ea91c5d2cf81f6399efb5e0d55ad2056ce867412ec1ba8",
+        "webkit-typescript-8-wide-summary.json.gz": "fd0e32bb23abfa6daeef8be36ae561ba65e11cc1903186409bccff20937d7e22",
+        "webkit-typescript-8-wide-run.json.gz": "094a360fd28a698347522eeb8cf4c1251e03ebad8e59942edf731532fbe5ecbd",
+        "webkit-typescript-8-wide-complete.json.gz": "d673a3f153aab7fe4e461fa5868d9a6d80a8edf9e282aa3f99c5e2f81cd37acc"
+      }
+    },
+    {
+      "condition": "webkit-typescript-32-wide",
+      "path": "/tmp/linked-typescript-remaining-r5/measured/webkit-typescript-32-wide",
+      "hashes": {
+        "webkit-typescript-32-wide-samples.json.gz": "abb8d23aa4481573d4d541d88c03dec9dc0fda1fa3471a7a68099015376b8e49",
+        "webkit-typescript-32-wide-diagnostics.json.gz": "82126b364eba8f4b9bbdb4ac91531c80ccbf4cedf3e26c202f58555c17af52d1",
+        "webkit-typescript-32-wide-summary.json.gz": "0a35a4bca815571680552d0e4067e1b8c0521e726631b9bcd16920d0d4424eba",
+        "webkit-typescript-32-wide-run.json.gz": "60fa2ef293854ab60e2a604d91bcbf2300ec64ff805a34a20890f1746eb6ba80",
+        "webkit-typescript-32-wide-complete.json.gz": "4fa8f2ae43a7d8dfdf26fccbd25a2478a26cf1f07ba6ba3cc482aad2b2769acc"
+      }
+    },
+    {
+      "condition": "webkit-typescript-8-labels",
+      "path": "/tmp/linked-typescript-remaining-r5/measured/webkit-typescript-8-labels",
+      "hashes": {
+        "webkit-typescript-8-labels-samples.json.gz": "696c228c4783ca300c1bb9ec4a6a2f53c80c49d522e9d5b4896a7915579ab3b4",
+        "webkit-typescript-8-labels-diagnostics.json.gz": "8465ef5aa0e6055ab6101429a1d09ddeed4b7391680d4da3b9fd481da0af8d43",
+        "webkit-typescript-8-labels-summary.json.gz": "2ae5e9732cec04e4c742cfcc3ecb5373cafe6872726426b2f8f390fc43e21aa0",
+        "webkit-typescript-8-labels-run.json.gz": "7b6ddb67f04b8173bb143a823b3e7348d6f94243413821e3100393ede1fd713c",
+        "webkit-typescript-8-labels-complete.json.gz": "7a59683c8efbfc14fc5978809a6dd432462ac71c7ce390f6db1859f6247f1bc9"
+      }
+    }
+  ],
+  "taskTimeMeaning": "Sum of renderer TaskDuration over action-plus-quiet intervals; excludes worker CPU"
+}

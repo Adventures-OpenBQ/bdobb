@@ -1,0 +1,3002 @@
+{
+  "scope": "Documentation and archived research evidence only; no runtime source or benchmark reruns",
+  "base": "f45ccfabc29fbaf51374e4bd6cf75a6f7db4373f",
+  "normalization": "Machine home-directory prefixes replaced with <user-home>; original file/content hashes are retained separately. Existing archived redactions remain unchanged. No metric or observation was dropped. Source digest values under path/key/token-named fields are represented as explicit {sha256: value} metadata objects to distinguish them from credentials; exact digests and source hashes remain available. Historical nested receipt packaging hashes are not silently rewritten; published hashes in this manifest are authoritative for this PR.",
+  "entries": [
+    {
+      "path": "docs/analysis/2026-12-03-category-row-experiment-plan.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "bf35984a11605af2543bf5ef7e49bde2bb6521df229123beefd9630973e62c54",
+      "sourceContentSha256": "bf35984a11605af2543bf5ef7e49bde2bb6521df229123beefd9630973e62c54",
+      "publishedFileSha256": "bf35984a11605af2543bf5ef7e49bde2bb6521df229123beefd9630973e62c54",
+      "publishedContentSha256": "bf35984a11605af2543bf5ef7e49bde2bb6521df229123beefd9630973e62c54",
+      "bytes": 2239,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-category-row-experiment.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "007ccdc2cf6a8488070efc5e564e8dca9dbcfb58d3a4987f09eafc8474ee5921",
+      "sourceContentSha256": "007ccdc2cf6a8488070efc5e564e8dca9dbcfb58d3a4987f09eafc8474ee5921",
+      "publishedFileSha256": "007ccdc2cf6a8488070efc5e564e8dca9dbcfb58d3a4987f09eafc8474ee5921",
+      "publishedContentSha256": "007ccdc2cf6a8488070efc5e564e8dca9dbcfb58d3a4987f09eafc8474ee5921",
+      "bytes": 11699,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-category-row-experiment-raw.json.gz",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "7cad1082c3dcef673315d5183debf4ff27d439b20c80c04f7537a95cb29018dc",
+      "sourceContentSha256": "81509af65cee541c5218855ad095471cbdd992a79a63fcf64b707a924779d0f2",
+      "publishedFileSha256": "7cad1082c3dcef673315d5183debf4ff27d439b20c80c04f7537a95cb29018dc",
+      "publishedContentSha256": "81509af65cee541c5218855ad095471cbdd992a79a63fcf64b707a924779d0f2",
+      "bytes": 3139515,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-category-row-experiment-summary.json",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "e5e6069521f5a67ceeb3e9391409791ed1b8faad13cb532f9aad81941109037c",
+      "sourceContentSha256": "e5e6069521f5a67ceeb3e9391409791ed1b8faad13cb532f9aad81941109037c",
+      "publishedFileSha256": "e5e6069521f5a67ceeb3e9391409791ed1b8faad13cb532f9aad81941109037c",
+      "publishedContentSha256": "e5e6069521f5a67ceeb3e9391409791ed1b8faad13cb532f9aad81941109037c",
+      "bytes": 31436,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-category-source-correction-raw.json.gz",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "a38fb5cb7f0c16d33d68e70dd5c4411cd419dffe5f5bca64fab5c04ef48c1b78",
+      "sourceContentSha256": "4a746536fd3405a3d49222531af6fc79699e0311f595713ab41866bd749fa33b",
+      "publishedFileSha256": "a38fb5cb7f0c16d33d68e70dd5c4411cd419dffe5f5bca64fab5c04ef48c1b78",
+      "publishedContentSha256": "4a746536fd3405a3d49222531af6fc79699e0311f595713ab41866bd749fa33b",
+      "bytes": 11776187,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-category-source-correction.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "08fece9f80dccf20ca479121475cbf3c999287957a5e67bb6e48ec1002f3ace5",
+      "sourceContentSha256": "08fece9f80dccf20ca479121475cbf3c999287957a5e67bb6e48ec1002f3ace5",
+      "publishedFileSha256": "08fece9f80dccf20ca479121475cbf3c999287957a5e67bb6e48ec1002f3ace5",
+      "publishedContentSha256": "08fece9f80dccf20ca479121475cbf3c999287957a5e67bb6e48ec1002f3ace5",
+      "bytes": 8848,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-category-source-correction-summary.json",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "11d7f909628965168e596275a264b592a831284a2bc150ca6e36fcffc00176c0",
+      "sourceContentSha256": "11d7f909628965168e596275a264b592a831284a2bc150ca6e36fcffc00176c0",
+      "publishedFileSha256": "11d7f909628965168e596275a264b592a831284a2bc150ca6e36fcffc00176c0",
+      "publishedContentSha256": "11d7f909628965168e596275a264b592a831284a2bc150ca6e36fcffc00176c0",
+      "bytes": 75316,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-category-source-correction-plan.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "f56b2f9137d3d3d1b4f56a6ce905785e5d1b3aef2b77f5f073362a51bfe47b36",
+      "sourceContentSha256": "f56b2f9137d3d3d1b4f56a6ce905785e5d1b3aef2b77f5f073362a51bfe47b36",
+      "publishedFileSha256": "f56b2f9137d3d3d1b4f56a6ce905785e5d1b3aef2b77f5f073362a51bfe47b36",
+      "publishedContentSha256": "f56b2f9137d3d3d1b4f56a6ce905785e5d1b3aef2b77f5f073362a51bfe47b36",
+      "bytes": 6483,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-long-lived-worker.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "21ff52c907f6acea1f4f2c3832fded3a98397d177616aedfa872522f608577a5",
+      "sourceContentSha256": "21ff52c907f6acea1f4f2c3832fded3a98397d177616aedfa872522f608577a5",
+      "publishedFileSha256": "21ff52c907f6acea1f4f2c3832fded3a98397d177616aedfa872522f608577a5",
+      "publishedContentSha256": "21ff52c907f6acea1f4f2c3832fded3a98397d177616aedfa872522f608577a5",
+      "bytes": 11682,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-long-lived-worker-summary.json",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "565a1dcf861db5d033cae6c703689988dbcce0ebc5e33c83c88a842486f9e352",
+      "sourceContentSha256": "565a1dcf861db5d033cae6c703689988dbcce0ebc5e33c83c88a842486f9e352",
+      "publishedFileSha256": "565a1dcf861db5d033cae6c703689988dbcce0ebc5e33c83c88a842486f9e352",
+      "publishedContentSha256": "565a1dcf861db5d033cae6c703689988dbcce0ebc5e33c83c88a842486f9e352",
+      "bytes": 236471,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-long-lived-worker-raw.json.gz",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "055523fa1afd86000bc74f7d555ac0eb22be6b35aaaa89b06d71f399c4101672",
+      "sourceContentSha256": "0293c430b0b1dc20e7b8fa865aebcbfc65ca7d465b856e594c70b099296142b7",
+      "publishedFileSha256": "055523fa1afd86000bc74f7d555ac0eb22be6b35aaaa89b06d71f399c4101672",
+      "publishedContentSha256": "0293c430b0b1dc20e7b8fa865aebcbfc65ca7d465b856e594c70b099296142b7",
+      "bytes": 3140135,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-long-lived-worker-plan.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "ffcc1255fa3438821f9b104daa089fcf279c3cd6a309ccfefcf90a7b72150a78",
+      "sourceContentSha256": "ffcc1255fa3438821f9b104daa089fcf279c3cd6a309ccfefcf90a7b72150a78",
+      "publishedFileSha256": "ffcc1255fa3438821f9b104daa089fcf279c3cd6a309ccfefcf90a7b72150a78",
+      "publishedContentSha256": "ffcc1255fa3438821f9b104daa089fcf279c3cd6a309ccfefcf90a7b72150a78",
+      "bytes": 3803,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-spread-paced-tails.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "b5d212cfecfa5e50987d1b48e64ab7372975e16be1425c40298a4170425d4aae",
+      "sourceContentSha256": "b5d212cfecfa5e50987d1b48e64ab7372975e16be1425c40298a4170425d4aae",
+      "publishedFileSha256": "b5d212cfecfa5e50987d1b48e64ab7372975e16be1425c40298a4170425d4aae",
+      "publishedContentSha256": "b5d212cfecfa5e50987d1b48e64ab7372975e16be1425c40298a4170425d4aae",
+      "bytes": 8479,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-spread-paced-tails-summary.json",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "4cbb2a5a8f93670c4d539cb0ceeadc2ad9d5710988d3f376fd4ea26db856bd75",
+      "sourceContentSha256": "4cbb2a5a8f93670c4d539cb0ceeadc2ad9d5710988d3f376fd4ea26db856bd75",
+      "publishedFileSha256": "4cbb2a5a8f93670c4d539cb0ceeadc2ad9d5710988d3f376fd4ea26db856bd75",
+      "publishedContentSha256": "4cbb2a5a8f93670c4d539cb0ceeadc2ad9d5710988d3f376fd4ea26db856bd75",
+      "bytes": 491062,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-spread-paced-tails-raw.json.gz",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "12bba44e932134a657dd2cdda201931c47013363c61c2acb57246e6579abfbf4",
+      "sourceContentSha256": "16237d7b6039be931f62fcaaee8d1d742ead0a899162a1a9f401ce1f97655c64",
+      "publishedFileSha256": "12bba44e932134a657dd2cdda201931c47013363c61c2acb57246e6579abfbf4",
+      "publishedContentSha256": "16237d7b6039be931f62fcaaee8d1d742ead0a899162a1a9f401ce1f97655c64",
+      "bytes": 9716541,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-spread-paced-tails-plan.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "74ecc191ccfd55bf049df64133a4e9642f82adae33c73620e745ad5f35e06293",
+      "sourceContentSha256": "74ecc191ccfd55bf049df64133a4e9642f82adae33c73620e745ad5f35e06293",
+      "publishedFileSha256": "74ecc191ccfd55bf049df64133a4e9642f82adae33c73620e745ad5f35e06293",
+      "publishedContentSha256": "74ecc191ccfd55bf049df64133a4e9642f82adae33c73620e745ad5f35e06293",
+      "bytes": 4276,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-source-failure-allocation-summary.json",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "bbcb65f2d30e6f9cd1bf73188fa908fce08d8988efefa788f6d54e098e1b3c0d",
+      "sourceContentSha256": "bbcb65f2d30e6f9cd1bf73188fa908fce08d8988efefa788f6d54e098e1b3c0d",
+      "publishedFileSha256": "bbcb65f2d30e6f9cd1bf73188fa908fce08d8988efefa788f6d54e098e1b3c0d",
+      "publishedContentSha256": "bbcb65f2d30e6f9cd1bf73188fa908fce08d8988efefa788f6d54e098e1b3c0d",
+      "bytes": 138139,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-source-failure-allocation-plan.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "1ac6f9d0798b891cb62bedafe62f99384e94115a8e88a12d947c184b37da6701",
+      "sourceContentSha256": "1ac6f9d0798b891cb62bedafe62f99384e94115a8e88a12d947c184b37da6701",
+      "publishedFileSha256": "1ac6f9d0798b891cb62bedafe62f99384e94115a8e88a12d947c184b37da6701",
+      "publishedContentSha256": "1ac6f9d0798b891cb62bedafe62f99384e94115a8e88a12d947c184b37da6701",
+      "bytes": 4057,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-source-failure-allocation.md",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "9140bd95652726e0bb25ba1fb2ce2a38133b75c3b84446466e45cc57dc1a1d01",
+      "sourceContentSha256": "9140bd95652726e0bb25ba1fb2ce2a38133b75c3b84446466e45cc57dc1a1d01",
+      "publishedFileSha256": "6484e218996281d518870ab1526c4bd1630ca7e1849108d7d1847ae612e871ed",
+      "publishedContentSha256": "6484e218996281d518870ab1526c4bd1630ca7e1849108d7d1847ae612e871ed",
+      "bytes": 8225,
+      "normalized": true,
+      "publicationNote": "Clarified paired-median wording and Map-enumeration counter units; original observations unchanged."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-source-failure-allocation-raw.json.gz",
+      "source": "bonsai:fc9c5332105d97e0aebb3d5b7e81ba03e37cbd4c",
+      "sourceFileSha256": "215a7e26a899d856dd6018f1983b1d6720164befb2de2f0bf0f4fae8dfd50bc6",
+      "sourceContentSha256": "724dc78231da721c99d6534e154bd3e9f895a28b5789aa4fade061db68179042",
+      "publishedFileSha256": "215a7e26a899d856dd6018f1983b1d6720164befb2de2f0bf0f4fae8dfd50bc6",
+      "publishedContentSha256": "724dc78231da721c99d6534e154bd3e9f895a28b5789aa4fade061db68179042",
+      "bytes": 3116432,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-pivot-chromium-filter-raw.json.gz",
+      "source": "bonsai:f6ba7f3a",
+      "sourceFileSha256": "15d529451462b1ee1b55f020bdbbaed539565c176e6e194250d1dcfa1e4cb96e",
+      "sourceContentSha256": "5f8bffcc685670bff7b1f16f356a02263156c75d975684323686eee58cfa7eb2",
+      "publishedFileSha256": "c7e2f3d38d48fe202cf9e6c291c7a523378dba10b3c6f54e3bebbfd044ff78e8",
+      "publishedContentSha256": "618b13770a8437b370064563e242ea6c31e321237ab1932355d729da2402c052",
+      "bytes": 798135,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-pivot-chromium-filter-summary.json",
+      "source": "bonsai:f6ba7f3a",
+      "sourceFileSha256": "505bd59f2d074719f61dee23e6fe0916f5b4d7f25bee74665aa6f8261719b21e",
+      "sourceContentSha256": "505bd59f2d074719f61dee23e6fe0916f5b4d7f25bee74665aa6f8261719b21e",
+      "publishedFileSha256": "1fcdd91eb4784604978777ab629d45c4e09b547bd721965514d3ef65b602ef4e",
+      "publishedContentSha256": "1fcdd91eb4784604978777ab629d45c4e09b547bd721965514d3ef65b602ef4e",
+      "bytes": 53219,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-pivot-chromium-filter-v8-trace.json.gz",
+      "source": "bonsai:f6ba7f3a",
+      "sourceFileSha256": "b0ced26f565688e2d8091d86f7496764c420697d9f90fa7c0db127fdd172ca74",
+      "sourceContentSha256": "15599b3a8ee7db49cedea17556c3b1c0683a1f0f08a9f3c4cb13f95d16c6ef4c",
+      "publishedFileSha256": "b0ced26f565688e2d8091d86f7496764c420697d9f90fa7c0db127fdd172ca74",
+      "publishedContentSha256": "15599b3a8ee7db49cedea17556c3b1c0683a1f0f08a9f3c4cb13f95d16c6ef4c",
+      "bytes": 6355714,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-pivot-chromium-filter.md",
+      "source": "bonsai:f6ba7f3a",
+      "sourceFileSha256": "ef28638d838e5b264daf18578c5f78410f7f4ac92c6f0eecfbc87c80cf2cdca9",
+      "sourceContentSha256": "ef28638d838e5b264daf18578c5f78410f7f4ac92c6f0eecfbc87c80cf2cdca9",
+      "publishedFileSha256": "ef28638d838e5b264daf18578c5f78410f7f4ac92c6f0eecfbc87c80cf2cdca9",
+      "publishedContentSha256": "ef28638d838e5b264daf18578c5f78410f7f4ac92c6f0eecfbc87c80cf2cdca9",
+      "bytes": 7728,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-experiment.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "304f818d6b2c9eda67616bce9029936d1ef0a5a586b27d4cff8a03180c4ff839",
+      "sourceContentSha256": "304f818d6b2c9eda67616bce9029936d1ef0a5a586b27d4cff8a03180c4ff839",
+      "publishedFileSha256": "304f818d6b2c9eda67616bce9029936d1ef0a5a586b27d4cff8a03180c4ff839",
+      "publishedContentSha256": "304f818d6b2c9eda67616bce9029936d1ef0a5a586b27d4cff8a03180c4ff839",
+      "bytes": 8545,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-results.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "9e6b6e01e1ecb167af43458a821de6da2865251a5886bb25b005afba5ce5ed24",
+      "sourceContentSha256": "9e6b6e01e1ecb167af43458a821de6da2865251a5886bb25b005afba5ce5ed24",
+      "publishedFileSha256": "9e6b6e01e1ecb167af43458a821de6da2865251a5886bb25b005afba5ce5ed24",
+      "publishedContentSha256": "9e6b6e01e1ecb167af43458a821de6da2865251a5886bb25b005afba5ce5ed24",
+      "bytes": 8393,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-actions.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "0f11fd6d757e605d9ad98842d83c2550e736f8eaf08ef7bc2d09104ba3cdf7ff",
+      "sourceContentSha256": "0f11fd6d757e605d9ad98842d83c2550e736f8eaf08ef7bc2d09104ba3cdf7ff",
+      "publishedFileSha256": "0f11fd6d757e605d9ad98842d83c2550e736f8eaf08ef7bc2d09104ba3cdf7ff",
+      "publishedContentSha256": "0f11fd6d757e605d9ad98842d83c2550e736f8eaf08ef7bc2d09104ba3cdf7ff",
+      "bytes": 3744,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-controls.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "425681b6ccce30a04cd3597f719c4804252a8743431ba82eaded12ca77c346c4",
+      "sourceContentSha256": "425681b6ccce30a04cd3597f719c4804252a8743431ba82eaded12ca77c346c4",
+      "publishedFileSha256": "425681b6ccce30a04cd3597f719c4804252a8743431ba82eaded12ca77c346c4",
+      "publishedContentSha256": "425681b6ccce30a04cd3597f719c4804252a8743431ba82eaded12ca77c346c4",
+      "bytes": 7492,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-webkit32-controls.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "bccf4876d98714f0a9b5883d0a71335328bee2c2826c4eba67f31d88895a8869",
+      "sourceContentSha256": "bccf4876d98714f0a9b5883d0a71335328bee2c2826c4eba67f31d88895a8869",
+      "publishedFileSha256": "bccf4876d98714f0a9b5883d0a71335328bee2c2826c4eba67f31d88895a8869",
+      "publishedContentSha256": "bccf4876d98714f0a9b5883d0a71335328bee2c2826c4eba67f31d88895a8869",
+      "bytes": 5364,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-large-results.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "3268564c73a92d36bf567e95bf52f4944d29394fb13a45c0db854b8b43cb4975",
+      "sourceContentSha256": "3268564c73a92d36bf567e95bf52f4944d29394fb13a45c0db854b8b43cb4975",
+      "publishedFileSha256": "3268564c73a92d36bf567e95bf52f4944d29394fb13a45c0db854b8b43cb4975",
+      "publishedContentSha256": "3268564c73a92d36bf567e95bf52f4944d29394fb13a45c0db854b8b43cb4975",
+      "bytes": 5347,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-runbook.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8197d47d7e2e2316ee8ad1f9c0cba63ff90679ac0814725af4122388e643590d",
+      "sourceContentSha256": "8197d47d7e2e2316ee8ad1f9c0cba63ff90679ac0814725af4122388e643590d",
+      "publishedFileSha256": "8197d47d7e2e2316ee8ad1f9c0cba63ff90679ac0814725af4122388e643590d",
+      "publishedContentSha256": "8197d47d7e2e2316ee8ad1f9c0cba63ff90679ac0814725af4122388e643590d",
+      "bytes": 4505,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-results.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6fceeb2a264045d6323a9bb20bef7e563b31d7ebe71c3e157275078ec3ad72e0",
+      "sourceContentSha256": "6fceeb2a264045d6323a9bb20bef7e563b31d7ebe71c3e157275078ec3ad72e0",
+      "publishedFileSha256": "6fceeb2a264045d6323a9bb20bef7e563b31d7ebe71c3e157275078ec3ad72e0",
+      "publishedContentSha256": "6fceeb2a264045d6323a9bb20bef7e563b31d7ebe71c3e157275078ec3ad72e0",
+      "bytes": 8616,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-timings.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6b1e76bec5cb945e57d84f001b5d329334cf3b9a0498e7f939252d0dd36feb98",
+      "sourceContentSha256": "6b1e76bec5cb945e57d84f001b5d329334cf3b9a0498e7f939252d0dd36feb98",
+      "publishedFileSha256": "6b1e76bec5cb945e57d84f001b5d329334cf3b9a0498e7f939252d0dd36feb98",
+      "publishedContentSha256": "6b1e76bec5cb945e57d84f001b5d329334cf3b9a0498e7f939252d0dd36feb98",
+      "bytes": 11238,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-core32-results.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "3c40672eee7f9e54fd254029eb30d34e8466ef0f0228844d0259a7de998a78a8",
+      "sourceContentSha256": "3c40672eee7f9e54fd254029eb30d34e8466ef0f0228844d0259a7de998a78a8",
+      "publishedFileSha256": "3c40672eee7f9e54fd254029eb30d34e8466ef0f0228844d0259a7de998a78a8",
+      "publishedContentSha256": "3c40672eee7f9e54fd254029eb30d34e8466ef0f0228844d0259a7de998a78a8",
+      "bytes": 5635,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-layer-spike-r2.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d5949e04d56467f86b6a106582e262098c15c3901f7fa42d38816abd76b2ac5a",
+      "sourceContentSha256": "d5949e04d56467f86b6a106582e262098c15c3901f7fa42d38816abd76b2ac5a",
+      "publishedFileSha256": "d5949e04d56467f86b6a106582e262098c15c3901f7fa42d38816abd76b2ac5a",
+      "publishedContentSha256": "d5949e04d56467f86b6a106582e262098c15c3901f7fa42d38816abd76b2ac5a",
+      "bytes": 8062,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-invalid-r1-paint-layers.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "23a861468f3e8e5a06dc3e6075d524dc431d088a5602102eaad516d08022ee1c",
+      "sourceContentSha256": "383a4f482e644f6f47c8678eaeb19b2b5545e273052c7ba2020b8d5199ef9172",
+      "publishedFileSha256": "23a861468f3e8e5a06dc3e6075d524dc431d088a5602102eaad516d08022ee1c",
+      "publishedContentSha256": "383a4f482e644f6f47c8678eaeb19b2b5545e273052c7ba2020b8d5199ef9172",
+      "bytes": 365,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/summary.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b614ee4195bcb6138d75e9918c37ec3b199c94721ac6f0435620906b6f34fc41",
+      "sourceContentSha256": "b614ee4195bcb6138d75e9918c37ec3b199c94721ac6f0435620906b6f34fc41",
+      "publishedFileSha256": "b614ee4195bcb6138d75e9918c37ec3b199c94721ac6f0435620906b6f34fc41",
+      "publishedContentSha256": "b614ee4195bcb6138d75e9918c37ec3b199c94721ac6f0435620906b6f34fc41",
+      "bytes": 4990,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-paint-paint-guards.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "48908fa5086e1728b44d80c84ff8d3f6264199b236758573ea0b022bc896ce25",
+      "sourceContentSha256": "0aaa20b395a1a3c9b81dc7952a4de00dfb84db521c7d4af65dd9119d2d51e5cb",
+      "publishedFileSha256": "48908fa5086e1728b44d80c84ff8d3f6264199b236758573ea0b022bc896ce25",
+      "publishedContentSha256": "0aaa20b395a1a3c9b81dc7952a4de00dfb84db521c7d4af65dd9119d2d51e5cb",
+      "bytes": 196,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-layer-spike-r1.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "654c6e3e2638310d73e30dafcd77772821dcf140d94180282aaef85c3d35c841",
+      "sourceContentSha256": "654c6e3e2638310d73e30dafcd77772821dcf140d94180282aaef85c3d35c841",
+      "publishedFileSha256": "654c6e3e2638310d73e30dafcd77772821dcf140d94180282aaef85c3d35c841",
+      "publishedContentSha256": "654c6e3e2638310d73e30dafcd77772821dcf140d94180282aaef85c3d35c841",
+      "bytes": 7903,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-invalid-r1-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "f63f13aaf3059b9291e4cd98f9959d027ee612c5f8464989df201614c17eac1a",
+      "sourceContentSha256": "bbcfa2ef8102c8c149a24fba5cf1488d2c3afb0a894fc271ff63c0ced408b135",
+      "publishedFileSha256": "f63f13aaf3059b9291e4cd98f9959d027ee612c5f8464989df201614c17eac1a",
+      "publishedContentSha256": "bbcfa2ef8102c8c149a24fba5cf1488d2c3afb0a894fc271ff63c0ced408b135",
+      "bytes": 139,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-paint-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "c4a2b658d22754627e37bb81218df53837c33333179367515dfaae6f20828920",
+      "sourceContentSha256": "2677a8fe6f4d5a3aa4072344ce12c1b795e863f7b9f9da1d1aad1d832804ff4d",
+      "publishedFileSha256": "c4a2b658d22754627e37bb81218df53837c33333179367515dfaae6f20828920",
+      "publishedContentSha256": "2677a8fe6f4d5a3aa4072344ce12c1b795e863f7b9f9da1d1aad1d832804ff4d",
+      "bytes": 79,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-paint-webkit-r1.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1b460ded811746a4bbb716ec73759d6a1d82645ffe92a8e482ecb75816902947",
+      "sourceContentSha256": "1b460ded811746a4bbb716ec73759d6a1d82645ffe92a8e482ecb75816902947",
+      "publishedFileSha256": "1b460ded811746a4bbb716ec73759d6a1d82645ffe92a8e482ecb75816902947",
+      "publishedContentSha256": "1b460ded811746a4bbb716ec73759d6a1d82645ffe92a8e482ecb75816902947",
+      "bytes": 349,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-invalid-r1-control-layers.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "bb319914288574c5cae25c4f2494ce427480678305ae37749bc8f7f268a01eac",
+      "sourceContentSha256": "966741087634b9a327b7c00a49f1edf23388633d122e6a859633fd6d061718f3",
+      "publishedFileSha256": "bb319914288574c5cae25c4f2494ce427480678305ae37749bc8f7f268a01eac",
+      "publishedContentSha256": "966741087634b9a327b7c00a49f1edf23388633d122e6a859633fd6d061718f3",
+      "bytes": 362,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-r2-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6adf3351902a779989a5a9aa620af115f5356f55cef5714143e69ddde8c4cd5e",
+      "sourceContentSha256": "d009d89f6de275fa0123bd38f1ea0be7b1a4caf326254f83259fdde735c7d202",
+      "publishedFileSha256": "6adf3351902a779989a5a9aa620af115f5356f55cef5714143e69ddde8c4cd5e",
+      "publishedContentSha256": "d009d89f6de275fa0123bd38f1ea0be7b1a4caf326254f83259fdde735c7d202",
+      "bytes": 139,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-timing-r1.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "cf0454dbede0a276ca12d8e919c1512796306d42ccdcc1a231c3b6be3cb3a4c9",
+      "sourceContentSha256": "cf0454dbede0a276ca12d8e919c1512796306d42ccdcc1a231c3b6be3cb3a4c9",
+      "publishedFileSha256": "cf0454dbede0a276ca12d8e919c1512796306d42ccdcc1a231c3b6be3cb3a4c9",
+      "publishedContentSha256": "cf0454dbede0a276ca12d8e919c1512796306d42ccdcc1a231c3b6be3cb3a4c9",
+      "bytes": 5717,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-r2-visibility-layers.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "425d07376d433fe9fca7a037d5bc493680c004045479b6e90adfc386bde61655",
+      "sourceContentSha256": "d7a72522651b83a9b299b71a83029850ef217c70b29766f6668763e9a54ad622",
+      "publishedFileSha256": "425d07376d433fe9fca7a037d5bc493680c004045479b6e90adfc386bde61655",
+      "publishedContentSha256": "d7a72522651b83a9b299b71a83029850ef217c70b29766f6668763e9a54ad622",
+      "bytes": 3943,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-r2-control-layers.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e4fb4a8c03532805b4607e2891093811be76034f811fb6e221f2ed09ef9bae2f",
+      "sourceContentSha256": "e2602cf9d7cb9b3e4022915ae2f7e72a6dea2179192a3b0ffd6cc3cbdfb9d396",
+      "publishedFileSha256": "e4fb4a8c03532805b4607e2891093811be76034f811fb6e221f2ed09ef9bae2f",
+      "publishedContentSha256": "e2602cf9d7cb9b3e4022915ae2f7e72a6dea2179192a3b0ffd6cc3cbdfb9d396",
+      "bytes": 6673,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-invalid-r1-visibility-layers.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "0b469093444995057e55e95ceaf6b30e15eaf99962b5f08ed03d64b411e2dc04",
+      "sourceContentSha256": "2326135709fcd22303f3c447eeca442a4b852cd044ac01663a6ce0275955a195",
+      "publishedFileSha256": "0b469093444995057e55e95ceaf6b30e15eaf99962b5f08ed03d64b411e2dc04",
+      "publishedContentSha256": "2326135709fcd22303f3c447eeca442a4b852cd044ac01663a6ce0275955a195",
+      "bytes": 355,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-paint-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8b7af96eb85ecb4f339807f002f5c62204b88477fd69204ca62ab4cea894e7f0",
+      "sourceContentSha256": "f81d901d8408cab284e80354d04b98eda9ebd22b929ee69ce3186a3cad309f77",
+      "publishedFileSha256": "8b7af96eb85ecb4f339807f002f5c62204b88477fd69204ca62ab4cea894e7f0",
+      "publishedContentSha256": "f81d901d8408cab284e80354d04b98eda9ebd22b929ee69ce3186a3cad309f77",
+      "bytes": 372,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-r2-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "269ab90a149c5f90abb9dbe6ce92cf897076084a378c09f26f3017cf45f118b2",
+      "sourceContentSha256": "51903f1b6d0b25a7de33e6a9f5cfcaed6ce6af620a18bc3882526ca9e21386be",
+      "publishedFileSha256": "269ab90a149c5f90abb9dbe6ce92cf897076084a378c09f26f3017cf45f118b2",
+      "publishedContentSha256": "51903f1b6d0b25a7de33e6a9f5cfcaed6ce6af620a18bc3882526ca9e21386be",
+      "bytes": 5299,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-paint-webkit-r1.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6fa9dada9b3a38ee3491ba7f60f1a241697b45fee508e293a3593dd619a17f64",
+      "sourceContentSha256": "6fa9dada9b3a38ee3491ba7f60f1a241697b45fee508e293a3593dd619a17f64",
+      "publishedFileSha256": "6fa9dada9b3a38ee3491ba7f60f1a241697b45fee508e293a3593dd619a17f64",
+      "publishedContentSha256": "6fa9dada9b3a38ee3491ba7f60f1a241697b45fee508e293a3593dd619a17f64",
+      "bytes": 7716,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/paint-timing-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "42d450fdc928b34f316e36119d832fe22965409df7d5b27eed0444993e503dff",
+      "sourceContentSha256": "dab16f376cb8d02057ca8909965d3b3d4d378bdd08166adb78a8249a8f38e2d1",
+      "publishedFileSha256": "42d450fdc928b34f316e36119d832fe22965409df7d5b27eed0444993e503dff",
+      "publishedContentSha256": "dab16f376cb8d02057ca8909965d3b3d4d378bdd08166adb78a8249a8f38e2d1",
+      "bytes": 839,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-layer-spike-r1.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "abb862d9253eda864f0d91d0f3926e0833d6e15ed71fb480a4ddfbef31a064f1",
+      "sourceContentSha256": "abb862d9253eda864f0d91d0f3926e0833d6e15ed71fb480a4ddfbef31a064f1",
+      "publishedFileSha256": "abb862d9253eda864f0d91d0f3926e0833d6e15ed71fb480a4ddfbef31a064f1",
+      "publishedContentSha256": "abb862d9253eda864f0d91d0f3926e0833d6e15ed71fb480a4ddfbef31a064f1",
+      "bytes": 195,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-layer-spike-r2.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d11c3055ce25b4bd11e85f3c139a4f5129cb91bdeff47e0516744ae7909a6447",
+      "sourceContentSha256": "d11c3055ce25b4bd11e85f3c139a4f5129cb91bdeff47e0516744ae7909a6447",
+      "publishedFileSha256": "d11c3055ce25b4bd11e85f3c139a4f5129cb91bdeff47e0516744ae7909a6447",
+      "publishedContentSha256": "d11c3055ce25b4bd11e85f3c139a4f5129cb91bdeff47e0516744ae7909a6447",
+      "bytes": 206,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-visibility-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "7a7727b1665ce7b9470ff3f9bb2f844420862f2c93afcfd9d0cf7828155510d3",
+      "sourceContentSha256": "27450f8e5ef7f45edf6ef0be2c37f2512c5e09cda5c3a07c88c0ae11f79b4bb2",
+      "publishedFileSha256": "7a7727b1665ce7b9470ff3f9bb2f844420862f2c93afcfd9d0cf7828155510d3",
+      "publishedContentSha256": "27450f8e5ef7f45edf6ef0be2c37f2512c5e09cda5c3a07c88c0ae11f79b4bb2",
+      "bytes": 409,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-invalid-r1-measurement-status.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "c7d79cab2433955a91e188aff36f7740304f515d124b5cf9385b6fac6a393680",
+      "sourceContentSha256": "07b631a8ad6cc891ead24597bdafb6a92aee940b6ae186d031172454f78d9d1e",
+      "publishedFileSha256": "c7d79cab2433955a91e188aff36f7740304f515d124b5cf9385b6fac6a393680",
+      "publishedContentSha256": "07b631a8ad6cc891ead24597bdafb6a92aee940b6ae186d031172454f78d9d1e",
+      "bytes": 151,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-navigation-failure-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "76d57448ebf0a333c23116cad58c49212cf47ba371959af0d8ca6826eb4d82ec",
+      "sourceContentSha256": "5b3a125004dd2b9601db3de95789ed27506bc1234e04281de3eddfa590eb7256",
+      "publishedFileSha256": "76d57448ebf0a333c23116cad58c49212cf47ba371959af0d8ca6826eb4d82ec",
+      "publishedContentSha256": "5b3a125004dd2b9601db3de95789ed27506bc1234e04281de3eddfa590eb7256",
+      "bytes": 409,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-r2-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6eb1dd75b6e85a65c935ba25e72e3c413d5a4d9a263d607ca3718c7770d2782f",
+      "sourceContentSha256": "df3e2de2e4bf9b927dba3a9c78e631bd7f87d6cdc3b5406a8a747e06b229a01b",
+      "publishedFileSha256": "6eb1dd75b6e85a65c935ba25e72e3c413d5a4d9a263d607ca3718c7770d2782f",
+      "publishedContentSha256": "df3e2de2e4bf9b927dba3a9c78e631bd7f87d6cdc3b5406a8a747e06b229a01b",
+      "bytes": 410,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-timing-r1.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e6d9b50964c5c07bbac216ce9caf81d37603b6a019e16f7081ebe61af6e1f40b",
+      "sourceContentSha256": "e6d9b50964c5c07bbac216ce9caf81d37603b6a019e16f7081ebe61af6e1f40b",
+      "publishedFileSha256": "e6d9b50964c5c07bbac216ce9caf81d37603b6a019e16f7081ebe61af6e1f40b",
+      "publishedContentSha256": "e6d9b50964c5c07bbac216ce9caf81d37603b6a019e16f7081ebe61af6e1f40b",
+      "bytes": 647,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-paint-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "cdc821f7c3697aa216bb15577340879d6dc831bff4eb8b81bfc7b0a4f29bda93",
+      "sourceContentSha256": "81ab8b4304870dc6dbfe616f38b340759d02045e831cd391cdb7f37fa2eb0473",
+      "publishedFileSha256": "cdc821f7c3697aa216bb15577340879d6dc831bff4eb8b81bfc7b0a4f29bda93",
+      "publishedContentSha256": "81ab8b4304870dc6dbfe616f38b340759d02045e831cd391cdb7f37fa2eb0473",
+      "bytes": 2223,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-webkit-r2.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "7bdc358696bf044d1feeefe3c8b952048ea6527e0dca1a1bc85af76572b78aa6",
+      "sourceContentSha256": "7bdc358696bf044d1feeefe3c8b952048ea6527e0dca1a1bc85af76572b78aa6",
+      "publishedFileSha256": "7bdc358696bf044d1feeefe3c8b952048ea6527e0dca1a1bc85af76572b78aa6",
+      "publishedContentSha256": "7bdc358696bf044d1feeefe3c8b952048ea6527e0dca1a1bc85af76572b78aa6",
+      "bytes": 7550,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-visibility-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "4be7f68dd957d84a226bd3f917022a4cd3af75e450dd9ee60f565d22622dce13",
+      "sourceContentSha256": "aa8b6f4590c037ee3d1ac5e7aa11acc4f1d0f52d04d5f38b37db8ba2227afda9",
+      "publishedFileSha256": "4be7f68dd957d84a226bd3f917022a4cd3af75e450dd9ee60f565d22622dce13",
+      "publishedContentSha256": "aa8b6f4590c037ee3d1ac5e7aa11acc4f1d0f52d04d5f38b37db8ba2227afda9",
+      "bytes": 79,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/paint-timing-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6b449dc2266f7c38dcbbcfbc49595f54538aa0083841a6f2cc41d3ed20fcdf65",
+      "sourceContentSha256": "3eeec6951b4ee8863f97707c7e31b40692bc7eb74e2937b820f167eae4f7b566",
+      "publishedFileSha256": "6b449dc2266f7c38dcbbcfbc49595f54538aa0083841a6f2cc41d3ed20fcdf65",
+      "publishedContentSha256": "3eeec6951b4ee8863f97707c7e31b40692bc7eb74e2937b820f167eae4f7b566",
+      "bytes": 161,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-webkit-r1.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "c7a5814afd07614b7324475ba8de172debdf3df42f4d1695c6c799900c1796a3",
+      "sourceContentSha256": "c7a5814afd07614b7324475ba8de172debdf3df42f4d1695c6c799900c1796a3",
+      "publishedFileSha256": "c7a5814afd07614b7324475ba8de172debdf3df42f4d1695c6c799900c1796a3",
+      "publishedContentSha256": "c7a5814afd07614b7324475ba8de172debdf3df42f4d1695c6c799900c1796a3",
+      "bytes": 7395,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-paint-timing-r1.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "96a2399e59fe165dd83d6de43e2d8b1234849f6fd9fd5fa0782da771d3f58a56",
+      "sourceContentSha256": "96a2399e59fe165dd83d6de43e2d8b1234849f6fd9fd5fa0782da771d3f58a56",
+      "publishedFileSha256": "96a2399e59fe165dd83d6de43e2d8b1234849f6fd9fd5fa0782da771d3f58a56",
+      "publishedContentSha256": "96a2399e59fe165dd83d6de43e2d8b1234849f6fd9fd5fa0782da771d3f58a56",
+      "bytes": 653,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-r2-paint-layers.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "ff3ed7eafbc7c79f741982604ba37c51fe319e2efa567b0685925656ec92bbb0",
+      "sourceContentSha256": "0c8e1b71994742b26a0135f0eb3c26868be0a7a3cb59c3f13f0c721e171ba1a3",
+      "publishedFileSha256": "ff3ed7eafbc7c79f741982604ba37c51fe319e2efa567b0685925656ec92bbb0",
+      "publishedContentSha256": "0c8e1b71994742b26a0135f0eb3c26868be0a7a3cb59c3f13f0c721e171ba1a3",
+      "bytes": 6684,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/visibility-timing-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e03f92147d98f5139e26207101ad4fc8cb781c301ca2c644459e9c4499a207d2",
+      "sourceContentSha256": "454b3ee491f26d3ee56e521762351cc77889e523ac88f4c0660d008d8fd5bb89",
+      "publishedFileSha256": "e03f92147d98f5139e26207101ad4fc8cb781c301ca2c644459e9c4499a207d2",
+      "publishedContentSha256": "454b3ee491f26d3ee56e521762351cc77889e523ac88f4c0660d008d8fd5bb89",
+      "bytes": 1273,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-visibility-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b7f5b600204b7ee4f41f59094c3462da409757b18c0a0c34579eff1b1577f00c",
+      "sourceContentSha256": "dd26b9a24c7605fc8ee93ad405bc670f12762e85381fc8dc3a580587cfffb594",
+      "publishedFileSha256": "b7f5b600204b7ee4f41f59094c3462da409757b18c0a0c34579eff1b1577f00c",
+      "publishedContentSha256": "dd26b9a24c7605fc8ee93ad405bc670f12762e85381fc8dc3a580587cfffb594",
+      "bytes": 2972,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-webkit-r1.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "08979637a743f6eb480b51885dfb089f833c36440057afaebaac32ba05240829",
+      "sourceContentSha256": "08979637a743f6eb480b51885dfb089f833c36440057afaebaac32ba05240829",
+      "publishedFileSha256": "08979637a743f6eb480b51885dfb089f833c36440057afaebaac32ba05240829",
+      "publishedContentSha256": "08979637a743f6eb480b51885dfb089f833c36440057afaebaac32ba05240829",
+      "bytes": 1079,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-visibility-visibility-guards.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "82f8fa0ce3fff761851db5fd6e5e03d2d63df38dbf4beab5cfc4ba4cf691287c",
+      "sourceContentSha256": "70609e70ae348d7d750f4176d64aa8689070db388caa84c8ab1accf9496d7c45",
+      "publishedFileSha256": "82f8fa0ce3fff761851db5fd6e5e03d2d63df38dbf4beab5cfc4ba4cf691287c",
+      "publishedContentSha256": "70609e70ae348d7d750f4176d64aa8689070db388caa84c8ab1accf9496d7c45",
+      "bytes": 184,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/visibility-timing-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d7fd8df11adfb5a81c5bf7976e6cab73a3d9347f19964aa2e10714c2672b8fc1",
+      "sourceContentSha256": "e352034349bb727c76b087318a37fb071588945016fe173279eb4a619c96fd37",
+      "publishedFileSha256": "d7fd8df11adfb5a81c5bf7976e6cab73a3d9347f19964aa2e10714c2672b8fc1",
+      "publishedContentSha256": "e352034349bb727c76b087318a37fb071588945016fe173279eb4a619c96fd37",
+      "bytes": 840,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-webkit-r2.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "89e34a3c42beeab2c4ed899838fe45f0b8dcf40148c8341ef1e29a89aa47741d",
+      "sourceContentSha256": "89e34a3c42beeab2c4ed899838fe45f0b8dcf40148c8341ef1e29a89aa47741d",
+      "publishedFileSha256": "89e34a3c42beeab2c4ed899838fe45f0b8dcf40148c8341ef1e29a89aa47741d",
+      "publishedContentSha256": "89e34a3c42beeab2c4ed899838fe45f0b8dcf40148c8341ef1e29a89aa47741d",
+      "bytes": 611,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/paint-timing-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "7d17a0e0775bc5fd6d9a41b09a8c7586ae1cd0db4394b7164570a3b2fbbed9a0",
+      "sourceContentSha256": "3ce8986cee9e5dc2821d30d6b441539b4f70405c8901045739166f9f7beaf47e",
+      "publishedFileSha256": "7d17a0e0775bc5fd6d9a41b09a8c7586ae1cd0db4394b7164570a3b2fbbed9a0",
+      "publishedContentSha256": "3ce8986cee9e5dc2821d30d6b441539b4f70405c8901045739166f9f7beaf47e",
+      "bytes": 1286,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-invalid-r1-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e5054673eb7c67e79548845f3d5a7a81b3a1ebf280dffff7eafacd02ab0bea43",
+      "sourceContentSha256": "c3ce410b4adc319895a7785a232bcc90fcc1e74548f2cfd44af7a114fec5d87f",
+      "publishedFileSha256": "e5054673eb7c67e79548845f3d5a7a81b3a1ebf280dffff7eafacd02ab0bea43",
+      "publishedContentSha256": "c3ce410b4adc319895a7785a232bcc90fcc1e74548f2cfd44af7a114fec5d87f",
+      "bytes": 5245,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/layer-invalid-r1-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "f521c90dc6b89f0b20212371b999cbd36a8fd6e0deb95b9dfdf5fb6030e74594",
+      "sourceContentSha256": "7c685781a0b875f3ff5d6413e2d188ea666457471734a67a538eb016e72043fc",
+      "publishedFileSha256": "f521c90dc6b89f0b20212371b999cbd36a8fd6e0deb95b9dfdf5fb6030e74594",
+      "publishedContentSha256": "7c685781a0b875f3ff5d6413e2d188ea666457471734a67a538eb016e72043fc",
+      "bytes": 409,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/paint-timing-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "a720d6e47b3a6abffec69f5ccd4fb578d37facd02641c3311ef933468a174d1e",
+      "sourceContentSha256": "9731b70ee1e81e88c5062912e3702b8bb536bfb0ec11ef0400d11ddcc7598b08",
+      "publishedFileSha256": "a720d6e47b3a6abffec69f5ccd4fb578d37facd02641c3311ef933468a174d1e",
+      "publishedContentSha256": "9731b70ee1e81e88c5062912e3702b8bb536bfb0ec11ef0400d11ddcc7598b08",
+      "bytes": 14174,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/visibility-timing-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "4f5d4462aa9372e4afb23ea10c13c16d789a88272d9d9781f801de5de4636b50",
+      "sourceContentSha256": "91b4b24066b1818c49795f276fee11758b346d31a44082c1d76fcf6867244d78",
+      "publishedFileSha256": "4f5d4462aa9372e4afb23ea10c13c16d789a88272d9d9781f801de5de4636b50",
+      "publishedContentSha256": "91b4b24066b1818c49795f276fee11758b346d31a44082c1d76fcf6867244d78",
+      "bytes": 14067,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-navigation-failure-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d0d551dca67c306178b9ef4ace56f338ec77bec1c4dbd19b700330934a145e2c",
+      "sourceContentSha256": "8b038cefedff94df76040be786a3e9a837f0fa753fbda866e6e0aca645b1bd91",
+      "publishedFileSha256": "d0d551dca67c306178b9ef4ace56f338ec77bec1c4dbd19b700330934a145e2c",
+      "publishedContentSha256": "8b038cefedff94df76040be786a3e9a837f0fa753fbda866e6e0aca645b1bd91",
+      "bytes": 293,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/linked-containment-paint-timing-r1.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6f26f2e0d39e7cc3ac011b69c0dd68d43fff182c8641bb1cae6f1052d3a12956",
+      "sourceContentSha256": "6f26f2e0d39e7cc3ac011b69c0dd68d43fff182c8641bb1cae6f1052d3a12956",
+      "publishedFileSha256": "6f26f2e0d39e7cc3ac011b69c0dd68d43fff182c8641bb1cae6f1052d3a12956",
+      "publishedContentSha256": "6f26f2e0d39e7cc3ac011b69c0dd68d43fff182c8641bb1cae6f1052d3a12956",
+      "bytes": 5675,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-navigation-failure-measurement-status.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "9d7b092eba8a8af4d62aab57bef5f2323883d0dd4de8693427031b69c13bb727",
+      "sourceContentSha256": "0c39910ef9ad16bb1ecdd6e7bfb9cc46444287ff8187cd3f0c3c0d33e30262b7",
+      "publishedFileSha256": "9d7b092eba8a8af4d62aab57bef5f2323883d0dd4de8693427031b69c13bb727",
+      "publishedContentSha256": "0c39910ef9ad16bb1ecdd6e7bfb9cc46444287ff8187cd3f0c3c0d33e30262b7",
+      "bytes": 137,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "788e33b41f009f9eef4fed76d3b9ae5fb2f96fe57569512d79a4706cc33b9ab2",
+      "sourceContentSha256": "788e33b41f009f9eef4fed76d3b9ae5fb2f96fe57569512d79a4706cc33b9ab2",
+      "publishedFileSha256": "788e33b41f009f9eef4fed76d3b9ae5fb2f96fe57569512d79a4706cc33b9ab2",
+      "publishedContentSha256": "788e33b41f009f9eef4fed76d3b9ae5fb2f96fe57569512d79a4706cc33b9ab2",
+      "bytes": 17654,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/visibility-timing-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "f7ccc9d91890b38ecf4c6ac5fdd192f9d6d7d17f66edfe0b4021a6d526d00fd1",
+      "sourceContentSha256": "e29a95aba2185dbba014b887da929feb8df5295b99da50357b6a34ee5552f23c",
+      "publishedFileSha256": "f7ccc9d91890b38ecf4c6ac5fdd192f9d6d7d17f66edfe0b4021a6d526d00fd1",
+      "publishedContentSha256": "e29a95aba2185dbba014b887da929feb8df5295b99da50357b6a34ee5552f23c",
+      "bytes": 159,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-containment-evidence/webkit-visibility-control-guards.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e9e0fc47cedd41b3bdc408bc8ce0f870b10b373215bd5c32587b6f38aeba63d2",
+      "sourceContentSha256": "352c802bb2ac18c50e420373b56568ffeac8f4dd5d5d0dc8609cf3dbab5587f3",
+      "publishedFileSha256": "e9e0fc47cedd41b3bdc408bc8ce0f870b10b373215bd5c32587b6f38aeba63d2",
+      "publishedContentSha256": "352c802bb2ac18c50e420373b56568ffeac8f4dd5d5d0dc8609cf3dbab5587f3",
+      "bytes": 185,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/matrix-gaps.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "18ccf4f4f3e09daef9d0d99c87531265e2c60c9ab5f699357e3af84952a48707",
+      "sourceContentSha256": "12e137fc508b15eb4d91d70b0b9852e7e1b68694b8b0059c8ca470715f497e27",
+      "publishedFileSha256": "18ccf4f4f3e09daef9d0d99c87531265e2c60c9ab5f699357e3af84952a48707",
+      "publishedContentSha256": "12e137fc508b15eb4d91d70b0b9852e7e1b68694b8b0059c8ca470715f497e27",
+      "bytes": 162,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-8-labels-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "756a3935b38f390532eecd72a3ccae8ca53e3fc40f6a0e0e49bb63c86e16ed75",
+      "sourceContentSha256": "acc5983868378f4be2d495ca5bba7eb3f47f4d0cb3657923174f77938b7aaef6",
+      "publishedFileSha256": "756a3935b38f390532eecd72a3ccae8ca53e3fc40f6a0e0e49bb63c86e16ed75",
+      "publishedContentSha256": "acc5983868378f4be2d495ca5bba7eb3f47f4d0cb3657923174f77938b7aaef6",
+      "bytes": 168,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-32-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d7a860923e1ab4ed118dc7fdadc0c4bf4688515074586d11333ff7da9e29c405",
+      "sourceContentSha256": "3469f63949460ed3fa498618a556335f6b934da430346ca70951ef03956054bd",
+      "publishedFileSha256": "d7a860923e1ab4ed118dc7fdadc0c4bf4688515074586d11333ff7da9e29c405",
+      "publishedContentSha256": "3469f63949460ed3fa498618a556335f6b934da430346ca70951ef03956054bd",
+      "bytes": 10554,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-32-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "06622e2fec6c042b99c7fd3741997d20d729fd528b75a46b01ac3fd72c646c59",
+      "sourceContentSha256": "7355757d124865a0d88d2246fb4251d40cf076fe2c15e7cce7d60a518c87c995",
+      "publishedFileSha256": "06622e2fec6c042b99c7fd3741997d20d729fd528b75a46b01ac3fd72c646c59",
+      "publishedContentSha256": "7355757d124865a0d88d2246fb4251d40cf076fe2c15e7cce7d60a518c87c995",
+      "bytes": 10383,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-32-wide-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "857b085157b1cdcb403dd02db883baee7fa2a57c103e4c846acb1356b891ebdd",
+      "sourceContentSha256": "073f079220d801e808f4538550926bde42e0b716502a3af1eda5e82b14336243",
+      "publishedFileSha256": "857b085157b1cdcb403dd02db883baee7fa2a57c103e4c846acb1356b891ebdd",
+      "publishedContentSha256": "073f079220d801e808f4538550926bde42e0b716502a3af1eda5e82b14336243",
+      "bytes": 54214,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-exit.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "77d7f5b35f7c76a8d665648e13701c100b3b464a68d7ebd5de476b05c36c7abe",
+      "sourceContentSha256": "9a082fbcd92c6b571b702aa458aacd8fb17c64bcd5b56c9368268431ad058202",
+      "publishedFileSha256": "77d7f5b35f7c76a8d665648e13701c100b3b464a68d7ebd5de476b05c36c7abe",
+      "publishedContentSha256": "9a082fbcd92c6b571b702aa458aacd8fb17c64bcd5b56c9368268431ad058202",
+      "bytes": 72,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "df79f6255b6d30892e84a4dc427ae8778566767f2757530bf289f098f3402fd7",
+      "sourceContentSha256": "df79f6255b6d30892e84a4dc427ae8778566767f2757530bf289f098f3402fd7",
+      "publishedFileSha256": "df79f6255b6d30892e84a4dc427ae8778566767f2757530bf289f098f3402fd7",
+      "publishedContentSha256": "df79f6255b6d30892e84a4dc427ae8778566767f2757530bf289f098f3402fd7",
+      "bytes": 16093,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-32-wide-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "82ba55898bab07db843bc7c0acc300db73b4a50d0f5ead3e49dbd1c3c66e6513",
+      "sourceContentSha256": "6937cda68ca830bf5206a5832ffdb87f792ed45ab29a90b0d389672d0acb582b",
+      "publishedFileSha256": "82ba55898bab07db843bc7c0acc300db73b4a50d0f5ead3e49dbd1c3c66e6513",
+      "publishedContentSha256": "6937cda68ca830bf5206a5832ffdb87f792ed45ab29a90b0d389672d0acb582b",
+      "bytes": 32793,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/matrix-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "06aa608da78e6cf0551d2c35a43004e57849a37bec7caa2ff5d3ab6efe7a00ce",
+      "sourceContentSha256": "23490a31ea8d6a10221af044c7ede53cee7392ad60f5971e779c697e7cb9339a",
+      "publishedFileSha256": "06aa608da78e6cf0551d2c35a43004e57849a37bec7caa2ff5d3ab6efe7a00ce",
+      "publishedContentSha256": "23490a31ea8d6a10221af044c7ede53cee7392ad60f5971e779c697e7cb9339a",
+      "bytes": 977,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "951851709fd8186e3c82fe8eed0ff80992f83cb070319dfd62df4018b37a9aee",
+      "sourceContentSha256": "2fb15b125e09da0c4f2175172179b2e80b223d323be8675b688e3266fb903794",
+      "publishedFileSha256": "aa0a43e038b54a8860d096bc19bae2622e50041d9479ba78876bf35226986781",
+      "publishedContentSha256": "481cd3ed6081484a1a166cda0a374b5fed36da7182c0466ff0c2d4e563277c32",
+      "bytes": 68069,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/copied-table-final-review.spec.ts",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "14bf3a6f891eb14f6ff3f016c85b44510130364ff491f38d3a9597d7e00814d2",
+      "sourceContentSha256": "14bf3a6f891eb14f6ff3f016c85b44510130364ff491f38d3a9597d7e00814d2",
+      "publishedFileSha256": "14bf3a6f891eb14f6ff3f016c85b44510130364ff491f38d3a9597d7e00814d2",
+      "publishedContentSha256": "14bf3a6f891eb14f6ff3f016c85b44510130364ff491f38d3a9597d7e00814d2",
+      "bytes": 7997,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-8-wide-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "cf07df6593557fbd152877b74e79ba4ee1b942143bfb499b77a7e56b943a3fea",
+      "sourceContentSha256": "8babbbf9480db0bdd8b6d80ced83c8901ead57bf81522ce6a23dd1c4a4ab0dce",
+      "publishedFileSha256": "cf07df6593557fbd152877b74e79ba4ee1b942143bfb499b77a7e56b943a3fea",
+      "publishedContentSha256": "8babbbf9480db0bdd8b6d80ced83c8901ead57bf81522ce6a23dd1c4a4ab0dce",
+      "bytes": 3657,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/matrix-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "fad0d49fdac3b88dc69b37463924e9860c4bf3571340547bbe65aba0d0154d52",
+      "sourceContentSha256": "377a3d67c58121a00c2cbd83a0a907daa952541ccc105bb58b94e02759cc64da",
+      "publishedFileSha256": "fad0d49fdac3b88dc69b37463924e9860c4bf3571340547bbe65aba0d0154d52",
+      "publishedContentSha256": "377a3d67c58121a00c2cbd83a0a907daa952541ccc105bb58b94e02759cc64da",
+      "bytes": 94,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-32-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "55e6e4392586655c5c1c581ba118f00d43046442bedf0872731dce1f2ee06967",
+      "sourceContentSha256": "2619608c147b7630606669cac292b88827d00154159611100839fda34d0b11da",
+      "publishedFileSha256": "55e6e4392586655c5c1c581ba118f00d43046442bedf0872731dce1f2ee06967",
+      "publishedContentSha256": "2619608c147b7630606669cac292b88827d00154159611100839fda34d0b11da",
+      "bytes": 169,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-32-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "a4e768ac4d9f984d7c18439deda26328f7dd0e5e7fecc7e1ee4a2f308b0200db",
+      "sourceContentSha256": "14203ec313ab6b0a27ca3b220c8e168c034d11c080ddb135a4bf136e63b8b30f",
+      "publishedFileSha256": "a4e768ac4d9f984d7c18439deda26328f7dd0e5e7fecc7e1ee4a2f308b0200db",
+      "publishedContentSha256": "14203ec313ab6b0a27ca3b220c8e168c034d11c080ddb135a4bf136e63b8b30f",
+      "bytes": 168,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-status.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1f508ff5a2054f7a77f9fb95fd63b44edac352d3ad379ddd0dd38ea64c51599a",
+      "sourceContentSha256": "27e4b6e6c03271a16bdb7fe2e314dd58249d411468941a446d66365d8fbab4d2",
+      "publishedFileSha256": "1f508ff5a2054f7a77f9fb95fd63b44edac352d3ad379ddd0dd38ea64c51599a",
+      "publishedContentSha256": "27e4b6e6c03271a16bdb7fe2e314dd58249d411468941a446d66365d8fbab4d2",
+      "bytes": 298,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-8-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "32c18cba9f1c0a10120283440adf8cac2002cc055a8464f4ad35cfaef13adc4e",
+      "sourceContentSha256": "f7d3191d71fecf55703953b28a7854767b3b88e61a13d1c3c775356c4822b00e",
+      "publishedFileSha256": "32c18cba9f1c0a10120283440adf8cac2002cc055a8464f4ad35cfaef13adc4e",
+      "publishedContentSha256": "f7d3191d71fecf55703953b28a7854767b3b88e61a13d1c3c775356c4822b00e",
+      "bytes": 1688,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "cfedd9d2d31e4f379dfcb0784f697bdbaf52f81f04eb5c278585992b2a7a3a6b",
+      "sourceContentSha256": "33e3e7e670442cbef34e93e0efb6e0060f36399c8f5ea9d919d98851dd9ff71c",
+      "publishedFileSha256": "cfedd9d2d31e4f379dfcb0784f697bdbaf52f81f04eb5c278585992b2a7a3a6b",
+      "publishedContentSha256": "33e3e7e670442cbef34e93e0efb6e0060f36399c8f5ea9d919d98851dd9ff71c",
+      "bytes": 88,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-8-wide-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "4ac57e5921c0861ebb0361362c465250a0906443965b80895958a9130ca3b725",
+      "sourceContentSha256": "11a9b8606fb730cd391d2f29cd1e4dca7a088c387bb5e538908d1832b0d064ea",
+      "publishedFileSha256": "4ac57e5921c0861ebb0361362c465250a0906443965b80895958a9130ca3b725",
+      "publishedContentSha256": "11a9b8606fb730cd391d2f29cd1e4dca7a088c387bb5e538908d1832b0d064ea",
+      "bytes": 5663,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-8-labels-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1ea44c0c1678a780bfd7ae8558a047430f38b51534b3198b76164b36b92d8acc",
+      "sourceContentSha256": "f8d01bfaf10fdcdcbf619de1fc350c0efa6481c74667dc25dc8bc82dc6356c53",
+      "publishedFileSha256": "1ea44c0c1678a780bfd7ae8558a047430f38b51534b3198b76164b36b92d8acc",
+      "publishedContentSha256": "f8d01bfaf10fdcdcbf619de1fc350c0efa6481c74667dc25dc8bc82dc6356c53",
+      "bytes": 169,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/linked-paint-legacy-r1.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "09ab834e93c693eae9eef59e318f13937d7ab4bffacf4496fdfeed046a00df86",
+      "sourceContentSha256": "09ab834e93c693eae9eef59e318f13937d7ab4bffacf4496fdfeed046a00df86",
+      "publishedFileSha256": "09ab834e93c693eae9eef59e318f13937d7ab4bffacf4496fdfeed046a00df86",
+      "publishedContentSha256": "09ab834e93c693eae9eef59e318f13937d7ab4bffacf4496fdfeed046a00df86",
+      "bytes": 7160,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-config.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "83086bc0e9a8a35d2179409a9f52e8cdec428e448572362a90015d954c7b451d",
+      "sourceContentSha256": "83086bc0e9a8a35d2179409a9f52e8cdec428e448572362a90015d954c7b451d",
+      "publishedFileSha256": "83086bc0e9a8a35d2179409a9f52e8cdec428e448572362a90015d954c7b451d",
+      "publishedContentSha256": "83086bc0e9a8a35d2179409a9f52e8cdec428e448572362a90015d954c7b451d",
+      "bytes": 966,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-server.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b4dd351a3dfec8e96e3f25417e76b0774b8aa34a24b40e684c450663b6f31e36",
+      "sourceContentSha256": "b4dd351a3dfec8e96e3f25417e76b0774b8aa34a24b40e684c450663b6f31e36",
+      "publishedFileSha256": "b4dd351a3dfec8e96e3f25417e76b0774b8aa34a24b40e684c450663b6f31e36",
+      "publishedContentSha256": "b4dd351a3dfec8e96e3f25417e76b0774b8aa34a24b40e684c450663b6f31e36",
+      "bytes": 171,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/linked-paint-broad-r1.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "ccb54da835e546d2bb38564a1e0faed12e2f379430ce34f485f0063469634643",
+      "sourceContentSha256": "ccb54da835e546d2bb38564a1e0faed12e2f379430ce34f485f0063469634643",
+      "publishedFileSha256": "ccb54da835e546d2bb38564a1e0faed12e2f379430ce34f485f0063469634643",
+      "publishedContentSha256": "ccb54da835e546d2bb38564a1e0faed12e2f379430ce34f485f0063469634643",
+      "bytes": 7505,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-8-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "c54c3f45d22ef4257a0f6968c96ad877aedd28e1359fbf54b853790714bd1711",
+      "sourceContentSha256": "c66b1e8c28e44d49793a1515cbc5d9b5ee5741bd58dce818a33a32ae1becc2a2",
+      "publishedFileSha256": "c54c3f45d22ef4257a0f6968c96ad877aedd28e1359fbf54b853790714bd1711",
+      "publishedContentSha256": "c66b1e8c28e44d49793a1515cbc5d9b5ee5741bd58dce818a33a32ae1becc2a2",
+      "bytes": 1650,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-cleanup-verification.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8979deb46eb245067aaba99565aca012cac57bc97ab3407c1cd0f0ec99611c4e",
+      "sourceContentSha256": "12ab7f2ea9559b6ce7422c255345a1a0a8df50fdd98799dc453e83a70cd07d25",
+      "publishedFileSha256": "8979deb46eb245067aaba99565aca012cac57bc97ab3407c1cd0f0ec99611c4e",
+      "publishedContentSha256": "12ab7f2ea9559b6ce7422c255345a1a0a8df50fdd98799dc453e83a70cd07d25",
+      "bytes": 356,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/copied-table-toolkit.spec.ts",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "f47c89bc4db03d42053cb34c625bebb4188bd1ebc9e0b418d67c88b878c6a6cf",
+      "sourceContentSha256": "f47c89bc4db03d42053cb34c625bebb4188bd1ebc9e0b418d67c88b878c6a6cf",
+      "publishedFileSha256": "f47c89bc4db03d42053cb34c625bebb4188bd1ebc9e0b418d67c88b878c6a6cf",
+      "publishedContentSha256": "f47c89bc4db03d42053cb34c625bebb4188bd1ebc9e0b418d67c88b878c6a6cf",
+      "bytes": 20462,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-8-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "63660e08af9c38daa484df9e1303ef4306a8da3328c73c9b522b38eb9e8f70e2",
+      "sourceContentSha256": "dbdd946aedeedb6a26bdcbc98ea2c42e04fcdb670dd6bf125b9ac9c1a4f8e6e0",
+      "publishedFileSha256": "63660e08af9c38daa484df9e1303ef4306a8da3328c73c9b522b38eb9e8f70e2",
+      "publishedContentSha256": "dbdd946aedeedb6a26bdcbc98ea2c42e04fcdb670dd6bf125b9ac9c1a4f8e6e0",
+      "bytes": 167,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/matrix.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "a19425566f44f0efaba38facd9a46e05af46c220e0f8a7c5f495cad30f27bfb3",
+      "sourceContentSha256": "a19425566f44f0efaba38facd9a46e05af46c220e0f8a7c5f495cad30f27bfb3",
+      "publishedFileSha256": "a19425566f44f0efaba38facd9a46e05af46c220e0f8a7c5f495cad30f27bfb3",
+      "publishedContentSha256": "a19425566f44f0efaba38facd9a46e05af46c220e0f8a7c5f495cad30f27bfb3",
+      "bytes": 8986,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-8-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "db5db1a053b4e0257d325eda74319ea317d679a22c6f33a53a163422d6209d37",
+      "sourceContentSha256": "a8b2f249e05b362951d05de1c274d7a08814c8a0a54789f9100b26ce76a11d96",
+      "publishedFileSha256": "db5db1a053b4e0257d325eda74319ea317d679a22c6f33a53a163422d6209d37",
+      "publishedContentSha256": "a8b2f249e05b362951d05de1c274d7a08814c8a0a54789f9100b26ce76a11d96",
+      "bytes": 170,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/copied-date-filter-webkit.spec.ts",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "97698a77a5aeea17b0518ad382ade26731cb78edbeb7b576757da1212d73a0e9",
+      "sourceContentSha256": "97698a77a5aeea17b0518ad382ade26731cb78edbeb7b576757da1212d73a0e9",
+      "publishedFileSha256": "97698a77a5aeea17b0518ad382ade26731cb78edbeb7b576757da1212d73a0e9",
+      "publishedContentSha256": "97698a77a5aeea17b0518ad382ade26731cb78edbeb7b576757da1212d73a0e9",
+      "bytes": 6611,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/independent-audit.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "c4bad6189cb5521051e31e6145d3f496b377fff2e82818f5fc7714ccf5e5f8b1",
+      "sourceContentSha256": "d57394513e5645eadec420b6f77d61878d23aaabf67a2124d2b201b665d8abdc",
+      "publishedFileSha256": "c4bad6189cb5521051e31e6145d3f496b377fff2e82818f5fc7714ccf5e5f8b1",
+      "publishedContentSha256": "d57394513e5645eadec420b6f77d61878d23aaabf67a2124d2b201b665d8abdc",
+      "bytes": 27183,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-report.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "9a7a20c0eb42d9349e018c172cfcfb0993ca8841f039ee5697d2fe94084d2e6c",
+      "sourceContentSha256": "f09cea6f18058a0a119a0ca63304636cc30f978fe7a45f7f6420037cae6893a1",
+      "publishedFileSha256": "9a7a20c0eb42d9349e018c172cfcfb0993ca8841f039ee5697d2fe94084d2e6c",
+      "publishedContentSha256": "f09cea6f18058a0a119a0ca63304636cc30f978fe7a45f7f6420037cae6893a1",
+      "bytes": 5522,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-8-labels-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "9c345dd630c986ad4e577d82509bedb8b5c5600804c38cc7dc6f5b0470b17edd",
+      "sourceContentSha256": "ba61d077d9c8243535f203e6dd6959275000bac7e6c722890ac69518c36b6a54",
+      "publishedFileSha256": "9c345dd630c986ad4e577d82509bedb8b5c5600804c38cc7dc6f5b0470b17edd",
+      "publishedContentSha256": "ba61d077d9c8243535f203e6dd6959275000bac7e6c722890ac69518c36b6a54",
+      "bytes": 5589,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-8-labels-records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d6e69bd799e8f3ffe147a5aca36fa6908009664fdfb38dd983fbb4183a30a48c",
+      "sourceContentSha256": "95c57811f18a0b4868947e22a819787536c68a8a469d164b31d43cb15deb3ce5",
+      "publishedFileSha256": "d6e69bd799e8f3ffe147a5aca36fa6908009664fdfb38dd983fbb4183a30a48c",
+      "publishedContentSha256": "95c57811f18a0b4868947e22a819787536c68a8a469d164b31d43cb15deb3ce5",
+      "bytes": 3539,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/linked-paint-qualification-audit.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "4d1fd5cfcf079e4a43ca831eabaa25d429246fd9c14a32797a81bd1b6151af3e",
+      "sourceContentSha256": "4d1fd5cfcf079e4a43ca831eabaa25d429246fd9c14a32797a81bd1b6151af3e",
+      "publishedFileSha256": "4d1fd5cfcf079e4a43ca831eabaa25d429246fd9c14a32797a81bd1b6151af3e",
+      "publishedContentSha256": "4d1fd5cfcf079e4a43ca831eabaa25d429246fd9c14a32797a81bd1b6151af3e",
+      "bytes": 4699,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/compatibility-prepared.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "11dbb26348bd4294e160163b9c63feb5311c296e3849959e2f6cd9ed1f1a353d",
+      "sourceContentSha256": "5ce70980a87ffd529cf4979590715735084a60d473d924973a75d10a072c4647",
+      "publishedFileSha256": "11dbb26348bd4294e160163b9c63feb5311c296e3849959e2f6cd9ed1f1a353d",
+      "publishedContentSha256": "5ce70980a87ffd529cf4979590715735084a60d473d924973a75d10a072c4647",
+      "bytes": 622,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/chromium-8-labels-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "2346013021aae7883607c339ae30f32e6c62a6f48df192e30af6f0bc678c742a",
+      "sourceContentSha256": "2a5ad335d87c0e652fe6c569f9cde3667d11b70751ea57e90586589f5e32296d",
+      "publishedFileSha256": "2346013021aae7883607c339ae30f32e6c62a6f48df192e30af6f0bc678c742a",
+      "publishedContentSha256": "2a5ad335d87c0e652fe6c569f9cde3667d11b70751ea57e90586589f5e32296d",
+      "bytes": 1619,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/webkit-8-labels-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "857ace0e14e2373779ee77a72052377865b3a55eab85c0bc8a66bd19421c20e1",
+      "sourceContentSha256": "bf35dca36d6d299df9a2f4c46e7d6693d786d2ff3a0b05e685132f67a8c91b5a",
+      "publishedFileSha256": "857ace0e14e2373779ee77a72052377865b3a55eab85c0bc8a66bd19421c20e1",
+      "publishedContentSha256": "bf35dca36d6d299df9a2f4c46e7d6693d786d2ff3a0b05e685132f67a8c91b5a",
+      "bytes": 1613,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/copied-table.spec.ts",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "338f8fcfa1ed1e99c44f23729c40508566463ae66e615b5d479e64e5f2e84990",
+      "sourceContentSha256": "338f8fcfa1ed1e99c44f23729c40508566463ae66e615b5d479e64e5f2e84990",
+      "publishedFileSha256": "338f8fcfa1ed1e99c44f23729c40508566463ae66e615b5d479e64e5f2e84990",
+      "publishedContentSha256": "338f8fcfa1ed1e99c44f23729c40508566463ae66e615b5d479e64e5f2e84990",
+      "bytes": 7774,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e4a60ed0babe3e5dca9955fe725c9187a045f431fc8d42d191444bd60c1898de",
+      "sourceContentSha256": "e4a60ed0babe3e5dca9955fe725c9187a045f431fc8d42d191444bd60c1898de",
+      "publishedFileSha256": "e4a60ed0babe3e5dca9955fe725c9187a045f431fc8d42d191444bd60c1898de",
+      "publishedContentSha256": "e4a60ed0babe3e5dca9955fe725c9187a045f431fc8d42d191444bd60c1898de",
+      "bytes": 18920,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-paint-qualification-evidence/plan.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "28aa014fafdcab28e2802246974508ddfa019a4350e3233f0b861c370eb1d0f6",
+      "sourceContentSha256": "5ff0c78cbf5aa1c4dedaa9fad8a8c4dfda80b00a407b4ecdbf8b8553c6a21979",
+      "publishedFileSha256": "28aa014fafdcab28e2802246974508ddfa019a4350e3233f0b861c370eb1d0f6",
+      "publishedContentSha256": "5ff0c78cbf5aa1c4dedaa9fad8a8c4dfda80b00a407b4ecdbf8b8553c6a21979",
+      "bytes": 471,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-controls-evidence/run.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "52af3f353a177674e83a404b15071b2e86cb52a8300e49e9a7df317c9aa6d534",
+      "sourceContentSha256": "52af3f353a177674e83a404b15071b2e86cb52a8300e49e9a7df317c9aa6d534",
+      "publishedFileSha256": "52af3f353a177674e83a404b15071b2e86cb52a8300e49e9a7df317c9aa6d534",
+      "publishedContentSha256": "52af3f353a177674e83a404b15071b2e86cb52a8300e49e9a7df317c9aa6d534",
+      "bytes": 1247,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-controls-evidence/complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d1062fcfba061c46af1dea1becc7019c9f63cb04492aaa0276570764a600dc99",
+      "sourceContentSha256": "87d65ad9fb5f3ed1d0c012105fbdb2d4648c59828598fed3f0f9403f917a8e56",
+      "publishedFileSha256": "d1062fcfba061c46af1dea1becc7019c9f63cb04492aaa0276570764a600dc99",
+      "publishedContentSha256": "87d65ad9fb5f3ed1d0c012105fbdb2d4648c59828598fed3f0f9403f917a8e56",
+      "bytes": 162,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-controls-evidence/runner.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "a7efa3fd266d76aba0c39f1ffeae20e4ade32260d4b9ba97b206b3aff6abecd3",
+      "sourceContentSha256": "a7efa3fd266d76aba0c39f1ffeae20e4ade32260d4b9ba97b206b3aff6abecd3",
+      "publishedFileSha256": "a7efa3fd266d76aba0c39f1ffeae20e4ade32260d4b9ba97b206b3aff6abecd3",
+      "publishedContentSha256": "a7efa3fd266d76aba0c39f1ffeae20e4ade32260d4b9ba97b206b3aff6abecd3",
+      "bytes": 5031,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-controls-evidence/records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "567eeb5cd2f21f1340800733c8d0f9de033f5ffa22c2a26ff93866a0549c40dc",
+      "sourceContentSha256": "e0b4244ab55de686b6a51cee8ed33f0eb7549589447b1725f0c04ca0e9eca64d",
+      "publishedFileSha256": "567eeb5cd2f21f1340800733c8d0f9de033f5ffa22c2a26ff93866a0549c40dc",
+      "publishedContentSha256": "e0b4244ab55de686b6a51cee8ed33f0eb7549589447b1725f0c04ca0e9eca64d",
+      "bytes": 27303,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-controls-evidence/summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "ecf44dc6436740e0de7a61f853f33cdb7ca7cc36b2f56fe58105a9c493787794",
+      "sourceContentSha256": "df3ddbebff84a3ba9a4a2783661d85b50fec3163afa36039c2f61f3cece3c086",
+      "publishedFileSha256": "ecf44dc6436740e0de7a61f853f33cdb7ca7cc36b2f56fe58105a9c493787794",
+      "publishedContentSha256": "df3ddbebff84a3ba9a4a2783661d85b50fec3163afa36039c2f61f3cece3c086",
+      "bytes": 2298,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-controls-evidence/run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "29d0b4a3a901784b5316d9250cda2872b8b5f10c95d36c9ec24508820a1898d8",
+      "sourceContentSha256": "5a32c85137c7bd9816c5e2ee7923cd16aa477339f865e192f6b0aa843a1c74a5",
+      "publishedFileSha256": "29d0b4a3a901784b5316d9250cda2872b8b5f10c95d36c9ec24508820a1898d8",
+      "publishedContentSha256": "5a32c85137c7bd9816c5e2ee7923cd16aa477339f865e192f6b0aa843a1c74a5",
+      "bytes": 798,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-controls-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1cc6e5ab70d637942bab1c465e98c37299974901b2b5cc0af8c0e0133d4bfc40",
+      "sourceContentSha256": "1cc6e5ab70d637942bab1c465e98c37299974901b2b5cc0af8c0e0133d4bfc40",
+      "publishedFileSha256": "1cc6e5ab70d637942bab1c465e98c37299974901b2b5cc0af8c0e0133d4bfc40",
+      "publishedContentSha256": "1cc6e5ab70d637942bab1c465e98c37299974901b2b5cc0af8c0e0133d4bfc40",
+      "bytes": 935,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/summary.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d83374e031e7606767fe7309e17250ab255c3bd5358d91658e4f893cf1358a7e",
+      "sourceContentSha256": "d83374e031e7606767fe7309e17250ab255c3bd5358d91658e4f893cf1358a7e",
+      "publishedFileSha256": "d83374e031e7606767fe7309e17250ab255c3bd5358d91658e4f893cf1358a7e",
+      "publishedContentSha256": "d83374e031e7606767fe7309e17250ab255c3bd5358d91658e4f893cf1358a7e",
+      "bytes": 1329,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/2-baseline-scroll-events.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8ab5727203ec93a43714bd70ae281401658ffd5a12d468c2759bd9ab961bca46",
+      "sourceContentSha256": "36cbd5114f1af16db509264d444baabf4e985ee4929c147ff481c0803ccd3c57",
+      "publishedFileSha256": "8ab5727203ec93a43714bd70ae281401658ffd5a12d468c2759bd9ab961bca46",
+      "publishedContentSha256": "36cbd5114f1af16db509264d444baabf4e985ee4929c147ff481c0803ccd3c57",
+      "bytes": 18546,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/linked-chromium32-trace-r1.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "511fa901a1329ad36b59997391abd9f8520a6c82c73371c1c9b0357b07389870",
+      "sourceContentSha256": "511fa901a1329ad36b59997391abd9f8520a6c82c73371c1c9b0357b07389870",
+      "publishedFileSha256": "511fa901a1329ad36b59997391abd9f8520a6c82c73371c1c9b0357b07389870",
+      "publishedContentSha256": "511fa901a1329ad36b59997391abd9f8520a6c82c73371c1c9b0357b07389870",
+      "bytes": 6054,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/4-candidate-scroll-events.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1a78e63bd4908d669a0cdde7222c7f7b772ee609ce28337acc5f4a101e6a37e2",
+      "sourceContentSha256": "8fd23a7ae4471c135ecfbb54007db80d491c4bd657e7d8118fdc6ff9abb1a9f2",
+      "publishedFileSha256": "1a78e63bd4908d669a0cdde7222c7f7b772ee609ce28337acc5f4a101e6a37e2",
+      "publishedContentSha256": "8fd23a7ae4471c135ecfbb54007db80d491c4bd657e7d8118fdc6ff9abb1a9f2",
+      "bytes": 19794,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/run.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "a9b5cbc485d31634cca49f7cbd02918e0a0e229a4b616cf73659c8b45a6d0258",
+      "sourceContentSha256": "a9b5cbc485d31634cca49f7cbd02918e0a0e229a4b616cf73659c8b45a6d0258",
+      "publishedFileSha256": "a9b5cbc485d31634cca49f7cbd02918e0a0e229a4b616cf73659c8b45a6d0258",
+      "publishedContentSha256": "a9b5cbc485d31634cca49f7cbd02918e0a0e229a4b616cf73659c8b45a6d0258",
+      "bytes": 245,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "90ed3160be1337eff3ad2c8768256270c2df1c88a5001ce67b0a1a8049f952fa",
+      "sourceContentSha256": "0ca37b37801bfaceb7fefbf9401381c313a2905add3ed48bd0ff88bcf4a4a643",
+      "publishedFileSha256": "90ed3160be1337eff3ad2c8768256270c2df1c88a5001ce67b0a1a8049f952fa",
+      "publishedContentSha256": "0ca37b37801bfaceb7fefbf9401381c313a2905add3ed48bd0ff88bcf4a4a643",
+      "bytes": 98,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/5-baseline-scroll-events.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "bcbcc3ce9692278c038284145f7ef31ad15211dc719d7ddcdb57c5c6648f62d9",
+      "sourceContentSha256": "75119df743e1320404753457295e8af482355e7e4689ea1aea73320fc7e11252",
+      "publishedFileSha256": "bcbcc3ce9692278c038284145f7ef31ad15211dc719d7ddcdb57c5c6648f62d9",
+      "publishedContentSha256": "75119df743e1320404753457295e8af482355e7e4689ea1aea73320fc7e11252",
+      "bytes": 17943,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/linked-chromium32-marker.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1368a6dff626118b1b6817eef8cad25d6d9349a1e36520f5fa9bdc6e09ec97a7",
+      "sourceContentSha256": "1368a6dff626118b1b6817eef8cad25d6d9349a1e36520f5fa9bdc6e09ec97a7",
+      "publishedFileSha256": "1368a6dff626118b1b6817eef8cad25d6d9349a1e36520f5fa9bdc6e09ec97a7",
+      "publishedContentSha256": "1368a6dff626118b1b6817eef8cad25d6d9349a1e36520f5fa9bdc6e09ec97a7",
+      "bytes": 1439,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8296260d425108d59d6bc78cd83afaf483052a0701a9bea80f3a2d22e0d790da",
+      "sourceContentSha256": "40d49b0be91c6a7d9b45c72c02e147dc3a71e46abcbcb1278cc15edb2fc9f20c",
+      "publishedFileSha256": "8296260d425108d59d6bc78cd83afaf483052a0701a9bea80f3a2d22e0d790da",
+      "publishedContentSha256": "40d49b0be91c6a7d9b45c72c02e147dc3a71e46abcbcb1278cc15edb2fc9f20c",
+      "bytes": 16905,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/3-candidate-scroll-events.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "4cad7f6a05edf2ee2d1a2dc3845731ded7ef6e2beef36beab67fc5228ab507b9",
+      "sourceContentSha256": "35c4160570bf4273341497c4e56d959b5fdfe5b4c598f647219eb771a72d6967",
+      "publishedFileSha256": "4cad7f6a05edf2ee2d1a2dc3845731ded7ef6e2beef36beab67fc5228ab507b9",
+      "publishedContentSha256": "35c4160570bf4273341497c4e56d959b5fdfe5b4c598f647219eb771a72d6967",
+      "bytes": 21465,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "7b1a0f0d96dbc3114b946dd541a798c7d619b54bcdf607788a18fed221b9e4dd",
+      "sourceContentSha256": "ecafeb9bea31a2b43a20a45b9018e60e580327f66da57d7ae0227b6dc8970fd8",
+      "publishedFileSha256": "7b1a0f0d96dbc3114b946dd541a798c7d619b54bcdf607788a18fed221b9e4dd",
+      "publishedContentSha256": "ecafeb9bea31a2b43a20a45b9018e60e580327f66da57d7ae0227b6dc8970fd8",
+      "bytes": 806,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-chromium32-trace-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "05ff9a7b97c200d7e189b36da39d8923d42656cfd223a955dea1371659c8e7c2",
+      "sourceContentSha256": "05ff9a7b97c200d7e189b36da39d8923d42656cfd223a955dea1371659c8e7c2",
+      "publishedFileSha256": "05ff9a7b97c200d7e189b36da39d8923d42656cfd223a955dea1371659c8e7c2",
+      "publishedContentSha256": "05ff9a7b97c200d7e189b36da39d8923d42656cfd223a955dea1371659c8e7c2",
+      "bytes": 1626,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-webkit32-controls-evidence/run.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b49a7129ce7b0389ce295ceeb0267d6afc3e8667f2193644a3a9bae27def057e",
+      "sourceContentSha256": "b49a7129ce7b0389ce295ceeb0267d6afc3e8667f2193644a3a9bae27def057e",
+      "publishedFileSha256": "b49a7129ce7b0389ce295ceeb0267d6afc3e8667f2193644a3a9bae27def057e",
+      "publishedContentSha256": "b49a7129ce7b0389ce295ceeb0267d6afc3e8667f2193644a3a9bae27def057e",
+      "bytes": 1245,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-webkit32-controls-evidence/complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "ce243e6acd574bf11b52bd0373184009b60c246c4dc828f0e5bc7fa29f63ae8e",
+      "sourceContentSha256": "3f559b9becd588631a7428f64515efcab1f5dd79ccef224ecceff49e92e9757f",
+      "publishedFileSha256": "ce243e6acd574bf11b52bd0373184009b60c246c4dc828f0e5bc7fa29f63ae8e",
+      "publishedContentSha256": "3f559b9becd588631a7428f64515efcab1f5dd79ccef224ecceff49e92e9757f",
+      "bytes": 160,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-webkit32-controls-evidence/runner.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e697f551ba27fac7cff0fff0d488561a11315911a15d78c82fc0b53258325e9f",
+      "sourceContentSha256": "e697f551ba27fac7cff0fff0d488561a11315911a15d78c82fc0b53258325e9f",
+      "publishedFileSha256": "e697f551ba27fac7cff0fff0d488561a11315911a15d78c82fc0b53258325e9f",
+      "publishedContentSha256": "e697f551ba27fac7cff0fff0d488561a11315911a15d78c82fc0b53258325e9f",
+      "bytes": 4983,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-webkit32-controls-evidence/records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "4a17c78117ee4a5b53f985a83125646404fd2e41626bb5cf9aedeb4a01c8e13f",
+      "sourceContentSha256": "955f0d6f855a9d692e42978d647b7a8190dd25053e1c6dc5398ca8ba09de734d",
+      "publishedFileSha256": "4a17c78117ee4a5b53f985a83125646404fd2e41626bb5cf9aedeb4a01c8e13f",
+      "publishedContentSha256": "955f0d6f855a9d692e42978d647b7a8190dd25053e1c6dc5398ca8ba09de734d",
+      "bytes": 16914,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-webkit32-controls-evidence/summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "234e6105c74dbad562de0e4503fd4b3bbf26dc5417ad86cf972d694aa87b7826",
+      "sourceContentSha256": "0fc68f4cde6f3548fb8bde4483099bc62a94e9a8cebeb6c04f3a9b097f3423df",
+      "publishedFileSha256": "234e6105c74dbad562de0e4503fd4b3bbf26dc5417ad86cf972d694aa87b7826",
+      "publishedContentSha256": "0fc68f4cde6f3548fb8bde4483099bc62a94e9a8cebeb6c04f3a9b097f3423df",
+      "bytes": 1298,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-webkit32-controls-evidence/run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "ef22ce4ed4a5174140bd2d6d8b3f7535f50cab1a07cd8dc6fba1e9d006d79c40",
+      "sourceContentSha256": "790423dd52d735bfa4f29672b3dc81134ffbcc34502b87a41279b59d10b9be65",
+      "publishedFileSha256": "ef22ce4ed4a5174140bd2d6d8b3f7535f50cab1a07cd8dc6fba1e9d006d79c40",
+      "publishedContentSha256": "790423dd52d735bfa4f29672b3dc81134ffbcc34502b87a41279b59d10b9be65",
+      "bytes": 799,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-webkit32-controls-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "f8ee91876a75059aa07176e70c842aae70375d141b23a82d1e7532f75207476c",
+      "sourceContentSha256": "f8ee91876a75059aa07176e70c842aae70375d141b23a82d1e7532f75207476c",
+      "publishedFileSha256": "f8ee91876a75059aa07176e70c842aae70375d141b23a82d1e7532f75207476c",
+      "publishedContentSha256": "f8ee91876a75059aa07176e70c842aae70375d141b23a82d1e7532f75207476c",
+      "bytes": 924,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-large-evidence/failure.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "cfbdb3c299b0eba3e6a9b738f0a2826e746d19607281e077c676ceceec3cf4bb",
+      "sourceContentSha256": "cfbdb3c299b0eba3e6a9b738f0a2826e746d19607281e077c676ceceec3cf4bb",
+      "publishedFileSha256": "cfbdb3c299b0eba3e6a9b738f0a2826e746d19607281e077c676ceceec3cf4bb",
+      "publishedContentSha256": "cfbdb3c299b0eba3e6a9b738f0a2826e746d19607281e077c676ceceec3cf4bb",
+      "bytes": 990,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-large-evidence/summary.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8619193438374762b314dd950a10dac7db32db96cd2623d3fd9df803115ae053",
+      "sourceContentSha256": "8619193438374762b314dd950a10dac7db32db96cd2623d3fd9df803115ae053",
+      "publishedFileSha256": "8619193438374762b314dd950a10dac7db32db96cd2623d3fd9df803115ae053",
+      "publishedContentSha256": "8619193438374762b314dd950a10dac7db32db96cd2623d3fd9df803115ae053",
+      "bytes": 22791,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-large-evidence/runner.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "3a59f5523e806bd761fedcc43b9286fcde885b354845518e979f01c8b88b97b4",
+      "sourceContentSha256": "3a59f5523e806bd761fedcc43b9286fcde885b354845518e979f01c8b88b97b4",
+      "publishedFileSha256": "3a59f5523e806bd761fedcc43b9286fcde885b354845518e979f01c8b88b97b4",
+      "publishedContentSha256": "3a59f5523e806bd761fedcc43b9286fcde885b354845518e979f01c8b88b97b4",
+      "bytes": 3968,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-large-evidence/records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "3f62d0b87f8f5630dc448ed51b0ff1f21ed9f4cbae1893f64ebdded9dc8ac2b9",
+      "sourceContentSha256": "165b367c09e9477424c0428e83cb8e5c2a62343abfa3e28c542f3ad0fccee112",
+      "publishedFileSha256": "3f62d0b87f8f5630dc448ed51b0ff1f21ed9f4cbae1893f64ebdded9dc8ac2b9",
+      "publishedContentSha256": "165b367c09e9477424c0428e83cb8e5c2a62343abfa3e28c542f3ad0fccee112",
+      "bytes": 26547,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-large-evidence/run.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d156cc49f5961548e5ba5685cf15b8e121d7f177c1e433b5088113bad4a46748",
+      "sourceContentSha256": "d156cc49f5961548e5ba5685cf15b8e121d7f177c1e433b5088113bad4a46748",
+      "publishedFileSha256": "d156cc49f5961548e5ba5685cf15b8e121d7f177c1e433b5088113bad4a46748",
+      "publishedContentSha256": "d156cc49f5961548e5ba5685cf15b8e121d7f177c1e433b5088113bad4a46748",
+      "bytes": 1362,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-large-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "73900e40e35160fab39b44567345a987ec4249acb5b2d7a05456730b34f6aa39",
+      "sourceContentSha256": "73900e40e35160fab39b44567345a987ec4249acb5b2d7a05456730b34f6aa39",
+      "publishedFileSha256": "73900e40e35160fab39b44567345a987ec4249acb5b2d7a05456730b34f6aa39",
+      "publishedContentSha256": "73900e40e35160fab39b44567345a987ec4249acb5b2d7a05456730b34f6aa39",
+      "bytes": 1024,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-webkit-retry-evidence/runner.mjs",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "3c0e494a09b0cff5ca99f1dff0fa1f33ae6a6125da707687617b0a3ff1bb554d",
+      "sourceContentSha256": "3c0e494a09b0cff5ca99f1dff0fa1f33ae6a6125da707687617b0a3ff1bb554d",
+      "publishedFileSha256": "3c0e494a09b0cff5ca99f1dff0fa1f33ae6a6125da707687617b0a3ff1bb554d",
+      "publishedContentSha256": "3c0e494a09b0cff5ca99f1dff0fa1f33ae6a6125da707687617b0a3ff1bb554d",
+      "bytes": 4138,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-webkit-retry-evidence/records.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "dfe61de8be3a39b9f70ab932d4bcfc608b9d88eea58f7020de36e96e396a874c",
+      "sourceContentSha256": "b6d8cd5525f7c7c2f3cc2a43928f2c61443a8b8050cf32126e86f5e325ba2177",
+      "publishedFileSha256": "dfe61de8be3a39b9f70ab932d4bcfc608b9d88eea58f7020de36e96e396a874c",
+      "publishedContentSha256": "b6d8cd5525f7c7c2f3cc2a43928f2c61443a8b8050cf32126e86f5e325ba2177",
+      "bytes": 8184,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-webkit-retry-evidence/complete.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "ae4fdd60460cfba07769b86112841b3b9f50c2e7580219ea2c141ffa4e8c8112",
+      "sourceContentSha256": "ae4fdd60460cfba07769b86112841b3b9f50c2e7580219ea2c141ffa4e8c8112",
+      "publishedFileSha256": "ae4fdd60460cfba07769b86112841b3b9f50c2e7580219ea2c141ffa4e8c8112",
+      "publishedContentSha256": "ae4fdd60460cfba07769b86112841b3b9f50c2e7580219ea2c141ffa4e8c8112",
+      "bytes": 148,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-webkit-retry-evidence/retry.log",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1633f463220f1153ed6a681253e171c6f1717b058801f632f3058d74dfa5fa1f",
+      "sourceContentSha256": "1633f463220f1153ed6a681253e171c6f1717b058801f632f3058d74dfa5fa1f",
+      "publishedFileSha256": "1633f463220f1153ed6a681253e171c6f1717b058801f632f3058d74dfa5fa1f",
+      "publishedContentSha256": "1633f463220f1153ed6a681253e171c6f1717b058801f632f3058d74dfa5fa1f",
+      "bytes": 152,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-webkit-retry-evidence/run.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "a634f8249d4400795d9745b1d3a0cc01c1afe45f463c949b516cf5612981cb21",
+      "sourceContentSha256": "a634f8249d4400795d9745b1d3a0cc01c1afe45f463c949b516cf5612981cb21",
+      "publishedFileSha256": "a634f8249d4400795d9745b1d3a0cc01c1afe45f463c949b516cf5612981cb21",
+      "publishedContentSha256": "a634f8249d4400795d9745b1d3a0cc01c1afe45f463c949b516cf5612981cb21",
+      "bytes": 1362,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-rust-webkit-retry-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "9220fd9e3aa4cfafe2e8a9bd419ebcc4d4bde9881fa2d84e5a239d9c68586fee",
+      "sourceContentSha256": "9220fd9e3aa4cfafe2e8a9bd419ebcc4d4bde9881fa2d84e5a239d9c68586fee",
+      "publishedFileSha256": "9220fd9e3aa4cfafe2e8a9bd419ebcc4d4bde9881fa2d84e5a239d9c68586fee",
+      "publishedContentSha256": "9220fd9e3aa4cfafe2e8a9bd419ebcc4d4bde9881fa2d84e5a239d9c68586fee",
+      "bytes": 990,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-results.md",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "83a46abd8b921c554c885186f6f5185bb310994624a79bbb877a6bb45cc8fd3a",
+      "sourceContentSha256": "83a46abd8b921c554c885186f6f5185bb310994624a79bbb877a6bb45cc8fd3a",
+      "publishedFileSha256": "a1b9ad57c998dc629620836fc6f8d2ff99dc2cd8b980bf0be173fb52b976030c",
+      "publishedContentSha256": "a1b9ad57c998dc629620836fc6f8d2ff99dc2cd8b980bf0be173fb52b976030c",
+      "bytes": 9064,
+      "normalized": true
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-regression-localization.md",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "bff63a3cb97c9dee56f5484e0a02451c8d487632f953d7f60789dc1a1612f31b",
+      "sourceContentSha256": "bff63a3cb97c9dee56f5484e0a02451c8d487632f953d7f60789dc1a1612f31b",
+      "publishedFileSha256": "bff63a3cb97c9dee56f5484e0a02451c8d487632f953d7f60789dc1a1612f31b",
+      "publishedContentSha256": "bff63a3cb97c9dee56f5484e0a02451c8d487632f953d7f60789dc1a1612f31b",
+      "bytes": 3995,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/00-events.jsonl.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "569848b343322c5b33b98e9f9b7d2dc425dfb380623de634acf22fb850cae5bc",
+      "sourceContentSha256": "36b69d38ddd5d468ad825ba643dee504186279e4967b52ba3a43489049ab5afc",
+      "publishedFileSha256": "569848b343322c5b33b98e9f9b7d2dc425dfb380623de634acf22fb850cae5bc",
+      "publishedContentSha256": "36b69d38ddd5d468ad825ba643dee504186279e4967b52ba3a43489049ab5afc",
+      "bytes": 565,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/18-summary.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "492dccb7e0139d0ff87ce7cb01ae80b6f4684b3c0a3b2a8c902515a041cf5a6a",
+      "sourceContentSha256": "e956fe665afddcdb828cd4d48061aaf84c4f8c65fcf8af4fdf97655ec8029d3d",
+      "publishedFileSha256": "492dccb7e0139d0ff87ce7cb01ae80b6f4684b3c0a3b2a8c902515a041cf5a6a",
+      "publishedContentSha256": "e956fe665afddcdb828cd4d48061aaf84c4f8c65fcf8af4fdf97655ec8029d3d",
+      "bytes": 1801,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/05-baseline-formulaEvaluation.ts.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "ca238c90ee8d13149e46b364d79b145405934d1e16fa29d98e6a02a50324d574",
+      "sourceContentSha256": "e55879bbc797a71196f1ceb7d911ce476184a1f4bf36fe011516c8a3a136a08c",
+      "publishedFileSha256": "ca238c90ee8d13149e46b364d79b145405934d1e16fa29d98e6a02a50324d574",
+      "publishedContentSha256": "e55879bbc797a71196f1ceb7d911ce476184a1f4bf36fe011516c8a3a136a08c",
+      "bytes": 8358,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/17-report.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "ecbd5ea0e412e7f80fda7caa649d180b0f9d564ea40364ef75557b3e082584be",
+      "sourceContentSha256": "fec5d53b5bd30ba2bafc514de85359e8a98359be70d7bf534d2169411e646c37",
+      "publishedFileSha256": "5f10c36913e137ddd862ea4bdb96777a2ce4e4d7dfd963d3697386cd883bcdbc",
+      "publishedContentSha256": "36f2dc8f3954e6c69b90963f715d43e22f7816223fc8ed8860a63eef9cb849a0",
+      "bytes": 62585,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/02-report.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "b2c6a788984673bb14920c908d2f05fdc6c00b5f6f8ef65a57908e41330ae3db",
+      "sourceContentSha256": "651f86a61e28552ad1083662662836c4d988f531b021e317d01560fd10f71b45",
+      "publishedFileSha256": "f0246d3eef3d7b329defff41c68f27bbfb1e4c514558e58272017f04527e9393",
+      "publishedContentSha256": "f534ce2e1290b9ca9808d06c45180b7e9720e50acda77450cb4b729069e74491",
+      "bytes": 1679,
+      "normalized": true
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/03-report.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "daa64a0009c7d9e35e8bc33ec11cf83956115f208f082c649a22f88cc2520cef",
+      "sourceContentSha256": "16a85b6bbdf74ca63c8e23aa6422b172c80908f0bb35fe05814151f920a1a69e",
+      "publishedFileSha256": "c9be3f6a24ccc882ee35d4d6d30b7d91c4b67e6710c276ab4412dd167682c324",
+      "publishedContentSha256": "3fb51890de7c51ab7a33af979b58a9dba11c040bdcf8dc6cd40b6580fc85eed0",
+      "bytes": 1708,
+      "normalized": true
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/12-aggregate-layout-profile-probe.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "89db8f8b4acf48de0c1865e0fb2d283fb3abc163129692350754178d5caca7f8",
+      "sourceContentSha256": "b351a78db77b53adeb85cf21f36368727d936b3d6e12b92e58620221bd3f3dbc",
+      "publishedFileSha256": "89db8f8b4acf48de0c1865e0fb2d283fb3abc163129692350754178d5caca7f8",
+      "publishedContentSha256": "b351a78db77b53adeb85cf21f36368727d936b3d6e12b92e58620221bd3f3dbc",
+      "bytes": 1598,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/22-summary.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "f63cb0ab6150de4413ac7f861f5c1d498dae0ded4bef8aa90cd6bf8efa18faa5",
+      "sourceContentSha256": "3d330b96a16ed780f73dd75198bacb5895c5663ad003cba46d85f2ed3451bde1",
+      "publishedFileSha256": "f63cb0ab6150de4413ac7f861f5c1d498dae0ded4bef8aa90cd6bf8efa18faa5",
+      "publishedContentSha256": "3d330b96a16ed780f73dd75198bacb5895c5663ad003cba46d85f2ed3451bde1",
+      "bytes": 796,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/19-report.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "a41c092d9e3aec514706d15fb3a8e0d659823d459a1fb43404c64099e1ed33f5",
+      "sourceContentSha256": "dc8e7902c04301ef541a05326c4f852e5a237867db348af5bbdf0693bd087aa9",
+      "publishedFileSha256": "aad991e77a88c17441c1ebf72ec26dad97c398ad15778175a0ef00ce1dd83fdc",
+      "publishedContentSha256": "e762d644ed0def16e38a00c014f7f45cabc170a2487d804f910d35cb2c9a97a9",
+      "bytes": 23107,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/11-aggregate-layout-profile-instrument.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "7b860b8765a8ab0efa4af398663f4d98f48bd2b1fef6193af1b42a968a89c9ae",
+      "sourceContentSha256": "f35b487e1bcea6b0c576b0e2b3c9885d9663a65a161dc76f9a24d3d645f31d8f",
+      "publishedFileSha256": "7b860b8765a8ab0efa4af398663f4d98f48bd2b1fef6193af1b42a968a89c9ae",
+      "publishedContentSha256": "f35b487e1bcea6b0c576b0e2b3c9885d9663a65a161dc76f9a24d3d645f31d8f",
+      "bytes": 2192,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/07-enrollment.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "4b8c3f3720b5a12843225fe302e2d35907c09b0f3e0126c8e48cb04cadcf1dc9",
+      "sourceContentSha256": "4df03cdb4b1f61c2f75551666b0345b9db46955e10fe5f2f887a913fc51177c8",
+      "publishedFileSha256": "b98cc025223c4c22f7e3e37d5f6515c83fb5d4d7d787eeea2e0f7deaf4522514",
+      "publishedContentSha256": "c98ab90deb889e6d94a9ad8317295eece36f4a68b1e458c2516f088768f89787",
+      "bytes": 601,
+      "normalized": true
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/01-report.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "f2fbd1f4ff08094ee21273c5279a6f46c2cbcd0aad0e3db76b010622817a3222",
+      "sourceContentSha256": "b0f6f6c9a4bd275b8dbfbfeafcf69b5bb4c393dd4eca08e1782650e4b0a14a69",
+      "publishedFileSha256": "fd8b30de7643f21c0d067863e88f322566709f34ba64cc398cc24f162f8c69c0",
+      "publishedContentSha256": "35032db71f7afce086b6e48e9b377e12849d144b159cc47707169409a631d823",
+      "bytes": 13508,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/10-aggregate-layout-profile-host.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "79ec7b7d210c4348e4895cadb9f0c7078d1507530a4e59710857a2ee6983c94e",
+      "sourceContentSha256": "ae0c318d35c47e7dfeb89b5a41472fc8284dfeb3ff74edadbf5f7de5c76b43d1",
+      "publishedFileSha256": "79ec7b7d210c4348e4895cadb9f0c7078d1507530a4e59710857a2ee6983c94e",
+      "publishedContentSha256": "ae0c318d35c47e7dfeb89b5a41472fc8284dfeb3ff74edadbf5f7de5c76b43d1",
+      "bytes": 2324,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/04-frozen-manifest-v2.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "23892cd2f7b56a397af538cff6ed46e8c7c807580e197b665b391e694973cbed",
+      "sourceContentSha256": "e459455c544ad09ec4d730816990858ee4a4dd13059e6e9c64269cf9ed8fc617",
+      "publishedFileSha256": "1f4af0d9bd09dbe82766411ba1f12af3bb5dca239ac2ebb3e5230c85394cd551",
+      "publishedContentSha256": "02719cd42650632d5956b27ed4d616d7fc5015e108800291d7e8e6ad40dc7ddd",
+      "bytes": 1696,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/16-provenance-key-compare-run.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "c5c665da7da7835e504bfa36f47e3e403a4fba2b0c2380fba9d685da21a7086d",
+      "sourceContentSha256": "16e86c9beb529d280002a8e885152249d8aa882ba6b4ef13dd689cc2a71b683e",
+      "publishedFileSha256": "c5c665da7da7835e504bfa36f47e3e403a4fba2b0c2380fba9d685da21a7086d",
+      "publishedContentSha256": "16e86c9beb529d280002a8e885152249d8aa882ba6b4ef13dd689cc2a71b683e",
+      "bytes": 4998,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/15-provenance-key-compare-browser.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "7fa8b36d63ae02d3385c260562362a7092a75dbe86632960a04bd3f2c3d4c2bc",
+      "sourceContentSha256": "851548390a6ed45f89ba3f4a4dc54230277c2a26332740ce55ac094183125226",
+      "publishedFileSha256": "7fa8b36d63ae02d3385c260562362a7092a75dbe86632960a04bd3f2c3d4c2bc",
+      "publishedContentSha256": "851548390a6ed45f89ba3f4a4dc54230277c2a26332740ce55ac094183125226",
+      "bytes": 1777,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/21-report.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "c50482db6507decf988a6adbd103ff8d1a41b6cdc7463cb7adbc16361d90f380",
+      "sourceContentSha256": "d165f16528c17a4e0097af2b939596f7294ee8ca9356291dbf5367a549b7f230",
+      "publishedFileSha256": "005f6f41cf91ada319cfcdfc0770fac40d38fe76dbfdd56f4e717d5133f4298b",
+      "publishedContentSha256": "cff40076f1e0f06b64312c40ea4f89bd244c425e5897a0f91cad0dc1abbb37da",
+      "bytes": 23300,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/manifest.json",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "89a07e781b3372d236766fb79e42824cd49780f4afb3424401fee8e7c3e32448",
+      "sourceContentSha256": "89a07e781b3372d236766fb79e42824cd49780f4afb3424401fee8e7c3e32448",
+      "publishedFileSha256": "7463b5dae0725c662251f8e1c96ca286001c766ed7e4914ae1dff03fee7a10e0",
+      "publishedContentSha256": "7463b5dae0725c662251f8e1c96ca286001c766ed7e4914ae1dff03fee7a10e0",
+      "bytes": 24915,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/09-aggregate-layout-profile-fixture-core.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "c69d4fca84218d611a248fefd6abd7fe5814fa7c1ed3d570111334f0c786c170",
+      "sourceContentSha256": "d97d49fb1452a888357556ff6231e87e5349de77467c944c2412a1e8edfed132",
+      "publishedFileSha256": "c69d4fca84218d611a248fefd6abd7fe5814fa7c1ed3d570111334f0c786c170",
+      "publishedContentSha256": "d97d49fb1452a888357556ff6231e87e5349de77467c944c2412a1e8edfed132",
+      "bytes": 4950,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/13-provenance-key-compare-acceptance.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "8d317afab299d062524e56b2f96d87cfa7b80264f4c7e17685ba008c91b30891",
+      "sourceContentSha256": "df62c4370b5eb373ae9296a77aab0a82c2adc5fadd15398db42653bb2481522b",
+      "publishedFileSha256": "8d317afab299d062524e56b2f96d87cfa7b80264f4c7e17685ba008c91b30891",
+      "publishedContentSha256": "df62c4370b5eb373ae9296a77aab0a82c2adc5fadd15398db42653bb2481522b",
+      "bytes": 501,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/14-provenance-key-compare-acceptance.test.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "db5fc805633e22cabcca6519780f0d211d186ad979743355b22f19c870828538",
+      "sourceContentSha256": "fde1b14cc61bcee670a014523992e02095239f62fd844130c1c0408493c664cf",
+      "publishedFileSha256": "db5fc805633e22cabcca6519780f0d211d186ad979743355b22f19c870828538",
+      "publishedContentSha256": "fde1b14cc61bcee670a014523992e02095239f62fd844130c1c0408493c664cf",
+      "bytes": 964,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/08-aggregate-layout-profile-enrollment.mjs.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "076af896c30576f79faadf936fb395c2dba76864eaf52c9fda20d829e54a4801",
+      "sourceContentSha256": "a5b536cc84de7ca4b9b411daacef778df1f77e2cd58a9bea988b9c80392b9c2e",
+      "publishedFileSha256": "076af896c30576f79faadf936fb395c2dba76864eaf52c9fda20d829e54a4801",
+      "publishedContentSha256": "a5b536cc84de7ca4b9b411daacef778df1f77e2cd58a9bea988b9c80392b9c2e",
+      "bytes": 1747,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/06-candidate-formulaEvaluation.ts.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "e042fd5c148ab794473be60b46bd59d2879ea57216635ca4720ec3a197e0194c",
+      "sourceContentSha256": "2824a6c1f6deaf4f06935964191283825a91e66658fd732fcb099b88b7a0659b",
+      "publishedFileSha256": "e042fd5c148ab794473be60b46bd59d2879ea57216635ca4720ec3a197e0194c",
+      "publishedContentSha256": "2824a6c1f6deaf4f06935964191283825a91e66658fd732fcb099b88b7a0659b",
+      "bytes": 8509,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/20-summary.json.gz",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "6a5593f52ed7eb2b46375a5b1d7678db90553d9422a7ba83127dfe9767c43c13",
+      "sourceContentSha256": "9d3a7bee80388644c7886efe34c1be675ea476f53f81fe2897d831b04c1faec6",
+      "publishedFileSha256": "6a5593f52ed7eb2b46375a5b1d7678db90553d9422a7ba83127dfe9767c43c13",
+      "publishedContentSha256": "9d3a7bee80388644c7886efe34c1be675ea476f53f81fe2897d831b04c1faec6",
+      "bytes": 793,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-encoded-row-reuse-raw.json.gz",
+      "source": "snapshot-fork:encoded-row-profile",
+      "sourceFileSha256": "44a097f5d4d3141a2f2f52829bb5d3809dc25734c0e1909d21f4feaa8be7b05d",
+      "sourceContentSha256": "e1c10f8d501fbdb08c59b505d509fbc35fc315a9bb687620cbf7b4b85e12c246",
+      "publishedFileSha256": "44a097f5d4d3141a2f2f52829bb5d3809dc25734c0e1909d21f4feaa8be7b05d",
+      "publishedContentSha256": "e1c10f8d501fbdb08c59b505d509fbc35fc315a9bb687620cbf7b4b85e12c246",
+      "bytes": 11258,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-encoded-row-reuse.md",
+      "source": "snapshot-fork:encoded-row-profile",
+      "sourceFileSha256": "8d1a8e1e8b0114515c6fe6dcda706d20081e6d6c1bafd342c0f69f680c928a96",
+      "sourceContentSha256": "8d1a8e1e8b0114515c6fe6dcda706d20081e6d6c1bafd342c0f69f680c928a96",
+      "publishedFileSha256": "8d1a8e1e8b0114515c6fe6dcda706d20081e6d6c1bafd342c0f69f680c928a96",
+      "publishedContentSha256": "8d1a8e1e8b0114515c6fe6dcda706d20081e6d6c1bafd342c0f69f680c928a96",
+      "bytes": 2359,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-copy-profile-plan.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "e6ec3fc37acaaa5cf5aa13ee796065ef6106cc9c0538b891efd4b38d1e2ef50f",
+      "sourceContentSha256": "e6ec3fc37acaaa5cf5aa13ee796065ef6106cc9c0538b891efd4b38d1e2ef50f",
+      "publishedFileSha256": "e6ec3fc37acaaa5cf5aa13ee796065ef6106cc9c0538b891efd4b38d1e2ef50f",
+      "publishedContentSha256": "e6ec3fc37acaaa5cf5aa13ee796065ef6106cc9c0538b891efd4b38d1e2ef50f",
+      "bytes": 3526,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-copy-profile-raw.json.gz",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "3c0b535d45ecc396bcf523dd20ea1e749cd8dc5cb5cbd3aa521aa309fa3e0600",
+      "sourceContentSha256": "a58a39e21d59223520b7907279388d98d5a8c507855d957ec917c0e12eda9d24",
+      "publishedFileSha256": "44307908a0be6b6dedb6a66741d826bbbf80acdf9bcf41884227ab8be0a87d09",
+      "publishedContentSha256": "9e1eda1e6c5c51b49612e5f5559f31839a564a78e538a257617b8a2a403b361e",
+      "bytes": 366793,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-copy-profile-summary.json",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "5bbb6e320ba2acdbf2d804699a98b4ed7687c9136d15b54ef58f5c40beecd2b2",
+      "sourceContentSha256": "5bbb6e320ba2acdbf2d804699a98b4ed7687c9136d15b54ef58f5c40beecd2b2",
+      "publishedFileSha256": "86b813d0be92b5e50098ad6aa71450d07aeed15b2ea2cd82dcbabe89acc2b86e",
+      "publishedContentSha256": "86b813d0be92b5e50098ad6aa71450d07aeed15b2ea2cd82dcbabe89acc2b86e",
+      "bytes": 71118,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-copy-profile.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "dfe46aaf70305254e43a4817b406cf85957a8b85c56715f31671591c01d84e1e",
+      "sourceContentSha256": "dfe46aaf70305254e43a4817b406cf85957a8b85c56715f31671591c01d84e1e",
+      "publishedFileSha256": "dfe46aaf70305254e43a4817b406cf85957a8b85c56715f31671591c01d84e1e",
+      "publishedContentSha256": "dfe46aaf70305254e43a4817b406cf85957a8b85c56715f31671591c01d84e1e",
+      "bytes": 10618,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-preparation-admission-plan.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "a299e84cb4407c020b84ed50a4e574ced08cc76d9eaf198537101d58cfa3bba2",
+      "sourceContentSha256": "a299e84cb4407c020b84ed50a4e574ced08cc76d9eaf198537101d58cfa3bba2",
+      "publishedFileSha256": "a299e84cb4407c020b84ed50a4e574ced08cc76d9eaf198537101d58cfa3bba2",
+      "publishedContentSha256": "a299e84cb4407c020b84ed50a4e574ced08cc76d9eaf198537101d58cfa3bba2",
+      "bytes": 3095,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-preparation-admission-raw.json.gz",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "620095449231b6222cc96772811b66d9c668eafd8454ef760ae61f5673064911",
+      "sourceContentSha256": "2dc36e17de7db3f1001a2014be98a2d42e4de9625e3c3420322463832fac121b",
+      "publishedFileSha256": "c5443f762c391c48b310ddb19513661c7200259bd86145f94486d4c936d81a3a",
+      "publishedContentSha256": "a5656d4415e148d75667f8456a21a77a973091044e8192e59bbbb8b4cb7834cb",
+      "bytes": 588835,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-preparation-admission-summary.json",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "34da30eb58ac3ac75bc4f046279499aad90bd889e301474093027f1e87c7913f",
+      "sourceContentSha256": "34da30eb58ac3ac75bc4f046279499aad90bd889e301474093027f1e87c7913f",
+      "publishedFileSha256": "3ae4c15f10c384ced8b9560924a20cb3bd0f2272b32e7311b42050d0bd509154",
+      "publishedContentSha256": "3ae4c15f10c384ced8b9560924a20cb3bd0f2272b32e7311b42050d0bd509154",
+      "bytes": 95163,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-preparation-admission.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "79ce7dc4825f7b7a7dc116948df077ce2e163f94078e9abd8dd9363755538397",
+      "sourceContentSha256": "79ce7dc4825f7b7a7dc116948df077ce2e163f94078e9abd8dd9363755538397",
+      "publishedFileSha256": "79ce7dc4825f7b7a7dc116948df077ce2e163f94078e9abd8dd9363755538397",
+      "publishedContentSha256": "79ce7dc4825f7b7a7dc116948df077ce2e163f94078e9abd8dd9363755538397",
+      "bytes": 8076,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-preparation-benchmark-plan.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "cb2a4c0f9ecd3cd66ea8b233242cc87b35aee2880501856ef912936c2f6a9d00",
+      "sourceContentSha256": "cb2a4c0f9ecd3cd66ea8b233242cc87b35aee2880501856ef912936c2f6a9d00",
+      "publishedFileSha256": "cb2a4c0f9ecd3cd66ea8b233242cc87b35aee2880501856ef912936c2f6a9d00",
+      "publishedContentSha256": "cb2a4c0f9ecd3cd66ea8b233242cc87b35aee2880501856ef912936c2f6a9d00",
+      "bytes": 3207,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-preparation-benchmark-raw.json.gz",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "f9356e481310db149bd24e9661b731bcd740471da8f3f882c0071866dce985e1",
+      "sourceContentSha256": "7f37e03f138b6eca3d2061278147d14b9cd34dc1fe03e274154c66d68712e2fb",
+      "publishedFileSha256": "17b719a379c75e9aedac0071adf7dcc624eff075e607e17fdf91940efe86f82c",
+      "publishedContentSha256": "20c6fdb2f795a35a81bb8059e82bb16fa18392d4501764a3fc44af2cd1b2036a",
+      "bytes": 138085,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-preparation-benchmark-summary.json",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "ec860247653a29ca848741b943c095f60813b4507cd21f43545110c42fc1176f",
+      "sourceContentSha256": "ec860247653a29ca848741b943c095f60813b4507cd21f43545110c42fc1176f",
+      "publishedFileSha256": "ceb0fafacb40cb009997bcfae7e8b58166b05f99cbaee7f22b2041a8b2816115",
+      "publishedContentSha256": "ceb0fafacb40cb009997bcfae7e8b58166b05f99cbaee7f22b2041a8b2816115",
+      "bytes": 41803,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-preparation-benchmark.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "14a92bd612e44dc4372963f231f83e40cf854247a2b71937be77f6dae4d07a19",
+      "sourceContentSha256": "14a92bd612e44dc4372963f231f83e40cf854247a2b71937be77f6dae4d07a19",
+      "publishedFileSha256": "14a92bd612e44dc4372963f231f83e40cf854247a2b71937be77f6dae4d07a19",
+      "publishedContentSha256": "14a92bd612e44dc4372963f231f83e40cf854247a2b71937be77f6dae4d07a19",
+      "bytes": 9400,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-source-lookups-excluded.json.gz",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "8d188634200a84bee0373b15f4bd9c16addaadad437cce90639879b78caebaf4",
+      "sourceContentSha256": "d1b974ad595c0c4252a1eac2c2e343703b28566595f82f040db1324a510f06bd",
+      "publishedFileSha256": "2db13a3eefff6ef09bc328cd43e48f0f73b2273b30405f6d780fd5692986ddd6",
+      "publishedContentSha256": "66d421ff40b25f16a599faf230e224d8029162653040750741890c12ab0c5eb5",
+      "bytes": 135529,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-source-preparation-plan.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "4a5d86a9d98f46c6cead24bb3b89723a591c17c9f6ee50f56d305cea7006a07b",
+      "sourceContentSha256": "4a5d86a9d98f46c6cead24bb3b89723a591c17c9f6ee50f56d305cea7006a07b",
+      "publishedFileSha256": "4a5d86a9d98f46c6cead24bb3b89723a591c17c9f6ee50f56d305cea7006a07b",
+      "publishedContentSha256": "4a5d86a9d98f46c6cead24bb3b89723a591c17c9f6ee50f56d305cea7006a07b",
+      "bytes": 2576,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-source-preparation-raw.json.gz",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "066b32f6a40c7074651db7893e830962c5347caca7333f7d6a1f58c36b4ecbeb",
+      "sourceContentSha256": "844a22f81f72595de946d906cae495c92f4f08896f2ad6876a6c90b89cdb010a",
+      "publishedFileSha256": "7f3a2c4accfa876fe2bff06712714975a588cc8a4772915a8694f14574a1e063",
+      "publishedContentSha256": "905cfd9d4121b8533042abe939c0c7a2ae0db5c3bd1d2ef3d5845ffa2daa184f",
+      "bytes": 133143,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-source-preparation-summary.json",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "c13201b5124d3a4b0823fb5adfa7203de62573dfe3353e6b999175cd6b52b3b3",
+      "sourceContentSha256": "c13201b5124d3a4b0823fb5adfa7203de62573dfe3353e6b999175cd6b52b3b3",
+      "publishedFileSha256": "fde3c9d3a6232323a96ba864b499e96c9e4bcb89227a44703c53f89dcba549a3",
+      "publishedContentSha256": "fde3c9d3a6232323a96ba864b499e96c9e4bcb89227a44703c53f89dcba549a3",
+      "bytes": 91209,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-source-preparation.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "30597b086c0cbd38b1aeb165003d4b69c7fe5f0ed2e73de653440884ad9f08de",
+      "sourceContentSha256": "30597b086c0cbd38b1aeb165003d4b69c7fe5f0ed2e73de653440884ad9f08de",
+      "publishedFileSha256": "30597b086c0cbd38b1aeb165003d4b69c7fe5f0ed2e73de653440884ad9f08de",
+      "publishedContentSha256": "30597b086c0cbd38b1aeb165003d4b69c7fe5f0ed2e73de653440884ad9f08de",
+      "bytes": 6608,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-webkit-investigation-raw.json.gz",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "53ac3cc478e82bbf66d1e185bb3e77a03e59d6a49826ba1eb8327caae66f187e",
+      "sourceContentSha256": "4152d5e2aefe6250df9715eadcace0eda860636d9ba36be263759f3f4ed9dbcf",
+      "publishedFileSha256": "48977155fed7eb4f6f073ccc8a1ec51d3c3b97871fe6d50967cb0885b792e7ec",
+      "publishedContentSha256": "4db9c24a808d2c8ec1977c89e58c2e24bf2fe0adbd857186f4c8f9dda9e7a6e9",
+      "bytes": 260350,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-webkit-investigation-summary.json",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "3165cc95b1deefc06e5bbc2372f05d4a58c0fa580c7d33605d26b8460e1d10e5",
+      "sourceContentSha256": "3165cc95b1deefc06e5bbc2372f05d4a58c0fa580c7d33605d26b8460e1d10e5",
+      "publishedFileSha256": "3165cc95b1deefc06e5bbc2372f05d4a58c0fa580c7d33605d26b8460e1d10e5",
+      "publishedContentSha256": "3165cc95b1deefc06e5bbc2372f05d4a58c0fa580c7d33605d26b8460e1d10e5",
+      "bytes": 38193,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-pivot-webkit-investigation.md",
+      "source": "bonsai:e641d2da",
+      "sourceFileSha256": "aff1c7eccb06f6016c52814a15f85e212ae1f7399a6ff25efca562d944d9b9f6",
+      "sourceContentSha256": "aff1c7eccb06f6016c52814a15f85e212ae1f7399a6ff25efca562d944d9b9f6",
+      "publishedFileSha256": "aff1c7eccb06f6016c52814a15f85e212ae1f7399a6ff25efca562d944d9b9f6",
+      "publishedContentSha256": "aff1c7eccb06f6016c52814a15f85e212ae1f7399a6ff25efca562d944d9b9f6",
+      "bytes": 7716,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/candidate.patch",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "0576a7cb5dfc7ede198052e3d7d3aacf6a5ff7e0ada0db1f32c4b679c7d0feac",
+      "sourceContentSha256": "0576a7cb5dfc7ede198052e3d7d3aacf6a5ff7e0ada0db1f32c4b679c7d0feac",
+      "publishedFileSha256": "0576a7cb5dfc7ede198052e3d7d3aacf6a5ff7e0ada0db1f32c4b679c7d0feac",
+      "publishedContentSha256": "0576a7cb5dfc7ede198052e3d7d3aacf6a5ff7e0ada0db1f32c4b679c7d0feac",
+      "bytes": 10101,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/experimental-formulaEvaluation.ts.txt",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "2824a6c1f6deaf4f06935964191283825a91e66658fd732fcb099b88b7a0659b",
+      "sourceContentSha256": "2824a6c1f6deaf4f06935964191283825a91e66658fd732fcb099b88b7a0659b",
+      "publishedFileSha256": "2824a6c1f6deaf4f06935964191283825a91e66658fd732fcb099b88b7a0659b",
+      "publishedContentSha256": "2824a6c1f6deaf4f06935964191283825a91e66658fd732fcb099b88b7a0659b",
+      "bytes": 31543,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-03-provenance-key-reuse-evidence/experimental-provenanceKeyReuse.test.ts.txt",
+      "source": "root:untracked-research-on-f45ccfab",
+      "sourceFileSha256": "2f5b80e08f9ae44809037fcb0cd04a80c6ed73152102cdd2e09e51b21eb6e4ad",
+      "sourceContentSha256": "2f5b80e08f9ae44809037fcb0cd04a80c6ed73152102cdd2e09e51b21eb6e4ad",
+      "publishedFileSha256": "2f5b80e08f9ae44809037fcb0cd04a80c6ed73152102cdd2e09e51b21eb6e4ad",
+      "publishedContentSha256": "2f5b80e08f9ae44809037fcb0cd04a80c6ed73152102cdd2e09e51b21eb6e4ad",
+      "bytes": 6586,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-qualification.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "479ad30a38a57b4b1ccd488222f062dac3dd6f62a78f8f125960457732253274",
+      "sourceContentSha256": "479ad30a38a57b4b1ccd488222f062dac3dd6f62a78f8f125960457732253274",
+      "publishedFileSha256": "479ad30a38a57b4b1ccd488222f062dac3dd6f62a78f8f125960457732253274",
+      "publishedContentSha256": "479ad30a38a57b4b1ccd488222f062dac3dd6f62a78f8f125960457732253274",
+      "bytes": 3932,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-core32-evidence/complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "cd18e6519dedcc47cfaabe933066619556c2b85a09814124a8de857978f1a988",
+      "sourceContentSha256": "e528df08be03b4a58283621dbed199ca965bb9b7a88eb11a3f32e5c8b9626024",
+      "publishedFileSha256": "cd18e6519dedcc47cfaabe933066619556c2b85a09814124a8de857978f1a988",
+      "publishedContentSha256": "e528df08be03b4a58283621dbed199ca965bb9b7a88eb11a3f32e5c8b9626024",
+      "bytes": 144,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-core32-evidence/diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b495f271b2a7cd4af2040c808f7fc3e309779a105b6d7b9c29a814e76bb40830",
+      "sourceContentSha256": "fc154f5e3b105a1dc4fb9f99bc77bfe1d552e95dbfbb92ac16ce17a1f03cb09b",
+      "publishedFileSha256": "b495f271b2a7cd4af2040c808f7fc3e309779a105b6d7b9c29a814e76bb40830",
+      "publishedContentSha256": "fc154f5e3b105a1dc4fb9f99bc77bfe1d552e95dbfbb92ac16ce17a1f03cb09b",
+      "bytes": 18525,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-core32-evidence/summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d3c0395b2b0943ff6f4affb21d437f7ed2ff39ed5aaddf3c8454087183dd009f",
+      "sourceContentSha256": "b64309ea63d44b2d46b4f2302b905ed1f4bf33ad301ab39b4a09a8bd74b05449",
+      "publishedFileSha256": "d3c0395b2b0943ff6f4affb21d437f7ed2ff39ed5aaddf3c8454087183dd009f",
+      "publishedContentSha256": "b64309ea63d44b2d46b4f2302b905ed1f4bf33ad301ab39b4a09a8bd74b05449",
+      "bytes": 1562,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-core32-evidence/samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "f7cb74bffc4787fb96309fd023f410899f8a79967f2d5a666379eadd32d079fc",
+      "sourceContentSha256": "933073d578b990f96b79754d8b21b36ab42ddba033d02aa1213db96c4a3f0a31",
+      "publishedFileSha256": "f7cb74bffc4787fb96309fd023f410899f8a79967f2d5a666379eadd32d079fc",
+      "publishedContentSha256": "933073d578b990f96b79754d8b21b36ab42ddba033d02aa1213db96c4a3f0a31",
+      "bytes": 63074,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-core32-evidence/run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "3d443e175737a10f246199fe66bf9676f2c074059735c93c09f0854d83a3d3ba",
+      "sourceContentSha256": "0d2a9db166d595032a5623a9fdc002bc28f51473e1b1c1410f04486efcce4c6c",
+      "publishedFileSha256": "3d443e175737a10f246199fe66bf9676f2c074059735c93c09f0854d83a3d3ba",
+      "publishedContentSha256": "0d2a9db166d595032a5623a9fdc002bc28f51473e1b1c1410f04486efcce4c6c",
+      "bytes": 1130,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-core32-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "0ed1e483dca91889d7971950a0ec2e425898afeab8f3e24bf2d94704a140da6b",
+      "sourceContentSha256": "0ed1e483dca91889d7971950a0ec2e425898afeab8f3e24bf2d94704a140da6b",
+      "publishedFileSha256": "0ed1e483dca91889d7971950a0ec2e425898afeab8f3e24bf2d94704a140da6b",
+      "publishedContentSha256": "0ed1e483dca91889d7971950a0ec2e425898afeab8f3e24bf2d94704a140da6b",
+      "bytes": 869,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-labels-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b6ad620d8bdc8efe3fa7b4fb7e110910d6f1fafc36c8d10f2585321fa6b5e8f6",
+      "sourceContentSha256": "42b4bf4ae62883984a4d79a0cf713d9b7cfe99c0b47dd3d95e7510a40724bd27",
+      "publishedFileSha256": "b6ad620d8bdc8efe3fa7b4fb7e110910d6f1fafc36c8d10f2585321fa6b5e8f6",
+      "publishedContentSha256": "42b4bf4ae62883984a4d79a0cf713d9b7cfe99c0b47dd3d95e7510a40724bd27",
+      "bytes": 154,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-wide-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "0246af07f1484a3f1e1695ece5515d763d44667296093a93aee4c4ac52ba50cd",
+      "sourceContentSha256": "9593295b9ec14d2cbf83f0b480906c6129d40cd4d9f74519bd8eb21ce04dcc09",
+      "publishedFileSha256": "0246af07f1484a3f1e1695ece5515d763d44667296093a93aee4c4ac52ba50cd",
+      "publishedContentSha256": "9593295b9ec14d2cbf83f0b480906c6129d40cd4d9f74519bd8eb21ce04dcc09",
+      "bytes": 47725,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-32-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "4fa8f2ae43a7d8dfdf26fccbd25a2478a26cf1f07ba6ba3cc482aad2b2769acc",
+      "sourceContentSha256": "16ecce2e07420da9c840cc5023fbbbbaa548fc2361cd86b31855d5fef991129e",
+      "publishedFileSha256": "4fa8f2ae43a7d8dfdf26fccbd25a2478a26cf1f07ba6ba3cc482aad2b2769acc",
+      "publishedContentSha256": "16ecce2e07420da9c840cc5023fbbbbaa548fc2361cd86b31855d5fef991129e",
+      "bytes": 156,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/summary.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "bef518d848e6f8027a159b2db32b4be575bad18ddedf090e01b68392d36a16df",
+      "sourceContentSha256": "bef518d848e6f8027a159b2db32b4be575bad18ddedf090e01b68392d36a16df",
+      "publishedFileSha256": "bef518d848e6f8027a159b2db32b4be575bad18ddedf090e01b68392d36a16df",
+      "publishedContentSha256": "bef518d848e6f8027a159b2db32b4be575bad18ddedf090e01b68392d36a16df",
+      "bytes": 37162,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "fd0e32bb23abfa6daeef8be36ae561ba65e11cc1903186409bccff20937d7e22",
+      "sourceContentSha256": "bdb4c6a6939430ee78d0b8f7bf389acdbc713d32f8a48f6f18c66e5f24a8a2de",
+      "publishedFileSha256": "fd0e32bb23abfa6daeef8be36ae561ba65e11cc1903186409bccff20937d7e22",
+      "publishedContentSha256": "bdb4c6a6939430ee78d0b8f7bf389acdbc713d32f8a48f6f18c66e5f24a8a2de",
+      "bytes": 1598,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-wide-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "094a360fd28a698347522eeb8cf4c1251e03ebad8e59942edf731532fbe5ecbd",
+      "sourceContentSha256": "01ae2820decca98bf0f9848e58734f989b1490a543df4646674e5060408dcfa0",
+      "publishedFileSha256": "094a360fd28a698347522eeb8cf4c1251e03ebad8e59942edf731532fbe5ecbd",
+      "publishedContentSha256": "01ae2820decca98bf0f9848e58734f989b1490a543df4646674e5060408dcfa0",
+      "bytes": 909,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-32-wide-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "3d443e175737a10f246199fe66bf9676f2c074059735c93c09f0854d83a3d3ba",
+      "sourceContentSha256": "0d2a9db166d595032a5623a9fdc002bc28f51473e1b1c1410f04486efcce4c6c",
+      "publishedFileSha256": "3d443e175737a10f246199fe66bf9676f2c074059735c93c09f0854d83a3d3ba",
+      "publishedContentSha256": "0d2a9db166d595032a5623a9fdc002bc28f51473e1b1c1410f04486efcce4c6c",
+      "bytes": 1130,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-32-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "cd18e6519dedcc47cfaabe933066619556c2b85a09814124a8de857978f1a988",
+      "sourceContentSha256": "e528df08be03b4a58283621dbed199ca965bb9b7a88eb11a3f32e5c8b9626024",
+      "publishedFileSha256": "cd18e6519dedcc47cfaabe933066619556c2b85a09814124a8de857978f1a988",
+      "publishedContentSha256": "e528df08be03b4a58283621dbed199ca965bb9b7a88eb11a3f32e5c8b9626024",
+      "bytes": 144,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-labels-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "0cf311acd77463b56028f8976db87b9c1e78a537627b367f2aed836db57a2d3e",
+      "sourceContentSha256": "30d9434beff39a57de6b42b175195cba878c4e5686bee5423a7521123fe8a9b1",
+      "publishedFileSha256": "0cf311acd77463b56028f8976db87b9c1e78a537627b367f2aed836db57a2d3e",
+      "publishedContentSha256": "30d9434beff39a57de6b42b175195cba878c4e5686bee5423a7521123fe8a9b1",
+      "bytes": 912,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-32-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d3c0395b2b0943ff6f4affb21d437f7ed2ff39ed5aaddf3c8454087183dd009f",
+      "sourceContentSha256": "b64309ea63d44b2d46b4f2302b905ed1f4bf33ad301ab39b4a09a8bd74b05449",
+      "publishedFileSha256": "d3c0395b2b0943ff6f4affb21d437f7ed2ff39ed5aaddf3c8454087183dd009f",
+      "publishedContentSha256": "b64309ea63d44b2d46b4f2302b905ed1f4bf33ad301ab39b4a09a8bd74b05449",
+      "bytes": 1562,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-32-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "242112b791c9dcbc0377cbfdc24c72cca7592a207878e85c3e64db1d8d52f271",
+      "sourceContentSha256": "698ec393125d035c13779e2a495c5507f7ff21d81dc4d9b9a3658a1d12400154",
+      "publishedFileSha256": "242112b791c9dcbc0377cbfdc24c72cca7592a207878e85c3e64db1d8d52f271",
+      "publishedContentSha256": "698ec393125d035c13779e2a495c5507f7ff21d81dc4d9b9a3658a1d12400154",
+      "bytes": 1297,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-labels-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6937315bf0d7ed9b44b5b5cf5167fd6fd98b51310c84ab544a4387beba42310b",
+      "sourceContentSha256": "9a40e56fef42d7332c8f158547e40d1e5c8ca3b00a2aa8209c7ad8c39f24fe8a",
+      "publishedFileSha256": "6937315bf0d7ed9b44b5b5cf5167fd6fd98b51310c84ab544a4387beba42310b",
+      "publishedContentSha256": "9a40e56fef42d7332c8f158547e40d1e5c8ca3b00a2aa8209c7ad8c39f24fe8a",
+      "bytes": 1256,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-labels-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "5521ce17dd5b6529b5ce6048ec3693cdf03ad17460a1cd6247d6580273813634",
+      "sourceContentSha256": "e95b90f635dbbe97d2dc726641c387cc1a2bbd5cc895017be5e76f9a733e600c",
+      "publishedFileSha256": "5521ce17dd5b6529b5ce6048ec3693cdf03ad17460a1cd6247d6580273813634",
+      "publishedContentSha256": "e95b90f635dbbe97d2dc726641c387cc1a2bbd5cc895017be5e76f9a733e600c",
+      "bytes": 10326,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/candidate-typescript-timing-manifest.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e99c9b3c7bb6120eaec4ff95bf8341a6d0de9025b82d1baa9930cb4aae0d4db9",
+      "sourceContentSha256": "e99c9b3c7bb6120eaec4ff95bf8341a6d0de9025b82d1baa9930cb4aae0d4db9",
+      "publishedFileSha256": "9f62219d3552f7d45a735efaadd9d423e1f39ddaccbfa6e149b7bab09155c00d",
+      "publishedContentSha256": "9f62219d3552f7d45a735efaadd9d423e1f39ddaccbfa6e149b7bab09155c00d",
+      "bytes": 203866,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d673a3f153aab7fe4e461fa5868d9a6d80a8edf9e282aa3f99c5e2f81cd37acc",
+      "sourceContentSha256": "0e5430cdc8142dbf1d37a0021b1dae036f4a420d6a95406dc45dabbfdfd9f259",
+      "publishedFileSha256": "d673a3f153aab7fe4e461fa5868d9a6d80a8edf9e282aa3f99c5e2f81cd37acc",
+      "publishedContentSha256": "0e5430cdc8142dbf1d37a0021b1dae036f4a420d6a95406dc45dabbfdfd9f259",
+      "bytes": 154,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/heap-coverage.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "0a1e5caa57e6af81eabf6a8b5d2d6efc9928cd92abe035b92e98fd8fd81e7d7e",
+      "sourceContentSha256": "0a1e5caa57e6af81eabf6a8b5d2d6efc9928cd92abe035b92e98fd8fd81e7d7e",
+      "publishedFileSha256": "0a1e5caa57e6af81eabf6a8b5d2d6efc9928cd92abe035b92e98fd8fd81e7d7e",
+      "publishedContentSha256": "0a1e5caa57e6af81eabf6a8b5d2d6efc9928cd92abe035b92e98fd8fd81e7d7e",
+      "bytes": 719,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/baseline-typescript-timing-manifest.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "29005b70f4c10ed53e83f9b7b6b2bfb193dca43339a4db51cd8b47b0c26139b9",
+      "sourceContentSha256": "29005b70f4c10ed53e83f9b7b6b2bfb193dca43339a4db51cd8b47b0c26139b9",
+      "publishedFileSha256": "35ffe5e4ff314c9a5026680db6ec3289d8a4060b1ab1228309e13b012e20eb3f",
+      "publishedContentSha256": "35ffe5e4ff314c9a5026680db6ec3289d8a4060b1ab1228309e13b012e20eb3f",
+      "bytes": 202548,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-labels-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "898529fcae90fa3829e27a34001129e49b7bffde0adf414285186c4909616c73",
+      "sourceContentSha256": "15e61f3432256bdf24e5b94fe101e5118e39824d686bef5f1fb9fe6a1635d20e",
+      "publishedFileSha256": "898529fcae90fa3829e27a34001129e49b7bffde0adf414285186c4909616c73",
+      "publishedContentSha256": "15e61f3432256bdf24e5b94fe101e5118e39824d686bef5f1fb9fe6a1635d20e",
+      "bytes": 8514,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-labels-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "6e8013f4b72a33396dc112ffb923d865193dde70cb992d5e6371bd451d36414e",
+      "sourceContentSha256": "aefb7c747adac9aa343a8bd08782b86b3c6735ae1370108cd2a72ab67306a8bc",
+      "publishedFileSha256": "6e8013f4b72a33396dc112ffb923d865193dde70cb992d5e6371bd451d36414e",
+      "publishedContentSha256": "aefb7c747adac9aa343a8bd08782b86b3c6735ae1370108cd2a72ab67306a8bc",
+      "bytes": 3592,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-32-wide-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "60fa2ef293854ab60e2a604d91bcbf2300ec64ff805a34a20890f1746eb6ba80",
+      "sourceContentSha256": "a7f75a7594100d4fe7387ec655d472e48795b9e108e02d0ff57f26e4cc780984",
+      "publishedFileSha256": "60fa2ef293854ab60e2a604d91bcbf2300ec64ff805a34a20890f1746eb6ba80",
+      "publishedContentSha256": "a7f75a7594100d4fe7387ec655d472e48795b9e108e02d0ff57f26e4cc780984",
+      "bytes": 909,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-32-wide-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "f7cb74bffc4787fb96309fd023f410899f8a79967f2d5a666379eadd32d079fc",
+      "sourceContentSha256": "933073d578b990f96b79754d8b21b36ab42ddba033d02aa1213db96c4a3f0a31",
+      "publishedFileSha256": "f7cb74bffc4787fb96309fd023f410899f8a79967f2d5a666379eadd32d079fc",
+      "publishedContentSha256": "933073d578b990f96b79754d8b21b36ab42ddba033d02aa1213db96c4a3f0a31",
+      "bytes": 63074,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-labels-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e32077c0f25fdc8154ac9afa0f5e29d85219c8dc4de58f951e7602b663694264",
+      "sourceContentSha256": "4e7e71c12c5aeb3b8ecbe68cfe7ffc8ce9274733cab9655458c757b6b24b5ee0",
+      "publishedFileSha256": "e32077c0f25fdc8154ac9afa0f5e29d85219c8dc4de58f951e7602b663694264",
+      "publishedContentSha256": "4e7e71c12c5aeb3b8ecbe68cfe7ffc8ce9274733cab9655458c757b6b24b5ee0",
+      "bytes": 10266,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-32-wide-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "230f78c1357889d500859d662e5e91ac49feff24a2b12af302d0ec4685b2ac36",
+      "sourceContentSha256": "f28b5235c2284940f1de2b64c93bccf37f8d600ed7302d65ac01edd7f7e6329f",
+      "publishedFileSha256": "230f78c1357889d500859d662e5e91ac49feff24a2b12af302d0ec4685b2ac36",
+      "publishedContentSha256": "f28b5235c2284940f1de2b64c93bccf37f8d600ed7302d65ac01edd7f7e6329f",
+      "bytes": 4997,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-wide-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "985705637486f3355f4cb798d872506e49e8bc6e78df1a250ab7c58a01fa07ea",
+      "sourceContentSha256": "d18a3ac99f51b7e885130b258b192886bd42211c5d8f7901f696c8d98e772e83",
+      "publishedFileSha256": "985705637486f3355f4cb798d872506e49e8bc6e78df1a250ab7c58a01fa07ea",
+      "publishedContentSha256": "d18a3ac99f51b7e885130b258b192886bd42211c5d8f7901f696c8d98e772e83",
+      "bytes": 911,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-wide-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8fb2c8a4088f124f65c8a5b95b678d08783b307008ce25865c082d2ce5e87455",
+      "sourceContentSha256": "5c7a69afc5c23aba83a2da7451774a5895cb68436f5c618269ccc5e6edc79664",
+      "publishedFileSha256": "8fb2c8a4088f124f65c8a5b95b678d08783b307008ce25865c082d2ce5e87455",
+      "publishedContentSha256": "5c7a69afc5c23aba83a2da7451774a5895cb68436f5c618269ccc5e6edc79664",
+      "bytes": 23794,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "3f1c20417eaea06e649779bf5eb61034bf41d184771bdf3017c69470b36da5f5",
+      "sourceContentSha256": "7e7186ca105097acd6dc7c83928c70f8974951aad569d5180248a14999eabea4",
+      "publishedFileSha256": "3f1c20417eaea06e649779bf5eb61034bf41d184771bdf3017c69470b36da5f5",
+      "publishedContentSha256": "7e7186ca105097acd6dc7c83928c70f8974951aad569d5180248a14999eabea4",
+      "bytes": 1565,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-wide-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "a81891167270f38edf94576705e3a1e0238a3b6883fb51876cf1473c2b676e10",
+      "sourceContentSha256": "bd5b99f5c0b4708b3976580ca44104fa54280307959ed7fb7d89892d3436ecf3",
+      "publishedFileSha256": "a81891167270f38edf94576705e3a1e0238a3b6883fb51876cf1473c2b676e10",
+      "publishedContentSha256": "bd5b99f5c0b4708b3976580ca44104fa54280307959ed7fb7d89892d3436ecf3",
+      "bytes": 911,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-wide-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "01304316243937f534b8013a25f043fa95fab81f72c67af1dd75f79e1d89962e",
+      "sourceContentSha256": "8750359f3599d1f3eb3ab168c758b278b9e71dbb0fcefe8009025c34b6256532",
+      "publishedFileSha256": "01304316243937f534b8013a25f043fa95fab81f72c67af1dd75f79e1d89962e",
+      "publishedContentSha256": "8750359f3599d1f3eb3ab168c758b278b9e71dbb0fcefe8009025c34b6256532",
+      "bytes": 909,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-wide-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "898115cc421b6ffe2103d3e5f0d475704cc7cb48687916c197e968f5c09da5b3",
+      "sourceContentSha256": "50bca48825b7c13458fb8d66fd950fd564c11d795ab789c301fd9edb78d7014c",
+      "publishedFileSha256": "898115cc421b6ffe2103d3e5f0d475704cc7cb48687916c197e968f5c09da5b3",
+      "publishedContentSha256": "50bca48825b7c13458fb8d66fd950fd564c11d795ab789c301fd9edb78d7014c",
+      "bytes": 10685,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-labels-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "7a59683c8efbfc14fc5978809a6dd432462ac71c7ce390f6db1859f6247f1bc9",
+      "sourceContentSha256": "9eac0dfd6530efba067fa0356d9021d642c87821f902c5129112ddfdcb1c6234",
+      "publishedFileSha256": "7a59683c8efbfc14fc5978809a6dd432462ac71c7ce390f6db1859f6247f1bc9",
+      "publishedContentSha256": "9eac0dfd6530efba067fa0356d9021d642c87821f902c5129112ddfdcb1c6234",
+      "bytes": 155,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-32-wide-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "abb8d23aa4481573d4d541d88c03dec9dc0fda1fa3471a7a68099015376b8e49",
+      "sourceContentSha256": "b46fdf4998489fd41320a8e0980788006f7bce07cdae30ab06b6ea368393e261",
+      "publishedFileSha256": "abb8d23aa4481573d4d541d88c03dec9dc0fda1fa3471a7a68099015376b8e49",
+      "publishedContentSha256": "b46fdf4998489fd41320a8e0980788006f7bce07cdae30ab06b6ea368393e261",
+      "bytes": 35409,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-32-wide-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "82126b364eba8f4b9bbdb4ac91531c80ccbf4cedf3e26c202f58555c17af52d1",
+      "sourceContentSha256": "a5f8e34e37fe152da361fae65510d4aea583a3815b976ce58eb5fd77651450d6",
+      "publishedFileSha256": "82126b364eba8f4b9bbdb4ac91531c80ccbf4cedf3e26c202f58555c17af52d1",
+      "publishedContentSha256": "a5f8e34e37fe152da361fae65510d4aea583a3815b976ce58eb5fd77651450d6",
+      "bytes": 15810,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-wide-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "361259f4b3d66254e314418a8f69c904bfe07ae97375a6b0829c60937558f902",
+      "sourceContentSha256": "fdf2a2b1bb9148ea94f6fe89e0f1befcc72302a11bde468a1eb9ecf8a3f25b83",
+      "publishedFileSha256": "361259f4b3d66254e314418a8f69c904bfe07ae97375a6b0829c60937558f902",
+      "publishedContentSha256": "fdf2a2b1bb9148ea94f6fe89e0f1befcc72302a11bde468a1eb9ecf8a3f25b83",
+      "bytes": 3686,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-wide-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1cdec9f1061ba7f9081c2dcc8417a967ad7c302b912db17ab2d41674647fb2a0",
+      "sourceContentSha256": "83c58d42748cbfbb31f2b6d88abb104e2411ba6037321694fbe2e7e1b0fdb61c",
+      "publishedFileSha256": "1cdec9f1061ba7f9081c2dcc8417a967ad7c302b912db17ab2d41674647fb2a0",
+      "publishedContentSha256": "83c58d42748cbfbb31f2b6d88abb104e2411ba6037321694fbe2e7e1b0fdb61c",
+      "bytes": 6353,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-32-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "32852cb3a1c9917f44b098261c1a35c55af5d0aed1f0d49eac3dfa7619e39f24",
+      "sourceContentSha256": "ffd9ac8f8a1c7eeb60f17618d9460e8507755e5b523d757fdece42041ab94d6c",
+      "publishedFileSha256": "32852cb3a1c9917f44b098261c1a35c55af5d0aed1f0d49eac3dfa7619e39f24",
+      "publishedContentSha256": "ffd9ac8f8a1c7eeb60f17618d9460e8507755e5b523d757fdece42041ab94d6c",
+      "bytes": 154,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-labels-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "7b6ddb67f04b8173bb143a823b3e7348d6f94243413821e3100393ede1fd713c",
+      "sourceContentSha256": "13d6f08a329447dc8097491394e804c263a4197519124ede46df6ceaa0fa48e5",
+      "publishedFileSha256": "7b6ddb67f04b8173bb143a823b3e7348d6f94243413821e3100393ede1fd713c",
+      "publishedContentSha256": "13d6f08a329447dc8097491394e804c263a4197519124ede46df6ceaa0fa48e5",
+      "bytes": 910,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "db3c653ab8cd44d1eb10fb620e5d55114cddd570f35c16cae6829d1c4c87b8f1",
+      "sourceContentSha256": "feadae3c3ff4ff648032afb4c78932bef5a5e024f2bbaa820ad0b3388819f553",
+      "publishedFileSha256": "db3c653ab8cd44d1eb10fb620e5d55114cddd570f35c16cae6829d1c4c87b8f1",
+      "publishedContentSha256": "feadae3c3ff4ff648032afb4c78932bef5a5e024f2bbaa820ad0b3388819f553",
+      "bytes": 155,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-labels-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "39e854ecc1c670e6efe42292ea190eacb624fe8068e403d9a9721234850c0504",
+      "sourceContentSha256": "828e4e5d720336e7ba1dc1f3310bd4225887e6ac0f18aee28fc3115b9b1eb6f1",
+      "publishedFileSha256": "39e854ecc1c670e6efe42292ea190eacb624fe8068e403d9a9721234850c0504",
+      "publishedContentSha256": "828e4e5d720336e7ba1dc1f3310bd4225887e6ac0f18aee28fc3115b9b1eb6f1",
+      "bytes": 909,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-wide-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "617cd659a7966bded2ea91c5d2cf81f6399efb5e0d55ad2056ce867412ec1ba8",
+      "sourceContentSha256": "d89f211dbbaf09086ccea6246689f3ec43c7e5314d09a6175383da2b460d90e5",
+      "publishedFileSha256": "617cd659a7966bded2ea91c5d2cf81f6399efb5e0d55ad2056ce867412ec1ba8",
+      "publishedContentSha256": "d89f211dbbaf09086ccea6246689f3ec43c7e5314d09a6175383da2b460d90e5",
+      "bytes": 8857,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b7f03a03b102a626adbd436f37e105ec487465ca75e5ed3dc092e32133513f90",
+      "sourceContentSha256": "e317844bd9717cd1cbb261429e8d3d431d69031f1f384fe94dd43163c7332221",
+      "publishedFileSha256": "b7f03a03b102a626adbd436f37e105ec487465ca75e5ed3dc092e32133513f90",
+      "publishedContentSha256": "e317844bd9717cd1cbb261429e8d3d431d69031f1f384fe94dd43163c7332221",
+      "bytes": 155,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-labels-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "475e41e22fdc7f7452959acce18cdea60090bc3c311e210d3b6d7b2bb5c64161",
+      "sourceContentSha256": "fe5dc21dc40f8dce43f9d53a0e8306aabf4572d304de0963303e5f043b5c812e",
+      "publishedFileSha256": "475e41e22fdc7f7452959acce18cdea60090bc3c311e210d3b6d7b2bb5c64161",
+      "publishedContentSha256": "fe5dc21dc40f8dce43f9d53a0e8306aabf4572d304de0963303e5f043b5c812e",
+      "bytes": 1508,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-labels-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "7f77182c9286034cd862c16b280868f84e7f1e5d73038a65ee28d9765a7c313f",
+      "sourceContentSha256": "a347ef82d3977c4c0d099e9222b1cec70a952563a3eac9301cb37a5681c69ffa",
+      "publishedFileSha256": "7f77182c9286034cd862c16b280868f84e7f1e5d73038a65ee28d9765a7c313f",
+      "publishedContentSha256": "a347ef82d3977c4c0d099e9222b1cec70a952563a3eac9301cb37a5681c69ffa",
+      "bytes": 156,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-wide-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "9cf15395614ac83656628095b4fc84a29cd381549a8e6f1418a3193e3ca74885",
+      "sourceContentSha256": "a1f7a5e4f060d38536ca1413e44f9817e17b2f305f13a74eb18da56698426b0b",
+      "publishedFileSha256": "9cf15395614ac83656628095b4fc84a29cd381549a8e6f1418a3193e3ca74885",
+      "publishedContentSha256": "a1f7a5e4f060d38536ca1413e44f9817e17b2f305f13a74eb18da56698426b0b",
+      "bytes": 8862,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-labels-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "13016ddc67835ce1801a6c58272777808bd9c5ea9882ce6e54328d9ca3d0b5cf",
+      "sourceContentSha256": "16a7eed6d6f8bb35563a08fc2712b40b71faa1e11726512dcfea1bdda68f7c01",
+      "publishedFileSha256": "13016ddc67835ce1801a6c58272777808bd9c5ea9882ce6e54328d9ca3d0b5cf",
+      "publishedContentSha256": "16a7eed6d6f8bb35563a08fc2712b40b71faa1e11726512dcfea1bdda68f7c01",
+      "bytes": 1230,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-32-wide-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "adfd7f6cb06581eef70e15c608a85fd21582a5f61aabe390fdfda7b470fa0e10",
+      "sourceContentSha256": "851e9f03d82cf9f60fd336a3b5139fa87eaee7cec7dfdb6e30ef0a94310833f1",
+      "publishedFileSha256": "adfd7f6cb06581eef70e15c608a85fd21582a5f61aabe390fdfda7b470fa0e10",
+      "publishedContentSha256": "851e9f03d82cf9f60fd336a3b5139fa87eaee7cec7dfdb6e30ef0a94310833f1",
+      "bytes": 910,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-labels-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "2ae5e9732cec04e4c742cfcc3ecb5373cafe6872726426b2f8f390fc43e21aa0",
+      "sourceContentSha256": "3c08d4c9725d5f41031b2eb6778c98a95ad427bd333b191b4fb4edecb7dbb70b",
+      "publishedFileSha256": "2ae5e9732cec04e4c742cfcc3ecb5373cafe6872726426b2f8f390fc43e21aa0",
+      "publishedContentSha256": "3c08d4c9725d5f41031b2eb6778c98a95ad427bd333b191b4fb4edecb7dbb70b",
+      "bytes": 1543,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "5cd71f64c463db04119b40da25d6d581c6b6f6cf32a1e9636b70b485042b4596",
+      "sourceContentSha256": "5cd71f64c463db04119b40da25d6d581c6b6f6cf32a1e9636b70b485042b4596",
+      "publishedFileSha256": "5cd71f64c463db04119b40da25d6d581c6b6f6cf32a1e9636b70b485042b4596",
+      "publishedContentSha256": "5cd71f64c463db04119b40da25d6d581c6b6f6cf32a1e9636b70b485042b4596",
+      "bytes": 4195,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/baseline-typescript-counts-manifest.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8cb556eb96564b5eeb0a81025b51cb3ac134e0e05eede7b9e334984a3d739e1e",
+      "sourceContentSha256": "8cb556eb96564b5eeb0a81025b51cb3ac134e0e05eede7b9e334984a3d739e1e",
+      "publishedFileSha256": "0252aa10f955ec5699ee38817bcdbbcec6b943b854b169f06a59c0f835716445",
+      "publishedContentSha256": "0252aa10f955ec5699ee38817bcdbbcec6b943b854b169f06a59c0f835716445",
+      "bytes": 202921,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-32-wide-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b495f271b2a7cd4af2040c808f7fc3e309779a105b6d7b9c29a814e76bb40830",
+      "sourceContentSha256": "fc154f5e3b105a1dc4fb9f99bc77bfe1d552e95dbfbb92ac16ce17a1f03cb09b",
+      "publishedFileSha256": "b495f271b2a7cd4af2040c808f7fc3e309779a105b6d7b9c29a814e76bb40830",
+      "publishedContentSha256": "fc154f5e3b105a1dc4fb9f99bc77bfe1d552e95dbfbb92ac16ce17a1f03cb09b",
+      "bytes": 18525,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-labels-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "7650f2a6ea24147ca14828fa28abf31c1822cb8594e7e7d445db60af899207bc",
+      "sourceContentSha256": "dd49caa0bc3ea9e7ef23108e2e1760c32a9f94ec2049c47e56f8fd02bf162b1a",
+      "publishedFileSha256": "7650f2a6ea24147ca14828fa28abf31c1822cb8594e7e7d445db60af899207bc",
+      "publishedContentSha256": "dd49caa0bc3ea9e7ef23108e2e1760c32a9f94ec2049c47e56f8fd02bf162b1a",
+      "bytes": 6163,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-labels-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "690f0db8a7a0093246206e9e892cb87c7bca337aeb55c37af0bb506d45a649d9",
+      "sourceContentSha256": "f76860f8218ea32d6e0a21060142fc32231bec16767c014b87be7078eb2f04d0",
+      "publishedFileSha256": "690f0db8a7a0093246206e9e892cb87c7bca337aeb55c37af0bb506d45a649d9",
+      "publishedContentSha256": "f76860f8218ea32d6e0a21060142fc32231bec16767c014b87be7078eb2f04d0",
+      "bytes": 153,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/task-time.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "bdea998c3d4a7dd4a0bc4974ea10563411ef881558f42ef1a538003866294abf",
+      "sourceContentSha256": "bdea998c3d4a7dd4a0bc4974ea10563411ef881558f42ef1a538003866294abf",
+      "publishedFileSha256": "bdea998c3d4a7dd4a0bc4974ea10563411ef881558f42ef1a538003866294abf",
+      "publishedContentSha256": "bdea998c3d4a7dd4a0bc4974ea10563411ef881558f42ef1a538003866294abf",
+      "bytes": 2011,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/candidate-typescript-counts-manifest.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "54c644aedbfe92455488be7c586646c0898e24afe3d74b5a50a08cdf0a970681",
+      "sourceContentSha256": "54c644aedbfe92455488be7c586646c0898e24afe3d74b5a50a08cdf0a970681",
+      "publishedFileSha256": "28422b8c9ca89266944fd717fbdf900e0338c8232f2606715c15a5a384486934",
+      "publishedContentSha256": "28422b8c9ca89266944fd717fbdf900e0338c8232f2606715c15a5a384486934",
+      "bytes": 204239,
+      "normalized": true,
+      "publicationNote": "Source-digest metadata is explicit sha256 objects where necessary; digests/observations preserved. Historical nested receipt hashes describe their original packages; this publication manifest supplies current file hashes."
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/manifest-hashes.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "50bfb9a55ba58c3fec03a39a882befef1384267125b87beec1a1f88978e429e3",
+      "sourceContentSha256": "50bfb9a55ba58c3fec03a39a882befef1384267125b87beec1a1f88978e429e3",
+      "publishedFileSha256": "50bfb9a55ba58c3fec03a39a882befef1384267125b87beec1a1f88978e429e3",
+      "publishedContentSha256": "50bfb9a55ba58c3fec03a39a882befef1384267125b87beec1a1f88978e429e3",
+      "bytes": 1100,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/published-path-normalization.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "1ab9a80968ef7d5863a6100a12961435a2fc3439b6f508bcf4633cfef30ea741",
+      "sourceContentSha256": "1ab9a80968ef7d5863a6100a12961435a2fc3439b6f508bcf4633cfef30ea741",
+      "publishedFileSha256": "1ab9a80968ef7d5863a6100a12961435a2fc3439b6f508bcf4633cfef30ea741",
+      "publishedContentSha256": "1ab9a80968ef7d5863a6100a12961435a2fc3439b6f508bcf4633cfef30ea741",
+      "bytes": 2059,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-labels-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "696c228c4783ca300c1bb9ec4a6a2f53c80c49d522e9d5b4896a7915579ab3b4",
+      "sourceContentSha256": "e4a7ffc8d7920413ef4f9176ad76634137a9327dbade1d4da52aed54af6a1b05",
+      "publishedFileSha256": "696c228c4783ca300c1bb9ec4a6a2f53c80c49d522e9d5b4896a7915579ab3b4",
+      "publishedContentSha256": "e4a7ffc8d7920413ef4f9176ad76634137a9327dbade1d4da52aed54af6a1b05",
+      "bytes": 22980,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-8-labels-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "8465ef5aa0e6055ab6101429a1d09ddeed4b7391680d4da3b9fd481da0af8d43",
+      "sourceContentSha256": "7782f6c3480b488dfa4f1137dae37784ff653c725e2ba8ce1f99489f0b7e27c5",
+      "publishedFileSha256": "8465ef5aa0e6055ab6101429a1d09ddeed4b7391680d4da3b9fd481da0af8d43",
+      "publishedContentSha256": "7782f6c3480b488dfa4f1137dae37784ff653c725e2ba8ce1f99489f0b7e27c5",
+      "bytes": 8501,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-labels-run.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "504f05ffb556d03e2edb72ce98e299f3eecce4cc494edeabf832a3d75e1015d4",
+      "sourceContentSha256": "8d86b42bddf8db47cd70f213bd888164731c0ca3e2e0c4323c79cf1825fcaeae",
+      "publishedFileSha256": "504f05ffb556d03e2edb72ce98e299f3eecce4cc494edeabf832a3d75e1015d4",
+      "publishedContentSha256": "8d86b42bddf8db47cd70f213bd888164731c0ca3e2e0c4323c79cf1825fcaeae",
+      "bytes": 913,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "f581abf36e0942f56a04a4e926171b95eacffae0df4249af0dc726a5a917e9c4",
+      "sourceContentSha256": "ab7bffe3b3f878f6e266d727ce8d5f6ac3fa147f11a97ed51599ce99dc4ba1d2",
+      "publishedFileSha256": "f581abf36e0942f56a04a4e926171b95eacffae0df4249af0dc726a5a917e9c4",
+      "publishedContentSha256": "ab7bffe3b3f878f6e266d727ce8d5f6ac3fa147f11a97ed51599ce99dc4ba1d2",
+      "bytes": 1274,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-wide-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b1d1d049c82d4a3d96e2bf533817b2c96910feede3e1b9857460c29e905642f7",
+      "sourceContentSha256": "55d7854be4e022772e5df068bdcb936c1f5d21b3f80f9fc4501c6952a39180e2",
+      "publishedFileSha256": "b1d1d049c82d4a3d96e2bf533817b2c96910feede3e1b9857460c29e905642f7",
+      "publishedContentSha256": "55d7854be4e022772e5df068bdcb936c1f5d21b3f80f9fc4501c6952a39180e2",
+      "bytes": 10707,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-8-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "c9ad5cd7ad53b779beb5f9ec2904d34b040afc5e3b56e9d7fbf5e54da7749229",
+      "sourceContentSha256": "465d545e538f1bccfde88ff5fba4a6fe1eefc073dfe54d9aa8865199c870db64",
+      "publishedFileSha256": "c9ad5cd7ad53b779beb5f9ec2904d34b040afc5e3b56e9d7fbf5e54da7749229",
+      "publishedContentSha256": "465d545e538f1bccfde88ff5fba4a6fe1eefc073dfe54d9aa8865199c870db64",
+      "bytes": 1287,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/webkit-typescript-32-wide-summary.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "0a35a4bca815571680552d0e4067e1b8c0521e726631b9bcd16920d0d4424eba",
+      "sourceContentSha256": "8f1340d9c836b3de8ceacfecac999f723fbe902787f37d8a2e3db92d870e4412",
+      "publishedFileSha256": "0a35a4bca815571680552d0e4067e1b8c0521e726631b9bcd16920d0d4424eba",
+      "publishedContentSha256": "8f1340d9c836b3de8ceacfecac999f723fbe902787f37d8a2e3db92d870e4412",
+      "bytes": 1610,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-chromium-typescript-8-wide-complete.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "076253a936167586324c97b076244a580af60f9b92eccca09433afe25163922e",
+      "sourceContentSha256": "fb68c54a70e1a87285c915ba6d01437783360cc26fde9ea8367e75670c3700e9",
+      "publishedFileSha256": "076253a936167586324c97b076244a580af60f9b92eccca09433afe25163922e",
+      "publishedContentSha256": "fb68c54a70e1a87285c915ba6d01437783360cc26fde9ea8367e75670c3700e9",
+      "bytes": 153,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/qualification-webkit-typescript-32-wide-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "bb9282b211b516815c8f2643afb9d6acd92a2de4b297afbec2cea7cc177d93b5",
+      "sourceContentSha256": "1d5c6a6deb7e05559e5e7f973b41ad742925c276ba5f42e150797d73646016ea",
+      "publishedFileSha256": "bb9282b211b516815c8f2643afb9d6acd92a2de4b297afbec2cea7cc177d93b5",
+      "publishedContentSha256": "1d5c6a6deb7e05559e5e7f973b41ad742925c276ba5f42e150797d73646016ea",
+      "bytes": 15793,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/chromium-typescript-8-labels-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "b5a53f9410843f0d5cb6180b0a91d97a1e2e60a2f166a73b4b11d9f5b8a542c3",
+      "sourceContentSha256": "f649014a2696457fcc4f55a0582dcb41aa2dbc2865d85a9c6119d88eaa4f6857",
+      "publishedFileSha256": "b5a53f9410843f0d5cb6180b0a91d97a1e2e60a2f166a73b4b11d9f5b8a542c3",
+      "publishedContentSha256": "f649014a2696457fcc4f55a0582dcb41aa2dbc2865d85a9c6119d88eaa4f6857",
+      "bytes": 46327,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/receipt.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "de30009e25b37a0cfe80b9ffbc0332add049e5737015fb92325fa68d4aa3d3d4",
+      "sourceContentSha256": "de30009e25b37a0cfe80b9ffbc0332add049e5737015fb92325fa68d4aa3d3d4",
+      "publishedFileSha256": "de30009e25b37a0cfe80b9ffbc0332add049e5737015fb92325fa68d4aa3d3d4",
+      "publishedContentSha256": "de30009e25b37a0cfe80b9ffbc0332add049e5737015fb92325fa68d4aa3d3d4",
+      "bytes": 4948,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-01-view-subscriptions.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "739ebc449c86a21d7954ad56e40298022c06117b4320bf52bcee3ba65a7cfa27",
+      "sourceContentSha256": "739ebc449c86a21d7954ad56e40298022c06117b4320bf52bcee3ba65a7cfa27",
+      "publishedFileSha256": "739ebc449c86a21d7954ad56e40298022c06117b4320bf52bcee3ba65a7cfa27",
+      "publishedContentSha256": "739ebc449c86a21d7954ad56e40298022c06117b4320bf52bcee3ba65a7cfa27",
+      "bytes": 8585,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-qualification-evidence/linked-geometry-scan.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "477f1158792e8d501df28338ddc208f753de5664a7cb464fb48fae0432234497",
+      "sourceContentSha256": "1b610b44470eb2c771ba714ceb4d3090a9c03c9c1dd9f765595b5830aee2820e",
+      "publishedFileSha256": "477f1158792e8d501df28338ddc208f753de5664a7cb464fb48fae0432234497",
+      "publishedContentSha256": "1b610b44470eb2c771ba714ceb4d3090a9c03c9c1dd9f765595b5830aee2820e",
+      "bytes": 424,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-qualification-evidence/chromium-r4-samples.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "717d6596142e3111ece9c0f73b47424f0efa7d6ca1e7951005cc7f1461e66dd6",
+      "sourceContentSha256": "9d55196584a4c6cd7b5bd727969e2968f7ddc46dcc7a2b5a63c136e9b0bf9d6f",
+      "publishedFileSha256": "717d6596142e3111ece9c0f73b47424f0efa7d6ca1e7951005cc7f1461e66dd6",
+      "publishedContentSha256": "9d55196584a4c6cd7b5bd727969e2968f7ddc46dcc7a2b5a63c136e9b0bf9d6f",
+      "bytes": 34600,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-qualification-evidence/receipts.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "d75801efedf49a9a6deb966f04eee7dc60e0a7af1f0ba285d28e5085a13b5dff",
+      "sourceContentSha256": "d75801efedf49a9a6deb966f04eee7dc60e0a7af1f0ba285d28e5085a13b5dff",
+      "publishedFileSha256": "d75801efedf49a9a6deb966f04eee7dc60e0a7af1f0ba285d28e5085a13b5dff",
+      "publishedContentSha256": "d75801efedf49a9a6deb966f04eee7dc60e0a7af1f0ba285d28e5085a13b5dff",
+      "bytes": 1071,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-qualification-evidence/qualified-chromium-typescript-8-smoke.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "559d5cab6af1389b24759e9206ce6b9cca6f165ed1b5e6355fc7fbb0ca62c2ec",
+      "sourceContentSha256": "43bed967a805c2f2a7872a2345e0cfe6f82dc7f8d3cbd410b8642abe04d743d6",
+      "publishedFileSha256": "559d5cab6af1389b24759e9206ce6b9cca6f165ed1b5e6355fc7fbb0ca62c2ec",
+      "publishedContentSha256": "43bed967a805c2f2a7872a2345e0cfe6f82dc7f8d3cbd410b8642abe04d743d6",
+      "bytes": 13547,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-qualification-evidence/chromium-r4-diagnostics.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "a33b396fd85eda49fa270ff20ee968886558739cd92643006dc7095747de102b",
+      "sourceContentSha256": "ade7df90a20e37d5f5f138335741a6e13af2f7c9ff49feaf3c01d8457b6e1e1a",
+      "publishedFileSha256": "a33b396fd85eda49fa270ff20ee968886558739cd92643006dc7095747de102b",
+      "publishedContentSha256": "ade7df90a20e37d5f5f138335741a6e13af2f7c9ff49feaf3c01d8457b6e1e1a",
+      "bytes": 68094,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-02-linked-cumulative-qualification-evidence/linked-boot-matrix.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "e0722b7827a2829cde128718d992cbd25f9fd441bb493226ca70633cfed3cdf0",
+      "sourceContentSha256": "3b3d1906be31ced9123ef2ac8ea0c00467728a8ad3da1b23c08503025963ac45",
+      "publishedFileSha256": "e0722b7827a2829cde128718d992cbd25f9fd441bb493226ca70633cfed3cdf0",
+      "publishedContentSha256": "3b3d1906be31ced9123ef2ac8ea0c00467728a8ad3da1b23c08503025963ac45",
+      "bytes": 844,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-01-view-subscriptions-plan.md",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "369320d2b72007857048cbfb8afdfdc06c3938e71a3e6de5b1ea824ab4ed9146",
+      "sourceContentSha256": "369320d2b72007857048cbfb8afdfdc06c3938e71a3e6de5b1ea824ab4ed9146",
+      "publishedFileSha256": "369320d2b72007857048cbfb8afdfdc06c3938e71a3e6de5b1ea824ab4ed9146",
+      "publishedContentSha256": "369320d2b72007857048cbfb8afdfdc06c3938e71a3e6de5b1ea824ab4ed9146",
+      "bytes": 3102,
+      "normalized": false
+    },
+    {
+      "path": "docs/analysis/2026-12-01-view-subscriptions-raw.json.gz",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "785db7df2f81e43d5ee85d8b621d8890a92fedda0237efd34d6a53b879bea880",
+      "sourceContentSha256": "73900e1d287d4c8dc86b6292ec0feb310e48f5e77ce1b6f0ca4a45ac57aa36af",
+      "publishedFileSha256": "5371f32cf8984ea8c3ceed19862a5c46f61133594872a8b6890b210b6098b87c",
+      "publishedContentSha256": "0c280ceef583548afc04e86ae4f79dc4b205b4f61225e9f911fc84eb859343d6",
+      "bytes": 269290,
+      "normalized": true,
+      "publicationNote": "Explicit SHA-256 metadata objects preserve source digests; historical receipt hashes identify original packages."
+    },
+    {
+      "path": "docs/analysis/2026-12-01-view-subscriptions-summary.json",
+      "source": "linked:2bbd7ff2",
+      "sourceFileSha256": "94b30385f2c883c260106ddfe697f359507a88f8bc4c70ffa9881159fd953e36",
+      "sourceContentSha256": "94b30385f2c883c260106ddfe697f359507a88f8bc4c70ffa9881159fd953e36",
+      "publishedFileSha256": "94b30385f2c883c260106ddfe697f359507a88f8bc4c70ffa9881159fd953e36",
+      "publishedContentSha256": "94b30385f2c883c260106ddfe697f359507a88f8bc4c70ffa9881159fd953e36",
+      "bytes": 13723,
+      "normalized": false
+    }
+  ]
+}

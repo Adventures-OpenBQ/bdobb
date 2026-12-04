@@ -1,0 +1,755 @@
+[
+  {
+    "browser": "chromium",
+    "variant": "baseline",
+    "actions": 18,
+    "startupMs": 16121.753249999998,
+    "semanticHash": "0122e79151cff93b83d72ccc9a70737ad4b06424f3cdff3b8de7fb1105ef1ad1",
+    "dataHash": "36dca87717328fde5ce7a555d94780183928326b0d8dc6d16141654af7a0b6b1",
+    "workersBeforeDispose": 32,
+    "workersAfterDispose": 0,
+    "wasmRequests": 64,
+    "errors": [],
+    "controlTotal": 2001000,
+    "selectedCount": 1,
+    "heap": {
+      "page": {
+        "usedSize": 64542352,
+        "totalSize": 68550656,
+        "embedderHeapUsedSize": 35837288,
+        "backingStorageSize": 6832611
+      },
+      "workers": [
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1709100,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777270
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1624168,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1640868,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 861104,
+            "totalSize": 1572864,
+            "embedderHeapUsedSize": 24824,
+            "backingStorageSize": 94583
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1671424,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1637760,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1635872,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1635968,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1627116,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1633180,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1640520,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1632564,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1625432,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1624496,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1621552,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1623348,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1621672,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1621888,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1620104,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1620896,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1620804,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1620564,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1622052,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1620544,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1620336,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1621612,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1619784,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1620064,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1620172,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 1619528,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 777103
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 861104,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 24824,
+            "backingStorageSize": 94583
+          }
+        },
+        {
+          "url": "http://127.0.0.1:63707/assets/rust.worker-CJOZ60Jm.js",
+          "heap": {
+            "usedSize": 867480,
+            "totalSize": 1310720,
+            "embedderHeapUsedSize": 24824,
+            "backingStorageSize": 94583
+          }
+        }
+      ],
+      "reason": null
+    },
+    "keyOrdering": {
+      "name": "equivalent parameter ordering",
+      "visibleMs": 15909.162083000003,
+      "quietMs": 16088.121374999988,
+      "counters": {
+        "readView": 1249,
+        "WidgetCard": 10,
+        "validateTableModel": 420,
+        "activeRuntimeKeys": 205,
+        "invalidate": 4,
+        "acquireInput": 1,
+        "readLocalFile": 1,
+        "rpc:facets": 5,
+        "rpc:importFile": 1,
+        "rpc:applyModel": 4,
+        "rpc:rows": 4,
+        "rpc:totals": 4,
+        "rpc:presented": 3,
+        "rpc:nextSubset": 3,
+        "rpc:cancel": 3,
+        "rpc:registerInput": 3
+      },
+      "cdpSeconds": {
+        "LayoutDuration": 0.0018630000000000035,
+        "RecalcStyleDuration": 0.002354000000000009,
+        "ScriptDuration": 0.08492899999999981,
+        "TaskDuration": 0.5778409999999994
+      }
+    },
+    "width": {
+      "name": "root width drag",
+      "visibleMs": 435.3899999999994,
+      "quietMs": 654.0187090000036,
+      "counters": {
+        "readView": 686,
+        "validateTableModel": 337,
+        "activeRuntimeKeys": 197,
+        "WidgetCard": 1,
+        "rpc:rows": 1,
+        "rpc:totals": 1
+      },
+      "cdpSeconds": {
+        "LayoutDuration": 0.0014340000000000047,
+        "RecalcStyleDuration": 0.0008420000000000025,
+        "ScriptDuration": 0.025812999999999975,
+        "TaskDuration": 0.09373500000000012
+      }
+    }
+  },
+  {
+    "browser": "chromium",
+    "variant": "candidate",
+    "actions": 18,
+    "startupMs": 17573.663666999957,
+    "semanticHash": "0122e79151cff93b83d72ccc9a70737ad4b06424f3cdff3b8de7fb1105ef1ad1",
+    "dataHash": "36dca87717328fde5ce7a555d94780183928326b0d8dc6d16141654af7a0b6b1",
+    "workersBeforeDispose": 32,
+    "workersAfterDispose": 0,
+    "wasmRequests": 60,
+    "errors": [],
+    "controlTotal": 2001000,
+    "selectedCount": 1,
+    "heap": {
+      "page": {
+        "usedSize": 64044796,
+        "totalSize": 68550656,
+        "embedderHeapUsedSize": 35312760,
+        "backingStorageSize": 6834626
+      },
+      "workers": [
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1633492,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 866952,
+            "totalSize": 1835008,
+            "embedderHeapUsedSize": 24824,
+            "backingStorageSize": 94213
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1642728,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1620376,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1670872,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1635480,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1635752,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1634676,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1632360,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1632144,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1625576,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1624676,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1624752,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1621060,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1624584,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1622340,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1622148,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1619584,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1622360,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1619548,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1620236,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1620096,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1620012,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1619188,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1620548,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1619536,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1619504,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1619284,
+            "totalSize": 2097152,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1620184,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776733
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 857612,
+            "totalSize": 1572864,
+            "embedderHeapUsedSize": 24824,
+            "backingStorageSize": 94213
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 1792316,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 25880,
+            "backingStorageSize": 776925
+          }
+        },
+        {
+          "url": "http://127.0.0.1:49753/assets/rust.worker-Bxj9cJEa.js",
+          "heap": {
+            "usedSize": 857612,
+            "totalSize": 1572864,
+            "embedderHeapUsedSize": 24824,
+            "backingStorageSize": 94213
+          }
+        }
+      ],
+      "reason": null
+    },
+    "keyOrdering": {
+      "name": "equivalent parameter ordering",
+      "visibleMs": 34.1861659999704,
+      "quietMs": 222.23520799994003,
+      "counters": {
+        "readView": 176,
+        "WidgetCard": 1,
+        "validateTableModel": 132,
+        "activeRuntimeKeys": 2,
+        "rpc:facets": 1
+      },
+      "cdpSeconds": {
+        "LayoutDuration": 0.00022600000000000398,
+        "RecalcStyleDuration": 0.00015400000000000136,
+        "ScriptDuration": 0.008415999999999979,
+        "TaskDuration": 0.027170999999999168
+      }
+    },
+    "width": {
+      "name": "root width drag",
+      "visibleMs": 424.33954200003063,
+      "quietMs": 441.1048329999903,
+      "counters": {
+        "readView": 271,
+        "validateTableModel": 140,
+        "activeRuntimeKeys": 5,
+        "WidgetCard": 1
+      },
+      "cdpSeconds": {
+        "LayoutDuration": 0.0014749999999999971,
+        "RecalcStyleDuration": 0.0008729999999999988,
+        "ScriptDuration": 0.019518000000000035,
+        "TaskDuration": 0.08057399999999948
+      }
+    }
+  },
+  {
+    "browser": "webkit",
+    "variant": "candidate",
+    "actions": 18,
+    "startupMs": 27054.989915999933,
+    "semanticHash": "0122e79151cff93b83d72ccc9a70737ad4b06424f3cdff3b8de7fb1105ef1ad1",
+    "dataHash": "36dca87717328fde5ce7a555d94780183928326b0d8dc6d16141654af7a0b6b1",
+    "workersBeforeDispose": 32,
+    "workersAfterDispose": 0,
+    "wasmRequests": 60,
+    "errors": [],
+    "controlTotal": 2001000,
+    "selectedCount": 1,
+    "heap": {
+      "page": null,
+      "workers": null,
+      "reason": "WebKit CDP heap unavailable"
+    },
+    "keyOrdering": {
+      "name": "equivalent parameter ordering",
+      "visibleMs": 43.555292000062764,
+      "quietMs": 220.7733340000268,
+      "counters": {
+        "readView": 176,
+        "WidgetCard": 1,
+        "validateTableModel": 132,
+        "activeRuntimeKeys": 2,
+        "rpc:facets": 1
+      },
+      "cdpSeconds": null
+    },
+    "width": {
+      "name": "root width drag",
+      "visibleMs": 443.4742499999702,
+      "quietMs": 460.60412499995437,
+      "counters": {
+        "readView": 271,
+        "validateTableModel": 140,
+        "activeRuntimeKeys": 5,
+        "WidgetCard": 1
+      },
+      "cdpSeconds": null
+    }
+  }
+]

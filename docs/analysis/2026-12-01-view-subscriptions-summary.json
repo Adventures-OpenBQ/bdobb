@@ -1,0 +1,576 @@
+{
+  "referenceCommit": "a24db05b",
+  "sourceHashesVerified": true,
+  "revisionAndWorkParity": true,
+  "pairs": [
+    {
+      "engine": "typescript",
+      "cards": 8,
+      "phases": [
+        {
+          "name": "rename another dashboard",
+          "before": {
+            "notify": 0,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 16,
+            "card": 0,
+            "tableBody": 0
+          },
+          "after": {
+            "notify": 0,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 16,
+            "card": 0,
+            "tableBody": 0
+          }
+        },
+        {
+          "name": "edit one independent card title",
+          "before": {
+            "notify": 59,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 264,
+            "card": 2,
+            "tableBody": 2
+          },
+          "after": {
+            "notify": 33,
+            "viewNotify": 0,
+            "viewCheck": 8,
+            "snapshot": 242,
+            "card": 2,
+            "tableBody": 2
+          }
+        },
+        {
+          "name": "root column width",
+          "before": {
+            "notify": 118,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 444,
+            "card": 4,
+            "tableBody": 12
+          },
+          "after": {
+            "notify": 66,
+            "viewNotify": 3,
+            "viewCheck": 16,
+            "snapshot": 388,
+            "card": 2,
+            "tableBody": 10
+          }
+        },
+        {
+          "name": "move one grid card",
+          "before": {
+            "notify": 59,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 264,
+            "card": 2,
+            "tableBody": 2
+          },
+          "after": {
+            "notify": 33,
+            "viewNotify": 0,
+            "viewCheck": 8,
+            "snapshot": 242,
+            "card": 2,
+            "tableBody": 2
+          }
+        },
+        {
+          "name": "effective group filter",
+          "before": {
+            "notify": 295,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 1045,
+            "card": 34,
+            "tableBody": 50
+          },
+          "after": {
+            "notify": 165,
+            "viewNotify": 34,
+            "viewCheck": 40,
+            "snapshot": 953,
+            "card": 34,
+            "tableBody": 50
+          }
+        },
+        {
+          "name": "masked group filter",
+          "before": {
+            "notify": 59,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 426,
+            "card": 16,
+            "tableBody": 16
+          },
+          "after": {
+            "notify": 33,
+            "viewNotify": 0,
+            "viewCheck": 8,
+            "snapshot": 380,
+            "card": 16,
+            "tableBody": 16
+          }
+        },
+        {
+          "name": "explicit refresh",
+          "before": {
+            "notify": 295,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 706,
+            "card": 18,
+            "tableBody": 34
+          },
+          "after": {
+            "notify": 165,
+            "viewNotify": 34,
+            "viewCheck": 40,
+            "snapshot": 641,
+            "card": 18,
+            "tableBody": 34
+          }
+        }
+      ]
+    },
+    {
+      "engine": "typescript",
+      "cards": 32,
+      "phases": [
+        {
+          "name": "rename another dashboard",
+          "before": {
+            "notify": 0,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 64,
+            "card": 0,
+            "tableBody": 0
+          },
+          "after": {
+            "notify": 0,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 64,
+            "card": 0,
+            "tableBody": 0
+          }
+        },
+        {
+          "name": "edit one independent card title",
+          "before": {
+            "notify": 227,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 984,
+            "card": 2,
+            "tableBody": 2
+          },
+          "after": {
+            "notify": 129,
+            "viewNotify": 0,
+            "viewCheck": 32,
+            "snapshot": 914,
+            "card": 2,
+            "tableBody": 2
+          }
+        },
+        {
+          "name": "root column width",
+          "before": {
+            "notify": 454,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 1308,
+            "card": 4,
+            "tableBody": 12
+          },
+          "after": {
+            "notify": 258,
+            "viewNotify": 3,
+            "viewCheck": 64,
+            "snapshot": 1156,
+            "card": 2,
+            "tableBody": 10
+          }
+        },
+        {
+          "name": "move one grid card",
+          "before": {
+            "notify": 227,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 984,
+            "card": 2,
+            "tableBody": 2
+          },
+          "after": {
+            "notify": 129,
+            "viewNotify": 0,
+            "viewCheck": 32,
+            "snapshot": 914,
+            "card": 2,
+            "tableBody": 2
+          }
+        },
+        {
+          "name": "effective group filter",
+          "before": {
+            "notify": 1135,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 2845,
+            "card": 82,
+            "tableBody": 98
+          },
+          "after": {
+            "notify": 645,
+            "viewNotify": 34,
+            "viewCheck": 160,
+            "snapshot": 2441,
+            "card": 82,
+            "tableBody": 98
+          }
+        },
+        {
+          "name": "masked group filter",
+          "before": {
+            "notify": 227,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 1650,
+            "card": 64,
+            "tableBody": 64
+          },
+          "after": {
+            "notify": 129,
+            "viewNotify": 0,
+            "viewCheck": 32,
+            "snapshot": 1484,
+            "card": 64,
+            "tableBody": 64
+          }
+        },
+        {
+          "name": "explicit refresh",
+          "before": {
+            "notify": 1135,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 1426,
+            "card": 18,
+            "tableBody": 34
+          },
+          "after": {
+            "notify": 645,
+            "viewNotify": 34,
+            "viewCheck": 160,
+            "snapshot": 1121,
+            "card": 18,
+            "tableBody": 34
+          }
+        }
+      ]
+    },
+    {
+      "engine": "rust",
+      "cards": 8,
+      "phases": [
+        {
+          "name": "rename another dashboard",
+          "before": {
+            "notify": 0,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 16,
+            "card": 0,
+            "tableBody": 0
+          },
+          "after": {
+            "notify": 0,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 16,
+            "card": 0,
+            "tableBody": 0
+          }
+        },
+        {
+          "name": "edit one independent card title",
+          "before": {
+            "notify": 59,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 264,
+            "card": 2,
+            "tableBody": 2
+          },
+          "after": {
+            "notify": 33,
+            "viewNotify": 0,
+            "viewCheck": 8,
+            "snapshot": 242,
+            "card": 2,
+            "tableBody": 2
+          }
+        },
+        {
+          "name": "root column width",
+          "before": {
+            "notify": 118,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 444,
+            "card": 4,
+            "tableBody": 12
+          },
+          "after": {
+            "notify": 66,
+            "viewNotify": 3,
+            "viewCheck": 16,
+            "snapshot": 388,
+            "card": 2,
+            "tableBody": 10
+          }
+        },
+        {
+          "name": "move one grid card",
+          "before": {
+            "notify": 59,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 264,
+            "card": 2,
+            "tableBody": 2
+          },
+          "after": {
+            "notify": 33,
+            "viewNotify": 0,
+            "viewCheck": 8,
+            "snapshot": 242,
+            "card": 2,
+            "tableBody": 2
+          }
+        },
+        {
+          "name": "effective group filter",
+          "before": {
+            "notify": 295,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 1049,
+            "card": 34,
+            "tableBody": 50
+          },
+          "after": {
+            "notify": 165,
+            "viewNotify": 34,
+            "viewCheck": 40,
+            "snapshot": 957,
+            "card": 34,
+            "tableBody": 50
+          }
+        },
+        {
+          "name": "masked group filter",
+          "before": {
+            "notify": 59,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 426,
+            "card": 16,
+            "tableBody": 16
+          },
+          "after": {
+            "notify": 33,
+            "viewNotify": 0,
+            "viewCheck": 8,
+            "snapshot": 380,
+            "card": 16,
+            "tableBody": 16
+          }
+        },
+        {
+          "name": "explicit refresh",
+          "before": {
+            "notify": 295,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 706,
+            "card": 18,
+            "tableBody": 34
+          },
+          "after": {
+            "notify": 165,
+            "viewNotify": 34,
+            "viewCheck": 40,
+            "snapshot": 641,
+            "card": 18,
+            "tableBody": 34
+          }
+        }
+      ]
+    },
+    {
+      "engine": "rust",
+      "cards": 32,
+      "phases": [
+        {
+          "name": "rename another dashboard",
+          "before": {
+            "notify": 0,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 64,
+            "card": 0,
+            "tableBody": 0
+          },
+          "after": {
+            "notify": 0,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 64,
+            "card": 0,
+            "tableBody": 0
+          }
+        },
+        {
+          "name": "edit one independent card title",
+          "before": {
+            "notify": 227,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 984,
+            "card": 2,
+            "tableBody": 2
+          },
+          "after": {
+            "notify": 129,
+            "viewNotify": 0,
+            "viewCheck": 32,
+            "snapshot": 914,
+            "card": 2,
+            "tableBody": 2
+          }
+        },
+        {
+          "name": "root column width",
+          "before": {
+            "notify": 454,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 1308,
+            "card": 4,
+            "tableBody": 12
+          },
+          "after": {
+            "notify": 258,
+            "viewNotify": 3,
+            "viewCheck": 64,
+            "snapshot": 1156,
+            "card": 2,
+            "tableBody": 10
+          }
+        },
+        {
+          "name": "move one grid card",
+          "before": {
+            "notify": 227,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 984,
+            "card": 2,
+            "tableBody": 2
+          },
+          "after": {
+            "notify": 129,
+            "viewNotify": 0,
+            "viewCheck": 32,
+            "snapshot": 914,
+            "card": 2,
+            "tableBody": 2
+          }
+        },
+        {
+          "name": "effective group filter",
+          "before": {
+            "notify": 1135,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 2845,
+            "card": 82,
+            "tableBody": 98
+          },
+          "after": {
+            "notify": 645,
+            "viewNotify": 34,
+            "viewCheck": 160,
+            "snapshot": 2441,
+            "card": 82,
+            "tableBody": 98
+          }
+        },
+        {
+          "name": "masked group filter",
+          "before": {
+            "notify": 227,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 1650,
+            "card": 64,
+            "tableBody": 64
+          },
+          "after": {
+            "notify": 129,
+            "viewNotify": 0,
+            "viewCheck": 32,
+            "snapshot": 1484,
+            "card": 64,
+            "tableBody": 64
+          }
+        },
+        {
+          "name": "explicit refresh",
+          "before": {
+            "notify": 1135,
+            "viewNotify": 0,
+            "viewCheck": 0,
+            "snapshot": 1426,
+            "card": 18,
+            "tableBody": 34
+          },
+          "after": {
+            "notify": 645,
+            "viewNotify": 34,
+            "viewCheck": 160,
+            "snapshot": 1121,
+            "card": 18,
+            "tableBody": 34
+          }
+        }
+      ]
+    }
+  ],
+  "lifecycle": {
+    "engines": [
+      "typescript",
+      "rust"
+    ],
+    "savedSwitchesPerEngine": 20,
+    "deletedDashboardsPerEngine": 20,
+    "assertionsPassed": true,
+    "finalWorkersCreatedTerminatedPerEngine": 212,
+    "scopedBucketsAtEveryEmptyCheckpoint": 0,
+    "runtimeAndCoordinatorListenersAtEveryEmptyCheckpoint": 0,
+    "retainedSavedDrawerEntries": 1
+  }
+}

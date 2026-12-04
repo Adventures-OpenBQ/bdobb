@@ -1,0 +1,88 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, it } from 'vitest';
+import { context, formula, ref } from './evaluationTestHelpers';
+import { evaluateAggregateFormulas, evaluateSourceFormulas } from './formulaEvaluation';
+import { eligiblePool } from './facets';
+import type { CalculationScope } from './scopes';
+import type { FormulaAst } from './types';
+import { validateFormulaGraph } from './formulaGraph';
+
+const sum = (id: string): FormulaAst => ({ kind: 'call', function: 'sum', args: [ref(id)] });
+const aggregate = (id: string, ast: FormulaAst) => ({ ...formula(id, ast), scope: 'aggregate' as const });
+function fixture() {
+  const model = context([
+    aggregate('revenueTotal', sum('revenue')),
+    aggregate('costTotal', sum('cost')),
+    aggregate('combined', { kind: 'binary', operator: '+', left: { kind: 'reference', target: 'formula', id: 'revenueTotal' }, right: { kind: 'reference', target: 'formula', id: 'costTotal' } }),
+  ]);
+  const rows = [{ id: 'a', values: { revenue: 10, cost: 2, company: 'ACME' } }, { id: 'b', values: { revenue: 30, cost: 8, company: 'ACME' } }];
+  const pool = eligiblePool(evaluateSourceFormulas(rows, model), { columns: model.columns });
+  const scope: CalculationScope = { sourceRecordIds: new Set(['a', 'b']), categoryConstraints: new Map(), temporalContext: { companyFieldId: 'company', companyIds: new Set(['ACME']) } };
+  return { model, pool, scope };
+}
+
+it('canonicalizes one stable scope once while retaining aggregate values and independent provenance lists', () => {
+  // Regression budget: repeated metadata merges must not repeatedly enumerate
+  // the same company set. Matching/error qualification only uses Set.has.
+  let enumerations = 0;
+  class CountedCompanies extends Set<string> {
+    override [Symbol.iterator]() { enumerations++; return super[Symbol.iterator](); }
+  }
+  const f = fixture();
+  f.scope.temporalContext.companyIds = new CountedCompanies(['ACME']);
+  const result = evaluateAggregateFormulas(f.scope, f.pool, f.model);
+  expect(result.cells.get('combined')).toEqual({ ok: true, value: 50 });
+  expect(result.metadata.get('combined')?.scopes).toEqual([f.scope]);
+  expect(result.metadata.get('combined')?.sourceColumns.map(c => c.id)).toEqual(['revenue', 'cost']);
+  expect(result.metadata.get('combined')?.scopes).not.toBe(result.metadata.get('revenueTotal')?.scopes);
+  expect(enumerations).toBe(1);
+});
+
+it('recomputes keys on later invocations after nested company and record sets change', () => {
+  let enumerations = 0;
+  class CountedCompanies extends Set<string> {
+    override [Symbol.iterator]() { enumerations++; return super[Symbol.iterator](); }
+  }
+  const f = fixture(), companies = new CountedCompanies(['ACME']), ids = new Set(['a', 'b']);
+  f.scope.temporalContext.companyIds = companies;
+  f.scope.sourceRecordIds = ids;
+  expect(evaluateAggregateFormulas(f.scope, f.pool, f.model).cells.get('combined')).toEqual({ ok: true, value: 50 });
+  expect(enumerations).toBe(1);
+  companies.add('OTHER');
+  ids.delete('b');
+  const second = evaluateAggregateFormulas(f.scope, f.pool, f.model);
+  expect(second.cells.get('combined')).toEqual({ ok: true, value: 12 });
+  expect(second.metadata.get('combined')?.scopes).toEqual([f.scope]);
+  expect(enumerations).toBe(2);
+});
+
+it('deduplicates separately resolved equivalent member scopes with reversed constraint insertion order', () => {
+  const member = (reverse = false): FormulaAst => ({ kind: 'member', value: sum('revenue'), selectors: (reverse
+    ? [{ categoryId: 's', memberKey: '["string","Actual"]' }, { categoryId: 'r', memberKey: '["string","West"]' }]
+    : [{ categoryId: 'r', memberKey: '["string","West"]' }, { categoryId: 's', memberKey: '["string","Actual"]' }]) });
+  const defs = [aggregate('both', { kind: 'binary', operator: '+', left: member(), right: member(true) })];
+  const base = context(defs, [{ id: 'r', name: 'Region', sourceFieldId: 'region', transform: 'native' }, { id: 's', name: 'Scenario', sourceFieldId: 'scenario', transform: 'native' }]);
+  const symbols = { ...base.symbols, categories: base.symbols.categories.map(c => ({ ...c, members: [{ key: c.id === 'r' ? '["string","West"]' : '["string","Actual"]', value: c.id === 'r' ? 'West' : 'Actual' }] })) };
+  const model = { ...base, symbols, graph: validateFormulaGraph(defs, symbols) };
+  const rows = [{ id: 'a', values: { revenue: 10, region: 'West', scenario: 'Actual' } }];
+  const pool = eligiblePool(evaluateSourceFormulas(rows, model), { columns: model.columns });
+  const scope: CalculationScope = { sourceRecordIds: new Set(['a']), categoryConstraints: new Map(), temporalContext: {} };
+  const result = evaluateAggregateFormulas(scope, pool, model);
+  expect(result.cells.get('both')).toEqual({ ok: true, value: 20 });
+  expect(result.metadata.get('both')?.scopes).toHaveLength(1);
+  expect([...result.metadata.get('both')!.scopes[0].categoryConstraints]).toEqual([['r', '["string","West"]'], ['s', '["string","Actual"]']]);
+});
+
+it('keeps unequal member constraints distinct even when they select identical records', () => {
+  const member = (categoryId: string, value: string): FormulaAst => ({ kind: 'member', value: sum('revenue'), selectors: [{ categoryId, memberKey: value }] });
+  const defs = [aggregate('both', { kind: 'binary', operator: '+', left: member('r', '["string","West"]'), right: member('s', '["string","Actual"]') })];
+  const base = context(defs, [{ id: 'r', name: 'Region', sourceFieldId: 'region', transform: 'native' }, { id: 's', name: 'Scenario', sourceFieldId: 'scenario', transform: 'native' }]);
+  const symbols = { ...base.symbols, categories: base.symbols.categories.map(c => ({ ...c, members: [{ key: c.id === 'r' ? '["string","West"]' : '["string","Actual"]', value: c.id === 'r' ? 'West' : 'Actual' }] })) };
+  const model = { ...base, symbols, graph: validateFormulaGraph(defs, symbols) };
+  const pool = eligiblePool(evaluateSourceFormulas([{ id: 'a', values: { revenue: 10, region: 'West', scenario: 'Actual' } }], model), { columns: model.columns });
+  const scope: CalculationScope = { sourceRecordIds: new Set(['a']), categoryConstraints: new Map(), temporalContext: {} };
+  const result = evaluateAggregateFormulas(scope, pool, model);
+  expect(result.cells.get('both')).toEqual({ ok: true, value: 20 });
+  expect(result.metadata.get('both')?.scopes.map(at => [...at.categoryConstraints])).toEqual([[['r', '["string","West"]']], [['s', '["string","Actual"]']]]);
+});

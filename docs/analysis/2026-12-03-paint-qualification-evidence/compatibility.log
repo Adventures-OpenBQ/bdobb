@@ -1,0 +1,120 @@
+
+Running 76 tests using 1 worker
+
+(node:45694) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:26:1 › ordinary text counts reach actual worker linked chart as numeric measures
+[2/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:39:1 › cold future model can be inspected and explicitly repaired before actual worker publication
+[3/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:65:1 › report activation and repeated Hide keep private fields out of actual worker linked output
+[4/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:43:1 › columnsDefs reach the browser: header names, a hidden column, formatting and colours
+[5/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:76:1 › a pinned column stays put while the rest of the table scrolls sideways
+[6/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:122:1 › the filter row narrows the rows and keeps the count honest
+[7/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:187:1 › a sort and a filter survive a reload
+[8/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:232:1 › Columns hides a column and Reset table puts everything back
+[9/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:261:1 › a widget table's border-collapse and cell borders are unchanged by the switch
+[10/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:314:1 › a column pinned from the header menu survives a reload, and Reset table unpins it
+[11/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:384:1 › Clear and the count sit after the last column, on one line, in no column's filter cell
+[12/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:35:1 › a 5,000-row table mounts promptly with only a window of rows in the DOM
+[13/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:48:1 › every row stays reachable by scrolling, under a header that stays put
+[14/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:82:1 › the collapsed controls dropdown stays clickable above a table's sticky header
+[15/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:104:1 › the same dropdown stays clickable over a table with a PINNED column
+[16/76] [chromium-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:130:1 › Transposed turns the quote table on its side and persists to the dashboard file
+(node:46468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[17/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:26:1 › ordinary text counts reach actual worker linked chart as numeric measures
+[18/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:39:1 › cold future model can be inspected and explicitly repaired before actual worker publication
+[19/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:65:1 › report activation and repeated Hide keep private fields out of actual worker linked output
+[20/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:43:1 › columnsDefs reach the browser: header names, a hidden column, formatting and colours
+[21/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:76:1 › a pinned column stays put while the rest of the table scrolls sideways
+[22/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:122:1 › the filter row narrows the rows and keeps the count honest
+[23/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:187:1 › a sort and a filter survive a reload
+[24/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:232:1 › Columns hides a column and Reset table puts everything back
+[25/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:261:1 › a widget table's border-collapse and cell borders are unchanged by the switch
+[26/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:314:1 › a column pinned from the header menu survives a reload, and Reset table unpins it
+[27/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:384:1 › Clear and the count sit after the last column, on one line, in no column's filter cell
+[28/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:35:1 › a 5,000-row table mounts promptly with only a window of rows in the DOM
+[29/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:48:1 › every row stays reachable by scrolling, under a header that stays put
+[30/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:82:1 › the collapsed controls dropdown stays clickable above a table's sticky header
+[31/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:104:1 › the same dropdown stays clickable over a table with a PINNED column
+[32/76] [chromium-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:130:1 › Transposed turns the quote table on its side and persists to the dashboard file
+(node:46616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[33/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:41:1 › From and To start at the column's first and last day, whole and side by side
+[34/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:61:1 › editing only the year of From applies on Enter
+[35/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:76:1 › text that is neither YYYY-MM-DD nor a date expression is marked and changes no rows
+[36/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:87:1 › leaving the To box applies it
+[37/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:96:1 › the date column widens while the filter row is open, and returns to its width after
+[38/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:112:1 › a date expression in To stays relative: a Refresh the next day moves it
+(node:46646) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[39/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:26:1 › ordinary text counts reach actual worker linked chart as numeric measures
+[40/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:39:1 › cold future model can be inspected and explicitly repaired before actual worker publication
+[41/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:65:1 › report activation and repeated Hide keep private fields out of actual worker linked output
+[42/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:43:1 › columnsDefs reach the browser: header names, a hidden column, formatting and colours
+[43/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:76:1 › a pinned column stays put while the rest of the table scrolls sideways
+[44/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:122:1 › the filter row narrows the rows and keeps the count honest
+[45/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:187:1 › a sort and a filter survive a reload
+[46/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:232:1 › Columns hides a column and Reset table puts everything back
+[47/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:261:1 › a widget table's border-collapse and cell borders are unchanged by the switch
+[48/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:314:1 › a column pinned from the header menu survives a reload, and Reset table unpins it
+[49/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:384:1 › Clear and the count sit after the last column, on one line, in no column's filter cell
+[50/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:35:1 › a 5,000-row table mounts promptly with only a window of rows in the DOM
+[51/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:48:1 › every row stays reachable by scrolling, under a header that stays put
+[52/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:82:1 › the collapsed controls dropdown stays clickable above a table's sticky header
+[53/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:104:1 › the same dropdown stays clickable over a table with a PINNED column
+[54/76] [webkit-control] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:130:1 › Transposed turns the quote table on its side and persists to the dashboard file
+(node:48737) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[55/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:41:1 › From and To start at the column's first and last day, whole and side by side
+[56/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:61:1 › editing only the year of From applies on Enter
+[57/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:76:1 › text that is neither YYYY-MM-DD nor a date expression is marked and changes no rows
+[58/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:87:1 › leaving the To box applies it
+[59/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:96:1 › the date column widens while the filter row is open, and returns to its width after
+[60/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/date-filter-webkit.spec.ts:112:1 › a date expression in To stays relative: a Refresh the next day moves it
+(node:49220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[61/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:26:1 › ordinary text counts reach actual worker linked chart as numeric measures
+[62/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:39:1 › cold future model can be inspected and explicitly repaired before actual worker publication
+[63/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-final-review.spec.ts:65:1 › report activation and repeated Hide keep private fields out of actual worker linked output
+[64/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:43:1 › columnsDefs reach the browser: header names, a hidden column, formatting and colours
+[65/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:76:1 › a pinned column stays put while the rest of the table scrolls sideways
+[66/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:122:1 › the filter row narrows the rows and keeps the count honest
+[67/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:187:1 › a sort and a filter survive a reload
+[68/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:232:1 › Columns hides a column and Reset table puts everything back
+[69/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:261:1 › a widget table's border-collapse and cell borders are unchanged by the switch
+[70/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:314:1 › a column pinned from the header menu survives a reload, and Reset table unpins it
+[71/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table-toolkit.spec.ts:384:1 › Clear and the count sit after the last column, on one line, in no column's filter cell
+[72/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:35:1 › a 5,000-row table mounts promptly with only a window of rows in the DOM
+[73/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:48:1 › every row stays reachable by scrolling, under a header that stays put
+[74/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:82:1 › the collapsed controls dropdown stays clickable above a table's sticky header
+[75/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:104:1 › the same dropdown stays clickable over a table with a PINNED column
+[76/76] [webkit-paint] › ../../../../../../private/tmp/linked-paint-legacy-r1/tests/table.spec.ts:130:1 › Transposed turns the quote table on its side and persists to the dashboard file
+  76 passed (1.3m)
+COMPLETE /tmp/linked-paint-legacy-r1
+node:internal/process/per_thread:277
+      throw new ErrnoException(err, 'kill');
+            ^
+
+Error: kill EPERM
+    at process.kill (node:internal/process/per_thread:277:13)
+    at stop (file:///private/tmp/linked-paint-legacy-r1.mjs:29:277)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///private/tmp/linked-paint-legacy-r1.mjs:30:1623 {
+  errno: -1,
+  code: 'EPERM',
+  syscall: 'kill'
+}
+
+Node.js v26.13.1

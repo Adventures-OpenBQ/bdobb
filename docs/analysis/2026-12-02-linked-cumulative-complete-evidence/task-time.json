@@ -1,0 +1,86 @@
+[
+  {
+    "condition": "chromium-typescript-32-wide",
+    "variant": "baseline",
+    "medianMs": 2191.102,
+    "p95Ms": 3277.965000000002,
+    "reason": null
+  },
+  {
+    "condition": "chromium-typescript-32-wide",
+    "variant": "candidate",
+    "medianMs": 2058.407500000001,
+    "p95Ms": 3081.9249999999997,
+    "reason": null
+  },
+  {
+    "condition": "chromium-typescript-8-wide",
+    "variant": "baseline",
+    "medianMs": 1042.2360000000003,
+    "p95Ms": 1337.788,
+    "reason": null
+  },
+  {
+    "condition": "chromium-typescript-8-wide",
+    "variant": "candidate",
+    "medianMs": 937.8220000000003,
+    "p95Ms": 1054.2050000000004,
+    "reason": null
+  },
+  {
+    "condition": "chromium-typescript-8-labels",
+    "variant": "baseline",
+    "medianMs": 755.0870000000004,
+    "p95Ms": 991.631,
+    "reason": null
+  },
+  {
+    "condition": "chromium-typescript-8-labels",
+    "variant": "candidate",
+    "medianMs": 702.3515000000001,
+    "p95Ms": 917.5750000000002,
+    "reason": null
+  },
+  {
+    "condition": "webkit-typescript-8-wide",
+    "variant": "baseline",
+    "medianMs": null,
+    "p95Ms": null,
+    "reason": "CDP TaskDuration unavailable"
+  },
+  {
+    "condition": "webkit-typescript-8-wide",
+    "variant": "candidate",
+    "medianMs": null,
+    "p95Ms": null,
+    "reason": "CDP TaskDuration unavailable"
+  },
+  {
+    "condition": "webkit-typescript-32-wide",
+    "variant": "baseline",
+    "medianMs": null,
+    "p95Ms": null,
+    "reason": "CDP TaskDuration unavailable"
+  },
+  {
+    "condition": "webkit-typescript-32-wide",
+    "variant": "candidate",
+    "medianMs": null,
+    "p95Ms": null,
+    "reason": "CDP TaskDuration unavailable"
+  },
+  {
+    "condition": "webkit-typescript-8-labels",
+    "variant": "baseline",
+    "medianMs": null,
+    "p95Ms": null,
+    "reason": "CDP TaskDuration unavailable"
+  },
+  {
+    "condition": "webkit-typescript-8-labels",
+    "variant": "candidate",
+    "medianMs": null,
+    "p95Ms": null,
+    "reason": "CDP TaskDuration unavailable"
+  }
+]

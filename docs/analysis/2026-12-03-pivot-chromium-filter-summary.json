@@ -1,0 +1,1717 @@
+{
+  "head": "fba8243e5bb1bc00d1cc1d4b532285bab73f906d",
+  "outcome": "None; both throwaway overlays rejected; current fba8243e kept",
+  "borrowing": "experimental, disabled in all cohorts",
+  "rows": [
+    {
+      "cohort": "repeat",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 92.09999999403954,
+            "p95": 106.2999999821186,
+            "min": 89,
+            "max": 108.09999999403954
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 93.05000001192093,
+            "p95": 107.2999999821186,
+            "min": 89.69999998807907,
+            "max": 109
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 115.79999999701977,
+            "p95": 121.5,
+            "min": 69,
+            "max": 122.80000001192093
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 116.29999999701977,
+            "p95": 122.09999999403954,
+            "min": 69.7000000178814,
+            "max": 123.40000000596046
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": 23,
+        "candidateFaster": 7,
+        "ties": 0,
+        "candidateSlower": 13,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": 16.600000008940697,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 6
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": 23,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 7
+          }
+        }
+      }
+    },
+    {
+      "cohort": "repeat",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 94.29999999701977,
+            "p95": 160.69999998807907,
+            "min": 86.69999998807907,
+            "max": 163.09999999403954
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 94.99999998509884,
+            "p95": 161.09999999403954,
+            "min": 87.2999999821186,
+            "max": 163.5
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 94.65000000596046,
+            "p95": 115.59999999403954,
+            "min": 67.5,
+            "max": 164
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 95.09999999403954,
+            "p95": 116.19999998807907,
+            "min": 68.09999999403954,
+            "max": 164.59999999403954
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": -9.050000011920929,
+        "candidateFaster": 11,
+        "ties": 0,
+        "candidateSlower": 9,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -10.650000020861626,
+            "candidateFaster": 6,
+            "ties": 0,
+            "candidateSlower": 4
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": 1.9500000029802322,
+            "candidateFaster": 5,
+            "ties": 0,
+            "candidateSlower": 5
+          }
+        }
+      }
+    },
+    {
+      "cohort": "repeat",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 111.5,
+            "p95": 117,
+            "min": 106,
+            "max": 117
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 113,
+            "p95": 118,
+            "min": 106,
+            "max": 118
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 79.5,
+            "p95": 82,
+            "min": 73,
+            "max": 86
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 81.5,
+            "p95": 85,
+            "min": 75,
+            "max": 87
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": -32,
+        "candidateFaster": 20,
+        "ties": 0,
+        "candidateSlower": 0,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -33.5,
+            "candidateFaster": 10,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": -29,
+            "candidateFaster": 10,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      }
+    },
+    {
+      "cohort": "repeat",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 119,
+            "p95": 124,
+            "min": 113,
+            "max": 143
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 120,
+            "p95": 126,
+            "min": 114,
+            "max": 144
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 89,
+            "p95": 93,
+            "min": 84,
+            "max": 94
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 90,
+            "p95": 95,
+            "min": 85,
+            "max": 95
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": -29,
+        "candidateFaster": 20,
+        "ties": 0,
+        "candidateSlower": 0,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": -29,
+            "candidateFaster": 10,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": -29,
+            "candidateFaster": 10,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      }
+    },
+    {
+      "cohort": "identical",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 113.1000000089407,
+            "p95": 116.40000000596046,
+            "min": 67.69999998807907,
+            "max": 116.90000000596046
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 113.3999999910593,
+            "p95": 116.80000001192093,
+            "min": 68.40000000596046,
+            "max": 117.2999999821186
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 20,
+            "median": 112.95000000298023,
+            "p95": 124,
+            "min": 68,
+            "max": 135.40000000596046
+          },
+          "dataReadyMs": {
+            "n": 20,
+            "median": 113.30000001192093,
+            "p95": 124.39999997615814,
+            "min": 68.89999997615814,
+            "max": 135.80000001192093
+          }
+        }
+      },
+      "paired": {
+        "pairs": 20,
+        "medianDeltaMs": -0.14999999105930328,
+        "candidateFaster": 10,
+        "ties": 0,
+        "candidateSlower": 10,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 10,
+            "medianDeltaMs": 4.499999985098839,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 6
+          },
+          "prototype/baseline": {
+            "pairs": 10,
+            "medianDeltaMs": -3.5499999970197678,
+            "candidateFaster": 6,
+            "ties": 0,
+            "candidateSlower": 4
+          }
+        }
+      }
+    },
+    {
+      "cohort": "phases",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 12,
+            "median": 91.24999998509884,
+            "p95": 98.69999998807907,
+            "min": 89.09999999403954,
+            "max": 98.69999998807907
+          },
+          "dataReadyMs": {
+            "n": 12,
+            "median": 92.09999999403954,
+            "p95": 99.5,
+            "min": 89.90000000596046,
+            "max": 99.5
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 12,
+            "median": 115.20000000298023,
+            "p95": 120.40000000596046,
+            "min": 70.09999999403954,
+            "max": 120.40000000596046
+          },
+          "dataReadyMs": {
+            "n": 12,
+            "median": 115.65000000596046,
+            "p95": 121.2000000178814,
+            "min": 70.7000000178814,
+            "max": 121.2000000178814
+          }
+        }
+      },
+      "paired": {
+        "pairs": 12,
+        "medianDeltaMs": 24.75000001490116,
+        "candidateFaster": 2,
+        "ties": 0,
+        "candidateSlower": 10,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 6,
+            "medianDeltaMs": 24.200000002980232,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 5
+          },
+          "prototype/baseline": {
+            "pairs": 6,
+            "medianDeltaMs": 24.75000001490116,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 5
+          }
+        }
+      }
+    },
+    {
+      "cohort": "trace",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 91.65000000596046,
+            "p95": 96,
+            "min": 90.40000000596046,
+            "max": 96
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 92.40000000596046,
+            "p95": 96.80000001192093,
+            "min": 91.2000000178814,
+            "max": 96.80000001192093
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 71.95000000298023,
+            "p95": 116.69999998807907,
+            "min": 70.2999999821186,
+            "max": 116.69999998807907
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 73.15000000596046,
+            "p95": 117.19999998807907,
+            "min": 71.2999999821186,
+            "max": 117.19999998807907
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": -19.450000017881393,
+        "candidateFaster": 8,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": -20.900000005960464,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": -19.400000035762787,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      }
+    },
+    {
+      "cohort": "v8log",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 6,
+            "median": 93.45000000298023,
+            "p95": 106.60000002384186,
+            "min": 92.40000000596046,
+            "max": 106.60000002384186
+          },
+          "dataReadyMs": {
+            "n": 6,
+            "median": 94.04999999701977,
+            "p95": 107.40000000596046,
+            "min": 93.09999999403954,
+            "max": 107.40000000596046
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 6,
+            "median": 75.40000000596046,
+            "p95": 116.7000000178814,
+            "min": 73.59999999403954,
+            "max": 116.7000000178814
+          },
+          "dataReadyMs": {
+            "n": 6,
+            "median": 76.04999999701977,
+            "p95": 117.10000002384186,
+            "min": 74.19999998807907,
+            "max": 117.10000002384186
+          }
+        }
+      },
+      "paired": {
+        "pairs": 6,
+        "medianDeltaMs": -18.399999991059303,
+        "candidateFaster": 4,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 3,
+            "medianDeltaMs": -18.799999982118607,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 3,
+            "medianDeltaMs": -18,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      }
+    },
+    {
+      "cohort": "serialjit",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 106.49999998509884,
+            "p95": 160.59999999403954,
+            "min": 94.19999998807907,
+            "max": 160.59999999403954
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 107.34999997913837,
+            "p95": 163.7000000178814,
+            "min": 94.69999998807907,
+            "max": 163.7000000178814
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 117.5,
+            "p95": 122.09999999403954,
+            "min": 91.69999998807907,
+            "max": 122.09999999403954
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 117.8999999910593,
+            "p95": 122.5,
+            "min": 92.09999999403954,
+            "max": 122.5
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": 2.2000000327825546,
+        "candidateFaster": 5,
+        "ties": 0,
+        "candidateSlower": 5,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": -36,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": 7.5,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 4
+          }
+        }
+      }
+    },
+    {
+      "cohort": "bytecode",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 2,
+            "median": 85.04999999701977,
+            "p95": 87.19999998807907,
+            "min": 82.90000000596046,
+            "max": 87.19999998807907
+          },
+          "dataReadyMs": {
+            "n": 2,
+            "median": 88.8999999910593,
+            "p95": 94.19999998807907,
+            "min": 83.59999999403954,
+            "max": 94.19999998807907
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 2,
+            "median": 114.3999999910593,
+            "p95": 118,
+            "min": 110.7999999821186,
+            "max": 118
+          },
+          "dataReadyMs": {
+            "n": 2,
+            "median": 114.79999999701977,
+            "p95": 118.40000000596046,
+            "min": 111.19999998807907,
+            "max": 118.40000000596046
+          }
+        }
+      },
+      "paired": {
+        "pairs": 2,
+        "medianDeltaMs": 25.900000005960464,
+        "candidateFaster": 0,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 1,
+            "medianDeltaMs": 24.200000017881393,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 1,
+            "medianDeltaMs": 27.599999994039536,
+            "candidateFaster": 0,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      }
+    },
+    {
+      "cohort": "jitless",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 6,
+            "median": 262.20000000298023,
+            "p95": 279.80000001192093,
+            "min": 228.2999999821186,
+            "max": 279.80000001192093
+          },
+          "dataReadyMs": {
+            "n": 6,
+            "median": 262.6499999910593,
+            "p95": 280.09999999403954,
+            "min": 228.69999998807907,
+            "max": 280.09999999403954
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 6,
+            "median": 163.40000000596046,
+            "p95": 174.7000000178814,
+            "min": 154,
+            "max": 174.7000000178814
+          },
+          "dataReadyMs": {
+            "n": 6,
+            "median": 164.10000002384186,
+            "p95": 175.09999999403954,
+            "min": 154.69999998807907,
+            "max": 175.09999999403954
+          }
+        }
+      },
+      "paired": {
+        "pairs": 6,
+        "medianDeltaMs": -97.8999999910593,
+        "candidateFaster": 6,
+        "ties": 0,
+        "candidateSlower": 0,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 3,
+            "medianDeltaMs": -101.89999997615814,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 3,
+            "medianDeltaMs": -93,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      }
+    },
+    {
+      "cohort": "factory-spike",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 69.05000001192093,
+            "p95": 115.7000000178814,
+            "min": 66,
+            "max": 115.7000000178814
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 69.75000001490116,
+            "p95": 116.2000000178814,
+            "min": 66.5,
+            "max": 116.2000000178814
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 89.59999999403954,
+            "p95": 114.30000001192093,
+            "min": 67.30000001192093,
+            "max": 114.30000001192093
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 90.25,
+            "p95": 114.59999999403954,
+            "min": 67.90000000596046,
+            "max": 114.59999999403954
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": 2.300000011920929,
+        "candidateFaster": 4,
+        "ties": 0,
+        "candidateSlower": 6,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": -6.200000017881393,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": 43.19999998807907,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 4
+          }
+        }
+      }
+    },
+    {
+      "cohort": "factory-spike",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 77,
+            "p95": 114.80000001192093,
+            "min": 75.69999998807907,
+            "max": 114.80000001192093
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 77.40000000596046,
+            "p95": 115.30000001192093,
+            "min": 76.09999999403954,
+            "max": 115.30000001192093
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 80.25000001490116,
+            "p95": 110.10000002384186,
+            "min": 64.7000000178814,
+            "max": 110.10000002384186
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 80.75000001490116,
+            "p95": 110.5,
+            "min": 65.5,
+            "max": 110.5
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": -0.6499999910593033,
+        "candidateFaster": 6,
+        "ties": 0,
+        "candidateSlower": 4,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": 0.5999999642372131,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 3
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": -1.0999999940395355,
+            "candidateFaster": 4,
+            "ties": 0,
+            "candidateSlower": 1
+          }
+        }
+      }
+    },
+    {
+      "cohort": "factory-spike",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 79.5,
+            "p95": 82,
+            "min": 77,
+            "max": 82
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 81,
+            "p95": 84,
+            "min": 79,
+            "max": 84
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 78,
+            "p95": 85,
+            "min": 74,
+            "max": 85
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 80,
+            "p95": 88,
+            "min": 76,
+            "max": 88
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": -1,
+        "candidateFaster": 6,
+        "ties": 0,
+        "candidateSlower": 4,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": -1,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": -1,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      }
+    },
+    {
+      "cohort": "factory-spike",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 87,
+            "p95": 92,
+            "min": 83,
+            "max": 92
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 88.5,
+            "p95": 93,
+            "min": 86,
+            "max": 93
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 87.5,
+            "p95": 92,
+            "min": 84,
+            "max": 92
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 88.5,
+            "p95": 93,
+            "min": 85,
+            "max": 93
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": -1,
+        "candidateFaster": 6,
+        "ties": 2,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": -1,
+            "candidateFaster": 3,
+            "ties": 1,
+            "candidateSlower": 1
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": -1,
+            "candidateFaster": 3,
+            "ties": 1,
+            "candidateSlower": 1
+          }
+        }
+      }
+    },
+    {
+      "cohort": "duplicate-spike",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 117.19999998807907,
+            "p95": 140.90000000596046,
+            "min": 69.10000002384186,
+            "max": 140.90000000596046
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 117.6499999910593,
+            "p95": 141.40000000596046,
+            "min": 69.60000002384186,
+            "max": 141.40000000596046
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 114.69999998807907,
+            "p95": 134.5,
+            "min": 71.60000002384186,
+            "max": 134.5
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 115.09999999403954,
+            "p95": 134.90000000596046,
+            "min": 72.30000001192093,
+            "max": 134.90000000596046
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": -5,
+        "candidateFaster": 8,
+        "ties": 0,
+        "candidateSlower": 2,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": -43.19999998807907,
+            "candidateFaster": 5,
+            "ties": 0,
+            "candidateSlower": 0
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": -0.09999999403953552,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 2
+          }
+        }
+      }
+    },
+    {
+      "cohort": "duplicate-spike",
+      "engine": "chromium",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 77.94999998807907,
+            "p95": 114,
+            "min": 67.40000000596046,
+            "max": 114
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 78.34999999403954,
+            "p95": 114.30000001192093,
+            "min": 68,
+            "max": 114.30000001192093
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 107.15000000596046,
+            "p95": 113.5,
+            "min": 78.69999998807907,
+            "max": 113.5
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 107.54999999701977,
+            "p95": 114,
+            "min": 79.09999999403954,
+            "max": 114
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": 10.599999994039536,
+        "candidateFaster": 3,
+        "ties": 0,
+        "candidateSlower": 7,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": 10.099999994039536,
+            "candidateFaster": 1,
+            "ties": 0,
+            "candidateSlower": 4
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": 11.099999994039536,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 3
+          }
+        }
+      }
+    },
+    {
+      "cohort": "duplicate-spike",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "filter-change",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 99.5,
+            "p95": 112,
+            "min": 83,
+            "max": 112
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 101.5,
+            "p95": 113,
+            "min": 84,
+            "max": 113
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 92.5,
+            "p95": 120,
+            "min": 80,
+            "max": 120
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 95,
+            "p95": 121,
+            "min": 82,
+            "max": 121
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": -2,
+        "candidateFaster": 6,
+        "ties": 1,
+        "candidateSlower": 3,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": 2,
+            "candidateFaster": 1,
+            "ties": 1,
+            "candidateSlower": 3
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": -5,
+            "candidateFaster": 5,
+            "ties": 0,
+            "candidateSlower": 0
+          }
+        }
+      }
+    },
+    {
+      "cohort": "duplicate-spike",
+      "engine": "webkit",
+      "workload": {
+        "name": "wideSource2k",
+        "rows": 2000,
+        "depth": 32,
+        "extraColumns": 64
+      },
+      "action": "source-correction",
+      "summary": {
+        "baseline": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 108,
+            "p95": 127,
+            "min": 94,
+            "max": 127
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 109,
+            "p95": 129,
+            "min": 95,
+            "max": 129
+          }
+        },
+        "prototype": {
+          "applyReadyMs": {
+            "n": 10,
+            "median": 104.5,
+            "p95": 128,
+            "min": 90,
+            "max": 128
+          },
+          "dataReadyMs": {
+            "n": 10,
+            "median": 105.5,
+            "p95": 136,
+            "min": 91,
+            "max": 136
+          }
+        }
+      },
+      "paired": {
+        "pairs": 10,
+        "medianDeltaMs": -1.5,
+        "candidateFaster": 5,
+        "ties": 0,
+        "candidateSlower": 5,
+        "byOrder": {
+          "baseline/prototype": {
+            "pairs": 5,
+            "medianDeltaMs": -4,
+            "candidateFaster": 3,
+            "ties": 0,
+            "candidateSlower": 2
+          },
+          "prototype/baseline": {
+            "pairs": 5,
+            "medianDeltaMs": 3,
+            "candidateFaster": 2,
+            "ties": 0,
+            "candidateSlower": 3
+          }
+        }
+      }
+    }
+  ],
+  "phaseBands": {
+    "fast": {
+      "observations": 2,
+      "thresholdNote": "Descriptive95ms split inside the observed70.7\u2013114.0ms gap; no observation removed",
+      "phaseMedians": {
+        "source.prepare": 0.0,
+        "source.rows": 14.299999997019768,
+        "source.categories": 9.600000008940697,
+        "source.finalize": 0.29999999701976776,
+        "table.source": 24.25,
+        "table.grandTotals": 7.25,
+        "table.layout": 21.150000005960464,
+        "aggregate.formulas": 12.549999937415123,
+        "aggregate.measures": 0.9500000029802322,
+        "input.rows": 8.69999997317791
+      }
+    },
+    "slow": {
+      "observations": 10,
+      "thresholdNote": "Descriptive95ms split inside the observed70.7\u2013114.0ms gap; no observation removed",
+      "phaseMedians": {
+        "source.prepare": 0.0,
+        "source.rows": 35.8500000089407,
+        "source.categories": 15.899999991059303,
+        "source.finalize": 0.4000000059604645,
+        "table.source": 52.54999999701977,
+        "table.grandTotals": 15.850000008940697,
+        "table.layout": 28.099999994039536,
+        "aggregate.formulas": 26.399999976158142,
+        "aggregate.measures": 1.199999988079071,
+        "input.rows": 21.150000035762787
+      }
+    }
+  },
+  "sources": {
+    "src/lib/tableExecution/table.worker.ts": {
+      "sha256": "79fecaa15d82317e8cbdc972111109bb9c258afce34e68985640f4f8e3cf973b"
+    },
+    "src/lib/tableExecution/resultStore.ts": {
+      "sha256": "c5e48052851349a4acf3af4ca50e421078558a2e000546c77a2225ad05318bf4"
+    },
+    "src/lib/tableExecution/engine.ts": {
+      "sha256": "81a8dfeb3daa0c80185ca14764882085b9aaf8a7455d14bbe56819dac4fb75c3"
+    },
+    "src/lib/statementModel/compile.ts": {
+      "sha256": "c1d15bcf0a60f4ed816a0685af32b8fcaa850cccd182781d7df35085f6260651"
+    },
+    "src/lib/tableExecution/identityWitness.ts": {
+      "sha256": "cc19e6e1ee4a3c17e981532f6a5037e9295d265c38b582b823c127ad199c5dc0"
+    },
+    "src/lib/tableExecution/validation.ts": {
+      "sha256": "f0221829291fa6c0c22fad1a53d1e52370381ce9e01c621c38b8669b5205a7fb"
+    },
+    "src/lib/statementFiscal.ts": {
+      "sha256": "94cdfc539e1af877626f6a113bc16647dd17c734417c0ff92ed28cb8a244ad6a"
+    },
+    "src/lib/tableExecution/formulaAuthoring.ts": {
+      "sha256": "e67dc5d45c08681aaaca548f17300616b698f018486e486c90685c390a6c13e1"
+    },
+    "src/lib/localTableData.ts": {
+      "sha256": "68286203aa007f3e7bc9c436be1409314f81b6c83e78ac4e7156dd7341f822e3"
+    },
+    "src/lib/tableModel/unpivot.ts": {
+      "sha256": "e5d01d71c15e2122cf58fa98e9baf5132e92eea63d83210ec200d8e892a59f7a"
+    },
+    "src/lib/widgetData/tableOutput.ts": {
+      "sha256": "00d5a7bef0f2f27b1ef77c76985bb3181ac80d5d2f6a66279359d340da7fd967"
+    },
+    "src/lib/tableExecution/inspection.ts": {
+      "sha256": "9b2aa97b24adf892a2f7fc4590b4bf202465caae350a68bf7d517f1442d2849a"
+    },
+    "src/lib/tableExecution/selection.ts": {
+      "sha256": "77d20ba83eca7ae30c2f3b93b9669e666f31d8e98bbfbf3f02bdbec1bbb9a1fe"
+    },
+    "src/lib/tableFiltering.ts": {
+      "sha256": "c1d14b33477d747a7f0131ef3f57ebaf31f0ddc88581326e9c2d93f1198c02c6"
+    },
+    "src/lib/widgetData/identity.ts": {
+      "sha256": "efbbb468d3472caa03748557ff7cb3ebfadb348c41985f4a653ae3efbae8ae48"
+    },
+    "src/lib/format.ts": {
+      "sha256": "845cdb845a0d9c5c69a39967f1f1fa61e9c3fe589a36ba667b24690a6c305e3b"
+    },
+    "src/lib/periods.ts": {
+      "sha256": "e82a70e47da317d0c019430b0e7fa76493e05a026c51169f5db2dd9a6546dc17"
+    },
+    "src/lib/pivotConfig.ts": {
+      "sha256": "96473b518e3c1fcd29d6831b7d8cb0aaf9a7d9eeb33864927621a49b1a06177a"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/index.mjs": {
+      "sha256": "ab2b1b2a3b0976495b43e0f26b2e5484b3f284c63bfdbaf22d2234daff79146d"
+    },
+    "src/lib/tableExecution/groupDomain.ts": {
+      "sha256": "efb68966c1b2c2c2c9a3dd835361f5e729a982518ef48732e4b77387a5b2b822"
+    },
+    "src/lib/tableRowValues.ts": {
+      "sha256": "a47be0a04bd3998985d0b6b4bb59820b449d73a72b82988dd9ab2664dca048d2"
+    },
+    "src/lib/statementModel/types.ts": {
+      "sha256": "d733a64940ad5b49662ad1bd3f099a916a796e035ad64efbdf54830ba0faf6d5"
+    },
+    "src/lib/pivotKeys.ts": {
+      "sha256": "ed3ecdd8c4962ba14b3a1b8f284c86299fb5309acd21f74000197122ad9919f8"
+    },
+    "src/lib/tableModel/validation.ts": {
+      "sha256": "c5cbef804c5ed8cb4ea6e1b9f510e670f3b2bc3837652e20a2d3b1f66a0c4b09"
+    },
+    "src/lib/tableModel/calculate.ts": {
+      "sha256": "e15bfb1ea97eef7938abaaf124142056f478f981611be8a017a8dc199580402c"
+    },
+    "src/lib/types.ts": {
+      "sha256": "fa5d4315052a5f323f0e472319fedfdf8b72d20e9431567f211d121c9bc6650c"
+    },
+    "src/lib/tableExecution/formulaAuthoringProtocol.ts": {
+      "sha256": "2330b1ab60efcaabadb92f86466137a8bcfed338de7660f9ea998c5c2d76cd13"
+    },
+    "src/lib/tableExecution/runtimeParams.ts": {
+      "sha256": "2b9fde8fef9e4f2be7d25d5aa3e1737fc1a6cd637fd4114463950b27b814cd04"
+    },
+    "src/lib/statementModel/validation.ts": {
+      "sha256": "1d53dfb008d37a2a598c56da9c11effad181821756eaf8f8390d6106b5c7b6b5"
+    },
+    "node_modules/.pnpm/xlsx@https+++cdn.sheetjs.com+xlsx-0.20.3+xlsx-0.20.3.tgz+sha512-oLDq3jw7AcLqKWH2AhCpVTZ_9192a8fe6d60bcdc287585ba45977a4e/node_modules/xlsx/xlsx.mjs": {
+      "sha256": "1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db"
+    },
+    "src/lib/isRecord.ts": {
+      "sha256": "66c45d430b41e4954f752cc17d2490aeeff08a6a201885c2ddf969a595905951"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/DateFormatter.mjs": {
+      "sha256": "b52cac5c254d4238c8375e5f6411159e2c678ce494204ccc46d63abba52a5021"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/IslamicCalendar.mjs": {
+      "sha256": "9d846cd49ecc4a771284c623d6746a1a1f297905594dccf8aa5ec292c62f5585"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/IndianCalendar.mjs": {
+      "sha256": "2e7d594efce4b3759af1042badd17f33f7577a5916b59c3685a61cc29b303ec3"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/HebrewCalendar.mjs": {
+      "sha256": "ec685961a6a25ae39e018d845a511023f8451fb5226e7daf709fd02ce1765c28"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/EthiopicCalendar.mjs": {
+      "sha256": "50a8826538399793ee62996c22b2ed62db0f4728786211b79455868df3dfbc89"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/TaiwanCalendar.mjs": {
+      "sha256": "08a4c68be0647c87de84f5663cfe2c1faf1286b8a8797e4f326935600b749b12"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/JapaneseCalendar.mjs": {
+      "sha256": "ad45f7a7b3ea1f6e81146337c0b14ae7f3401fad61a4dbaa8ece9f217d9f45ac"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/PersianCalendar.mjs": {
+      "sha256": "c4fa486414de3604ce9b52650d1c563bd3ab765f748b0eb6dfa2ecd281fad8fa"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/CalendarDate.mjs": {
+      "sha256": "ca1b61cda7bf967e974ae5246ca3a23e2d99aabc76c0591b06341f9709bfcac8"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/createCalendar.mjs": {
+      "sha256": "f3ce653443e285b74402cd86322e4c1a25d52ef9b1bda33825ddc6b3c64cecf4"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/queries.mjs": {
+      "sha256": "5bbf3d45a1d05c33e3fd9803ed3c92d3da53859390ab566641d6744915044236"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/string.mjs": {
+      "sha256": "15ebfbdd38d188c540315e5678d7a4b332a226e69475d69ddc785a2377e225b6"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/conversion.mjs": {
+      "sha256": "aecf5ca538a7947b705001afb05ff8b5585fc2cc02e3334f6cd876ceb8f6cd27"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/BuddhistCalendar.mjs": {
+      "sha256": "09b7bf32fed9b92f879ca9a7aa757e1ccae1028e848a5ee46b14c55f3a8c689b"
+    },
+    "src/lib/tableModel/formulaSyntax.ts": {
+      "sha256": "0beab2afd3c8129217267770cd1f444e8411eb2b64bda4c7c10d0af48c679977"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/calendars/GregorianCalendar.mjs": {
+      "sha256": "1ee0c564ce4e5a6dc06d92a85795a3b7a76936263d84abd07d72b5bc6e3a8434"
+    },
+    "src/lib/periodicity.ts": {
+      "sha256": "5f59678083fd56c7633a61a9aef03100ad449fd1568ebdbf1ed8560b2e386cc5"
+    },
+    "src/lib/tableModel/formulaEvaluation.ts": {
+      "sha256": "2c74650b7bbb563ceaebe89f88db44d9afbf9c6aac4d1e8cb26552324cee04c7"
+    },
+    "src/lib/pivotTable.ts": {
+      "sha256": "6b64e033e171a22235a18eb6f48c8e40ec44309311a93e9a71c3552d73c95373"
+    },
+    "src/lib/tableModel/categoryAuthoringRecipe.ts": {
+      "sha256": "102b21c5271dd2550cfcd3571fc22ac2de1170ccd431b7e3e8ce95cd40d4d230"
+    },
+    "src/lib/tableModel/formulaBinding.ts": {
+      "sha256": "71d85aab29bfdde4e24ab7c9ed999e9a76e38a78bde5b082ffb41940d41c00e0"
+    },
+    "src/lib/tableModel/facets.ts": {
+      "sha256": "5a9512652a416c995fc68c413186329240c2b277b599cc97bbc89752da3e9610"
+    },
+    "src/lib/tableModel/fiscalContext.ts": {
+      "sha256": "fe7a07005bb962addd9f38fc7224363199574453340a3624bccc2253bcd4b1e9"
+    },
+    "src/lib/tableModel/formulaProvenance.ts": {
+      "sha256": "b7102f900e498960b470eea84a8555741397552c1125cfbff90591c55a45e220"
+    },
+    "src/lib/tableModel/formulaGraph.ts": {
+      "sha256": "01c0b5e90dfdb89ddefed2d85115d9f5c970fa38af5bf6ed36871e13bf826450"
+    },
+    "src/lib/tableModel/groupResolution.ts": {
+      "sha256": "836b4264aa4201b92166519cfeb37176cb69e8bdaa13d9b2702da04917369b12"
+    },
+    "src/lib/tableModel/categories.ts": {
+      "sha256": "205bc99c0138047204205c1c854017998775eefdd15b90e50f7ad31231c17a10"
+    },
+    "src/lib/tableModel/pivotParams.ts": {
+      "sha256": "b768244426c75dfe558b10fa44ab5a17a1bfa6c8c19f7e8809735a884e9893e6"
+    },
+    "src/lib/statementPresentation.ts": {
+      "sha256": "d7b07ac32f220f3b2a1ad59022358ec226e57b8cffe70a338d4eb84339acb933"
+    },
+    "src/lib/tableExecution/counts.ts": {
+      "sha256": "add79c905fd78d433d32af261f88da08fb40e0b4dc292fea8b20f3fb92f53cd4"
+    },
+    "src/lib/tableModel/measureMigration.ts": {
+      "sha256": "c4283c8b3dd060862b51be8e3ea66d7bec211aa9f33693bb9d8034d41a7815f3"
+    },
+    "node_modules/.pnpm/@tanstack+react-table@8.21.3_react-dom@19.2.8_react@19.2.8__react@19.2.8/node_modules/@tanstack/react-table/build/lib/index.mjs": {
+      "sha256": "532d92888a7b1484a75b62246e302247a5aeecb395a71dfc69bdc57cbd8cf5b9"
+    },
+    "src/lib/tableModel/scopes.ts": {
+      "sha256": "8e1328dbcd54359e5591949be61b73b9db9712ec7d44de4ec675043e34f0ae16"
+    },
+    "src/lib/tableModel/resultFilters.ts": {
+      "sha256": "a192ca041990d2ef5ff820b146a43b99e586aa4f89a0aa661d2f308b6f197aec"
+    },
+    "src/lib/tableModel/totals.ts": {
+      "sha256": "610e9f75456f4e1be89f268554c2b9ca8f28a167649859b2b0edc4efd78cb920"
+    },
+    "src/lib/tableModel/layoutValues.ts": {
+      "sha256": "26435edbecc5d98a385a6fd82159bdcc3bb91ad5d4ce2e76ee6b6e55f699bb34"
+    },
+    "src/lib/tableModel/measures.ts": {
+      "sha256": "37396788a68cb7f23d0d28008263e4eabf112ddad4c059342be3954b10552b68"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/utils.mjs": {
+      "sha256": "dc83c93143c9715741c69dbdf0aa6a415435cc17fa5023f1da473d3e637ecedb"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/manipulation.mjs": {
+      "sha256": "f6c9214daffad3595f3defb899781d35893109652859873240ef1b363de33cc1"
+    },
+    "src/lib/statementRows.ts": {
+      "sha256": "8fc752679f4ec1d1d48a1360c13f7b98ff5b9e4716cee86ca36107cc73993e8f"
+    },
+    "src/lib/transpose.ts": {
+      "sha256": "beb4b9c669a6b3386dc70b040a40ab7e5e1be8802909f3fbb580e2dff0a80a4a"
+    },
+    "node_modules/.pnpm/@internationalized+date@3.12.4/node_modules/@internationalized/date/dist/private/weekStartData.mjs": {
+      "sha256": "5788984c1e07007bcb0bec14f09d6ad4a0ca9e8ebdcf6c5fc404d683552a7cbc"
+    },
+    "src/lib/statementModel/linePolicy.ts": {
+      "sha256": "57f1176f5aa3ffc28544992e4a94f63dcb616f870617419a551ebccc4c63089d"
+    },
+    "node_modules/.pnpm/react@19.2.8/node_modules/react/index.js": {
+      "sha256": "60caffdecbdc5db3bc4ec4e83df9488345ccb271d07533b9210bf5750918d97e"
+    },
+    "src/lib/export.ts": {
+      "sha256": "bf297e039f737834403333dd3766fdfe9d064a9f862054f799e2d008941f88b9"
+    },
+    "node_modules/.pnpm/@tanstack+table-core@8.21.3/node_modules/@tanstack/table-core/build/lib/index.mjs": {
+      "sha256": "2adc319e3a077f6a3d0df8583155626770c713413aaacd09ce77d7d161e9eb95"
+    },
+    "src/lib/statementTaxonomy.ts": {
+      "sha256": "66f66b221852f441ed769b6febd90b5cd0dfcced6941b31f068844d5db0e8b83"
+    },
+    "src/lib/tableColumns.ts": {
+      "sha256": "52dd7b775ba04d622a1228d10ebee05127515f4d584cedd0b0b227ea61a6c5e7"
+    },
+    "src/lib/tableModel/formulaTokens.ts": {
+      "sha256": "dac2c27fb1fc7cd656af72e4cb7c8e9e358213ace7dddfe9e3374d8a90d08c7a"
+    },
+    "src/lib/columnRender.ts": {
+      "sha256": "1defbe49b7bdd9704bb701021ed2e035df26ea2cec39c0eeceda75afba4e30b7"
+    },
+    "node_modules/.pnpm/react@19.2.8/node_modules/react/cjs/react.development.js": {
+      "sha256": "e7a035fea0b35de567a563966fdb5e05c01f01f8ff776770d3a44794990ba3d7"
+    },
+    "src/lib/tableExecution/subsetTransfer.ts": {
+      "sha256": "37af7b3825c91e88c65ff389a7e0fc02a9fdab810e10d42a295e4fadbaa39112"
+    },
+    "src/lib/logger.ts": {
+      "sha256": "0d19f61f02b94f6f391088f426fb15033fcbf82c5c1fddc3c830d04ba6cba009"
+    },
+    "src/lib/dragDrop.ts": {
+      "sha256": "c96cc05ca5d233af6fdb23b139c38a39e0ee08e4c13fc29cd66c1b135298416f"
+    },
+    "src/lib/sparkline.ts": {
+      "sha256": "88d9077d225fe0cd903a3cc827ed9f0f46e91f2f1f5c95c13c80ac49d7bc9931"
+    },
+    "src/lib/serialize.ts": {
+      "sha256": "1238212d3cc89b149ee06a41d0709e6b96c04829507d46aba1bc0374a105a39d"
+    },
+    "node_modules/.pnpm/@tauri-apps+plugin-fs@2.5.1/node_modules/@tauri-apps/plugin-fs/dist-js/index.js": {
+      "sha256": "a36e659932d304fb6b9bf9edc43e375a00c0d317fd9a013902e8bc663e413d24"
+    },
+    "node_modules/.pnpm/@tauri-apps+api@2.11.1/node_modules/@tauri-apps/api/core.js": {
+      "sha256": "b2187a1c0c0a25806dc64f8823757ce553c09d3bbe3e409bd05cab32e245f1c9"
+    },
+    "node_modules/.pnpm/@tauri-apps+api@2.11.1/node_modules/@tauri-apps/api/path.js": {
+      "sha256": "cf1791a47ab820d1c401c1700b310fc6e0c79dbfc1f3d0eae02237f3f92ecde2"
+    },
+    "node_modules/.pnpm/@tauri-apps+api@2.11.1/node_modules/@tauri-apps/api/external/tslib/tslib.es6.js": {
+      "sha256": "88571c39817ebe327cfb45cf2d5ff9e68c544523d526f09ac2cc99acfc8fcf1b"
+    },
+    "node_modules/.pnpm/react@19.2.8/node_modules/react/cjs/react.production.js": {
+      "sha256": "d348b80a78c8ea0bd02b1990c7b7b514f5c276f9e74fee6e3976297585385961"
+    },
+    "scripts/pivot-preparation-benchmark-core.mjs": {
+      "sha256": "a4ee9c1c83f68d2a41095dfdc07709400d27b40e302f4276be07631c92382932"
+    },
+    "scripts/pivot-preparation-benchmark-build.mjs": {
+      "sha256": "5144937538a0d3b79038fb783ea59b187b44d25a890ae39c89b1ae00a099590b"
+    },
+    "scripts/benchmark-pivot-preparation.mjs": {
+      "sha256": "86cf8e20758aee49ff6c1f16d22fd1d99a91825092d8f51380414b60d87a80d1"
+    },
+    "scripts/pivot-preparation-browser-runner.mjs": {
+      "sha256": "34f9e0c374c41db0dda1efda3fa6e83dac8ad481434099b42b8225849d8a7ee5"
+    },
+    "scripts/pivot-preparation-heap-child.mjs": {
+      "sha256": "0b94fcd0482b1b5a3837c4685f02738df83539902e6200cb02edaf5babbf6311"
+    },
+    "scripts/benchmark-pivot-preparation-native.mjs": {
+      "sha256": "7f8339a8ed853c534d38e64e92089240b08cb2a5b554d247a1d62f70d9fe2738"
+    },
+    "scripts/pivot-preparation-benchmark.test.mjs": {
+      "sha256": "85e4ea828adc72c938a1c1ce116883e8b411ad7dda2c22b5f0ec4b1d146a2747"
+    },
+    "scripts/pivot-formula-revision-probe-utils.mjs": {
+      "sha256": "b19eb989b1e7214682ffe6b3d111dc681bc9bc37c4a1c5ca868e2d655aacbc26"
+    },
+    "scripts/pivot-benchmark-processes.mjs": {
+      "sha256": "2f3ce658658b4263abc4ab78fcf794875d5f614497489f70eee4787a4196e8f2"
+    },
+    "scripts/pivot-benchmark-processes.test.mjs": {
+      "sha256": "03a5ecf9eb5f29d656580303a70e8cd2fe033d8f549b08d989e32a371b7de9a2"
+    },
+    "scripts/pivot-preparation-ownership.mjs": {
+      "sha256": "8d162a729386d66397f917e92229d7254f8adbb57c646243d40239f3613cad35"
+    },
+    "scripts/pivot-preparation-ownership.test.mjs": {
+      "sha256": "0af856dfd087d8a8fb9fb6695f33df141206def34db78a7a55b905795990241f"
+    },
+    "scripts/audit-pivot-preparation-ownership.mjs": {
+      "sha256": "0b56ba57627d55019534f2c57a6eb19e6a6e8ac802c6bd574df7cd41cee80f8b"
+    },
+    "scripts/profile-pivot-copy-costs.mjs": {
+      "sha256": "ce4a495deecca0eaeceb0e9aa0a0b4647cf9c697e1d76321712c4c7bb766c7e8"
+    },
+    "scripts/profile-pivot-source-evaluation.mjs": {
+      "sha256": "d2cd584acff8088fe2c1bc83ba69bb9f43e0db8f5b167c6ffe4d027eacb15cac"
+    },
+    "scripts/pivot-source-profile-utils.mjs": {
+      "sha256": "b07ea5f3923553319bc3a6a697e574c4d83a7144fbfed2f4af387b07722862c5"
+    },
+    "scripts/pivot-worker-phase-probe.mjs": {
+      "sha256": "61f762c69eabc9cd7aaa29318915f33179832fb5baac4e708cc1dc99d9dbf371"
+    },
+    "scripts/pivot-calculation-phase-probe.mjs": {
+      "sha256": "95b15f9a78529ff1b8b4cde5aa9ff73cc38d158aab3c739e1c9d2a69330fb130"
+    },
+    "pnpm-lock.yaml": "9486bccd26c6bea4f064de086ec6e0ba2b485e132b676a4f31c49f1a3f5a59f5"
+  },
+  "referenceSources": {
+    "src/lib/tableExecution/table.worker.ts": {
+      "sha256": "79fecaa15d82317e8cbdc972111109bb9c258afce34e68985640f4f8e3cf973b"
+    },
+    "src/lib/tableExecution/resultStore.ts": {
+      "sha256": "c5e48052851349a4acf3af4ca50e421078558a2e000546c77a2225ad05318bf4"
+    },
+    "src/lib/tableModel/formulaEvaluation.ts": {
+      "sha256": "1d0fc5c1a92bc66314054344e00fdf730c9a01ed0cef282d3aac6cb5239e60c0"
+    },
+    "src/lib/tableModel/calculate.ts": {
+      "sha256": "e15bfb1ea97eef7938abaaf124142056f478f981611be8a017a8dc199580402c"
+    }
+  },
+  "validation": {
+    "NodeTests": 27,
+    "productAndHarnessSourceHashes": "stable across all ten cohorts",
+    "fullApplicationSuite": "Not rerun: no product/harness changes; prior qualification retained, not relabeled as fresh",
+    "native": "No new native run; no product change or new native claim"
+  },
+  "exclusions": [
+    {
+      "name": "factory-loader-failed.log",
+      "reason": "Temporary driver could not resolve Playwright from scratch directory; exited before any observation. Fixed local module paths; complete subsequent cohort retained."
+    }
+  ],
+  "limits": [
+    "Single interactive desktop session",
+    "Phases/traces/engine flags diagnostic only; never combined with counter-free latency",
+    "A/A bimodality does not prove the relative regression harmless",
+    "Optimization/deoptimization present; exact causal mechanism not established",
+    "No safe fix qualified; factory and separate-body variants rejected",
+    "No browser flags or duplicated evaluator shipped",
+    "No native, heap, CPU, capacity or full UI paint measurement"
+  ],
+  "archive": {
+    "file": "2026-12-03-pivot-chromium-filter-raw.json.gz",
+    "sha256": "15d529451462b1ee1b55f020bdbbaed539565c176e6e194250d1dcfa1e4cb96e",
+    "bytes": 960924,
+    "uncompressedSha256": "5f8bffcc685670bff7b1f16f356a02263156c75d975684323686eee58cfa7eb2",
+    "uncompressedBytes": 8425971
+  },
+  "traceArchive": {
+    "file": "2026-12-03-pivot-chromium-filter-v8-trace.json.gz",
+    "originalLocalSha256": "191246da9d0157b3107d3f9842ddee393b0d6c7f86ebbb70bcdfb71adc1eb508",
+    "redactedSha256": "15599b3a8ee7db49cedea17556c3b1c0683a1f0f08a9f3c4cb13f95d16c6ef4c",
+    "redactedBytes": 60004324,
+    "gzipSha256": "b0ced26f565688e2d8091d86f7496764c420697d9f90fa7c0db127fdd172ca74",
+    "gzipBytes": 6355714,
+    "method": "Full Chromium trace; home/checkout path redaction only; deterministic gzip level1"
+  }
+}

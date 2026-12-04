@@ -1,0 +1,50 @@
+[
+  {
+    "variant": "baseline",
+    "index": 2,
+    "windowMs": 146.729,
+    "taskMs": 112.486,
+    "layerizeMs": 42.2,
+    "functionMs": 9.93,
+    "layoutMs": 5.298,
+    "paintMs": 5.752,
+    "animationFrameCallbacks": 10,
+    "fullUncompressedTraceSha256": "3066dd02bd7255fd57bf4bd8fad65ea980ae245da5d95bd4297d941ad733fe57"
+  },
+  {
+    "variant": "candidate",
+    "index": 3,
+    "windowMs": 118.908,
+    "taskMs": 97.114,
+    "layerizeMs": 33.745,
+    "functionMs": 8.536,
+    "layoutMs": 4.848,
+    "paintMs": 4.904,
+    "animationFrameCallbacks": 10,
+    "fullUncompressedTraceSha256": "201eea4e55ad8265d851ad39b47def2bc24e84dc0bdff7adc1fa908d7f11d07d"
+  },
+  {
+    "variant": "candidate",
+    "index": 4,
+    "windowMs": 163.372,
+    "taskMs": 116.515,
+    "layerizeMs": 43.82,
+    "functionMs": 8.983,
+    "layoutMs": 5.257,
+    "paintMs": 6.033,
+    "animationFrameCallbacks": 10,
+    "fullUncompressedTraceSha256": "f4e42592270d3c27831edc6cb4ec33b8fbc4d3324513659ed10ee9486bddd212"
+  },
+  {
+    "variant": "baseline",
+    "index": 5,
+    "windowMs": 119.417,
+    "taskMs": 99.81,
+    "layerizeMs": 35.231,
+    "functionMs": 9.899,
+    "layoutMs": 5.425,
+    "paintMs": 6.205,
+    "animationFrameCallbacks": 10,
+    "fullUncompressedTraceSha256": "7ac0fadf4ca1791eac8db2b623ff0f5f32acd1bc3458b9a51a4845afc91f6244"
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "file": "docs/analysis/2026-12-02-linked-rust-large-evidence/failure.log",
+    "originalRawSha256": "5aabb656597a13c34203ed893f6e00dab4095ae741f117d1183946d780643545",
+    "publishedSha256": "cfbdb3c299b0eba3e6a9b738f0a2826e746d19607281e077c676ceceec3cf4bb"
+  },
+  {
+    "file": "docs/analysis/2026-12-02-linked-rust-large-evidence/runner.mjs",
+    "originalRawSha256": "82622c5bdc753c9e20f3de64a1700998fca03156567f164961cf2d322617668b",
+    "publishedSha256": "3a59f5523e806bd761fedcc43b9286fcde885b354845518e979f01c8b88b97b4"
+  },
+  {
+    "file": "docs/analysis/2026-12-02-linked-rust-webkit-retry-evidence/runner.mjs",
+    "originalRawSha256": "3a25ab36347a92d6c86106cbeee842d3f8e7272d7b46e2c1a51fa567cf7f293b",
+    "publishedSha256": "3c0e494a09b0cff5ca99f1dff0fa1f33ae6a6125da707687617b0a3ff1bb554d"
+  },
+  {
+    "file": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/candidate-typescript-timing-manifest.json",
+    "originalRawSha256": "ed195455a59cfefdbaca392ffda73a36f7502d193d2da9181d522522842055ce",
+    "publishedSha256": "e99c9b3c7bb6120eaec4ff95bf8341a6d0de9025b82d1baa9930cb4aae0d4db9"
+  },
+  {
+    "file": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/baseline-typescript-timing-manifest.json",
+    "originalRawSha256": "88223d5aa76e63ce16dfd8408da51b6aeb1c3194bd6f69fdbc146a6459ed8403",
+    "publishedSha256": "29005b70f4c10ed53e83f9b7b6b2bfb193dca43339a4db51cd8b47b0c26139b9"
+  },
+  {
+    "file": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/baseline-typescript-counts-manifest.json",
+    "originalRawSha256": "9f5b238a6483cd2395ebf27ef89954d95008240f81cd08c964cb5b78c605e500",
+    "publishedSha256": "8cb556eb96564b5eeb0a81025b51cb3ac134e0e05eede7b9e334984a3d739e1e"
+  },
+  {
+    "file": "docs/analysis/2026-12-02-linked-cumulative-complete-evidence/candidate-typescript-counts-manifest.json",
+    "originalRawSha256": "97b176979626c931efefdbf1d9fe7908522a0f9877525fb8b6c01576cb1915c1",
+    "publishedSha256": "54c644aedbfe92455488be7c586646c0898e24afe3d74b5a50a08cdf0a970681"
+  }
+]

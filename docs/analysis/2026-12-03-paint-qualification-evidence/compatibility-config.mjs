@@ -1,0 +1,4 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+import {defineConfig,devices} from "<user-home>/.codex/worktrees/linked-benchmark-candidate/openbq-bdobb-v10-main-push/node_modules/@playwright/test/index.mjs";
+export default defineConfig({testDir:"/tmp/linked-paint-legacy-r1/tests",outputDir:"/tmp/linked-paint-legacy-r1/test-results",workers:1,retries:0,timeout:30000,globalTimeout:900000,reporter:[['json',{outputFile:"/tmp/linked-paint-legacy-r1/report.json"}],['line']],use:{baseURL:process.env.PAINT_BASE_URL,trace:'retain-on-failure',screenshot:'only-on-failure'},projects:['chromium','webkit'].flatMap(engine=>[false,true].map(paint=>({name:engine+'-'+(paint?'paint':'control'),metadata:{engine,paint},testIgnore:engine==='chromium'?['**/date-filter-webkit.spec.ts']:[],use:{...devices[engine==='chromium'?'Desktop Chrome':'Desktop Safari']}})))});

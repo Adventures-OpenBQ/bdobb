@@ -1,0 +1,13 @@
+START 0 baseline
+PASS 0 baseline
+START 1 candidate
+PASS 1 candidate
+START 2 baseline
+PASS 2 baseline
+START 3 candidate
+PASS 3 candidate
+START 4 candidate
+PASS 4 candidate
+START 5 baseline
+PASS 5 baseline
+COMPLETE /tmp/linked-chromium32-trace-r1

@@ -1,0 +1,4 @@
+START paint
+GUARDS paint {"collapsedControlsActionable":true,"nativeCardResize":true,"nativeCardDrag":true,"restoredLayout":true,"contextMenuPortalledActionable":true,"geometry":{"scrollLeft":150,"headerTopDelta":0,"pinLeftDelta":0,"contentVisibility":"visible","contain":"layout paint"}}
+PASS paint
+COMPLETE /tmp/linked-containment-paint-webkit-r1

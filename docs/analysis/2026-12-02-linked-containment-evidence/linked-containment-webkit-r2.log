@@ -1,0 +1,7 @@
+START control
+GUARDS control {"collapsedControlsActionable":true,"nativeCardResize":true,"nativeCardDrag":true,"restoredLayout":true,"contextMenuPortalledActionable":true,"geometry":{"scrollLeft":150,"headerTopDelta":0,"pinLeftDelta":0,"contentVisibility":"visible"}}
+PASS control
+START visibility
+GUARDS visibility {"collapsedControlsActionable":true,"nativeCardResize":true,"nativeCardDrag":true,"restoredLayout":true,"contextMenuPortalledActionable":true,"geometry":{"scrollLeft":150,"headerTopDelta":0,"pinLeftDelta":0,"contentVisibility":"auto"}}
+PASS visibility
+COMPLETE /tmp/linked-containment-webkit-r2

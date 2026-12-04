@@ -1,0 +1,36 @@
+{
+  "status": "original-baseline-unqualified",
+  "acceptedTimingPairs": 0,
+  "rawLocalReceipts": [
+    {
+      "name": "linked-boot-matrix.json",
+      "sha256": "3b3d1906be31ced9123ef2ac8ea0c00467728a8ad3da1b23c08503025963ac45",
+      "bytes": 18938
+    },
+    {
+      "name": "linked-geometry-scan.json",
+      "sha256": "1b610b44470eb2c771ba714ceb4d3090a9c03c9c1dd9f765595b5830aee2820e",
+      "bytes": 7486
+    },
+    {
+      "name": "linked-qualification-r3.log",
+      "sha256": "902084a421e047e661f9f25a885071c904343fad62191e9709eb124faaf84106",
+      "bytes": 1225
+    },
+    {
+      "name": "linked-qualification-debug-r3.log",
+      "sha256": "92edddfd767d65d61ab8fe61099f5e5b592c13433feeb7a32301be770cb000eb",
+      "bytes": 9458
+    },
+    {
+      "name": "linked-startup-pointer.log",
+      "sha256": "90974355c7098fe0cd80513af2d0d5cbb98919f31fac49b7763e901b54ebd735",
+      "bytes": 90
+    },
+    {
+      "name": "linked-explicit-widths.log",
+      "sha256": "e9353194ee537d9cb10c3ff2c8e816c598696431ac22a960afbb3d938f620ec0",
+      "bytes": 90
+    }
+  ]
+}

@@ -1,0 +1,5952 @@
+{
+  "reference": "f45ccfabc29fbaf51374e4bd6cf75a6f7db4373f",
+  "borrowing": false,
+  "cohorts": {
+    "main": {
+      "sessions": 36,
+      "actions": 1476,
+      "hostSamples": 423,
+      "preflightSamples": 7,
+      "foreignSamples": 0,
+      "cleanup": {
+        "browserClosed": true,
+        "serverClosed": true,
+        "samplerStopped": true
+      },
+      "artifactDigests": [
+        {
+          "variant": "baseline",
+          "sha256": "b9665dc72aed729016f08c048d0827767afd8b08571aea5ffe33356359794db6"
+        },
+        {
+          "variant": "spread",
+          "sha256": "109aae47fdb3d977afd652fe05279136fbc265ccb043744212c879718d913fa6"
+        },
+        {
+          "variant": "candidate",
+          "sha256": "8c20d1ea9aa9ece9c042fdba3e08354b8665214b6e4fdab8944e6141e3bf6e7f"
+        }
+      ]
+    },
+    "guard": {
+      "sessions": 12,
+      "actions": 204,
+      "hostSamples": 66,
+      "preflightSamples": 7,
+      "foreignSamples": 0,
+      "cleanup": {
+        "browserClosed": true,
+        "serverClosed": true,
+        "samplerStopped": true
+      },
+      "artifactDigests": [
+        {
+          "variant": "baseline",
+          "sha256": "b9665dc72aed729016f08c048d0827767afd8b08571aea5ffe33356359794db6"
+        },
+        {
+          "variant": "spread",
+          "sha256": "109aae47fdb3d977afd652fe05279136fbc265ccb043744212c879718d913fa6"
+        },
+        {
+          "variant": "candidate",
+          "sha256": "8c20d1ea9aa9ece9c042fdba3e08354b8665214b6e4fdab8944e6141e3bf6e7f"
+        }
+      ]
+    }
+  },
+  "semantics": {
+    "cases": 26,
+    "budgets": {
+      "baseline": {
+        "maps": 2000,
+        "entries": 64000
+      },
+      "private-data": {
+        "maps": 2000,
+        "entries": 64000
+      },
+      "spread-lazy-failures": {
+        "maps": 0,
+        "entries": 0
+      }
+    },
+    "referenceZeroBudgetRed": true
+  },
+  "functionalQuietSamples": 7,
+  "paired": [
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "startup",
+      "pairs": 6,
+      "medianDeltaMs": -8.500000014901161,
+      "faster": 5,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 120.20000000298023,
+      "treatmentMedianMs": 98.15000000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 132.09999999403954,
+          "treatmentMs": 98.90000000596046,
+          "deltaMs": -33.19999998807907
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 204.2999999821186,
+          "treatmentMs": 251.09999999403954,
+          "deltaMs": 46.80000001192093
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 103.40000000596046,
+          "treatmentMs": 101.5,
+          "deltaMs": -1.9000000059604645
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 185.40000000596046,
+          "treatmentMs": 96.90000000596046,
+          "deltaMs": -88.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 102.80000001192093,
+          "treatmentMs": 97.40000000596046,
+          "deltaMs": -5.4000000059604645
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 108.30000001192093,
+          "treatmentMs": 96.69999998807907,
+          "deltaMs": -11.600000023841858
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.median",
+      "pairs": 6,
+      "medianDeltaMs": -5.949999995529652,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 68.37499999254942,
+      "treatmentMedianMs": 63.2250000089407,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 67.1000000089407,
+          "treatmentMs": 63.50000001490116,
+          "deltaMs": -3.5999999940395355
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 68.94999998807907,
+          "treatmentMs": 62.45000000298023,
+          "deltaMs": -6.499999985098839
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 73.3500000089407,
+          "treatmentMs": 67.00000001490116,
+          "deltaMs": -6.3499999940395355
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 67.65000000596046,
+          "treatmentMs": 62.95000000298023,
+          "deltaMs": -4.700000002980232
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 67.79999999701977,
+          "treatmentMs": 62.25,
+          "deltaMs": -5.549999997019768
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 71.44999998807907,
+          "treatmentMs": 64.3500000089407,
+          "deltaMs": -7.099999979138374
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.p95",
+      "pairs": 6,
+      "medianDeltaMs": -2.800000011920929,
+      "faster": 5,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 78.20000000298023,
+      "treatmentMedianMs": 75.79999999701977,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 77.5,
+          "treatmentMs": 73.19999998807907,
+          "deltaMs": -4.300000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 83.60000002384186,
+          "treatmentMs": 80.80000001192093,
+          "deltaMs": -2.800000011920929
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 77.80000001192093,
+          "treatmentMs": 75,
+          "deltaMs": -2.800000011920929
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 77.10000002384186,
+          "treatmentMs": 80.90000000596046,
+          "deltaMs": 3.7999999821186066
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 78.59999999403954,
+          "treatmentMs": 76.59999999403954,
+          "deltaMs": -2.0
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 79.30000001192093,
+          "treatmentMs": 72.2000000178814,
+          "deltaMs": -7.0999999940395355
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.maximum",
+      "pairs": 6,
+      "medianDeltaMs": 0.75,
+      "faster": 2,
+      "ties": 0,
+      "slower": 4,
+      "referenceMedianMs": 84.09999999403954,
+      "treatmentMedianMs": 84.20000000298023,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 79.80000001192093,
+          "treatmentMs": 80.19999998807907,
+          "deltaMs": 0.3999999761581421
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 84,
+          "treatmentMs": 83.09999999403954,
+          "deltaMs": -0.9000000059604645
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 82.80000001192093,
+          "treatmentMs": 77.69999998807907,
+          "deltaMs": -5.100000023841858
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 85.09999999403954,
+          "treatmentMs": 95.19999998807907,
+          "deltaMs": 10.099999994039536
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 99,
+          "treatmentMs": 102.30000001192093,
+          "deltaMs": 3.300000011920929
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 84.19999998807907,
+          "treatmentMs": 85.30000001192093,
+          "deltaMs": 1.100000023841858
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "burst.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -4.750000007450581,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 77.57499998807907,
+      "treatmentMedianMs": 72.47499998658895,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 78.0,
+          "treatmentMs": 72.19999998807907,
+          "deltaMs": -5.800000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 77.19999998807907,
+          "treatmentMs": 72.74999998509884,
+          "deltaMs": -4.450000002980232
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 78.04999999701977,
+          "treatmentMs": 72.99999998509884,
+          "deltaMs": -5.050000011920929
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 77.94999998807907,
+          "treatmentMs": 71.04999999701977,
+          "deltaMs": -6.899999991059303
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 76.7000000178814,
+          "treatmentMs": 73.0,
+          "deltaMs": -3.7000000178813934
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 75.8999999910593,
+          "treatmentMs": 71.94999998807907,
+          "deltaMs": -3.9500000029802322
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "burst.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -5.424999997019768,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 68.20000001043081,
+      "treatmentMedianMs": 62.149999998509884,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 68.30000001192093,
+          "treatmentMs": 62.150000005960464,
+          "deltaMs": -6.1500000059604645
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 67.4500000178814,
+          "treatmentMs": 61.900000020861626,
+          "deltaMs": -5.549999997019768
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 68.1000000089407,
+          "treatmentMs": 66.20000000298023,
+          "deltaMs": -1.9000000059604645
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 66.94999998807907,
+          "treatmentMs": 61.650000020861626,
+          "deltaMs": -5.299999967217445
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 68.8999999910593,
+          "treatmentMs": 63.599999994039536,
+          "deltaMs": -5.299999997019768
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 69.20000000298023,
+          "treatmentMs": 62.1499999910593,
+          "deltaMs": -7.050000011920929
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "steady.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -5.974999986588955,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 75.375,
+      "treatmentMedianMs": 69.5249999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 75.20000000298023,
+          "treatmentMs": 69.59999999403954,
+          "deltaMs": -5.600000008940697
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 76.09999999403954,
+          "treatmentMs": 69.44999998807907,
+          "deltaMs": -6.6500000059604645
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 75.34999997913837,
+          "treatmentMs": 69.1499999910593,
+          "deltaMs": -6.199999988079071
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 75.40000000596046,
+          "treatmentMs": 69.80000001192093,
+          "deltaMs": -5.5999999940395355
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 75.75,
+          "treatmentMs": 68.94999998807907,
+          "deltaMs": -6.800000011920929
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 75.34999999403954,
+          "treatmentMs": 69.6000000089407,
+          "deltaMs": -5.749999985098839
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "steady.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -6.074999995529652,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 63.42499999701977,
+      "treatmentMedianMs": 57.125,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 63.20000000298023,
+          "treatmentMs": 57.6000000089407,
+          "deltaMs": -5.5999999940395355
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 64.54999999701977,
+          "treatmentMs": 56.349999994039536,
+          "deltaMs": -8.200000002980232
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 63.75,
+          "treatmentMs": 57.45000000298023,
+          "deltaMs": -6.299999997019768
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 62.54999999701977,
+          "treatmentMs": 57.55000001192093,
+          "deltaMs": -4.999999985098839
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 62.6499999910593,
+          "treatmentMs": 56.79999999701977,
+          "deltaMs": -5.8499999940395355
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 63.6499999910593,
+          "treatmentMs": 56.75,
+          "deltaMs": -6.899999991059303
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "startup",
+      "pairs": 6,
+      "medianDeltaMs": -9.400000020861626,
+      "faster": 5,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 120.20000000298023,
+      "treatmentMedianMs": 98.90000000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 132.09999999403954,
+          "treatmentMs": 122.2999999821186,
+          "deltaMs": -9.800000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 204.2999999821186,
+          "treatmentMs": 101.7000000178814,
+          "deltaMs": -102.59999996423721
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 103.40000000596046,
+          "treatmentMs": 94.39999997615814,
+          "deltaMs": -9.000000029802322
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 185.40000000596046,
+          "treatmentMs": 95.09999999403954,
+          "deltaMs": -90.30000001192093
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 102.80000001192093,
+          "treatmentMs": 96.09999999403954,
+          "deltaMs": -6.700000017881393
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 108.30000001192093,
+          "treatmentMs": 137.40000000596046,
+          "deltaMs": 29.099999994039536
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.median",
+      "pairs": 6,
+      "medianDeltaMs": -5.525000013411045,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 68.37499999254942,
+      "treatmentMedianMs": 63.12499999254942,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 67.1000000089407,
+          "treatmentMs": 61.74999998509884,
+          "deltaMs": -5.350000023841858
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 68.94999998807907,
+          "treatmentMs": 66.79999999701977,
+          "deltaMs": -2.1499999910593033
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 73.3500000089407,
+          "treatmentMs": 62.94999998807907,
+          "deltaMs": -10.400000020861626
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 67.65000000596046,
+          "treatmentMs": 65.54999999701977,
+          "deltaMs": -2.1000000089406967
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 67.79999999701977,
+          "treatmentMs": 62.099999994039536,
+          "deltaMs": -5.700000002980232
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 71.44999998807907,
+          "treatmentMs": 63.29999999701977,
+          "deltaMs": -8.149999991059303
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.p95",
+      "pairs": 6,
+      "medianDeltaMs": -3.1500000208616257,
+      "faster": 5,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 78.20000000298023,
+      "treatmentMedianMs": 74.1499999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 77.5,
+          "treatmentMs": 75,
+          "deltaMs": -2.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 83.60000002384186,
+          "treatmentMs": 72.19999998807907,
+          "deltaMs": -11.400000035762787
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 77.80000001192093,
+          "treatmentMs": 69.59999999403954,
+          "deltaMs": -8.200000017881393
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 77.10000002384186,
+          "treatmentMs": 73.2999999821186,
+          "deltaMs": -3.8000000417232513
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 78.59999999403954,
+          "treatmentMs": 84.7000000178814,
+          "deltaMs": 6.100000023841858
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 79.30000001192093,
+          "treatmentMs": 79,
+          "deltaMs": -0.30000001192092896
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.maximum",
+      "pairs": 6,
+      "medianDeltaMs": 5.299999997019768,
+      "faster": 2,
+      "ties": 0,
+      "slower": 4,
+      "referenceMedianMs": 84.09999999403954,
+      "treatmentMedianMs": 94.1499999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 79.80000001192093,
+          "treatmentMs": 92.7999999821186,
+          "deltaMs": 12.999999970197678
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 84,
+          "treatmentMs": 73.89999997615814,
+          "deltaMs": -10.100000023841858
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 82.80000001192093,
+          "treatmentMs": 70.59999999403954,
+          "deltaMs": -12.200000017881393
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 85.09999999403954,
+          "treatmentMs": 95.5,
+          "deltaMs": 10.400000005960464
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 99,
+          "treatmentMs": 99.19999998807907,
+          "deltaMs": 0.19999998807907104
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 84.19999998807907,
+          "treatmentMs": 97.2000000178814,
+          "deltaMs": 13.000000029802322
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "burst.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -5.850000001490116,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 77.57499998807907,
+      "treatmentMedianMs": 70.6499999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 78.0,
+          "treatmentMs": 76.30000001192093,
+          "deltaMs": -1.699999988079071
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 77.19999998807907,
+          "treatmentMs": 72.15000000596046,
+          "deltaMs": -5.049999982118607
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 78.04999999701977,
+          "treatmentMs": 69.20000000298023,
+          "deltaMs": -8.849999994039536
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 77.94999998807907,
+          "treatmentMs": 70.74999998509884,
+          "deltaMs": -7.200000002980232
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 76.7000000178814,
+          "treatmentMs": 70.54999999701977,
+          "deltaMs": -6.150000020861626
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 75.8999999910593,
+          "treatmentMs": 70.3500000089407,
+          "deltaMs": -5.549999982118607
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "burst.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -7.274999998509884,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 68.20000001043081,
+      "treatmentMedianMs": 60.350000001490116,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 68.30000001192093,
+          "treatmentMs": 64.25,
+          "deltaMs": -4.050000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 67.4500000178814,
+          "treatmentMs": 65.3500000089407,
+          "deltaMs": -2.1000000089406967
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 68.1000000089407,
+          "treatmentMs": 60.20000000298023,
+          "deltaMs": -7.9000000059604645
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 66.94999998807907,
+          "treatmentMs": 60.29999999701977,
+          "deltaMs": -6.649999991059303
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 68.8999999910593,
+          "treatmentMs": 60.400000005960464,
+          "deltaMs": -8.499999985098839
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 69.20000000298023,
+          "treatmentMs": 59.19999998807907,
+          "deltaMs": -10.000000014901161
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "steady.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -7.0999999940395355,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 75.375,
+      "treatmentMedianMs": 68.52500000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 75.20000000298023,
+          "treatmentMs": 66.8999999910593,
+          "deltaMs": -8.300000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 76.09999999403954,
+          "treatmentMs": 69.0,
+          "deltaMs": -7.0999999940395355
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 75.34999997913837,
+          "treatmentMs": 68.40000000596046,
+          "deltaMs": -6.94999997317791
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 75.40000000596046,
+          "treatmentMs": 68.09999999403954,
+          "deltaMs": -7.300000011920929
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 75.75,
+          "treatmentMs": 68.65000000596046,
+          "deltaMs": -7.0999999940395355
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 75.34999999403954,
+          "treatmentMs": 68.75,
+          "deltaMs": -6.5999999940395355
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "steady.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -6.499999985098839,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 63.42499999701977,
+      "treatmentMedianMs": 56.6000000089407,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 63.20000000298023,
+          "treatmentMs": 57.45000000298023,
+          "deltaMs": -5.75
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 64.54999999701977,
+          "treatmentMs": 56.20000000298023,
+          "deltaMs": -8.349999994039536
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 63.75,
+          "treatmentMs": 55.95000000298023,
+          "deltaMs": -7.799999997019768
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 62.54999999701977,
+          "treatmentMs": 56.400000005960464,
+          "deltaMs": -6.149999991059303
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 62.6499999910593,
+          "treatmentMs": 56.95000000298023,
+          "deltaMs": -5.699999988079071
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 63.6499999910593,
+          "treatmentMs": 56.80000001192093,
+          "deltaMs": -6.849999979138374
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "startup",
+      "pairs": 6,
+      "medianDeltaMs": -1.550000011920929,
+      "faster": 4,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 98.15000000596046,
+      "treatmentMedianMs": 98.90000000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 98.90000000596046,
+          "treatmentMs": 122.2999999821186,
+          "deltaMs": 23.399999976158142
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 251.09999999403954,
+          "treatmentMs": 101.7000000178814,
+          "deltaMs": -149.39999997615814
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 101.5,
+          "treatmentMs": 94.39999997615814,
+          "deltaMs": -7.100000023841858
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 96.90000000596046,
+          "treatmentMs": 95.09999999403954,
+          "deltaMs": -1.800000011920929
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 97.40000000596046,
+          "treatmentMs": 96.09999999403954,
+          "deltaMs": -1.300000011920929
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 96.69999998807907,
+          "treatmentMs": 137.40000000596046,
+          "deltaMs": 40.70000001788139
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.median",
+      "pairs": 6,
+      "medianDeltaMs": -0.6000000089406967,
+      "faster": 4,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 63.2250000089407,
+      "treatmentMedianMs": 63.12499999254942,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 63.50000001490116,
+          "treatmentMs": 61.74999998509884,
+          "deltaMs": -1.7500000298023224
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 62.45000000298023,
+          "treatmentMs": 66.79999999701977,
+          "deltaMs": 4.3499999940395355
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 67.00000001490116,
+          "treatmentMs": 62.94999998807907,
+          "deltaMs": -4.05000002682209
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 62.95000000298023,
+          "treatmentMs": 65.54999999701977,
+          "deltaMs": 2.5999999940395355
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 62.25,
+          "treatmentMs": 62.099999994039536,
+          "deltaMs": -0.15000000596046448
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 64.3500000089407,
+          "treatmentMs": 63.29999999701977,
+          "deltaMs": -1.050000011920929
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.p95",
+      "pairs": 6,
+      "medianDeltaMs": -1.7999999970197678,
+      "faster": 3,
+      "ties": 0,
+      "slower": 3,
+      "referenceMedianMs": 75.79999999701977,
+      "treatmentMedianMs": 74.1499999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 73.19999998807907,
+          "treatmentMs": 75,
+          "deltaMs": 1.800000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 80.80000001192093,
+          "treatmentMs": 72.19999998807907,
+          "deltaMs": -8.600000023841858
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 75,
+          "treatmentMs": 69.59999999403954,
+          "deltaMs": -5.4000000059604645
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 80.90000000596046,
+          "treatmentMs": 73.2999999821186,
+          "deltaMs": -7.600000023841858
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 76.59999999403954,
+          "treatmentMs": 84.7000000178814,
+          "deltaMs": 8.100000023841858
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 72.2000000178814,
+          "treatmentMs": 79,
+          "deltaMs": 6.799999982118607
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.maximum",
+      "pairs": 6,
+      "medianDeltaMs": -1.4000000059604645,
+      "faster": 3,
+      "ties": 0,
+      "slower": 3,
+      "referenceMedianMs": 84.20000000298023,
+      "treatmentMedianMs": 94.1499999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 80.19999998807907,
+          "treatmentMs": 92.7999999821186,
+          "deltaMs": 12.599999994039536
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 83.09999999403954,
+          "treatmentMs": 73.89999997615814,
+          "deltaMs": -9.200000017881393
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 77.69999998807907,
+          "treatmentMs": 70.59999999403954,
+          "deltaMs": -7.0999999940395355
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 95.19999998807907,
+          "treatmentMs": 95.5,
+          "deltaMs": 0.30000001192092896
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 102.30000001192093,
+          "treatmentMs": 99.19999998807907,
+          "deltaMs": -3.100000023841858
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 85.30000001192093,
+          "treatmentMs": 97.2000000178814,
+          "deltaMs": 11.900000005960464
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "burst.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -1.0999999791383743,
+      "faster": 5,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 72.47499998658895,
+      "treatmentMedianMs": 70.6499999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 72.19999998807907,
+          "treatmentMs": 76.30000001192093,
+          "deltaMs": 4.100000023841858
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 72.74999998509884,
+          "treatmentMs": 72.15000000596046,
+          "deltaMs": -0.5999999791383743
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 72.99999998509884,
+          "treatmentMs": 69.20000000298023,
+          "deltaMs": -3.7999999821186066
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 71.04999999701977,
+          "treatmentMs": 70.74999998509884,
+          "deltaMs": -0.30000001192092896
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 73.0,
+          "treatmentMs": 70.54999999701977,
+          "deltaMs": -2.4500000029802322
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 71.94999998807907,
+          "treatmentMs": 70.3500000089407,
+          "deltaMs": -1.5999999791383743
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "burst.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -2.150000013411045,
+      "faster": 4,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 62.149999998509884,
+      "treatmentMedianMs": 60.350000001490116,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 62.150000005960464,
+          "treatmentMs": 64.25,
+          "deltaMs": 2.0999999940395355
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 61.900000020861626,
+          "treatmentMs": 65.3500000089407,
+          "deltaMs": 3.449999988079071
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 66.20000000298023,
+          "treatmentMs": 60.20000000298023,
+          "deltaMs": -6.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 61.650000020861626,
+          "treatmentMs": 60.29999999701977,
+          "deltaMs": -1.350000023841858
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 63.599999994039536,
+          "treatmentMs": 60.400000005960464,
+          "deltaMs": -3.199999988079071
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 62.1499999910593,
+          "treatmentMs": 59.19999998807907,
+          "deltaMs": -2.9500000029802322
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "steady.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -0.7999999970197678,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 69.5249999910593,
+      "treatmentMedianMs": 68.52500000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 69.59999999403954,
+          "treatmentMs": 66.8999999910593,
+          "deltaMs": -2.7000000029802322
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 69.44999998807907,
+          "treatmentMs": 69.0,
+          "deltaMs": -0.44999998807907104
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 69.1499999910593,
+          "treatmentMs": 68.40000000596046,
+          "deltaMs": -0.7499999850988388
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 69.80000001192093,
+          "treatmentMs": 68.09999999403954,
+          "deltaMs": -1.7000000178813934
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 68.94999998807907,
+          "treatmentMs": 68.65000000596046,
+          "deltaMs": -0.29999998211860657
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 69.6000000089407,
+          "treatmentMs": 68.75,
+          "deltaMs": -0.8500000089406967
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "steady.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -0.14999999850988388,
+      "faster": 4,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 57.125,
+      "treatmentMedianMs": 56.6000000089407,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 57.6000000089407,
+          "treatmentMs": 57.45000000298023,
+          "deltaMs": -0.15000000596046448
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 56.349999994039536,
+          "treatmentMs": 56.20000000298023,
+          "deltaMs": -0.14999999105930328
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 57.45000000298023,
+          "treatmentMs": 55.95000000298023,
+          "deltaMs": -1.5
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 57.55000001192093,
+          "treatmentMs": 56.400000005960464,
+          "deltaMs": -1.1500000059604645
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 56.79999999701977,
+          "treatmentMs": 56.95000000298023,
+          "deltaMs": 0.15000000596046448
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 56.75,
+          "treatmentMs": 56.80000001192093,
+          "deltaMs": 0.050000011920928955
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "startup",
+      "pairs": 6,
+      "medianDeltaMs": -5.0,
+      "faster": 5,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 136.5,
+      "treatmentMedianMs": 132.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 157,
+          "treatmentMs": 131,
+          "deltaMs": -26
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 146,
+          "treatmentMs": 131,
+          "deltaMs": -15
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 139,
+          "treatmentMs": 133,
+          "deltaMs": -6
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 134,
+          "treatmentMs": 130,
+          "deltaMs": -4
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 134,
+          "treatmentMs": 143,
+          "deltaMs": 9
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 134,
+          "treatmentMs": 133,
+          "deltaMs": -1
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.median",
+      "pairs": 6,
+      "medianDeltaMs": -11.25,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 85.25,
+      "treatmentMedianMs": 75.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 85.0,
+          "treatmentMs": 73.0,
+          "deltaMs": -12.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 85.0,
+          "treatmentMs": 73.0,
+          "deltaMs": -12.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 83.5,
+          "treatmentMs": 76.5,
+          "deltaMs": -7.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 85.5,
+          "treatmentMs": 76.0,
+          "deltaMs": -9.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 87.0,
+          "treatmentMs": 75.5,
+          "deltaMs": -11.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 86.0,
+          "treatmentMs": 75.0,
+          "deltaMs": -11.0
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.p95",
+      "pairs": 6,
+      "medianDeltaMs": -14.0,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 100.5,
+      "treatmentMedianMs": 86.5,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 95,
+          "treatmentMs": 84,
+          "deltaMs": -11
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 104,
+          "treatmentMs": 86,
+          "deltaMs": -18
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 97,
+          "treatmentMs": 87,
+          "deltaMs": -10
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 108,
+          "treatmentMs": 87,
+          "deltaMs": -21
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 103,
+          "treatmentMs": 86,
+          "deltaMs": -17
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 98,
+          "treatmentMs": 97,
+          "deltaMs": -1
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.maximum",
+      "pairs": 6,
+      "medianDeltaMs": -14.0,
+      "faster": 5,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 102.5,
+      "treatmentMedianMs": 91.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 100,
+          "treatmentMs": 85,
+          "deltaMs": -15
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 105,
+          "treatmentMs": 92,
+          "deltaMs": -13
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 99,
+          "treatmentMs": 90,
+          "deltaMs": -9
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 112,
+          "treatmentMs": 97,
+          "deltaMs": -15
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 118,
+          "treatmentMs": 89,
+          "deltaMs": -29
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 99,
+          "treatmentMs": 127,
+          "deltaMs": 28
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "burst.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -8.5,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 93.75,
+      "treatmentMedianMs": 85.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 94.5,
+          "treatmentMs": 82.5,
+          "deltaMs": -12.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 89.0,
+          "treatmentMs": 86.0,
+          "deltaMs": -3.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 92.0,
+          "treatmentMs": 83.5,
+          "deltaMs": -8.5
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 99.0,
+          "treatmentMs": 84.0,
+          "deltaMs": -15.0
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 93.0,
+          "treatmentMs": 88.0,
+          "deltaMs": -5.0
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 96.0,
+          "treatmentMs": 87.5,
+          "deltaMs": -8.5
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "burst.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -12.75,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 78.25,
+      "treatmentMedianMs": 68.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 76.5,
+          "treatmentMs": 62.5,
+          "deltaMs": -14.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 75.5,
+          "treatmentMs": 68.0,
+          "deltaMs": -7.5
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 76.0,
+          "treatmentMs": 68.5,
+          "deltaMs": -7.5
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 80.0,
+          "treatmentMs": 68.5,
+          "deltaMs": -11.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 83.0,
+          "treatmentMs": 66.5,
+          "deltaMs": -16.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 83.5,
+          "treatmentMs": 69.0,
+          "deltaMs": -14.5
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "steady.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -9.0,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 89.75,
+      "treatmentMedianMs": 80.5,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 87.0,
+          "treatmentMs": 80.5,
+          "deltaMs": -6.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 90.5,
+          "treatmentMs": 80.5,
+          "deltaMs": -10.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 91.0,
+          "treatmentMs": 79.0,
+          "deltaMs": -12.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 89.0,
+          "treatmentMs": 81.0,
+          "deltaMs": -8.0
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 93.0,
+          "treatmentMs": 79.5,
+          "deltaMs": -13.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 88.0,
+          "treatmentMs": 81.0,
+          "deltaMs": -7.0
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "steady.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -7.75,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 74.0,
+      "treatmentMedianMs": 66.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 72.0,
+          "treatmentMs": 66.0,
+          "deltaMs": -6.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 74.0,
+          "treatmentMs": 66.0,
+          "deltaMs": -8.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 75.5,
+          "treatmentMs": 65.5,
+          "deltaMs": -10.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 74.0,
+          "treatmentMs": 66.5,
+          "deltaMs": -7.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 74.5,
+          "treatmentMs": 65.5,
+          "deltaMs": -9.0
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 73.0,
+          "treatmentMs": 68.0,
+          "deltaMs": -5.0
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "startup",
+      "pairs": 6,
+      "medianDeltaMs": -7.5,
+      "faster": 5,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 136.5,
+      "treatmentMedianMs": 130.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 157,
+          "treatmentMs": 207,
+          "deltaMs": 50
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 146,
+          "treatmentMs": 137,
+          "deltaMs": -9
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 139,
+          "treatmentMs": 129,
+          "deltaMs": -10
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 134,
+          "treatmentMs": 131,
+          "deltaMs": -3
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 134,
+          "treatmentMs": 128,
+          "deltaMs": -6
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 134,
+          "treatmentMs": 124,
+          "deltaMs": -10
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.median",
+      "pairs": 6,
+      "medianDeltaMs": -11.0,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 85.25,
+      "treatmentMedianMs": 74.5,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 85.0,
+          "treatmentMs": 76.0,
+          "deltaMs": -9.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 85.0,
+          "treatmentMs": 74.5,
+          "deltaMs": -10.5
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 83.5,
+          "treatmentMs": 74.5,
+          "deltaMs": -9.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 85.5,
+          "treatmentMs": 71.5,
+          "deltaMs": -14.0
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 87.0,
+          "treatmentMs": 73.5,
+          "deltaMs": -13.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 86.0,
+          "treatmentMs": 74.5,
+          "deltaMs": -11.5
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.p95",
+      "pairs": 6,
+      "medianDeltaMs": -17.0,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 100.5,
+      "treatmentMedianMs": 84.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 95,
+          "treatmentMs": 82,
+          "deltaMs": -13
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 104,
+          "treatmentMs": 86,
+          "deltaMs": -18
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 97,
+          "treatmentMs": 88,
+          "deltaMs": -9
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 108,
+          "treatmentMs": 85,
+          "deltaMs": -23
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 103,
+          "treatmentMs": 83,
+          "deltaMs": -20
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 98,
+          "treatmentMs": 82,
+          "deltaMs": -16
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.maximum",
+      "pairs": 6,
+      "medianDeltaMs": -12.5,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 102.5,
+      "treatmentMedianMs": 90.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 100,
+          "treatmentMs": 84,
+          "deltaMs": -16
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 105,
+          "treatmentMs": 96,
+          "deltaMs": -9
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 99,
+          "treatmentMs": 94,
+          "deltaMs": -5
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 112,
+          "treatmentMs": 86,
+          "deltaMs": -26
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 118,
+          "treatmentMs": 83,
+          "deltaMs": -35
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 99,
+          "treatmentMs": 95,
+          "deltaMs": -4
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "burst.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -9.25,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 93.75,
+      "treatmentMedianMs": 84.75,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 94.5,
+          "treatmentMs": 82.0,
+          "deltaMs": -12.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 89.0,
+          "treatmentMs": 83.0,
+          "deltaMs": -6.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 92.0,
+          "treatmentMs": 86.5,
+          "deltaMs": -5.5
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 99.0,
+          "treatmentMs": 86.5,
+          "deltaMs": -12.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 93.0,
+          "treatmentMs": 88.5,
+          "deltaMs": -4.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 96.0,
+          "treatmentMs": 83.0,
+          "deltaMs": -13.0
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "burst.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -10.25,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 78.25,
+      "treatmentMedianMs": 69.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 76.5,
+          "treatmentMs": 71.0,
+          "deltaMs": -5.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 75.5,
+          "treatmentMs": 67.0,
+          "deltaMs": -8.5
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 76.0,
+          "treatmentMs": 60.5,
+          "deltaMs": -15.5
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 80.0,
+          "treatmentMs": 71.0,
+          "deltaMs": -9.0
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 83.0,
+          "treatmentMs": 71.5,
+          "deltaMs": -11.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 83.5,
+          "treatmentMs": 67.0,
+          "deltaMs": -16.5
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "steady.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -10.0,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 89.75,
+      "treatmentMedianMs": 79.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 87.0,
+          "treatmentMs": 79.0,
+          "deltaMs": -8.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 90.5,
+          "treatmentMs": 79.5,
+          "deltaMs": -11.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 91.0,
+          "treatmentMs": 81.0,
+          "deltaMs": -10.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 89.0,
+          "treatmentMs": 79.0,
+          "deltaMs": -10.0
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 93.0,
+          "treatmentMs": 79.5,
+          "deltaMs": -13.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 88.0,
+          "treatmentMs": 78.5,
+          "deltaMs": -9.5
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "steady.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -10.25,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 74.0,
+      "treatmentMedianMs": 64.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 72.0,
+          "treatmentMs": 64.5,
+          "deltaMs": -7.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 74.0,
+          "treatmentMs": 64.0,
+          "deltaMs": -10.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 75.5,
+          "treatmentMs": 65.0,
+          "deltaMs": -10.5
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 74.0,
+          "treatmentMs": 63.0,
+          "deltaMs": -11.0
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 74.5,
+          "treatmentMs": 64.0,
+          "deltaMs": -10.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 73.0,
+          "treatmentMs": 63.0,
+          "deltaMs": -10.0
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "startup",
+      "pairs": 6,
+      "medianDeltaMs": -1.5,
+      "faster": 3,
+      "ties": 0,
+      "slower": 3,
+      "referenceMedianMs": 132.0,
+      "treatmentMedianMs": 130.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 131,
+          "treatmentMs": 207,
+          "deltaMs": 76
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 131,
+          "treatmentMs": 137,
+          "deltaMs": 6
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 133,
+          "treatmentMs": 129,
+          "deltaMs": -4
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 130,
+          "treatmentMs": 131,
+          "deltaMs": 1
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 143,
+          "treatmentMs": 128,
+          "deltaMs": -15
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 133,
+          "treatmentMs": 124,
+          "deltaMs": -9
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.median",
+      "pairs": 6,
+      "medianDeltaMs": -1.25,
+      "faster": 4,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 75.25,
+      "treatmentMedianMs": 74.5,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 73.0,
+          "treatmentMs": 76.0,
+          "deltaMs": 3.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 73.0,
+          "treatmentMs": 74.5,
+          "deltaMs": 1.5
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 76.5,
+          "treatmentMs": 74.5,
+          "deltaMs": -2.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 76.0,
+          "treatmentMs": 71.5,
+          "deltaMs": -4.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 75.5,
+          "treatmentMs": 73.5,
+          "deltaMs": -2.0
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 75.0,
+          "treatmentMs": 74.5,
+          "deltaMs": -0.5
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.p95",
+      "pairs": 6,
+      "medianDeltaMs": -2.0,
+      "faster": 4,
+      "ties": 1,
+      "slower": 1,
+      "referenceMedianMs": 86.5,
+      "treatmentMedianMs": 84.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 84,
+          "treatmentMs": 82,
+          "deltaMs": -2
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 86,
+          "treatmentMs": 86,
+          "deltaMs": 0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 87,
+          "treatmentMs": 88,
+          "deltaMs": 1
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 87,
+          "treatmentMs": 85,
+          "deltaMs": -2
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 86,
+          "treatmentMs": 83,
+          "deltaMs": -3
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 97,
+          "treatmentMs": 82,
+          "deltaMs": -15
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.maximum",
+      "pairs": 6,
+      "medianDeltaMs": -3.5,
+      "faster": 4,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 91.0,
+      "treatmentMedianMs": 90.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 85,
+          "treatmentMs": 84,
+          "deltaMs": -1
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 92,
+          "treatmentMs": 96,
+          "deltaMs": 4
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 90,
+          "treatmentMs": 94,
+          "deltaMs": 4
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 97,
+          "treatmentMs": 86,
+          "deltaMs": -11
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 89,
+          "treatmentMs": 83,
+          "deltaMs": -6
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 127,
+          "treatmentMs": 95,
+          "deltaMs": -32
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "burst.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": 0.0,
+      "faster": 3,
+      "ties": 0,
+      "slower": 3,
+      "referenceMedianMs": 85.0,
+      "treatmentMedianMs": 84.75,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 82.5,
+          "treatmentMs": 82.0,
+          "deltaMs": -0.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 86.0,
+          "treatmentMs": 83.0,
+          "deltaMs": -3.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 83.5,
+          "treatmentMs": 86.5,
+          "deltaMs": 3.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 84.0,
+          "treatmentMs": 86.5,
+          "deltaMs": 2.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 88.0,
+          "treatmentMs": 88.5,
+          "deltaMs": 0.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 87.5,
+          "treatmentMs": 83.0,
+          "deltaMs": -4.5
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "burst.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": 0.75,
+      "faster": 3,
+      "ties": 0,
+      "slower": 3,
+      "referenceMedianMs": 68.25,
+      "treatmentMedianMs": 69.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 62.5,
+          "treatmentMs": 71.0,
+          "deltaMs": 8.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 68.0,
+          "treatmentMs": 67.0,
+          "deltaMs": -1.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 68.5,
+          "treatmentMs": 60.5,
+          "deltaMs": -8.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 68.5,
+          "treatmentMs": 71.0,
+          "deltaMs": 2.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 66.5,
+          "treatmentMs": 71.5,
+          "deltaMs": 5.0
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 69.0,
+          "treatmentMs": 67.0,
+          "deltaMs": -2.0
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "steady.source-correction",
+      "pairs": 6,
+      "medianDeltaMs": -1.25,
+      "faster": 4,
+      "ties": 1,
+      "slower": 1,
+      "referenceMedianMs": 80.5,
+      "treatmentMedianMs": 79.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 80.5,
+          "treatmentMs": 79.0,
+          "deltaMs": -1.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 80.5,
+          "treatmentMs": 79.5,
+          "deltaMs": -1.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 79.0,
+          "treatmentMs": 81.0,
+          "deltaMs": 2.0
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 81.0,
+          "treatmentMs": 79.0,
+          "deltaMs": -2.0
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 79.5,
+          "treatmentMs": 79.5,
+          "deltaMs": 0.0
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 81.0,
+          "treatmentMs": 78.5,
+          "deltaMs": -2.5
+        }
+      ]
+    },
+    {
+      "cohort": "main",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "steady.filter-change",
+      "pairs": 6,
+      "medianDeltaMs": -1.75,
+      "faster": 6,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 66.0,
+      "treatmentMedianMs": 64.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 66.0,
+          "treatmentMs": 64.5,
+          "deltaMs": -1.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 66.0,
+          "treatmentMs": 64.0,
+          "deltaMs": -2.0
+        },
+        {
+          "block": 2,
+          "order": [
+            "spread",
+            "baseline",
+            "candidate"
+          ],
+          "referenceMs": 65.5,
+          "treatmentMs": 65.0,
+          "deltaMs": -0.5
+        },
+        {
+          "block": 3,
+          "order": [
+            "candidate",
+            "baseline",
+            "spread"
+          ],
+          "referenceMs": 66.5,
+          "treatmentMs": 63.0,
+          "deltaMs": -3.5
+        },
+        {
+          "block": 4,
+          "order": [
+            "baseline",
+            "candidate",
+            "spread"
+          ],
+          "referenceMs": 65.5,
+          "treatmentMs": 64.0,
+          "deltaMs": -1.5
+        },
+        {
+          "block": 5,
+          "order": [
+            "spread",
+            "candidate",
+            "baseline"
+          ],
+          "referenceMs": 68.0,
+          "treatmentMs": 63.0,
+          "deltaMs": -5.0
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "startup",
+      "pairs": 2,
+      "medianDeltaMs": -23.55000004172325,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 187.15000002086163,
+      "treatmentMedianMs": 163.59999997913837,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 217.60000002384186,
+          "treatmentMs": 165.39999997615814,
+          "deltaMs": -52.200000047683716
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 156.7000000178814,
+          "treatmentMs": 161.7999999821186,
+          "deltaMs": 5.099999964237213
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.median",
+      "pairs": 2,
+      "medianDeltaMs": -8.849999994039536,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 133.35000000149012,
+      "treatmentMedianMs": 124.50000000745058,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 137.5,
+          "treatmentMs": 125.0,
+          "deltaMs": -12.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 129.20000000298023,
+          "treatmentMs": 124.00000001490116,
+          "deltaMs": -5.199999988079071
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.p95",
+      "pairs": 2,
+      "medianDeltaMs": -3.7000000029802322,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 151.84999999403954,
+      "treatmentMedianMs": 148.1499999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 155.5,
+          "treatmentMs": 157,
+          "deltaMs": 1.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 148.19999998807907,
+          "treatmentMs": 139.2999999821186,
+          "deltaMs": -8.900000005960464
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.maximum",
+      "pairs": 2,
+      "medianDeltaMs": -3.7000000029802322,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 151.84999999403954,
+      "treatmentMedianMs": 148.1499999910593,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 155.5,
+          "treatmentMs": 157,
+          "deltaMs": 1.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 148.19999998807907,
+          "treatmentMs": 139.2999999821186,
+          "deltaMs": -8.900000005960464
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "burst.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -15.224999986588955,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 137.47499999403954,
+      "treatmentMedianMs": 122.25000000745058,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 144.94999998807907,
+          "treatmentMs": 122.30000001192093,
+          "deltaMs": -22.649999976158142
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 130.0,
+          "treatmentMs": 122.20000000298023,
+          "deltaMs": -7.799999997019768
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "burst.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -17.700000002980232,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 156.5,
+      "treatmentMedianMs": 138.79999999701977,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 154.40000000596046,
+          "treatmentMs": 138.45000000298023,
+          "deltaMs": -15.950000002980232
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 158.59999999403954,
+          "treatmentMs": 139.1499999910593,
+          "deltaMs": -19.450000002980232
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "steady.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -9.525000005960464,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 128.35000000149012,
+      "treatmentMedianMs": 118.82499999552965,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 129.54999999701977,
+          "treatmentMs": 118.34999999403954,
+          "deltaMs": -11.200000002980232
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 127.15000000596046,
+          "treatmentMs": 119.29999999701977,
+          "deltaMs": -7.850000008940697
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "steady.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -5.9000000059604645,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 136.87500000745058,
+      "treatmentMedianMs": 130.97500000149012,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 137.8500000089407,
+          "treatmentMs": 131.20000000298023,
+          "deltaMs": -6.6500000059604645
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 135.90000000596046,
+          "treatmentMs": 130.75,
+          "deltaMs": -5.1500000059604645
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "startup",
+      "pairs": 2,
+      "medianDeltaMs": -22.450000017881393,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 187.15000002086163,
+      "treatmentMedianMs": 164.70000000298023,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 217.60000002384186,
+          "treatmentMs": 173.5,
+          "deltaMs": -44.10000002384186
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 156.7000000178814,
+          "treatmentMs": 155.90000000596046,
+          "deltaMs": -0.800000011920929
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.median",
+      "pairs": 2,
+      "medianDeltaMs": -6.550000004470348,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 133.35000000149012,
+      "treatmentMedianMs": 126.79999999701977,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 137.5,
+          "treatmentMs": 129.29999999701977,
+          "deltaMs": -8.200000002980232
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 129.20000000298023,
+          "treatmentMs": 124.29999999701977,
+          "deltaMs": -4.9000000059604645
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.p95",
+      "pairs": 2,
+      "medianDeltaMs": -0.19999998807907104,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 151.84999999403954,
+      "treatmentMedianMs": 151.65000000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 155.5,
+          "treatmentMs": 141.19999998807907,
+          "deltaMs": -14.300000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 148.19999998807907,
+          "treatmentMs": 162.10000002384186,
+          "deltaMs": 13.900000035762787
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.maximum",
+      "pairs": 2,
+      "medianDeltaMs": -0.19999998807907104,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 151.84999999403954,
+      "treatmentMedianMs": 151.65000000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 155.5,
+          "treatmentMs": 141.19999998807907,
+          "deltaMs": -14.300000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 148.19999998807907,
+          "treatmentMs": 162.10000002384186,
+          "deltaMs": 13.900000035762787
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "burst.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -12.974999994039536,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 137.47499999403954,
+      "treatmentMedianMs": 124.5,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 144.94999998807907,
+          "treatmentMs": 121.40000000596046,
+          "deltaMs": -23.549999982118607
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 130.0,
+          "treatmentMs": 127.59999999403954,
+          "deltaMs": -2.4000000059604645
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "burst.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -15.600000001490116,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 156.5,
+      "treatmentMedianMs": 140.89999999850988,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 154.40000000596046,
+          "treatmentMs": 139.75000001490116,
+          "deltaMs": -14.649999991059303
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 158.59999999403954,
+          "treatmentMs": 142.0499999821186,
+          "deltaMs": -16.55000001192093
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "steady.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -7.725000001490116,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 128.35000000149012,
+      "treatmentMedianMs": 120.625,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 129.54999999701977,
+          "treatmentMs": 127.0,
+          "deltaMs": -2.5499999970197678
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 127.15000000596046,
+          "treatmentMs": 114.25,
+          "deltaMs": -12.900000005960464
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "steady.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -1.1250000074505806,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 136.87500000745058,
+      "treatmentMedianMs": 135.75,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 137.8500000089407,
+          "treatmentMs": 134.90000000596046,
+          "deltaMs": -2.9500000029802322
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 135.90000000596046,
+          "treatmentMs": 136.59999999403954,
+          "deltaMs": 0.699999988079071
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "startup",
+      "pairs": 2,
+      "medianDeltaMs": 1.100000023841858,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 163.59999997913837,
+      "treatmentMedianMs": 164.70000000298023,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 165.39999997615814,
+          "treatmentMs": 173.5,
+          "deltaMs": 8.100000023841858
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 161.7999999821186,
+          "treatmentMs": 155.90000000596046,
+          "deltaMs": -5.899999976158142
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.median",
+      "pairs": 2,
+      "medianDeltaMs": 2.299999989569187,
+      "faster": 0,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 124.50000000745058,
+      "treatmentMedianMs": 126.79999999701977,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 125.0,
+          "treatmentMs": 129.29999999701977,
+          "deltaMs": 4.299999997019768
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 124.00000001490116,
+          "treatmentMs": 124.29999999701977,
+          "deltaMs": 0.29999998211860657
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.p95",
+      "pairs": 2,
+      "medianDeltaMs": 3.500000014901161,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 148.1499999910593,
+      "treatmentMedianMs": 151.65000000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 157,
+          "treatmentMs": 141.19999998807907,
+          "deltaMs": -15.800000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 139.2999999821186,
+          "treatmentMs": 162.10000002384186,
+          "deltaMs": 22.80000004172325
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.maximum",
+      "pairs": 2,
+      "medianDeltaMs": 3.500000014901161,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 148.1499999910593,
+      "treatmentMedianMs": 151.65000000596046,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 157,
+          "treatmentMs": 141.19999998807907,
+          "deltaMs": -15.800000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 139.2999999821186,
+          "treatmentMs": 162.10000002384186,
+          "deltaMs": 22.80000004172325
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "burst.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": 2.2499999925494194,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 122.25000000745058,
+      "treatmentMedianMs": 124.5,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 122.30000001192093,
+          "treatmentMs": 121.40000000596046,
+          "deltaMs": -0.9000000059604645
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 122.20000000298023,
+          "treatmentMs": 127.59999999403954,
+          "deltaMs": 5.399999991059303
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "burst.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": 2.100000001490116,
+      "faster": 0,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 138.79999999701977,
+      "treatmentMedianMs": 140.89999999850988,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 138.45000000298023,
+          "treatmentMs": 139.75000001490116,
+          "deltaMs": 1.300000011920929
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 139.1499999910593,
+          "treatmentMs": 142.0499999821186,
+          "deltaMs": 2.8999999910593033
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "steady.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": 1.8000000044703484,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 118.82499999552965,
+      "treatmentMedianMs": 120.625,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 118.34999999403954,
+          "treatmentMs": 127.0,
+          "deltaMs": 8.650000005960464
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 119.29999999701977,
+          "treatmentMs": 114.25,
+          "deltaMs": -5.049999997019768
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "chromium",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "steady.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": 4.774999998509884,
+      "faster": 0,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 130.97500000149012,
+      "treatmentMedianMs": 135.75,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 131.20000000298023,
+          "treatmentMs": 134.90000000596046,
+          "deltaMs": 3.7000000029802322
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 130.75,
+          "treatmentMs": 136.59999999403954,
+          "deltaMs": 5.8499999940395355
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "startup",
+      "pairs": 2,
+      "medianDeltaMs": -42.0,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 260.0,
+      "treatmentMedianMs": 218.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 277,
+          "treatmentMs": 214,
+          "deltaMs": -63
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 243,
+          "treatmentMs": 222,
+          "deltaMs": -21
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.median",
+      "pairs": 2,
+      "medianDeltaMs": -2.75,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 178.5,
+      "treatmentMedianMs": 175.75,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 181.5,
+          "treatmentMs": 174.5,
+          "deltaMs": -7.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 175.5,
+          "treatmentMs": 177.0,
+          "deltaMs": 1.5
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.p95",
+      "pairs": 2,
+      "medianDeltaMs": 4.0,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 197.0,
+      "treatmentMedianMs": 201.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 204,
+          "treatmentMs": 200,
+          "deltaMs": -4
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 190,
+          "treatmentMs": 202,
+          "deltaMs": 12
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "paced.maximum",
+      "pairs": 2,
+      "medianDeltaMs": 4.0,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 197.0,
+      "treatmentMedianMs": 201.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 204,
+          "treatmentMs": 200,
+          "deltaMs": -4
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 190,
+          "treatmentMs": 202,
+          "deltaMs": 12
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "burst.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -10.5,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 183.5,
+      "treatmentMedianMs": 173.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 187.0,
+          "treatmentMs": 173.0,
+          "deltaMs": -14.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 180.0,
+          "treatmentMs": 173.0,
+          "deltaMs": -7.0
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "burst.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": 0.0,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 179.75,
+      "treatmentMedianMs": 179.75,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 180.0,
+          "treatmentMs": 178.5,
+          "deltaMs": -1.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 179.5,
+          "treatmentMs": 181.0,
+          "deltaMs": 1.5
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "steady.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -3.75,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 179.75,
+      "treatmentMedianMs": 176.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 184.0,
+          "treatmentMs": 175.0,
+          "deltaMs": -9.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 175.5,
+          "treatmentMs": 177.0,
+          "deltaMs": 1.5
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "spread",
+      "reference": "baseline",
+      "metric": "steady.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -2.5,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 177.5,
+      "treatmentMedianMs": 175.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 180.0,
+          "treatmentMs": 169.5,
+          "deltaMs": -10.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 175.0,
+          "treatmentMs": 180.5,
+          "deltaMs": 5.5
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "startup",
+      "pairs": 2,
+      "medianDeltaMs": -20.5,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 260.0,
+      "treatmentMedianMs": 239.5,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 277,
+          "treatmentMs": 215,
+          "deltaMs": -62
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 243,
+          "treatmentMs": 264,
+          "deltaMs": 21
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.median",
+      "pairs": 2,
+      "medianDeltaMs": -4.5,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 178.5,
+      "treatmentMedianMs": 174.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 181.5,
+          "treatmentMs": 170.0,
+          "deltaMs": -11.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 175.5,
+          "treatmentMs": 178.0,
+          "deltaMs": 2.5
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.p95",
+      "pairs": 2,
+      "medianDeltaMs": 5.0,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 197.0,
+      "treatmentMedianMs": 202.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 204,
+          "treatmentMs": 181,
+          "deltaMs": -23
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 190,
+          "treatmentMs": 223,
+          "deltaMs": 33
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "paced.maximum",
+      "pairs": 2,
+      "medianDeltaMs": 5.0,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 197.0,
+      "treatmentMedianMs": 202.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 204,
+          "treatmentMs": 181,
+          "deltaMs": -23
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 190,
+          "treatmentMs": 223,
+          "deltaMs": 33
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "burst.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -6.75,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 183.5,
+      "treatmentMedianMs": 176.75,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 187.0,
+          "treatmentMs": 177.5,
+          "deltaMs": -9.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 180.0,
+          "treatmentMs": 176.0,
+          "deltaMs": -4.0
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "burst.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -0.5,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 179.75,
+      "treatmentMedianMs": 179.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 180.0,
+          "treatmentMs": 182.5,
+          "deltaMs": 2.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 179.5,
+          "treatmentMs": 176.0,
+          "deltaMs": -3.5
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "steady.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -6.5,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 179.75,
+      "treatmentMedianMs": 173.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 184.0,
+          "treatmentMs": 172.0,
+          "deltaMs": -12.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 175.5,
+          "treatmentMs": 174.5,
+          "deltaMs": -1.0
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "baseline",
+      "metric": "steady.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -4.25,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 177.5,
+      "treatmentMedianMs": 173.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 180.0,
+          "treatmentMs": 168.5,
+          "deltaMs": -11.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 175.0,
+          "treatmentMs": 178.0,
+          "deltaMs": 3.0
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "startup",
+      "pairs": 2,
+      "medianDeltaMs": 21.5,
+      "faster": 0,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 218.0,
+      "treatmentMedianMs": 239.5,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 214,
+          "treatmentMs": 215,
+          "deltaMs": 1
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 222,
+          "treatmentMs": 264,
+          "deltaMs": 42
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.median",
+      "pairs": 2,
+      "medianDeltaMs": -1.75,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 175.75,
+      "treatmentMedianMs": 174.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 174.5,
+          "treatmentMs": 170.0,
+          "deltaMs": -4.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 177.0,
+          "treatmentMs": 178.0,
+          "deltaMs": 1.0
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.p95",
+      "pairs": 2,
+      "medianDeltaMs": 1.0,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 201.0,
+      "treatmentMedianMs": 202.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 200,
+          "treatmentMs": 181,
+          "deltaMs": -19
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 202,
+          "treatmentMs": 223,
+          "deltaMs": 21
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "paced.maximum",
+      "pairs": 2,
+      "medianDeltaMs": 1.0,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 201.0,
+      "treatmentMedianMs": 202.0,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 200,
+          "treatmentMs": 181,
+          "deltaMs": -19
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 202,
+          "treatmentMs": 223,
+          "deltaMs": 21
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "burst.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": 3.75,
+      "faster": 0,
+      "ties": 0,
+      "slower": 2,
+      "referenceMedianMs": 173.0,
+      "treatmentMedianMs": 176.75,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 173.0,
+          "treatmentMs": 177.5,
+          "deltaMs": 4.5
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 173.0,
+          "treatmentMs": 176.0,
+          "deltaMs": 3.0
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "burst.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -0.5,
+      "faster": 1,
+      "ties": 0,
+      "slower": 1,
+      "referenceMedianMs": 179.75,
+      "treatmentMedianMs": 179.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 178.5,
+          "treatmentMs": 182.5,
+          "deltaMs": 4.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 181.0,
+          "treatmentMs": 176.0,
+          "deltaMs": -5.0
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "steady.source-correction",
+      "pairs": 2,
+      "medianDeltaMs": -2.75,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 176.0,
+      "treatmentMedianMs": 173.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 175.0,
+          "treatmentMs": 172.0,
+          "deltaMs": -3.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 177.0,
+          "treatmentMs": 174.5,
+          "deltaMs": -2.5
+        }
+      ]
+    },
+    {
+      "cohort": "guard",
+      "browser": "webkit",
+      "treatment": "candidate",
+      "reference": "spread",
+      "metric": "steady.filter-change",
+      "pairs": 2,
+      "medianDeltaMs": -1.75,
+      "faster": 2,
+      "ties": 0,
+      "slower": 0,
+      "referenceMedianMs": 175.0,
+      "treatmentMedianMs": 173.25,
+      "rows": [
+        {
+          "block": 0,
+          "order": [
+            "baseline",
+            "spread",
+            "candidate"
+          ],
+          "referenceMs": 169.5,
+          "treatmentMs": 168.5,
+          "deltaMs": -1.0
+        },
+        {
+          "block": 1,
+          "order": [
+            "candidate",
+            "spread",
+            "baseline"
+          ],
+          "referenceMs": 180.5,
+          "treatmentMs": 178.0,
+          "deltaMs": -2.5
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "n6 primary and n2 guard are session-level units;updates clustered.",
+    "No new A/A here; previous controls contextual, not pooled.",
+    "Startup is a fresh Worker, not cold browser/OS.",
+    "Error-heavy performance, longsoak and combined root key optimization unqualified.",
+    "Materialization budget is iterator work, not heap bytes.",
+    "All medians/p95 are elapsed ready+row+totals, not CPU or allocation bytes."
+  ],
+  "versions": {
+    "node": "v26.13.1",
+    "playwright": "1.62.1",
+    "esbuild": "0.25.12"
+  },
+  "decision": "Do not promote: incremental wide tail benefit is inconsistent versus original spread;10k Chromium median is2.3ms slower in both pairs.",
+  "environment": {
+    "postReleaseOwnerDisclosure": {
+      "reportedAppSource": "f6fba5cc",
+      "description": "Older V6 QA app remained open but idle during the lease; quit after release.",
+      "activeNativeTestOrCaptureReported": false,
+      "pid": 29093,
+      "exactTimestampsPending": false,
+      "timingImpact": "not established",
+      "identityVerifiedUtc": "2026-12-03T20:48:02.444317Z",
+      "identityVerificationIsNotStartTime": true,
+      "quitTime": "exact timestamp not preserved; owner reports after03:08:37UTC release, subsequent lsof absence"
+    },
+    "sampleExclusions": [],
+    "samplerLimit": "Recognized job classifications and top-eight external CPU rows only; missing PID does not establish zero CPU.",
+    "absoluteHostIsolationClaim": false,
+    "preservedSampleAudit": {
+      "pid": 29093,
+      "samplesChecked": 510,
+      "matchingRows": [],
+      "matches": 0,
+      "interpretation": "Absence from stored classified-jobs/top-eight CPU rows does not establish zero CPU or timing impact."
+    }
+  },
+  "supervisor": {
+    "status": "complete",
+    "start": 1796353080000,
+    "end": 1796353800000,
+    "collectionCutoff": 1796353770000,
+    "collectionCapSeconds": 690,
+    "cleanupBudgetSeconds": 30,
+    "stages": [
+      {
+        "name": "functional-preflight",
+        "started": 1796353152148,
+        "pid": 87744,
+        "finished": 1796353182991,
+        "code": 0,
+        "signal": null
+      },
+      {
+        "name": "semantics",
+        "started": 1796353182992,
+        "pid": 95057,
+        "finished": 1796353183576,
+        "code": 0,
+        "signal": null
+      },
+      {
+        "name": "main",
+        "started": 1796353183576,
+        "pid": 95170,
+        "finished": 1796353625450,
+        "code": 0,
+        "signal": null
+      },
+      {
+        "name": "guard",
+        "started": 1796353625451,
+        "pid": 3211,
+        "finished": 1796353717347,
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "ownedGroups": [
+      87744,
+      95057,
+      95170,
+      3211
+    ],
+    "cleanup": [
+      {
+        "pgid": 87744,
+        "alreadyExited": true
+      },
+      {
+        "pgid": 95057,
+        "alreadyExited": true
+      },
+      {
+        "pgid": 95170,
+        "alreadyExited": true
+      },
+      {
+        "pgid": 3211,
+        "alreadyExited": true
+      }
+    ],
+    "actualStart": 1796353152147,
+    "finished": 1796353717348,
+    "withinLease": true
+  },
+  "browserVersions": {
+    "chromium": "151.0.7922.34",
+    "webkit": "26.5"
+  },
+  "rawSha256": "215a7e26a899d856dd6018f1983b1d6720164befb2de2f0bf0f4fae8dfd50bc6",
+  "archivedFileCount": 55,
+  "uniqueBlobCount": 34
+}

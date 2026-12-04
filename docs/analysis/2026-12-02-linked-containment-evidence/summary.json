@@ -1,0 +1,193 @@
+{
+  "layers": [
+    {
+      "style": "control",
+      "layers": 240,
+      "drawingLayers": 201,
+      "layerOwnerCards": 32,
+      "reasons": {
+        "Viewport": 2,
+        "OverflowScrolling": 39,
+        "RootScroller": 1,
+        "Overlap": 199
+      },
+      "guards": {
+        "geometry": {
+          "scrollLeft": 150,
+          "headerTopDelta": 0,
+          "pinLeftDelta": 0
+        },
+        "contextMenuPortalled": true,
+        "contextMenuActionable": true
+      }
+    },
+    {
+      "style": "paint",
+      "layers": 240,
+      "drawingLayers": 201,
+      "layerOwnerCards": 32,
+      "reasons": {
+        "Viewport": 2,
+        "OverflowScrolling": 39,
+        "RootScroller": 1,
+        "Overlap": 199
+      },
+      "guards": {
+        "geometry": {
+          "scrollLeft": 150,
+          "headerTopDelta": 0,
+          "pinLeftDelta": 0
+        },
+        "contextMenuPortalled": true,
+        "contextMenuActionable": true
+      }
+    },
+    {
+      "style": "visibility",
+      "layers": 101,
+      "drawingLayers": 82,
+      "layerOwnerCards": 13,
+      "reasons": {
+        "Viewport": 2,
+        "OverflowScrolling": 19,
+        "RootScroller": 1,
+        "Overlap": 80
+      },
+      "guards": {
+        "geometry": {
+          "scrollLeft": 150,
+          "headerTopDelta": 0,
+          "pinLeftDelta": 0
+        },
+        "contextMenuPortalled": true,
+        "contextMenuActionable": true
+      }
+    }
+  ],
+  "timing": [
+    {
+      "style": "visibility",
+      "action": "Refresh corrected source",
+      "controlMedianMs": 1396.3033125000075,
+      "styleMedianMs": 1421.1198960000038,
+      "pairedMedianDeltaMs": 16.65981250000914,
+      "pairedMedianRatio": 1.0119487706869579,
+      "styleSlowerPairs": 3,
+      "pairedTaskDeltaMs": 6.483499999999864,
+      "rangeMs": [
+        -25.622083000009297,
+        51.886333000002196
+      ]
+    },
+    {
+      "style": "visibility",
+      "action": "cached table scroll",
+      "controlMedianMs": 140.2178755000059,
+      "styleMedianMs": 142.24514599999384,
+      "pairedMedianDeltaMs": 5.5705624999900465,
+      "pairedMedianRatio": 1.0398290072088514,
+      "styleSlowerPairs": 3,
+      "pairedTaskDeltaMs": 5.288500000000251,
+      "rangeMs": [
+        -26.335458999994444,
+        29.585707999998704
+      ]
+    },
+    {
+      "style": "visibility",
+      "action": "whole-workflow renderer TaskDuration",
+      "pairedMedianDeltaMs": 72.62300000000084,
+      "pairedMedianRatio": 1.0389504693560394,
+      "styleSlowerPairs": 4
+    },
+    {
+      "style": "paint",
+      "action": "Refresh corrected source",
+      "controlMedianMs": 1427.585770500009,
+      "styleMedianMs": 1421.6410205000066,
+      "pairedMedianDeltaMs": -37.30702050001128,
+      "pairedMedianRatio": 0.9736449815852932,
+      "styleSlowerPairs": 1,
+      "pairedTaskDeltaMs": -6.614499999999968,
+      "rangeMs": [
+        -82.90008400000806,
+        30.12054200001876
+      ]
+    },
+    {
+      "style": "paint",
+      "action": "cached table scroll",
+      "controlMedianMs": 140.07831200001237,
+      "styleMedianMs": 125.47379150000052,
+      "pairedMedianDeltaMs": -20.699166500009596,
+      "pairedMedianRatio": 0.8609150271045891,
+      "styleSlowerPairs": 0,
+      "pairedTaskDeltaMs": -10.48350000000009,
+      "rangeMs": [
+        -29.048416000034194,
+        -7.908374999999069
+      ]
+    },
+    {
+      "style": "paint",
+      "action": "whole-workflow renderer TaskDuration",
+      "pairedMedianDeltaMs": 5.7320000000015625,
+      "pairedMedianRatio": 1.0030518219550324,
+      "styleSlowerPairs": 2
+    }
+  ],
+  "webkit": [
+    {
+      "style": "control",
+      "browserVersion": "26.5",
+      "guards": {
+        "collapsedControlsActionable": true,
+        "nativeCardResize": true,
+        "nativeCardDrag": true,
+        "restoredLayout": true,
+        "contextMenuPortalledActionable": true,
+        "geometry": {
+          "scrollLeft": 150,
+          "headerTopDelta": 0,
+          "pinLeftDelta": 0,
+          "contentVisibility": "visible"
+        }
+      }
+    },
+    {
+      "style": "visibility",
+      "browserVersion": "26.5",
+      "guards": {
+        "collapsedControlsActionable": true,
+        "nativeCardResize": true,
+        "nativeCardDrag": true,
+        "restoredLayout": true,
+        "contextMenuPortalledActionable": true,
+        "geometry": {
+          "scrollLeft": 150,
+          "headerTopDelta": 0,
+          "pinLeftDelta": 0,
+          "contentVisibility": "auto"
+        }
+      }
+    },
+    {
+      "style": "paint",
+      "browserVersion": "26.5",
+      "guards": {
+        "collapsedControlsActionable": true,
+        "nativeCardResize": true,
+        "nativeCardDrag": true,
+        "restoredLayout": true,
+        "contextMenuPortalledActionable": true,
+        "geometry": {
+          "scrollLeft": 150,
+          "headerTopDelta": 0,
+          "pinLeftDelta": 0,
+          "contentVisibility": "visible",
+          "contain": "layout paint"
+        }
+      }
+    }
+  ]
+}
