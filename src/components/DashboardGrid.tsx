@@ -404,8 +404,9 @@ function BackendSourceRunner({ card, dashboard }: { card: DashboardCard; dashboa
     if (failed) tableExecutionStore.setBackendRows(dashboard.id, card.id, new Error(error ?? "Request failed"));
     else if (agOk && status === "ready" && data !== null) {
       if (ag) tableExecutionStore.setBackendRows(dashboard.id, card.id, data, { spec: ag.table, pivot: ag.pivot, sorting: ag.sorting });
+      else if (fiscalRows.finishLabels) return tableExecutionStore.setBackendRows(dashboard.id, card.id, data, { finishLabels: fiscalRows.finishLabels });
       else tableExecutionStore.setBackendRows(dashboard.id, card.id, data);
     }
-  }, [dashboard.id, card.id, data, status, failed, error, ag, agOk]);
+  }, [dashboard.id, card.id, data, status, failed, error, ag, agOk, fiscalRows.finishLabels]);
   return null;
 }

@@ -67,7 +67,7 @@ export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, 
   }, [dashboardId, widgetId, owned, owner, data, spec, definition, selection, current.active, current.ready, current.status]);
   const snapshot = completed?.owner === owner ? completed.snapshot : undefined;
   const revisionChanged = owned && snapshot && current.active && (['input', 'model', 'output'] as const).some(key => snapshot.revision[key] !== current.active![key]);
-  const updating = transferring || revisionChanged || (owned ? current.status === 'updating' || current.stale : sourceLoading);
+  const updating = transferring || revisionChanged || (owned && (current.status === 'updating' || current.stale)) || sourceLoading;
   return <div className="statement-view">
     {error || sourceError || (owned && current.error) ? <p role="alert">{error ?? (owned ? current.error : 'Statement source could not be refreshed.')}</p> : null}
     {snapshot && updating ? <p role="status">Updating Statement — showing completed data (stale).</p> : null}
