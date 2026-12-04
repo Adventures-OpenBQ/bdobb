@@ -98,6 +98,16 @@ describe("ChartRenderer", () => {
     expect(screen.getByTestId("chart-plot").parentElement).not.toHaveClass("chart-mesh-viewport");
   });
 
+  it("keeps a portrait axis key for the mesh scene's own vertical axis title", () => {
+    const { rerender } = render(<ChartRenderer data={{
+      data: [{ type: "mesh3d", scene: "scene2" }],
+      layout: { scene2: { zaxis: { title: { text: "IV" } } } },
+    }} />);
+    expect(screen.getByText("Vertical axis: IV")).toHaveClass("chart-mesh-axis-title");
+    rerender(<ChartRenderer data={{ data: [{ type: "mesh3d" }], layout: {} }} />);
+    expect(screen.queryByText(/Vertical axis:/)).toBeNull();
+  });
+
   it("draws a native figure whose traces are all registered types", () => {
     const native = {
       data: [

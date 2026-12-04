@@ -70,6 +70,7 @@ import { ParamControls } from "./ParamControls";
 import { MenuPanel } from "./RowContextMenu";
 import { WidgetFormPanel } from "./WidgetFormPanel";
 import { WidgetTabs } from "./WidgetTabs";
+import type { MeshCameraMemory } from "../lib/meshCamera";
 import { ChartRenderer } from "./renderers/ChartRenderer";
 import { ClockRenderer } from "./renderers/ClockRenderer";
 import { ErrorState } from "./renderers/ErrorState";
@@ -210,6 +211,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const dashboardId = dashboard?.id ?? "";
   /** In the docks: locked, or in the Locked Widgets editor. */
   const inDocks = dashboardId === DOCKS_ID;
+  const meshCamera = useMemo(() => ({
+    owner: JSON.stringify([dashboardId, card.id, card.widgetId, backend?.id]),
+    current: null as MeshCameraMemory["current"],
+  }), [dashboardId, card.id, card.widgetId, backend?.id]);
   const executionView = useTableView(dashboardId, card.id);
   const allBackends = useBackendsStore((s) => s.backends);
   const [chooseSource, setChooseSource] = useState(false);
@@ -1489,6 +1494,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     if (view === "chart") return <ChartRenderer
         data={tableRows(data, tableSpec) ?? data}
         uirevision={paramsKey(query)}
+        meshCamera={meshCamera}
         columns={tableSpec?.columns}
         chartType={widget?.chartView?.chartType}
       />;
@@ -1562,6 +1568,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         return <ChartRenderer
         data={data}
         uirevision={paramsKey(query)}
+        meshCamera={meshCamera}
         columns={widget?.table?.columns}
         chartType={widget?.chartView?.chartType}
       />;
