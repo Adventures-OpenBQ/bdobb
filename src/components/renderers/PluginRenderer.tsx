@@ -13,7 +13,7 @@ import { StreamRelayImpl } from "../../lib/plugins/streams";
 import { createStreamResolver } from "../../lib/plugins/streamResolver";
 import { capabilitiesTrait, dispatchCommand, RateLimiter, type CommandContext } from "../../lib/plugins/commands";
 import { usePluginHandles } from "../../lib/plugins/exports";
-import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
+import { NOTIFY_RATE, pluginWriteFits, SERVER_CALL_RATE } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
@@ -52,7 +52,7 @@ function findChartStreamBackend(): { backend: BackendConfig; widget: WidgetDef }
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
-export function PluginRenderer({ data, card, resolved, settingsHost, backend, effectiveParams = card.params, boundParams, onParamEdit }: Props) {
+export function PluginRenderer({ widget, data, card, resolved, settingsHost, backend, effectiveParams = card.params, boundParams, onParamEdit }: Props) {
   const onPlatform = isPluginHostPlatform();
   const mode = useResolvedTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -78,8 +78,8 @@ export function PluginRenderer({ data, card, resolved, settingsHost, backend, ef
     [resolved.widget, data, effectiveParams, boundParams, card.plugin, mode],
   );
   // Read by the host's callbacks, which outlive the render that created them.
-  const latest = useRef({ card, traits, mode, resolved, backend, effectiveParams, onParamEdit });
-  latest.current = { card, traits, mode, resolved, backend, effectiveParams, onParamEdit };
+  const latest = useRef({ card, traits, mode, resolved, widget, backend, effectiveParams, onParamEdit });
+  latest.current = { card, traits, mode, resolved, widget, backend, effectiveParams, onParamEdit };
   // resolvePluginType returns a fresh wrapper per call: the host restarts only when the plugin itself changes,
   // since the frame posts ws-shell-ready once per load and a restarted host would never hear it again.
   const { id: pluginId, version } = resolved.plugin;
@@ -116,8 +116,11 @@ export function PluginRenderer({ data, card, resolved, settingsHost, backend, ef
     const commands: CommandContext = {
       plugin: start.resolved.plugin,
       get backend() { return latest.current.backend; },
+      get widget() { return latest.current.widget; },
+      get params() { return latest.current.effectiveParams; },
       permissions: start.resolved.widget.permissions,
       notifyLimiter: new RateLimiter(NOTIFY_RATE.perSecond, NOTIFY_RATE.burst),
+      queryLimiter: new RateLimiter(SERVER_CALL_RATE.perSecond, SERVER_CALL_RATE.burst),
       notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
     };
     // The relay is wired once the host exists: its emit posts to this card's frame. Only a granted widget gets one.

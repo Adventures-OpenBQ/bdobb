@@ -301,6 +301,8 @@ export type WidgetDef = {
   category: string;
   subCategory: string;
   endpoint: string;
+  /** `"POST"` when widgets.json says so: the only method a plugin's core:data:query may use. */
+  method?: "POST";
   /** A live_grid widget's WebSocket path; absent means "not a live grid". */
   wsEndpoint?: string;
   /** Explicit backend capability; legacy quote folding stays separate. */

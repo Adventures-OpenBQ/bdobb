@@ -1,14 +1,14 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 // The host commands a plugin module may invoke. Ported in part from upstream frontend/src/plugins/authority.ts
-// and PluginWidget.tsx (Apache-2.0): five commands are carried out, every other name answers `unavailable`.
+// and PluginWidget.tsx (Apache-2.0): the commands in IMPLEMENTED are carried out, every other name answers `unavailable`.
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { fetchSnapshotPng, fetchWidgetPath } from "../dataClient";
-import type { BackendConfig } from "../types";
+import { postWidgetQuery } from "../dataClient";
+import type { BackendConfig, WidgetDef } from "../types";
 import { logError } from "../logger";
 import { saveBinaryFile } from "../saveTextFile";
-import { COMMAND_TIMEOUT_MS, LINK_PROTOCOLS, MAX_CLIPBOARD_BYTES, MAX_NOTIFY_LENGTH, NOTIFY_LEVELS } from "./limits";
+import { LINK_PROTOCOLS, MAX_CLIPBOARD_BYTES, MAX_NOTIFY_LENGTH, MAX_QUERY_BODY_BYTES, NOTIFY_LEVELS, persistedBytes } from "./limits";
 import type { InstalledPlugin } from "./manifest";
 import { BundleIntegrityError, isSafePath, loadAsset } from "./packages";
 import { CommandError, MAX_EXPORT_BYTES } from "./protocol";
@@ -26,9 +26,14 @@ export interface StreamRelay {
 export type CommandContext = {
   plugin: InstalledPlugin;
   backend?: BackendConfig;
+  /** The card's widget (its widgets.json endpoint) and params: the request core:data:query posts to. */
+  widget?: WidgetDef;
+  params?: Record<string, string>;
   /** The widget's manifest permissions. */
   permissions: readonly string[];
   notifyLimiter: RateLimiter;
+  /** core:data:query's allowance: upstream's server-call rate, per card. */
+  queryLimiter: RateLimiter;
   notify(level: NotifyLevel, text: string, label: string): void;
   streams?: StreamRelay;
 };
@@ -37,7 +42,7 @@ type Result = { value: unknown; buffers?: ArrayBuffer[] };
 
 // The permission each implemented command needs (upstream COMMAND_PERMISSIONS, cut to what this host carries out).
 const IMPLEMENTED: Record<string, string> = {
-  "core:backend:call": "core:backend:call",
+  "core:data:query": "core:data:query",
   "core:backend:stream:open": "core:backend:stream",
   "core:backend:stream:send": "core:backend:stream",
   "core:backend:stream:close": "core:backend:stream",
@@ -48,7 +53,8 @@ const IMPLEMENTED: Record<string, string> = {
   "core:download:save": "core:download:save",
 };
 // Permissions of upstream commands this host does not carry out; left out of `capabilities` so a module degrades.
-const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:data:query", "core:presets"];
+// core:backend:call is upstream's call to a plugin's own bundled server, which this host has none of.
+const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:backend:call", "core:presets"];
 
 // Advertised only with core:backend:stream, so a module sees a stream exists only when it may open one.
 const STREAM_CAPABILITIES = ["stream:chart-stream", "stream:study-series"];
@@ -112,18 +118,6 @@ function linkOf(url: unknown): string {
 /** The query parameters a chart may pass to ta_snapshot; the study-series stream accepts the same set. */
 export const TA_SNAPSHOT_PARAMS: readonly string[] = ["symbol", "interval", "source", "macro", "indicators", "anchor", "start", "end", "provider", "basis", "session", "warmup"];
 
-// Chart reads always use the configured card backend and its host-owned credentials.
-const chartReads: Record<string, readonly string[]> = {
-  series: ["symbol", "interval", "start", "end", "provider", "session"],
-  ta_registry: [],
-  ta_snapshot: TA_SNAPSHOT_PARAMS,
-  symbol_meta: ["symbol"],
-};
-
-const savedChart = /^charts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// The one binary read: a saved chart's snapshot PNG. Nothing else reaches the network as bytes.
-const snapshotPng = /^charts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/snapshots\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/;
-
 async function run(ctx: CommandContext, name: string, args: Record<string, unknown>, buffers: ArrayBuffer[]): Promise<Result> {
   switch (name) {
     case "core:backend:stream:open":
@@ -137,30 +131,21 @@ async function run(ctx: CommandContext, name: string, args: Record<string, unkno
       if (!ctx.streams) return fail("unavailable", "Live streams are not available");
       ctx.streams.close(args as { id: unknown });
       return { value: {} };
-    case "core:backend:call": {
-      const { path, params = {} } = args;
-      if (typeof path !== "string") return fail("invalid_args", "Expected a chart data path");
-      if (snapshotPng.test(path)) {
-        if (!ctx.backend) return fail("unavailable", "The chart has no connected backend");
-        if (!(typeof params === "object" && params !== null && !Array.isArray(params) && Object.keys(params).length === 0))
-          return fail("invalid_args", "The snapshot path takes no parameters");
-        const result = await fetchSnapshotPng(ctx.backend, path, AbortSignal.timeout(COMMAND_TIMEOUT_MS));
-        // fetchSnapshotPng's bytes own their whole buffer (readCapped), so it is exactly the PNG.
-        return result.status === 404 ? { value: { status: 404 } } : { value: { status: 200 }, buffers: [result.bytes.buffer as ArrayBuffer] };
-      }
-      const permitted = Object.hasOwn(chartReads, path) ? chartReads[path] : savedChart.test(path) ? [] : undefined;
-      if (!permitted)
-        return fail("out_of_scope", "Only chart data endpoints are available");
-      if (!ctx.backend) return fail("unavailable", "The chart has no connected backend");
-      if (!params || typeof params !== "object" || Array.isArray(params))
-        return fail("invalid_args", "Expected chart query parameters");
-      const query: Record<string, string> = {};
-      for (const [name, value] of Object.entries(params)) {
-        if (!permitted.includes(name) || typeof value !== "string")
-          return fail("invalid_args", "Unexpected chart query parameter");
-        query[name] = value;
-      }
-      return { value: await fetchWidgetPath(ctx.backend, path, query) };
+    case "core:data:query": {
+      // Upstream dataQueryRequest's checks, in its order; the card's params stay query values, so the body is msg.body.
+      const { body } = args;
+      if (typeof body !== "object" || body === null || Array.isArray(body)) return fail("invalid_args", "body is an object");
+      if (persistedBytes(body) > MAX_QUERY_BODY_BYTES) fail("too_large", `body is limited to ${MAX_QUERY_BODY_BYTES / 1024} KiB`);
+      const { backend, widget, params = {} } = ctx;
+      if (!backend || !widget) return fail("unavailable", "the widget has no endpoint");
+      if (widget.method !== "POST") fail("unavailable", "the widget's endpoint takes no body, because its method is not POST");
+      const declared = Object.keys(body).find((key) => widget.params.some((p) => p.paramName === key));
+      if (declared) fail("out_of_scope", `${declared} is a param of the widget, which the user sets`);
+      if (!ctx.queryLimiter.take()) fail("rate_limited", "too many server calls");
+      const value = await postWidgetQuery(backend, widget, params, body as Record<string, unknown>);
+      // shortcut: a text answer is refused by its type, so a bare JSON string is too; check the content type if one is ever sent.
+      if (typeof value === "string") fail("unavailable", "the endpoint's answer is not JSON");
+      return { value };
     }
     case "core:asset:read": {
       const path = args.path;

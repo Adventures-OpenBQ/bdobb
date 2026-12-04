@@ -798,6 +798,16 @@ export async function fetchOmniData(
   return request("POST", buildWidgetUrl(backend, widget, {}), authHeaders(backend), body);
 }
 
+/** A plugin's core:data:query: `POST <widget endpoint>?<the card's params>` with `body` as its JSON. */
+export async function postWidgetQuery(
+  backend: BackendConfig,
+  widget: WidgetDef,
+  params: Record<string, string>,
+  body: Record<string, unknown>,
+): Promise<unknown> {
+  return request("POST", buildWidgetUrl(backend, widget, params), authHeaders(backend), body);
+}
+
 /**
  * `POST <form.endpoint>?<the widget's query params>` with the form's field
  * values as the JSON body.
@@ -1092,44 +1102,6 @@ export async function fetchDocumentBytes(url: string, signal?: AbortSignal): Pro
   }
   if (!res.ok) throw new Error(describeHttpError(res.status, ""));
   return readCapped(res, DOCUMENT_MAX_BYTES, () => new Error(`document is larger than ${DOCUMENT_MAX_BYTES / (1024 * 1024)} MB`));
-}
-
-/** The most a chart snapshot PNG may be; past it the read is abandoned. */
-export const SNAPSHOT_PNG_MAX_BYTES = 16 * 1024 * 1024;
-
-/**
- * `GET {backend.baseUrl}/{path}` for a chart snapshot PNG, with the backend's
- * credential (authHeaders / applyAuthQuery) attached here, never by the
- * caller. A 404 is an answer, not a failure; any other refusal, a body that is
- * not image/png, or one over SNAPSHOT_PNG_MAX_BYTES throws. The caller owns
- * checking that `path` is the one snapshot shape it means to admit.
- */
-export async function fetchSnapshotPng(
-  backend: BackendConfig,
-  path: string,
-  signal?: AbortSignal,
-): Promise<{ status: 200; bytes: Uint8Array } | { status: 404 }> {
-  const url = applyAuthQuery(new URL(joinUrl(backend.baseUrl, path)), backend).toString();
-  let res: Response;
-  try {
-    res = await fetch(url, { headers: authHeaders(backend), connectTimeout: CONNECT_TIMEOUT_MS, signal });
-  } catch (err) {
-    throw new Error(safeNetworkErrorMessage(url, err));
-  }
-  if (res.status === 404) {
-    void res.body?.cancel().catch(() => {});
-    return { status: 404 };
-  }
-  if (!res.ok) {
-    void res.body?.cancel().catch(() => {});
-    throw new Error(describeHttpError(res.status, ""));
-  }
-  if (res.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "image/png") {
-    void res.body?.cancel().catch(() => {});
-    throw new Error("the snapshot is not a PNG");
-  }
-  const bytes = await readCapped(res, SNAPSHOT_PNG_MAX_BYTES, () => new Error(`snapshot is larger than ${SNAPSHOT_PNG_MAX_BYTES / (1024 * 1024)} MB`));
-  return { status: 200, bytes };
 }
 
 /**
