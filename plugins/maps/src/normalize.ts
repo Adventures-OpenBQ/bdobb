@@ -38,7 +38,7 @@ function location(value: unknown) {
 }
 function display(row: RecordValue, mapping: RecordValue) {
   const d: RecordValue = {};
-  for (const key of ["label","value","size","height","marker","markerColor","tag","category","meaning"]) {
+  for (const key of ["label","value","radius","size","height","marker","markerColor","tag","category","meaning"]) {
     const field = typeof mapping[key] === "string" ? mapping[key] as string : key;
     if (field in row) d[key] = row[field];
   }
@@ -122,6 +122,7 @@ export function normalizeMap(payload: unknown, mapping: unknown = {}, _params: R
     if(!["geojson","regions","points","lines","flows","heat","clusters","columns","source"].includes(kind))fail(`layer kind ${kind}`);
     const l: MapLayer={id,kind,name:typeof layer.name==="string" ? layer.name : result.title ?? kind,visible:layer.visible!==false,opacity:layer.opacity===undefined ? 1 : finite(layer.opacity) && layer.opacity>=0 && layer.opacity<=1 ? layer.opacity : fail("opacity"),features:[]};
     const units=layer.valueLabel ?? p.valueLabel ?? data.valueLabel;if(typeof units==="string")l.valueLabel=units;
+    if (kind === "points" && typeof layer.pointColor === "string" && /^#[a-f0-9]{6}$/i.test(layer.pointColor)) l.pointColor = layer.pointColor;
     if(kind==="source")l.source=declared(layer.source);
     else if(kind==="geojson")l.features=geoFeatures(layer,data,id);
     else if(layer.rows && kind==="regions") {

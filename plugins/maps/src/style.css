@@ -28,3 +28,7 @@
 .bdobb-maps-table caption,.bdobb-maps-table th {font-weight:600;text-align:start}
 .bdobb-maps-table th,.bdobb-maps-table td {padding:4px 6px;border-bottom:1px solid #8191a055;white-space:pre-line}
 @media(max-width:560px){.bdobb-maps[data-table]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,3fr) minmax(0,2fr) auto;grid-template-areas:"controls" "map" "table" "status"}}
+
+.map-event-hover { pointer-events: none; }
+.map-event-hover .maplibregl-popup-content,
+.map-event-details .maplibregl-popup-content { white-space: pre-line; color: #172131; }

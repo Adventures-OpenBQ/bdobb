@@ -3,7 +3,7 @@ export type RecordValue = Record<string, unknown>;
 export type Geometry = { type: string; coordinates?: unknown; geometries?: Geometry[] };
 export type MapFeature = { id: string; geometry: Geometry | null; properties: RecordValue; display: RecordValue; location?: RecordValue; time?: unknown };
 export type MapLayer = {
-  id: string; kind: string; name: string; visible: boolean; opacity: number; valueLabel?: string;
+  id: string; kind: string; name: string; visible: boolean; opacity: number; valueLabel?: string; pointColor?: string;
   valueDomain?: [number,number]; features: MapFeature[]; regions?: { set: string; items: RecordValue[]; within?: unknown }; flows?: RecordValue[]; source?: string;
 };
 export type MapTable = {title?:string; headers:string[]; rows:(string|number|null)[][]};
