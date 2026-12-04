@@ -99,3 +99,25 @@ hours, so tick volume and CPU are not comparable with the first run.
 
 Not covered in this run: study lag behind candles (not measured), a direct
 connection to the chart server using its own ticket, iPad.
+
+## Cause of the 60-second chart socket turnover (2026-12-04)
+
+Captured with temporary logging in throwaway copies of the gateway and
+live-grid. Every candle subscription, the host's Live Chart included, is ended
+by live-grid with `resync_required`, reason `coverage_lost`, all in the same
+second, once a minute. The readers then close and resubscribe from a fresh
+snapshot. The gateway and the relay close nothing.
+
+The trigger is live-grid's rolling-window prune of kdb ticks, which runs every
+60 seconds (`PRUNE_INTERVAL`, `live-grid/app/feeds.py`). Each prune moves the
+retained window's old edge and, in the kdb chart source
+(`openbq_kdb/q/chartstream.q` and `api.q`, pinned from openbq-kdb `647d7df`):
+
+- sets `.chart.pruneH` to the current sequence, after which any cursor behind
+  it is answered `coverage_lost`; and
+- raises the floor of every candle view whose `start` is older than the window,
+  which is reported as an unavailable bucket and turned into `coverage_lost` by
+  `chart_stream_pump.py`.
+
+Ticks dropped at the 48-hour edge therefore end subscriptions that only care
+about the newest candle. Not fixed here.
