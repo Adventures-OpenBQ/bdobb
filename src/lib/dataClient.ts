@@ -122,6 +122,22 @@ export function buildWidgetWsUrl(backend: BackendConfig, widget: WidgetDef): str
   return applyAuthQuery(url, backend).toString();
 }
 
+/**
+ * The ws:// URL a plugin's core:data:stream opens: `data.streamEndpoint` with the widget's DECLARED params as query
+ * values, empty ones left out (as upstream builds it), then a query-placed credential. A header credential goes by
+ * ticket (ticketedWsUrl). Null when the widget names no stream.
+ */
+export function buildWidgetStreamUrl(backend: BackendConfig, widget: WidgetDef, params: Record<string, string>): string | null {
+  if (!widget.streamEndpoint) return null;
+  const url = new URL(joinUrl(backend.baseUrl, widget.streamEndpoint));
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  for (const p of widget.params) {
+    const value = params[p.paramName] ?? p.value ?? "";
+    if (value !== "") url.searchParams.set(p.paramName, value);
+  }
+  return applyAuthQuery(url, backend).toString();
+}
+
 /** Only a header credential needs a ticket: a query one rides the URL, a cookie none. */
 export const wantsSocketTicket = (backend: BackendConfig): boolean =>
   backend.authLocation === "header" && !!backend.headerName && !!backend.headerValue;
@@ -744,7 +760,9 @@ export async function fetchWidgetData(
   const headers = authHeaders(backend);
   onRequest?.(requestUrl, headers);
   let response: ResponseHead | undefined;
-  const payload = await request("GET", requestUrl, headers, undefined, {
+  // A widget declared POST is fetched as upstream fetches it: POST, params in the query, an empty JSON body.
+  const post = widget.method === "POST";
+  const payload = await request(post ? "POST" : "GET", requestUrl, headers, post ? {} : undefined, {
     signal, onResponse: head => { response = head; },
   });
   signal?.throwIfAborted();

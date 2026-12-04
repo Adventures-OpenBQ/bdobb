@@ -16,7 +16,7 @@ vi.mock("./packages", async (actual) => ({ ...(await actual<object>()), loadAsse
 vi.mock("../dataClient", () => ({ postWidgetQuery: vi.fn() }));
 import { postWidgetQuery } from "../dataClient";
 import type { BackendConfig, WidgetDef } from "../types";
-import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext, type StreamRelay } from "./commands";
+import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
 import { BundleIntegrityError } from "./packages";
 import { MAX_QUERY_BODY_BYTES, SERVER_CALL_RATE } from "./limits";
 import { MAX_EXPORT_BYTES } from "./protocol";
@@ -287,39 +287,6 @@ describe("cleanFilename", () => {
   });
 });
 
-describe("core:backend:stream", () => {
-  const ctxNoStreamPerm = make(ALL);
-  const ctxGrantedNoRelay = make(["core:backend:stream"]);
-  const fakeRelay = () => {
-    const calls: string[] = [];
-    const relay: StreamRelay = {
-      open: async () => (calls.push("open"), { id: "s1" }),
-      send: () => void calls.push("send"),
-      close: () => void calls.push("close"),
-      dispose: () => void calls.push("dispose"),
-    };
-    return { ...relay, calls };
-  };
-  test("stream open without the permission is not_granted", async () => {
-    await expect(dispatchCommand(ctxNoStreamPerm, "core:backend:stream:open", { stream: "chart-stream" })).rejects.toMatchObject({ code: "not_granted" });
-  });
-  test("stream open with no relay is unavailable", async () => {
-    for (const name of ["open", "send", "close"])
-      await expect(dispatchCommand(ctxGrantedNoRelay, `core:backend:stream:${name}`, { stream: "chart-stream" })).rejects.toMatchObject({ code: "unavailable" });
-  });
-  test("stream commands route to ctx.streams", async () => {
-    const relay = fakeRelay();
-    const ctxGranted = { ...ctxGrantedNoRelay, streams: relay };
-    expect(await dispatchCommand(ctxGranted, "core:backend:stream:open", { stream: "chart-stream" })).toEqual({ value: { id: "s1" } });
-    expect(await dispatchCommand(ctxGranted, "core:backend:stream:send", { id: "s1", text: "{}" })).toEqual({ value: {} });
-    expect(await dispatchCommand(ctxGranted, "core:backend:stream:close", { id: "s1" })).toEqual({ value: {} });
-    expect(relay.calls).toEqual(["open", "send", "close"]);
-  });
-});
-
-test("capabilitiesTrait advertises the streams only when the permission is granted", () => {
-  expect(capabilitiesTrait(["core:backend:call"])).not.toContain("stream:chart-stream");
-  const caps = capabilitiesTrait(["core:backend:call", "core:backend:stream"]);
-  expect(caps).toEqual(expect.arrayContaining(["stream:chart-stream", "stream:study-series", "core:backend:stream"]));
-  expect(caps).toEqual([...caps].sort());
+test("capabilitiesTrait is the sorted permissions plus core:default", () => {
+  expect(capabilitiesTrait(["core:data:stream", "core:data:query"])).toEqual(["core:data:query", "core:data:stream", "core:default"]);
 });

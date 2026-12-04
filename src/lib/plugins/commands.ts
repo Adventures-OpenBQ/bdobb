@@ -15,14 +15,6 @@ import { CommandError, MAX_EXPORT_BYTES } from "./protocol";
 
 export type NotifyLevel = (typeof NOTIFY_LEVELS)[number];
 
-/** The host-owned live-stream relay behind core:backend:stream:*. It validates its own arguments and throws CommandError. */
-export interface StreamRelay {
-  open(args: { stream: unknown; params?: unknown }): Promise<{ id: string }>;
-  send(args: { id: unknown; text: unknown }): void;
-  close(args: { id: unknown }): void;
-  dispose(): void;
-}
-
 export type CommandContext = {
   plugin: InstalledPlugin;
   backend?: BackendConfig;
@@ -35,7 +27,6 @@ export type CommandContext = {
   /** core:data:query's allowance: upstream's server-call rate, per card. */
   queryLimiter: RateLimiter;
   notify(level: NotifyLevel, text: string, label: string): void;
-  streams?: StreamRelay;
 };
 
 type Result = { value: unknown; buffers?: ArrayBuffer[] };
@@ -43,9 +34,6 @@ type Result = { value: unknown; buffers?: ArrayBuffer[] };
 // The permission each implemented command needs (upstream COMMAND_PERMISSIONS, cut to what this host carries out).
 const IMPLEMENTED: Record<string, string> = {
   "core:data:query": "core:data:query",
-  "core:backend:stream:open": "core:backend:stream",
-  "core:backend:stream:send": "core:backend:stream",
-  "core:backend:stream:close": "core:backend:stream",
   "core:asset:read": "core:default",
   "core:ui:notify": "core:ui:notify",
   "core:ui:open-link": "core:ui:open-link",
@@ -56,13 +44,9 @@ const IMPLEMENTED: Record<string, string> = {
 // core:backend:call is upstream's call to a plugin's own bundled server, which this host has none of.
 const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:backend:call", "core:presets"];
 
-// Advertised only with core:backend:stream, so a module sees a stream exists only when it may open one.
-const STREAM_CAPABILITIES = ["stream:chart-stream", "stream:study-series"];
-
 /** The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run. */
 export function capabilitiesTrait(permissions: readonly string[]): string[] {
   const caps = [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p));
-  if (permissions.includes("core:backend:stream")) caps.push(...STREAM_CAPABILITIES);
   return caps.sort();
 }
 
@@ -115,22 +99,8 @@ function linkOf(url: unknown): string {
   return parsed.toString();
 }
 
-/** The query parameters a chart may pass to ta_snapshot; the study-series stream accepts the same set. */
-export const TA_SNAPSHOT_PARAMS: readonly string[] = ["symbol", "interval", "source", "macro", "indicators", "anchor", "start", "end", "provider", "basis", "session", "warmup"];
-
 async function run(ctx: CommandContext, name: string, args: Record<string, unknown>, buffers: ArrayBuffer[]): Promise<Result> {
   switch (name) {
-    case "core:backend:stream:open":
-      if (!ctx.streams) return fail("unavailable", "Live streams are not available");
-      return { value: await ctx.streams.open(args as { stream: unknown; params?: unknown }) };
-    case "core:backend:stream:send":
-      if (!ctx.streams) return fail("unavailable", "Live streams are not available");
-      ctx.streams.send(args as { id: unknown; text: unknown });
-      return { value: {} };
-    case "core:backend:stream:close":
-      if (!ctx.streams) return fail("unavailable", "Live streams are not available");
-      ctx.streams.close(args as { id: unknown });
-      return { value: {} };
     case "core:data:query": {
       // Upstream dataQueryRequest's checks, in its order; the card's params stay query values, so the body is msg.body.
       const { body } = args;

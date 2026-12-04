@@ -8,19 +8,21 @@ const platform = vi.hoisted(() => ({ on: true }));
 vi.mock("../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platform.on }));
 const loadBundle = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/plugins/packages", async (actual) => ({ ...(await actual<object>()), loadBundle }));
+// The credential path: a fresh ticket per (re)connect, added host-side.
+const ticketedWsUrl = vi.hoisted(() => vi.fn(async (_backend: unknown, url: string) => `${url}&ticket=T`));
+vi.mock("../../lib/dataClient", async (actual) => ({ ...(await actual<object>()), ticketedWsUrl }));
 
 import { PluginRenderer } from "./PluginRenderer";
 import { BundleIntegrityError } from "../../lib/plugins/packages";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { SHELL_READY } from "../../lib/plugins/protocol";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
-import type { DashboardCard, WidgetDef } from "../../lib/types";
+import type { BackendConfig, DashboardCard, WidgetDef } from "../../lib/types";
 import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useDashboardStore } from "../../stores/dashboardStore";
 import { MAX_CONFIG_BYTES } from "../../lib/plugins/limits";
 import { usePluginHandles } from "../../lib/plugins/exports";
-import { StreamRelayImpl } from "../../lib/plugins/streams";
 
 // Synchronous stand-in for MessageChannel, as in host.test.ts.
 class FakePort {
@@ -346,40 +348,77 @@ describe("PluginRenderer", () => {
     expect(usePluginHandles.getState().live[card.id]).toBeUndefined();
   });
 
-  describe("live streams", () => {
-    const streaming: ResolvedPluginWidget = { ...resolved, widget: { ...resolved.widget, permissions: ["core:backend:stream"] } };
-    const open = (id: number) => guest!.postMessage({ t: "invoke", id, name: "core:backend:stream:open", msg: { stream: "nope" } });
-    async function running(r: ResolvedPluginWidget) {
-      const result = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={r} />);
+  describe("core:data:stream", () => {
+    class FakeWebSocket {
+      static all: FakeWebSocket[] = [];
+      onopen: (() => void) | null = null;
+      onmessage: ((e: { data: unknown }) => void) | null = null;
+      onclose: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      closed = false;
+      constructor(readonly url: string) {
+        FakeWebSocket.all.push(this);
+      }
+      close() {
+        this.closed = true;
+      }
+    }
+    const streaming: ResolvedPluginWidget = { ...resolved, widget: { ...resolved.widget, permissions: ["core:data:stream"] } };
+    const chart = {
+      id: "w", type: "plotly", streamEndpoint: "/arts_chart_ws",
+      params: [{ paramName: "symbol", type: "text", value: "AAPL" }, { paramName: "interval", type: "text", value: "1d" }],
+    } as unknown as WidgetDef;
+    const backend = { id: "b", name: "b", baseUrl: "http://h/charts" } as BackendConfig;
+    const events = () => sent("event").map((m) => m.content);
+    const ui = (r: ResolvedPluginWidget, widget: WidgetDef, params: Record<string, string>) => (
+      <PluginRenderer widget={widget} data={[1]} card={card} resolved={r} backend={backend} effectiveParams={params} />
+    );
+    async function running(r: ResolvedPluginWidget, widget = chart, params = { symbol: "AAPL" }) {
+      const result = await render(ui(r, widget, params));
       ready();
       send(HELLO);
       send({ t: "loaded", exports: [] });
+      await act(async () => {});
       return result;
     }
+    beforeEach(() => {
+      FakeWebSocket.all = [];
+      ticketedWsUrl.mockClear();
+      vi.stubGlobal("WebSocket", FakeWebSocket);
+    });
 
-    test("a widget holding core:backend:stream reaches the card's relay", async () => {
+    test("once the frame runs, the host opens streamEndpoint with the card's params and a ticket, and sends both events", async () => {
       await running(streaming);
-      await act(async () => void open(1));
-      // The relay answers its own refusal; a context without one would answer "unavailable".
-      expect(sent("result")).toEqual([{ t: "result", id: 1, ok: false, error: { name: "out_of_scope", message: "Unknown stream" } }]);
+      expect(FakeWebSocket.all.map((s) => s.url)).toEqual(["ws://h/charts/arts_chart_ws?symbol=AAPL&interval=1d&ticket=T"]);
+      expect(ticketedWsUrl).toHaveBeenCalledWith(backend, "ws://h/charts/arts_chart_ws?symbol=AAPL&interval=1d");
+      const socket = FakeWebSocket.all[0];
+      act(() => socket.onopen!());
+      act(() => socket.onmessage!({ data: '{"kind":"candles","type":"change","candles":[]}' }));
+      await act(() => new Promise((r) => setTimeout(r, 150)));
+      expect(events()).toEqual([
+        { kind: "workspace-event", name: "stream-status", state: "connecting" },
+        { kind: "workspace-event", name: "stream-status", state: "live" },
+        { kind: "workspace-event", name: "stream", messages: [{ kind: "candles", type: "change", candles: [] }] },
+      ]);
     });
 
-    test("a widget without the permission is refused before any relay", async () => {
-      await running(resolved);
-      await act(async () => void open(1));
-      expect(sent("result")).toEqual([{ t: "result", id: 1, ok: false, error: { name: "not_granted", message: expect.any(String) } }]);
+    test("a param change reconnects with the new query", async () => {
+      const { rerender } = await running(streaming);
+      await act(async () => void rerender(ui(streaming, chart, { symbol: "MSFT" })));
+      await act(async () => {});
+      expect(FakeWebSocket.all[0].closed).toBe(true);
+      expect(FakeWebSocket.all.map((s) => s.url).at(-1)).toBe("ws://h/charts/arts_chart_ws?symbol=MSFT&interval=1d&ticket=T");
     });
 
-    test("the relay is disposed with the host, and a widget without the permission gets none", async () => {
-      const dispose = vi.spyOn(StreamRelayImpl.prototype, "dispose");
-      try {
-        (await running(resolved)).unmount();
-        expect(dispose).not.toHaveBeenCalled();
-        (await running(streaming)).unmount();
-        expect(dispose).toHaveBeenCalledTimes(1);
-      } finally {
-        dispose.mockRestore();
-      }
+    test("closing the card closes the stream", async () => {
+      (await running(streaming)).unmount();
+      expect(FakeWebSocket.all[0].closed).toBe(true);
+    });
+
+    test("no stream opens without the permission, or without a streamEndpoint", async () => {
+      (await running(resolved)).unmount();
+      (await running(streaming, { ...chart, streamEndpoint: undefined })).unmount();
+      expect(FakeWebSocket.all).toEqual([]);
     });
   });
 });

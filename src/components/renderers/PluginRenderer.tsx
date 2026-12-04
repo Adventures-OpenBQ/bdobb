@@ -9,8 +9,8 @@ import { logError } from "../../lib/logger";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
-import { StreamRelayImpl } from "../../lib/plugins/streams";
-import { createStreamResolver } from "../../lib/plugins/streamResolver";
+import { openStream } from "../../lib/plugins/dataStream";
+import { buildWidgetStreamUrl, ticketedWsUrl } from "../../lib/dataClient";
 import { capabilitiesTrait, dispatchCommand, RateLimiter, type CommandContext } from "../../lib/plugins/commands";
 import { usePluginHandles } from "../../lib/plugins/exports";
 import { NOTIFY_RATE, pluginWriteFits, SERVER_CALL_RATE } from "../../lib/plugins/limits";
@@ -18,9 +18,7 @@ import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
 import type { BackendConfig, DashboardCard, WidgetDef } from "../../lib/types";
-import { useBackendsStore } from "../../stores/backendsStore";
 import { useDashboardStore } from "../../stores/dashboardStore";
-import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
 import { PluginSettingsForm } from "./PluginSettingsForm";
 
 const NOTICE_MS = 8000;
@@ -38,17 +36,6 @@ type Props = {
   settingsHost?: HTMLElement | null;
 };
 
-// The first chart-stream widget whose backend is online right now.
-function findChartStreamBackend(): { backend: BackendConfig; widget: WidgetDef } | undefined {
-  const { backends, statuses } = useBackendsStore.getState();
-  for (const widget of useWidgetRegistryStore.getState().widgets) {
-    if (!widget.chartStreamV1 || !widget.wsEndpoint) continue;
-    const backend = backends.find((b) => b.id === widget.backendId);
-    if (backend && statuses[backend.id] === "online") return { backend, widget };
-  }
-  return undefined;
-}
-
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
@@ -57,6 +44,8 @@ export function PluginRenderer({ widget, data, card, resolved, settingsHost, bac
   const mode = useResolvedTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);
+  // The host once its frame has loaded the module: events sent before then are dropped.
+  const [running, setRunning] = useState<PluginHostHandle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -123,8 +112,6 @@ export function PluginRenderer({ widget, data, card, resolved, settingsHost, bac
       queryLimiter: new RateLimiter(SERVER_CALL_RATE.perSecond, SERVER_CALL_RATE.burst),
       notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
     };
-    // The relay is wired once the host exists: its emit posts to this card's frame. Only a granted widget gets one.
-    let relay: StreamRelayImpl | undefined;
     const handle = startPluginHost(frameWindow, {
       // A copy per mount: load transfers the buffer, which would detach the caller's.
       module: bundle.entry.slice(0),
@@ -179,21 +166,17 @@ export function PluginRenderer({ widget, data, card, resolved, settingsHost, bac
       },
       onError: (_phase, message) => setError(message),
       // Shared with the card's Export menu, which calls the module's exports on this running frame.
-      onLoaded: (exports) => usePluginHandles.setState((s) => ({ live: { ...s.live, [start.card.id]: { handle, exports } } })),
+      onLoaded: (exports) => {
+        usePluginHandles.setState((s) => ({ live: { ...s.live, [start.card.id]: { handle, exports } } }));
+        setRunning(handle);
+      },
       onLog: () => {},
       onCsp: () => {},
     });
-    if (start.resolved.widget.permissions.includes("core:backend:stream")) {
-      relay = new StreamRelayImpl({
-        resolve: createStreamResolver({ cardBackend: () => latest.current.backend, findChartStreamBackend }),
-        emit: (events) => handle.sendEvent(events),
-      });
-      commands.streams = relay;
-    }
     handle.setScheme(start.mode);
     hostRef.current = handle;
     return () => {
-      relay?.dispose();
+      setRunning(null);
       handle.dispose();
       hostRef.current = null;
       usePluginHandles.setState((s) => {
@@ -203,6 +186,28 @@ export function PluginRenderer({ widget, data, card, resolved, settingsHost, bac
       });
     };
   }, [onPlatform, bundle, pluginId, version, widgetId]);
+
+  // core:data:stream (upstream PluginWidget): one host-owned socket per card while its frame runs, reopened when the
+  // address (the widget's params) changes. The ticket is asked per connect; nothing credential-bearing reaches the frame.
+  const streamUrl = useMemo(() => {
+    if (!backend || !resolved.widget.permissions.includes("core:data:stream")) return null;
+    try {
+      return buildWidgetStreamUrl(backend, widget, effectiveParams);
+    } catch {
+      return null; // a malformed saved backend URL: no stream, the widget polls
+    }
+  }, [backend, widget, effectiveParams, resolved.widget.permissions]);
+  useEffect(() => {
+    if (!streamUrl || !running) return;
+    const opened = openStream(
+      () => (latest.current.backend ? ticketedWsUrl(latest.current.backend, streamUrl) : Promise.reject(new Error("no backend"))),
+      {
+        onMessages: (messages) => running.sendEvent({ kind: "workspace-event", name: "stream", messages }),
+        onState: (state, retryIn) => running.sendEvent({ kind: "workspace-event", name: "stream-status", state, retryIn }),
+      },
+    );
+    return () => opened.close();
+  }, [streamUrl, running]);
 
   // Live updates go to the running frame; the frame is never remounted for them.
   useEffect(() => {

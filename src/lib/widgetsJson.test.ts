@@ -51,6 +51,12 @@ describe("normalizeWidgets", () => {
     expect(w.params).toHaveLength(2);
   });
 
+  it("reads data.streamEndpoint, the core:data:stream socket path", () => {
+    const { widgets: [w] } = normalizeWidgets({ c: { endpoint: "/series", data: { streamEndpoint: "/arts_chart_ws" } } }, "b1");
+    expect(w.streamEndpoint).toBe("/arts_chart_ws");
+    expect(normalizeWidgets(raw, "b1").widgets[0].streamEndpoint).toBeUndefined();
+  });
+
   it("passes a param's groupType through when it is a non-empty string, and drops anything else", () => {
     const { widgets } = normalizeWidgets(
       {

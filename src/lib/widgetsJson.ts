@@ -644,6 +644,7 @@ export function normalizeWidgets(
       gridData: toGridData(w.gridData),
       params,
       dataKey: data && typeof data.dataKey === "string" ? data.dataKey : undefined,
+      streamEndpoint: data && typeof data.streamEndpoint === "string" && data.streamEndpoint !== "" ? data.streamEndpoint : undefined,
       table: toTable(data),
       ...(pivot ? { pivot } : {}),
       chartView: toChartView(data),
