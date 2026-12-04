@@ -42,11 +42,11 @@ const IMPLEMENTED: Record<string, string> = {
   "core:map:cancel": "core:map:resource",
 };
 // Permissions of upstream commands this host does not carry out; left out of `capabilities` so a module degrades.
-const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:data:query", "core:presets"];
+const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:data:query", "core:presets", "core:backend:stream"];
 
 /** The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run. */
 export function capabilitiesTrait(permissions: readonly string[]): string[] {
-  return [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p)).sort();
+  return [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p) && !p.startsWith("stream:")).sort();
 }
 
 /** Token bucket (upstream RateLimiter); `now` is injectable for tests. */

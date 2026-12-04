@@ -16,6 +16,17 @@ Optional Arts Charts host commands and linked parameter traits come from
 separate optional installation. Backend reads use fixed allowed paths and the
 card's configured backend, with credentials owned by the host.
 
+### Optional Art’s Charts packages
+
+On native V10, install one Art’s Charts ZIP through Settings → Plugins and
+connect the chart backend. Package 1.0.0 provides the dashboard chart and is the
+earliest of the three verified manifests. Packages 1.1.0 and 1.2.0 retain that
+widget. Their `arts_chart_snapshot` chat artifacts appear as JSON on V10.
+Drawing a snapshot requires the later plugin artifact renderer. Package 1.2.0
+polls for candles and studies on V10. Live push requires a host that advertises
+both named streams and implements the relay. All three packages declare host
+API 1 and AFM 0.11, so those version fields alone cannot establish feature support.
+
 Current source verification on December 4, 2026: 12,242 unit tests passed and
 48 skipped; typecheck, lint and production web build passed. Focused plugin host
 tests passed 57 cases. Exact unchanged Maps and portable WASM inputs permitted

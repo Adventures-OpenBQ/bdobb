@@ -109,6 +109,13 @@ describe("chart data reads", () => {
 });
 
 describe("capabilities", () => {
+  test("a widget requesting a stream still gets its polling capability on this host", async () => {
+    ctx.permissions = ["core:backend:call", "core:backend:stream", "stream:chart-stream", "stream:study-series"];
+    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:backend:call", "core:default"]);
+    for (const verb of ["open", "send", "close"])
+      await expect(dispatchCommand(ctx, `core:backend:stream:${verb}`, {})).rejects.toMatchObject({ code: "unavailable" });
+  });
+
   test("keeps the widget's non-command permissions and always has core:default", () => {
     expect(capabilitiesTrait(["core:params:write", "core:ui:notify"])).toEqual(["core:default", "core:params:write", "core:ui:notify"]);
   });
