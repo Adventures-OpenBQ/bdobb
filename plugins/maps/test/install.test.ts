@@ -22,7 +22,7 @@ test("actual built package installs, verifies entry/worker, and refuses a tamper
     expect(installed.id).toBe("bdobb-maps");expect(await listInstalledPlugins()).toHaveLength(1);
     expect((await loadBundle(installed)).entry.byteLength).toBeGreaterThan(100000);
     expect((await loadAsset(installed,"assets/worker.cjs")).byteLength).toBeGreaterThan(100000);
-    await writeFile(join(state.dir,"plugins/bdobb-maps/0.1.0/assets/worker.cjs"),"altered fixture worker");
+    await writeFile(join(state.dir,`plugins/bdobb-maps/${installed.version}/assets/worker.cjs`),"altered fixture worker");
     await expect(loadAsset(installed,"assets/worker.cjs")).rejects.toBeInstanceOf(BundleIntegrityError);
   } finally {await rm(state.dir,{recursive:true,force:true});vi.unstubAllGlobals();}
 });

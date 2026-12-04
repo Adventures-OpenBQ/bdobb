@@ -137,7 +137,7 @@ export async function render({model,el,signal,experimental}:Input) {
               add({id:`${layer.id}-line`,type:"line",source,filter:["in",["geometry-type"],["literal",["LineString","Polygon"]]],paint:{"line-color":layer.kind==="regions" ? "#546171" : palette[1],"line-width":layer.kind==="regions" ? 0.7 : 2,"line-opacity":layer.opacity}});
               const height=features.some(f=>typeof f.display.height==="number");
               if(height)add({id:`${layer.id}-height`,type:"fill-extrusion",source,filter:["==",["geometry-type"],"Polygon"],paint:{"fill-extrusion-color":layerColor(layer),"fill-extrusion-height":["coalesce",["get","height",["get","__map"]],0],"fill-extrusion-opacity":layer.opacity}});
-              add({id:`${layer.id}-points`,type:"circle",source,filter:["==",["geometry-type"],"Point"],paint:{"circle-color":layerColor(layer),"circle-radius":["case",["==",["typeof",["get","size",["get","__map"]]],"number"],["interpolate",["linear"],["get","size",["get","__map"]],0,5,500,14],6],"circle-stroke-color":"#ffffff","circle-stroke-width":1,"circle-opacity":layer.opacity}} as LayerSpecification);
+              add({id:`${layer.id}-points`,type:"circle",source,filter:["==",["geometry-type"],"Point"],paint:{"circle-color":layerColor(layer),"circle-radius":["case",["==",["typeof",["get","radius",["get","__map"]]],"number"],["number",["get","radius",["get","__map"]]],["==",["typeof",["get","size",["get","__map"]]],"number"],["interpolate",["linear"],["get","size",["get","__map"]],0,5,500,14],6],"circle-stroke-color":"#ffffff","circle-stroke-width":1,"circle-opacity":layer.opacity}} as LayerSpecification);
               if(layer.kind==="clusters")add({id:`${layer.id}-cluster`,type:"circle",source,filter:["has","point_count"],paint:{"circle-color":palette[2],"circle-radius":14}});
             }
             const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=ui.visibility[layer.id]??layer.visible;
@@ -196,7 +196,38 @@ export async function render({model,el,signal,experimental}:Input) {
           active.on("moveend",()=>{if(dead || current!==generation || resizing)return;refitOnResize=undefined;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing(),...(d.stateInsets && {stateInsets:true as const})}});});
           if(v.place)warnings.push(`Opening place “${String(v.place)}” is unavailable in the offline index.`);
           status.textContent=[`${count} features · ${d.layers.length} layers`,...warnings].join("\n");
+          // Hover on desktop, tap to pin on touch. Only explicit detail points
+          // participate; keep ordinary map feature selection unchanged.
+          const detailLayers = d.layers.filter(layer => layer.pointColor && layer.features.length)
+            .map(layer => layer.id + "-points").filter(id => active.getLayer(id));
+          let hover: Popup | undefined;
+          let pinned: Popup | undefined;
+          let last: string | undefined;
+          const clearHover = () => { hover?.remove(); hover=undefined; last=undefined; };
+          if (detailLayers.length) {
+            active.on("mousemove", event => {
+              const feature = active.queryRenderedFeatures(event.point,{layers:detailLayers})[0];
+              const details = feature?.properties.details;
+              if (typeof details !== "string" || pinned?.isOpen()) { clearHover(); return; }
+              if (details === last) return;
+              clearHover();
+              last=details;
+              hover = new Popup({closeButton:false,closeOnClick:false,className:"map-event-hover"})
+                .setLngLat(event.lngLat).setText(details).addTo(active);
+            });
+            active.getCanvas().addEventListener("mouseleave", clearHover);
+          }
           active.on("click",event=>{
+            if (detailLayers.length) {
+              clearHover();
+              pinned?.remove();
+              const eventFeature = active.queryRenderedFeatures(event.point,{layers:detailLayers})[0];
+              if (typeof eventFeature?.properties.details === "string") {
+                pinned = new Popup({className:"map-event-details"}).setLngLat(event.lngLat)
+                  .setText(eventFeature.properties.details).addTo(active);
+                return;
+              }
+            }
             const f=active.queryRenderedFeatures(event.point).find(f=>f.layer.id!=="background" && !f.layer.id.startsWith("base-"));
             if(f){const {__map,__mapValue,...properties}=f.properties;select(properties);new Popup().setLngLat(event.lngLat).setText(JSON.stringify(properties,null,2)).addTo(active);}
           });
