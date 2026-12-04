@@ -31,6 +31,39 @@ describe("native mesh camera", () => {
     expect(next("AAPL",memory)).toMatchObject({camera:home});
   });
 
+  it("preserves the final GL pose when Plotly's responsive listener autosizes after touch inertia", () => {
+    const memory: MeshCameraMemory = { current: null };
+    const view = prepareMeshView(figure, "AAPL", memory)!;
+    const canvas = document.createElement("canvas");
+    const settled = { eye: { x: 2.18, y: -0.18, z: 1.12 } };
+    let live = rotated;
+    const scene = {
+      glplot: { canvas },
+      getCamera: () => live,
+      saveLayout(layout: typeof figure.layout) { layout.scene.camera = live; },
+    };
+    const graph = Object.assign(document.createElement("div"), {
+      layout: view.figure.layout as typeof figure.layout,
+      _fullLayout: { scene: { _scene: scene } },
+    });
+    graph.append(canvas);
+    // Plotly installs its responsive listener while drawing, before follow().
+    const autosize = () => { live = graph.layout.scene.camera; };
+    window.addEventListener("resize", autosize);
+    const stop = view.follow(graph);
+    try {
+      canvas.dispatchEvent(new Event("touchend", { bubbles: true }));
+      expect(graph.layout.scene.camera).toEqual(rotated);
+      live = settled;
+      window.dispatchEvent(new Event("resize"));
+      expect(live).toEqual(settled);
+      expect(prepareMeshView(figure, "AAPL", memory)!.figure.layout.scene).toMatchObject({ camera: settled });
+    } finally {
+      stop();
+      window.removeEventListener("resize", autosize);
+    }
+  });
+
   it("records committed mouse cameras per scene and respects provider revisions", () => {
     const memory: MeshCameraMemory = { current: null };
     const make=(revision:number) => ({data:[{type:"mesh3d",scene:"scene2"}],layout:{scene2:{camera:home,uirevision:revision}}});

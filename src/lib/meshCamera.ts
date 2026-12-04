@@ -50,20 +50,40 @@ export function prepareMeshView(figure: PlotlyFigure, scope: string, memory: Mes
         if (camera && typeof camera === "object") entry.camera = structuredClone(camera);
       }
     }
-    function finishTouch(event: Event) {
-      for (const [id, entry] of retained) {
+    const touchedScenes = new Set<string>();
+    function saveTouchedCameras() {
+      if (!graph.layout) return;
+      for (const id of touchedScenes) {
         const scene = graph._fullLayout?.[id]?._scene;
-        if (!scene?.glplot?.canvas || scene.glplot.canvas !== event.target || !graph.layout) continue;
-        // Plotly 3.7 saves this live GL camera on mouseup and wheel. Touch
-        // rotation also moves it, but autosize reads the last *saved* layout.
+        if (!scene) continue;
         scene.saveLayout(graph.layout);
-        entry.camera = scene.getCamera();
+        retained.get(id)!.camera = scene.getCamera();
       }
     }
+    function finishTouch(event: Event) {
+      for (const id of retained.keys()) {
+        const canvas = graph._fullLayout?.[id]?._scene?.glplot?.canvas;
+        if (canvas && canvas === event.target) {
+          touchedScenes.add(id);
+          saveTouchedCameras();
+          break;
+        }
+      }
+    }
+    // The GL controller can keep moving after touchend. Plotly's responsive
+    // window listener and our card observer both schedule a delayed autosize
+    // that reapplies the saved layout. Refresh it before either redraw.
+    const win = node.ownerDocument.defaultView;
+    win?.addEventListener("resize", saveTouchedCameras, true);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(saveTouchedCameras);
+    observer?.observe(node);
     graph.on?.("plotly_relayout", rememberRelayout);
     node.addEventListener("touchend", finishTouch, { passive: true });
     node.addEventListener("touchcancel", finishTouch, { passive: true });
     return () => {
+      saveTouchedCameras();
+      win?.removeEventListener("resize", saveTouchedCameras, true);
+      observer?.disconnect();
       graph.removeListener?.("plotly_relayout", rememberRelayout);
       node.removeEventListener("touchend", finishTouch);
       node.removeEventListener("touchcancel", finishTouch);
