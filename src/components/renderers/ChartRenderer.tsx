@@ -342,6 +342,9 @@ export function ChartRenderer({
     ? <div className="chart-plot" ref={attachNode} data-testid="chart-plot" style={surfaceStyle}/>
     : onDrawingSurfaceChange ? <div className="chart-plot chart-surface-placeholder" aria-hidden="true" style={surfaceStyle}/>
     : problem;
+  if (!scrolling && hasPlot && drawable?.data.some(trace => traceType(trace) === "mesh3d")) {
+    return <div className="chart-mesh-viewport">{plot}</div>;
+  }
   if (!scrolling || (!measured && !hasPlot)) return plot;
   const viewportClass = 'chart-scroll-viewport' + (measured ? ' chart-scroll-viewport--measured' : '')
     + (measureOverflow && overflows ? ' chart-scroll-viewport--touch-scroll' : '')

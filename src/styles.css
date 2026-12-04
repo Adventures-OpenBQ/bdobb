@@ -2512,6 +2512,10 @@ body {
 .iframe-hint button { padding: 2px 6px; color: var(--text); }
 
 .chart-plot { width: 100%; height: 100%; }
+/* Plotly scales its 3D camera to the scene height. A tall, narrow plot
+   crops a wide mesh at both sides after a tablet orientation change. */
+.chart-mesh-viewport { width: 100%; height: 100%; container-type: inline-size; display: grid; align-items: center; grid-template-rows: minmax(0, 1fr); }
+.chart-mesh-viewport > .chart-plot { height: min(100%, 75cqw); }
 .chart-scroll-viewport, .news-calendar-width-probe { width: 100%; overflow-y: auto; }
 .chart-scroll-viewport { height: 100%; }
 .chart-scroll-viewport--measured { scrollbar-gutter: stable; }

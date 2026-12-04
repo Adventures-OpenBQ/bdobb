@@ -22,7 +22,7 @@ vi.mock("../../lib/plotly", () => ({
   purgePlot: (n: HTMLElement) => purgePlot(n),
   resizePlot: (n: HTMLElement) => resizePlot(n),
   followPlotYAxisTicks: (...args: Parameters<typeof followPlotYAxisTicks>) => followPlotYAxisTicks(...args),
-  REGISTERED_TRACE_TYPES: new Set(["scatter", "candlestick", "bar", "heatmap", "pie", "indicator", "waterfall", "sankey"]),
+  REGISTERED_TRACE_TYPES: new Set(["scatter", "candlestick", "bar", "heatmap", "pie", "indicator", "waterfall", "sankey", "mesh3d"]),
 }));
 
 const logError = vi.fn((_message: string) => Promise.resolve());
@@ -89,6 +89,13 @@ describe("ChartRenderer", () => {
     render(<ChartRenderer data={native} />);
     expect(renderPlot).toHaveBeenCalledTimes(1);
     expect(figureFromLastCall()).toEqual(native);
+  });
+
+  it("fits a mesh scene inside a tall card while keeping ordinary charts full height", () => {
+    const { rerender } = render(<ChartRenderer data={{ data: [{ type: "mesh3d" }], layout: {} }} />);
+    expect(screen.getByTestId("chart-plot").parentElement).toHaveClass("chart-mesh-viewport");
+    rerender(<ChartRenderer data={{ data: [{ type: "scatter" }], layout: {} }} />);
+    expect(screen.getByTestId("chart-plot").parentElement).not.toHaveClass("chart-mesh-viewport");
   });
 
   it("draws a native figure whose traces are all registered types", () => {
