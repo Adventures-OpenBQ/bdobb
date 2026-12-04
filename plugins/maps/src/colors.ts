@@ -13,6 +13,7 @@ function domain(l:MapLayer):[number,number]|undefined {
 export function layerColor(l:MapLayer):unknown {
  const cats=categories(l);if(cats.length>32)throw Error('Map categories exceed the 32-category limit.');
  if(cats.length)return ['match',['get','category',['get','__map']],...cats.flatMap((c,i)=>[c,palette[i%palette.length]]),missing];
+ if(l.features.some(f=>f.display.literalColor))return ['to-color',['get','literalColor',['get','__map']],palette[0]];
  if(l.features.some(f=>typeof f.display.markerColor==='string'))return ['match',['get','markerColor',['get','__map']],'positive','#34d399','negative','#fb7185','neutral',missing,palette[0]];
  const d=domain(l);if(!d)return l.kind==='regions' ? missing : palette[0];
  const color=d[0]===d[1] ? high : ['interpolate',['linear'],value,d[0],low,d[1],high];

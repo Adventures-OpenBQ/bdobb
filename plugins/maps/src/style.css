@@ -17,3 +17,14 @@
 .bdobb-maps-scale {width:126px;max-width:100%}
 .bdobb-maps-gradient {height:7px;border:1px solid currentColor;border-radius:3px}
 .bdobb-maps-ticks {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.bdobb-maps[data-projection="globe"] .bdobb-maps-canvas {background:#101c2c}
+.bdobb-maps[data-theme="light"][data-projection="globe"] .bdobb-maps-canvas {background:#f3f6fa}
+.bdobb-maps[data-table] {grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-areas:"controls controls" "map table" "status status"}
+.bdobb-maps[data-table] .bdobb-maps-canvas {grid-area:map}
+.bdobb-maps[data-table] .bdobb-maps-layers {grid-area:controls}
+.bdobb-maps[data-table] .bdobb-maps-status {grid-area:status}
+.bdobb-maps-table {grid-area:table;overflow:auto;overscroll-behavior:contain;padding:4px}
+.bdobb-maps-table table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.bdobb-maps-table caption,.bdobb-maps-table th {font-weight:600;text-align:start}
+.bdobb-maps-table th,.bdobb-maps-table td {padding:4px 6px;border-bottom:1px solid #8191a055;white-space:pre-line}
+@media(max-width:560px){.bdobb-maps[data-table]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,3fr) minmax(0,2fr) auto;grid-template-areas:"controls" "map" "table" "status"}}

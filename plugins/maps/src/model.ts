@@ -6,7 +6,9 @@ export type MapLayer = {
   id: string; kind: string; name: string; visible: boolean; opacity: number; valueLabel?: string;
   valueDomain?: [number,number]; features: MapFeature[]; regions?: { set: string; items: RecordValue[]; within?: unknown }; flows?: RecordValue[]; source?: string;
 };
+export type MapTable = {title?:string; headers:string[]; rows:(string|number|null)[][]};
 export type MapDescription = {
+  table?: MapTable;
   stateInsets?: boolean;
   title?: string; layers: MapLayer[]; sources: RecordValue[]; basemap?: string;
   view: RecordValue; timeline?: { field: string; values: (string | number)[] };

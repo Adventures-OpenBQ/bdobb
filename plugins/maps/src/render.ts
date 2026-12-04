@@ -1,5 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only
 import { Map as LibreMap, NavigationControl, Popup, Marker, setWorkerUrl, setWorkerCount, addProtocol, removeProtocol, type SourceSpecification, type LayerSpecification, type GeoJSONSourceSpecification } from "maplibre-gl";
+import { renderMapTable } from "./map-table";
 import { normalizeMap } from "./normalize";
 import { readMapFile } from "./formats";
 import { Geography } from "./geography";
@@ -21,6 +22,19 @@ function coordinates(value:unknown,out:number[][]=[]) {
   }
   return out;
 }
+// The globe's perspective silhouette depends on its distance from the camera.
+// Invert that projection for a diameter of 78% of the shorter canvas edge.
+function fitGlobe(map:LibreMap,canvas:HTMLElement,center:[number,number]) {
+  const {clientWidth:width,clientHeight:height}=canvas;
+  if(!width || !height)return;
+  const targetRadius=0.39*Math.min(width,height);
+  const focalLength=height/(2*Math.tan(map.getVerticalFieldOfView()*Math.PI/360));
+  const ratio=targetRadius/focalLength;
+  const radius=targetRadius*(ratio+Math.hypot(1,ratio));
+  const latitude=Math.min(85.051129,Math.abs(center[1]))*Math.PI/180;
+  const zoom=Math.log2(radius*2*Math.PI*Math.cos(latitude)/512);
+  map.jumpTo({center,zoom});
+}
 function featurePoints(features:MapFeature[]) {return features.flatMap(f=>coordinates(f.geometry?.coordinates));}
 /** All imported code/worker/CSS lives in the package; no basemap service. */
 export async function render({model,el,signal,experimental}:Input) {
@@ -41,7 +55,7 @@ export async function render({model,el,signal,experimental}:Input) {
   };
   let refitOnResize:(()=>void)|undefined;
   let resizing=false;
-  const releaseMap=()=>{refitOnResize=undefined;markers.splice(0).forEach(m=>m.remove());map?.remove();map=undefined;controls.replaceChildren();};
+  const releaseMap=()=>{refitOnResize=undefined;markers.splice(0).forEach(m=>m.remove());map?.remove();map=undefined;controls.replaceChildren();root.querySelector(".bdobb-maps-table")?.remove();delete root.dataset.table;delete root.dataset.projection;};
   const dispose=()=>{if(dead)return;dead=true;generation++;observer.disconnect();releaseMap();resources.dispose();if(protocolRegistered)removeProtocol("bdobb-map");for(const event of events)model.off(event,update);signal?.removeEventListener("abort",dispose);root.remove();};
   const observer=new ResizeObserver(()=>{
     if(!map || !canvas.clientWidth || !canvas.clientHeight)return;
@@ -103,7 +117,13 @@ export async function render({model,el,signal,experimental}:Input) {
       declaredSources=d.sources;
       const dark=(model.get("theme") as {mode?:unknown}|undefined)?.mode!=="light";
       root.dataset.theme=dark ? "dark" : "light";
-      const active=new LibreMap({container:canvas,trackResize:false,style:{version:8,sources:{},layers:[{id:"background",type:"background",paint:{"background-color":dark ? "#172131" : "#e5edf5"}}]},center:[-96,38],zoom:2,pitch:known.some(f=>typeof f.display.height==="number") ? 50 : 0,attributionControl:{compact:true,customAttribution:geography.attribution},renderWorldCopies:false});
+      const globe=d.view.projection==="globe";
+      if(globe)root.dataset.projection="globe";
+      if(d.table) {
+        root.dataset.table="true";
+        root.append(renderMapTable(d.table));
+      }
+      const active=new LibreMap({container:canvas,trackResize:false,style:{version:8,...(globe && {projection:{type:"globe" as const}}),sources:{},layers:[{id:"background",type:"background",paint:{"background-color":globe ? (dark ? "#174567" : "#96cce8") : dark ? "#172131" : "#e5edf5"}}]},center:d.view.center as [number,number]|undefined ?? [-96,38],zoom:d.view.zoom as number|undefined ?? 2,pitch:known.some(f=>typeof f.display.height==="number") ? 50 : 0,attributionControl:{compact:true,customAttribution:geography.attribution},renderWorldCopies:false});
       map=active;active.addControl(new NavigationControl(),"top-right");
       active.on("idle",()=>{if(!dead && current===generation)root.setAttribute("aria-busy","false");});
       active.on("error",()=>{if(!dead && current===generation)status.textContent="Map worker or WebGL drawing failed. Reload this card; other widgets remain available.";});
@@ -137,7 +157,7 @@ export async function render({model,el,signal,experimental}:Input) {
               add({id:`${layer.id}-line`,type:"line",source,filter:["in",["geometry-type"],["literal",["LineString","Polygon"]]],paint:{"line-color":layer.kind==="regions" ? "#546171" : palette[1],"line-width":layer.kind==="regions" ? 0.7 : 2,"line-opacity":layer.opacity}});
               const height=features.some(f=>typeof f.display.height==="number");
               if(height)add({id:`${layer.id}-height`,type:"fill-extrusion",source,filter:["==",["geometry-type"],"Polygon"],paint:{"fill-extrusion-color":layerColor(layer),"fill-extrusion-height":["coalesce",["get","height",["get","__map"]],0],"fill-extrusion-opacity":layer.opacity}});
-              add({id:`${layer.id}-points`,type:"circle",source,filter:["==",["geometry-type"],"Point"],paint:{"circle-color":layerColor(layer),"circle-radius":["case",["==",["typeof",["get","size",["get","__map"]]],"number"],["interpolate",["linear"],["get","size",["get","__map"]],0,5,500,14],6],"circle-stroke-color":"#ffffff","circle-stroke-width":1,"circle-opacity":layer.opacity}} as LayerSpecification);
+              add({id:`${layer.id}-points`,type:"circle",source,filter:["==",["geometry-type"],"Point"],paint:{"circle-color":layerColor(layer),"circle-radius":["case",["has","radius",["get","__map"]],["number",["get","radius",["get","__map"]]],["==",["typeof",["get","size",["get","__map"]]],"number"],["interpolate",["linear"],["get","size",["get","__map"]],0,5,500,14],6],"circle-stroke-color":"#ffffff","circle-stroke-width":1,"circle-opacity":layer.opacity}} as LayerSpecification);
               if(layer.kind==="clusters")add({id:`${layer.id}-cluster`,type:"circle",source,filter:["has","point_count"],paint:{"circle-color":palette[2],"circle-radius":14}});
             }
             const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=ui.visibility[layer.id]??layer.visible;
@@ -166,7 +186,7 @@ export async function render({model,el,signal,experimental}:Input) {
             }
           }
           const v=d.view;
-          if(points.length && !v.center && !v.bounds && !v.place) {
+          if(!globe && points.length && !v.center && !v.bounds && !v.place) {
             const bounds=points.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[Infinity,Infinity,-Infinity,-Infinity]) as [number,number,number,number];
             if(bounds[0]===bounds[2] && bounds[1]===bounds[3])active.jumpTo({center:[bounds[0],bounds[1]],zoom:8});
             else if(markers.length || known.some(f=>f.geometry?.type==="Polygon" || f.geometry?.type==="MultiPolygon")) {
@@ -188,6 +208,11 @@ export async function render({model,el,signal,experimental}:Input) {
           }
           if(v.center)active.jumpTo({center:v.center as [number,number],zoom:v.zoom as number|undefined,bearing:v.bearing as number|undefined,pitch:v.pitch as number|undefined});
           else if(v.pitch!==undefined)active.setPitch(v.pitch as number);
+          if(globe && v.zoom===undefined && !v.bounds) {
+            const center=(v.center ?? [0,0]) as [number,number];
+            refitOnResize=()=>fitGlobe(active,canvas,center);
+            refitOnResize();
+          }
           // Keep normalized selection/layout scoping while respecting saved/manual cameras.
           if(ui.viewport && ui.viewport.stateInsets===d.stateInsets) {
             refitOnResize=undefined;
@@ -196,7 +221,27 @@ export async function render({model,el,signal,experimental}:Input) {
           active.on("moveend",()=>{if(dead || current!==generation || resizing)return;refitOnResize=undefined;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing(),...(d.stateInsets && {stateInsets:true as const})}});});
           if(v.place)warnings.push(`Opening place “${String(v.place)}” is unavailable in the offline index.`);
           status.textContent=[`${count} features · ${d.layers.length} layers`,...warnings].join("\n");
+          const pointLayers=d.layers.filter(layer=>layer.features.some(f=>typeof f.properties.details==="string" && f.geometry?.type==="Point")).map(layer=>layer.id+"-points").filter(id=>active.getLayer(id));
           active.on("click",event=>{
+            // Query rendered circles so hidden layers and the far side of the globe
+            // cannot steal a tap. Choose the nearest center when touch targets overlap.
+            if(pointLayers.length) {
+              const {x,y}=event.point;
+              const hits=active.queryRenderedFeatures([[x-14,y-14],[x+14,y+14]],{layers:pointLayers});
+              let best:typeof hits[number]|undefined;
+              let distance=Infinity;
+              for(const hit of hits) {
+                if(hit.geometry.type!=="Point" || typeof hit.properties.details!=="string")continue;
+                const pixel=active.project(hit.geometry.coordinates as [number,number]);
+                const delta=Math.hypot(pixel.x-x,pixel.y-y);
+                if(delta<=14+Math.min(48,Math.max(6,Number(hit.properties.radius)||6)) && delta<distance){best=hit;distance=delta;}
+              }
+              if(best && best.geometry.type==="Point") {
+                select(best.properties);
+                new Popup().setLngLat(best.geometry.coordinates as [number,number]).setText(best.properties.details).addTo(active);
+                return;
+              }
+            }
             const f=active.queryRenderedFeatures(event.point).find(f=>f.layer.id!=="background" && !f.layer.id.startsWith("base-"));
             if(f){const {__map,__mapValue,...properties}=f.properties;select(properties);new Popup().setLngLat(event.lngLat).setText(JSON.stringify(properties,null,2)).addTo(active);}
           });
