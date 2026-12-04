@@ -169,7 +169,7 @@ export async function render({model,el,signal,experimental}:Input) {
           if(points.length && !v.center && !v.bounds && !v.place) {
             const bounds=points.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[Infinity,Infinity,-Infinity,-Infinity]) as [number,number,number,number];
             if(bounds[0]===bounds[2] && bounds[1]===bounds[3])active.jumpTo({center:[bounds[0],bounds[1]],zoom:8});
-            else if(markers.length) {
+            else if(markers.length || known.some(f=>f.geometry?.type==="Polygon" || f.geometry?.type==="MultiPolygon")) {
               const fit=()=>{
                 const credit=canvas.querySelector(".maplibregl-ctrl-attrib");
                 const creditHeight=credit?.getBoundingClientRect().height ?? 0;
