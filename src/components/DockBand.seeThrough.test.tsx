@@ -175,10 +175,10 @@ describe("styles.css for see-through bands", () => {
   it("lays a .dock-band-float band over the scroll region's end, below the tab bar and inside a tab's pinned card", () => {
     for (const rule of [
       ".dashboard-area:has(> .dashboard-scroll):has(> .dock-band-float) > .dashboard-scroll { order: 1; }",
-      ".dashboard-area:has(> .dashboard-scroll):has(> .dock-band-float) > .card-dock-bottom { order: 1; }",
+      ".dashboard-area:has(> .dashboard-scroll):has(> .dock-band-float) > :is(.card-dock-bottom, .card-dock-space-bottom) { order: 1; }",
       ".dashboard-area:has(> .dashboard-scroll):has(> .dock-band-float) > .dock-band-bottom { order: 1; }",
       ".dashboard-area:has(> .dashboard-scroll) > .dock-band-top.dock-band-float { order: 1; margin-bottom: calc(-1 * var(--dock-room-top, 0px)); }",
-      ".dashboard-area:has(> .dashboard-scroll):has(> .dock-band-bottom.dock-band-float) > .card-dock-bottom { order: 2; }",
+      ".dashboard-area:has(> .dashboard-scroll):has(> .dock-band-bottom.dock-band-float) > :is(.card-dock-bottom, .card-dock-space-bottom) { order: 2; }",
       ".dashboard-area:has(> .dashboard-scroll) > .dock-band-bottom.dock-band-float { margin-top: calc(-1 * var(--dock-room-bottom, 0px)); }",
       ".dashboard-area:has(> .dashboard-scroll) > .dock-band.dock-band-float { background: none; border: 0; }",
     ]) {

@@ -169,16 +169,21 @@ export function DashboardGrid({
       </>
     );
     return (
-      <div
-        className={`card-dock card-dock-${edge}${maximized ? " card-maximized" : ""}`}
-        style={height === undefined ? undefined : { height }}
-      >
-        {edge === "bottom" ? handle : null}
-        <ErrorBoundary label={c.widgetId}>
-          <WidgetCard card={c} dashboardId={dashboardId} viewer={viewer} onRemove={() => void remove(c.id)} />
-        </ErrorBoundary>
-        {edge === "top" ? handle : null}
-      </div>
+      <>
+        <div
+          className={`card-dock card-dock-${edge}${maximized ? " card-maximized" : ""}`}
+          style={height === undefined ? undefined : { height }}
+        >
+          {edge === "bottom" ? handle : null}
+          <ErrorBoundary label={c.widgetId}>
+            <WidgetCard card={c} dashboardId={dashboardId} viewer={viewer} onRemove={() => void remove(c.id)} />
+          </ErrorBoundary>
+          {edge === "top" ? handle : null}
+        </div>
+        {/* A fixed band leaves flex layout. Keep its space so WebKit cannot
+            clamp the background grid's scroll offset near the end of the tab. */}
+        {maximized && <div aria-hidden="true" className={`card-dock-space card-dock-space-${edge}`} style={{ height }} />}
+      </>
     );
   }
 

@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { MOCK_URL, defaultSeed, openRail, read, seedApp, seedCards, type SeedCard } from "./fixtures";
 
@@ -131,18 +132,29 @@ test("a short tab still shows the bottom band at the bottom of the area", async 
 });
 
 test("a maximized pinned card fills the area below the tab bar, covering the bands, and Escape puts it back", async ({ page }) => {
-  await seedCards(page, tallTab());
-  await pin(page.locator(".widget-card").nth(1), "Pin to top");
-  await pin(page.locator(".react-grid-item .widget-card").first(), "Pin to bottom");
+  const example = readFileSync("docs/examples/v8.0.0-pinned.apps.json", "utf8");
+  await seedApp(page, { ...defaultSeed(), "imports/apps.json": example });
+  await openRail(page);
+  await page.locator("nav.left-rail [data-testid='rail-section-label']", { hasText: "My Dashboards" })
+    .click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Import apps.json…" }).click();
+  await expect(page.locator(".card-dock-top")).toContainText("Pinned cards");
   const top = page.locator(".card-dock-top");
   const banded = await settledBox(top);
   const areaBox = (await area(page).boundingBox())!;
   const bar = (await page.locator(".tab-bar").boundingBox())!;
 
+  const scrollBefore = await scroller(page).evaluate(el => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(scrollBefore).toBeGreaterThan(0);
+  const viewportHeight = await scroller(page).evaluate(el => el.clientHeight);
   await top.getByRole("button", { name: "Maximize" }).click();
   await expect(top).toHaveClass(/card-maximized/);
   await expect.poll(async () => Math.round((await top.boundingBox())!.x)).toBe(Math.round(areaBox.x));
   const box = await settledBox(top);
+  await expect(scroller(page)).toHaveJSProperty("clientHeight", viewportHeight);
   expect(Math.abs(box.y - (bar.y + bar.height))).toBeLessThanOrEqual(1);
   expect(Math.abs(box.x + box.width - (areaBox.x + areaBox.width))).toBeLessThanOrEqual(1);
   expect(Math.abs(box.y + box.height - (areaBox.y + areaBox.height))).toBeLessThanOrEqual(1);
@@ -158,6 +170,7 @@ test("a maximized pinned card fills the area below the tab bar, covering the ban
   await expect(top).not.toHaveClass(/card-maximized/);
   const back = await settledBox(top);
   expect(Math.round(back.height)).toBe(Math.round(banded.height));
+  await expect(scroller(page)).toHaveJSProperty("scrollTop", scrollBefore);
 });
 
 test("a pinned band in a workspace tile holds while the tile's grid scrolls, and maximized it fills only its tile, with the rail pinned open", async ({ page }) => {
