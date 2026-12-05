@@ -721,3 +721,97 @@ At the end of the run:
 - the app data in `~/Library` and the stack, target, package copy and exports were deleted.
 
 Kept: this report, `shots-bdobb-ninth/`, the earlier BDOBB and FINOS reports and shots.
+
+# BDOBB tenth run (48 px study panes, whole labels), 2026-12-05
+
+## What was tested
+
+| Part | Version |
+|---|---|
+| WIDGET | 50c1788b. Package copied, not rebuilt. Checksum `sha256-MsSWzeOX7…`. Its plugin.json is byte-identical (`cmp`) to HOST `src/lib/plugins/arts-charts-2.0.0.plugin.json` at 694bb1a3. WIDGET's working tree had another session's uncommitted server edits; they were not used. |
+| STACK | 7b90334a, built from `git archive 7b90334`. |
+| HOST | 694bb1a3, built from `git archive 694bb1a3`. The QA app was built debug, with identifier `…finoscheck.r20261205d`. |
+
+The build steps were the same as before (wasm-bindgen 0.2.128 inside the export).
+
+The app ran in WKWebView at 1,400×900. Captures are 1× (1 capture px = 1 CSS px), and the zoomed images are 4× enlargements of those captures. Measurements were taken from the pixel rows of the 1× capture. The outage and pointer checks were skipped, as the brief asked.
+
+## Tenth run (48 px study panes, whole labels)
+
+| # | Assertion | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Eight 10×14 cards: panes drawn, heights | **MET: all eight draw price, volume and RSI.** Panel area about 224 px. Direct `.chart-panels` read NOT MEASURED. | `01-eight-cards-t120.png`, `01b-zoom4x-card1-btc1m-panes.png` |
+| 2 | Labels in the eight cards | **MET** | `01b-…`, `01c-zoom4x-card4-msft1m-panes.png` |
+| 3 | 10×18 and 10×19 cards | **MET, with a note** | `02-band-10x18-10x19.png` (t+60 s), `02b-band-t150-recheck.png`, `02-band-zoom4x-btc-10x18.png`, `02-band-zoom4x-aapl-10x18.png` |
+| 4 | Two large cards | **1m MET; 5m NOT MET** | `04-two-large-20x27.png`, `04-zoom4x-large1m-label-column.png`, `04-zoom4x-large5m-label-column.png` |
+| 5 | Volume and RSI readable at the small size | **Yes, with a caveat for thin-volume symbols** | `01b-…`, `01c-…` |
+| 6 | CPU, eight cards | **MEASURED: 71.7%** | `measure.sh` |
+
+**Item 1, panes per card:** all eight cards draw price, volume and RSI: BTC-USD 1m, ETH-USD 1m, AAPL 1m, MSFT 1m, TSLA 1m, BTC-USD 5m, ETH-USD 5m and AAPL,MSFT 5m.
+
+**Item 1, heights:** measured in the BTC-USD 1m card, in 1× capture rows.
+
+| Part | Rows | Height | How it was found |
+|---|---|---|---|
+| Plot top border | y 238 | | |
+| Price pane | y 238–338 | about 101 px | Seen. |
+| Price/volume separator | y 339–340 | 2 px | Seen. |
+| Volume pane | y 341 to about 387 | about 47 px | Lower boundary inferred (see below). |
+| RSI pane | about y 388–437 | about 49 px | |
+| Time axis | y 437 to about 462 | about 25 px | Axis text in rows 447–455. |
+| Whole panel area (plot top to time-axis bottom) | y 238 to about 462 | **about 224 px** | |
+
+- **The inferred boundary:** no separator line is visible between volume and RSI. I placed it at the bottom of the volume tag, which is drawn whole (rows 367–387). The RSI 70/30 guides at rows 405 and 418 put RSI 100 at about row 395 and RSI 0 at about row 428, which fits a pane from about 388 to 437.
+- **MSFT 1m card:** same plot top (238) and the same bottom border (437–441).
+- **Margin:** about 224 px is 4 px above the 220 px rule.
+- **Direct read of `.chart-panels`:** NOT MEASURED. There was no read-only path: no pointer or accessibility access, and System Events was refused earlier.
+
+**Item 2:** checked in BTC 1m and MSFT 1m at 4×.
+- In every card the volume last-value tag is whole ("26.47", "226.43", "2", "1", "49", "526.81", "4.09K", "2"), and so is the RSI tag.
+- The RSI "100.00" and "0.00" ticks sit about 4–5 px clear of the volume and RSI tags; no label of one pane touches another pane's label.
+- Within the price pane, the SMA tag still half covers the last-price tag in some cards (AAPL 1m, BTC 5m). That is TradingView stacking, as before.
+
+**Item 3:**
+- All four cards draw three panes, and all tags are whole ("107.95", "1.04K", "2", "1"; "58.98", "52.57", "40.32", "44.48").
+- D5 is gone: where "100.00" is drawn (ETH 10×19, MSFT 10×19), it sits clear below the volume tag.
+- Notes:
+  - At t+60 s the AAPL 5m 10×18 card had an empty RSI pane (grid only). By t+150 s it showed the RSI line and "40.32", so it was a late load.
+  - BTC 10×18 shows only a "0" RSI tick, without decimals; AAPL shows no RSI scale numbers.
+  - The time axis's last label is cut at the right edge ("19:(").
+
+**Item 4:**
+- **1m card:** RSI "100.00" and "0.00" are whole, the volume tag ("58.9") is whole, and everything else is as before.
+- **5m card:** no "100.00" or "0.00" is drawn. A middle tick ("50.00") is half hidden behind the RSI tag "64.55". The volume tag ("745.18") is whole. In the price pane a green last-price tag sits half hidden behind the SMA tag.
+
+**Item 5:** at about 47–49 px both studies read.
+- **Volume:** for BTC and ETH the bars are distinguishable; the build-up on Dec 4 is clear. For AAPL, MSFT and TSLA (market closed, thin data) volume is a flat floor line with a few spikes, so there is little to read.
+- **RSI:** the line visibly moves between its dotted 70/30 guides in every card.
+
+**Item 6:** CPU as % of one core, 180 s window from 60 to 240 s after launch, same method.
+
+| Run | GPU | WebContent | app | Networking | Total |
+|---|---|---|---|---|---|
+| 10th (this run, three panes) | 26.1 | 41.5 | 3.4 | 0.8 | **71.7** |
+| 9th | | | | | 71.3 |
+| 8th (price pane only) | | | | | 59.3 |
+| 7th | | | | | 78.2 |
+| Earlier, before history was drawn | | | | | 37.5 |
+| Earlier, after history was drawn | | | | | 73.8–80.5 |
+
+Requests: 42 POST /series in the launch minute, then about 2 a minute.
+
+## Defects and observations (report only, no fix)
+
+- **D7 (new):** in the large 5m card the RSI scale shows no "100.00" or "0.00", and its middle tick is half covered by the RSI value tag. This is a tick-over-tag overlap inside one pane. The 1m card beside it is correct.
+- **Observation:** the RSI scale format and presence vary between cards: "100.00"/"0.00" in some, a lone "0" in BTC 10×18, nothing in AAPL.
+- **Observation:** one card's RSI arrived after 60 s (AAPL 5m, 10×18).
+- **Observation:** the panel area of about 224 px leaves 4 px over the 220 px rule.
+
+## Teardown
+
+At the end of the run:
+- the app was quit;
+- the `finoscheck` compose project was taken down with `down -v --remove-orphans`, and its four images removed;
+- the app data in `~/Library` and the stack, target, package copy and exports were deleted.
+
+Kept: this report, `shots-bdobb-tenth/`, the earlier BDOBB and FINOS reports and shots.
