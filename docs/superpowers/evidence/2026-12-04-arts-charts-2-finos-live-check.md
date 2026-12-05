@@ -779,3 +779,87 @@ Server values were taken outside the page with the chart server's Basic pair.
     always answered in full.
 - **The 1M footer reads `1m · Extended`**, the same as 1-minute. The interval
   box shows `1M` and the chart is monthly.
+
+## Multi-select symbol list (2026-12-05)
+
+# Multi-select symbol list (task MS): live check, 2026-12-05
+
+Heads: WIDGET 8e0ebfb, STACK b99e675, HOST 04d945f3. Everything was built from `git archive` exports. The widget package was built after 8e0ebfb, and its plugin.json is byte-identical to HOST's copy, including `"multiSelect": true` on `symbol`. FINOS ran from finos-workspace-ref 688a52df, with the plugin pinned, approved, enabled and granted. The BDOBB QA app was `com.artcashin.bdobb.qa.finoscheck.r20261205e`.
+
+Screenshots are in `shots-multiselect/`. FINOS was driven headless with Playwright at 1600x1000. BDOBB was captured by window only.
+
+## FINOS
+
+**F1: PASS.** The default card shows AAPL 1d with candles, SMA(20), volume and RSI(14), plus "Live" and "4 series · 8 tools". Shot: `F1-default-card.png`.
+
+**F2: PASS.** With Symbol set to `AAPL,MSFT` in FINOS's param box, the chart still draws AAPL. The readings are AAPL's (O/H/L/C 345.10, +64.56). The symbol button reads "AAPL,MSFT ▾" and the param box keeps `AAPL,MSFT`. Shot: `F2-symbol-AAPL-MSFT.png`.
+
+**F3: FAIL.** I opened Chart settings, then Series, then "+ Add series", picked Performance with its defaults (Symbol `$ymbol`, Anchor `T-3m`), clicked Add to chart and pressed OK twice.
+- The fan-out is right: two chips appear, `Performance($ymbol, T-3m)` and `Performance(list:2, T-3m)`.
+- Both chips say `anchor "T-3m" does not resolve`, and no performance line is drawn.
+- Shots: `F3-performance-selected.png`, `F3-after-add-to-chart.png`, `F3-performance-lines.png`.
+- Extra check (F3b): the same steps with the anchor set to `now-3mo` draw two lines. AAPL is grey and MSFT is blue, each with its own chip, legend entry and axis tag (MSFT -9.0%). On 1d the legend reads AAPL 9.13 and MSFT "—" at the newest bar, the same way SMA and RSI read "—" on that stub Dec 5 bar. On 5m (F4) both have values (-3.76 and -9.62). Shots: `F3b-anchor-now-3mo.png`, `F3b-performance-lines.png`, `F3b-zoom-lines.png`.
+- So the per-entry fan-out works. Only the default anchor fails.
+
+**F4: PASS.** Inside the chart I changed the interval from 1d to 5min and pressed OK.
+- FINOS's Interval box read `5m` after 5 s and still did after 20 s.
+- The chart showed "5m @ 19:55" and "5min · Extended".
+- Both still showed 5m after a page reload.
+- The Symbol box stayed `AAPL,MSFT`, so the widget's array write-back was accepted and not reverted.
+- Zero `invalid_args` in the console. The only console errors are FINOS's own CSP canary probes (`ws-canary.invalid`), present on every load.
+- I did not change a study separately. The widget did rewrite the Studies param itself (to `rsi:period=14:source=local,sma:period=20:source=local`) when the layout was applied, and that write was also kept.
+- Shots: `F4-settings-5min.png`, `F4-after-5min.png`, `F4-after-reload.png`.
+
+**F5: FAIL.** I set Symbol to `AAPL`, removed the old Performance chips and added Performance with its defaults. Exactly one chip was added, `Performance($ymbol, T-3m)`, which is correct. But it shows the same `anchor "T-3m" does not resolve` note and draws no line. Shots: `F5-performance-selected.png`, `F5-after-add-to-chart.png`, `F5-performance-lines.png`.
+
+## BDOBB
+
+**B1: PASS.** One seeded default card (AAPL, 1d, `sma:period=20,rsi:period=14`) draws candles, SMA(20), volume and RSI(14). It shows "Live", "4 series · 8 tools" and the same AAPL readings as FINOS. Shot: `B1-default-card.png`.
+
+**B2: NOT MEASURED.** **B3: NOT MEASURED.** The access request for "BDOBB QA Finos Check" timed out with no answer. I asked once, as the brief allows, and did not retry.
+
+## Defect
+
+**FINOS: a Performance series added with the palette's default anchor never draws.** The default anchor is `T-3m` (`client/src/components/renderers/arts-charts/SeriesPalette.tsx:193`). The FINOS plugin host's date grammar (`client/plugin/entry.tsx:42`) only accepts `now|S|E|earliest|latest` with the units `mo|d|h|min`. So `resolveInstant` returns null, and the renderer leaves the series off with "does not resolve". This hits single-entry and multi-entry lists alike. It is not caused by the multi-select change.
+
+## Observation (not established as a defect)
+
+In FINOS, the pane layout changes once the layout editor has been applied:
+- RSI sits directly under the price pane, and volume moves below it with its own second time axis.
+- The price scale is stretched (about 100 to 400), so the candles look flattened, most visibly on 5m.
+
+Compare `F1-default-card.png` with `F3-performance-lines.png` and `F4-after-reload.png`. I did not check whether the Performance series sharing the price pane's right scale (P1·R) causes this.
+
+## Re-check at 736d9c4
+
+This re-check was in FINOS only. Heads: WIDGET 736d9c4, STACK 0b332e0, FINOS 688a52df.
+- The widget package was built at 15:20:33, after the 15:18:49 commit, from a clean tree at 736d9c4.
+- STACK's vendored `client/plugin/entry.tsx` is identical to WIDGET's.
+- plugin_check: "ok", digest `sha256-ZZcskb9UJeRbXqLO1NLjs6LwOu9G4jIbBFKqG0X4N0k`, which was pinned, approved, enabled and granted.
+
+Shots are in `shots-recheck/`. The console shows zero `invalid_args`. The only console noise is FINOS's own CSP canary probes and an "urls.ai is empty" warning.
+
+**R1: PASS.** I set Symbol to `AAPL,MSFT` and added Performance with all defaults (`$ymbol`, `T-3m`).
+- Two entries appear, `Performance($ymbol, T-3m)` and `Performance(list:2, T-3m)`, with no "does not resolve" note.
+- Two lines draw from about early September: AAPL in grey and MSFT in blue.
+- Legend: AAPL 9.13, MSFT "—" at the newest stub bar (Dec 5), the same as SMA and RSI there.
+- Shots: `R1-0-before-AAPL-MSFT.png`, `R1-performance-selected.png`, `R1-performance-lines.png`.
+
+**R2: PASS.** With Symbol `AAPL`, I removed the R1 entries and added Performance with defaults. Exactly one entry appears, `Performance($ymbol, T-3m)`, with no note, and one grey line draws (axis tag 9.0%). Shots: `R2-0-performance-removed.png`, `R2-performance-lines.png`.
+
+**R3: PASS.** On an AAPL card at 5min, I applied the range chips from Chart settings.
+- Default range: Nov 30 to Dec 4. Shot: `R3-0-5min-default-range.png`.
+- 1D: the footer reads "5min · 2026-12-04 to 2026-12-05" and the chart shows Dec 4 only. The hero change is -0.35 (0.10%). Dec 5 is a Saturday, so one trading day back is Friday Dec 4. Shot: `R3-1D-applied.png`.
+- 5D: the footer reads "5min · 2026-11-30 to 2026-12-05" and the hero change is -10.51 (2.96%). Shot: `R3-5D-applied.png`.
+- Neither chip returned an empty chart or an error.
+
+**R4: CONFIRMED.** The layout change is real. It is triggered by adding any series through the layout editor, not by an apply with no change, and not only by Performance.
+- **Before any series is added, there is no change.** On a default AAPL 1d card, Chart settings → OK with no change leaves the panes as they were: price, a slim volume strip, RSI, one time axis, price scale about 240–380. Chart settings → Series → OK → OK with no change also leaves them as they were, and so does a reload. The Studies param stays `sma:period=20,rsi:period=14` throughout. Shots: `R4-0-before.png`, `R4-1-after-settings-ok-nochange.png`, `R4-2a-layout-editor-open.png`, `R4-2-after-layout-ok-nochange.png`, `R4-3-after-reload.png`.
+- **Steps that cause it:** Chart settings → Series → "+ Add series" → pick a series → Add to chart → OK (layout) → OK (settings). After that:
+  - the price scale stretches to 0–400 (candles flattened);
+  - RSI draws in the lower part of that band, under the price;
+  - volume drops into its own pane below, with a second time axis.
+- **It happens with Performance:** compare `R1-0-before-AAPL-MSFT.png` with `R1-performance-lines.png`.
+- **It happens with a non-Performance series:** I added EMA(50) on a fresh card in a new dashboard. Compare `R4-4-fresh-card-before-EMA.png` with `R4-5-EMA-performance-lines.png` (the file names come from the shared step; this is EMA, not Performance).
+- **It persists:** after the added series is removed again, the stretched layout stays (`R2-0-performance-removed.png`), and it survives reloads.
+- **Co-occurs (not diagnosed):** the same apply rewrites the Studies param to the `…:source=local` form.
