@@ -35,10 +35,14 @@ export function buildTraitState(
   const state: Record<string, unknown> = {};
   const writable: string[] = [];
   const canWriteParams = widget.permissions.includes("core:params:write");
+  const canWriteState = widget.permissions.includes("core:state:write");
   for (const [name, { bind, access }] of Object.entries(traits)) {
     state[name] = readBinding(bind, base);
     const isParameter = bind === "params" || bind.startsWith("param:");
-    if (access === "readwrite" && WRITABLE.test(bind) && (!isParameter || canWriteParams)) writable.push(name);
+    if (access !== "readwrite" || !WRITABLE.test(bind)) continue;
+    if (isParameter && !canWriteParams) continue;
+    if (bind === "state" && !canWriteState) continue;
+    writable.push(name);
   }
   return { state, writable };
 }
