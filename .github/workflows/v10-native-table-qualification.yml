@@ -1,0 +1,90 @@
+name: V10 native AMD64 table qualification
+on:
+  push:
+    branches: [codex/v10-native-table-qualification-20261205]
+permissions:
+  contents: read
+concurrency:
+  group: v10-native-table-qualification-20261205
+  cancel-in-progress: false
+jobs:
+  native-amd64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: Adventures-OpenBQ/bdobb
+          ref: ed3e78e8ee26849b164cc6af09e77332c06bc203
+          path: source
+          persist-credentials: false
+      - name: Assert native host and exact unchanged source/fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          test "$(uname -m)" = x86_64
+          test "$(docker info --format '{{.Architecture}}')" = x86_64
+          uname -a > evidence/host.txt
+          docker info --format '{{.OSType}} {{.Architecture}}' > evidence/docker-host.txt
+          test "$(git -C source rev-parse HEAD)" = ed3e78e8ee26849b164cc6af09e77332c06bc203
+          git -C source archive --format=tar HEAD > evidence/source.tar
+          echo '5c3e6a51fd9b2d1ed316a6dd8f7cb1ff33e5fc806ceb16feee83444abf51f23c  evidence/source.tar' | sha256sum -c -
+          echo '56186910c54dd937ff5277cd0d6292303cd21f20a19bab2231e7f2a35ad8326f  harness/.github/qa/v10-table-native/currency-runtime.mjs' | sha256sum -c -
+          echo 'e3a9e2cd0cd5d96d8be057f2084f14566180b5f89f09ff913b6ffaa3784a2fe4  source/deploy/table-service/Dockerfile' | sha256sum -c -
+          cp harness/.github/qa/v10-table-native/source.json source/.table-source.json
+      - name: Build locked service on native x86-64
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --build-arg BDOBB_SOURCE_REVISION=ed3e78e8ee26849b164cc6af09e77332c06bc203 --build-arg BDOBB_SOURCE_TREE=1310488e8430403e0a2e8118bb095a226b666041 --file source/deploy/table-service/Dockerfile --iidfile evidence/image.id --tag v10-table-native:qualification source 2>&1 | tee evidence/build.log
+          docker image inspect --format '{{.Id}} {{.Architecture}} {{.Config.User}}' v10-table-native:qualification > evidence/image.txt
+          test "$(docker image inspect --format '{{.Architecture}}' v10-table-native:qualification)" = amd64
+          test "$(docker image inspect --format '{{.Config.User}}' v10-table-native:qualification)" = 10001:10001
+      - name: Fingerprint actual runtime without changing worker limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -i --network none --user 10001:10001 --entrypoint node v10-table-native:qualification --input-type=module - < harness/.github/qa/v10-table-native/runtime-fingerprint.mjs > evidence/runtime-fingerprint.json
+      - name: Run original currency and contained-worker acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          own="v10-native-table-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() { docker rm --force "$own" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          timeout 180s docker run --rm -i --network none --user 10001:10001 --name "$own" --label "walk.owner=$own" --entrypoint node v10-table-native:qualification --input-type=module - ed3e78e8ee26849b164cc6af09e77332c06bc203 < harness/.github/qa/v10-table-native/currency-runtime.mjs 2>&1 | tee evidence/runtime.log
+          test -z "$(docker ps -aq --filter "label=walk.owner=$own")"
+          printf '%s\n' 'Owned runtime container removed; no ports or provider credentials used.' > evidence/cleanup.txt
+      - name: Run V10 aggregation and chart-coordinate acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '039044c93ce698619e21dd9f8e8bcbe6e4a0d2fd630b69b1ace9d36c8346de1d  harness/.github/qa/v10-table-native/changed-fields.mjs' | sha256sum -c -
+          own="v10-changed-table-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() { docker rm --force "$own" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          timeout 180s docker run --rm -i --network none --user 10001:10001 --name "$own" --label "walk.owner=$own" --entrypoint node v10-table-native:qualification --input-type=module - ed3e78e8ee26849b164cc6af09e77332c06bc203 < harness/.github/qa/v10-table-native/changed-fields.mjs 2>&1 | tee evidence/changed-fields.log
+          test -z "$(docker ps -aq --filter "label=walk.owner=$own")"
+          printf '%s\n' 'Both owned fixture containers removed; no ports or provider credentials used.' > evidence/cleanup.txt
+      - name: Preserve bounded qualification receipts
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: v10-native-table-${{ github.run_id }}
+          path: |
+            evidence/host.txt
+            evidence/docker-host.txt
+            evidence/image.id
+            evidence/image.txt
+            evidence/build.log
+            evidence/runtime-fingerprint.json
+            evidence/runtime.log
+            evidence/changed-fields.log
+            evidence/cleanup.txt
+          retention-days: 7
+          if-no-files-found: warn
