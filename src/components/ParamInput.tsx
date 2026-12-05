@@ -136,8 +136,12 @@ export function ParamInput({
 }: Props) {
   if (kind === "multi" || kind === "select" || kind === "endpoint") {
     const multi = kind === "multi";
+    // Populate the native select off-DOM on first load. Adding thousands of options
+    // individually to an attached select blocks WebKit. Later refreshes keep focus.
+    const pendingEndpoint = kind === "endpoint" && disabled && options.length === 0;
     return (
       <select
+        key={pendingEndpoint ? "pending" : "ready"}
         id={id}
         multiple={multi}
         disabled={disabled}
