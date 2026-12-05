@@ -35,6 +35,7 @@ import { firstDashboardInReadingOrder, focusDashboardInWorkspace } from "./lib/w
 import { useAgentDiscovery } from "./stores/agentDiscoveryStore";
 import { useChatStore } from "./stores/chatStore";
 import { heldTab, useDashboardStore } from "./stores/dashboardStore";
+import { useBackendsStore } from "./stores/backendsStore";
 import { saveImportedMcpServers } from "./stores/importMcpServers";
 import { refreshInstalledPlugins } from "./lib/plugins/packages";
 import { isPluginHostPlatform } from "./lib/plugins/platform";
@@ -333,7 +334,7 @@ export default function App() {
     // A failed MCP-server save is logged there and must neither leave the
     // dialog up nor escape as an unhandled rejection (final review M3).
     const { added, local } = await saveImportedMcpServers(
-      parseMcpServers(app.mcp_servers, app.name),
+      parseMcpServers(app.mcp_servers, app.name, useBackendsStore.getState().backends.find((b) => b.id === backendId)?.baseUrl),
       { kind: "backend", backendId },
       "The dashboard was created but its MCP servers could not be saved.",
     );
