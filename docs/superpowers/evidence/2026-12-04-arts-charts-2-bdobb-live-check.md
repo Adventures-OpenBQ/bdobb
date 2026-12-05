@@ -353,3 +353,91 @@ place of EURUSD) plus the three host cards.**
 Not covered: criterion (e), the Rita `snapshot_chart` check; market hours; the
 cause of the remaining CPU, which needs a proper profile. Everything was torn
 down afterwards.
+
+## Sixth run (after the per-update work reduction)
+
+Changes under test:
+- arts-charts `61eeddd`: after the merge, a stream delta's work is proportional
+  to the bars that changed. Mapped arrays and the time axis are reused, and a
+  study delta no longer re-runs the price pass. The staged package's
+  `plugin.json` matched this repo's fixture byte for byte (checksum
+  `sha256-lGbUvTOD…`), so it was not rebuilt.
+- openbq-docker `191e7a7`, with the chart server vendored from it.
+- This repo `e6753893`.
+
+The stack, gateway, Funnel route, watchlist and method are the same as in the
+fifth run, with the fresh QA identifier `…finoscheck.r20261204f`. Captures are
+of the QA app's window only, at 1,400 × 900. Screenshots are in
+`~/Developer/_builds/arts-charts-2-live-check/shots-recheck/bdobb6/`, with
+enlarged right-edge crops in `zoom/`. The run was at 22:52 to 23:05 EST on
+Friday, so only crypto was ticking.
+
+**Dashboard 2: the same eight Art's Charts cards (with AAPL,MSFT 5m) plus the
+three host cards.** The CPU window was 03:53:26 to 03:56:26 UTC.
+
+| | Sixth run | Fifth run | Fourth run | Third run |
+|---|---|---|---|---|
+| a. `/arts_chart_ws` accepts | 8, all in minute 03:52; 0 `/ta_series_ws` | 8 | 8 | 8 |
+| b. Candle and study reads in the 180 s window | **4 POST `/series`; in-process 2 `series` and 2 `ta_snapshot`** | 0 and 0 | 0 and 0 | 0 and 3 |
+| c. Reconnects | 0 reauthenticate, 0 resync, 0 `/ta_series_ws` | 0 | 0 | 0 |
+| d. Client CPU, % of one core (GPU / web content / app / networking) | **80.5 (20.8 / 55.5 / 3.3 / 0.9)** | 73.8 (25.9 / 44.2 / 2.7 / 0.9) | 78.4 (28.3 / 46.3 / 2.9 / 1.0) | 37.5 (10.4 / 21.9 / 4.2 / 1.0) |
+| Busiest containers | live-grid 19%, kdb 17%, gateway 11%, chart server 1% | kdb 50%, chart server 18%, live-grid 16% | kdb 55%, live-grid 19% | kdb 19%, live-grid 18% |
+
+- **(a) and (c) PASS (measured from logs).**
+- **(b) FAILS as written (measured from logs).** POSTs to `/series` per minute
+  were 44 at 03:52, 3 at 03:54, 1 at 03:55 and 1 at 03:56.
+  - The two in-process `series` reads were TSLA 1m and BTC-USD 1m, at
+    03:54:28–29. They coincide with the chart server's stream study feeds
+    re-fetching bars for the 1m symbols, and did not repeat. This looks like the
+    "one more read when the stream goes live" case, but the cause is not
+    confirmed.
+  - The `ta_snapshot` reads were ETH-USD 1m. At 03:54:30 the chart server's
+    study refresh for it got a 400 from the Yahoo history call. The API
+    container logged a curl transport error (16) and a failed cookie fetch, and
+    the same request returned 200 four seconds later. The failure recurred at
+    03:57:31.
+  - The card then polled `ta_snapshot` once a minute (03:54:34, 03:55:35,
+    03:56:45, 03:57:45). This is the designed fallback, triggered by a
+    transient upstream error rather than by the widget. In `dash2/t+300s` that
+    card's footer reads `stream + /ta_snapshot`, and its legend shows "—" for
+    SMA and RSI. The other seven cards show values.
+- **(d) CPU (measured).** 80.5% is 6.7 points above the fifth run, so this
+  change did not lower client CPU in this setup. GPU fell 5.1 points and web
+  content rose 11.3. The gateway container used 11%, against about 1% before.
+  One run each, so run-to-run noise is not known.
+- **Where the web content time goes (measured, roughly).** A 10 s `sample` of
+  the QA app's WebContent process was taken right after the window.
+  - Of 6,460 busy top-of-stack samples, about 59% were JavaScriptCore, almost
+    all garbage collection (weak-map processing, parallel weak-set sweeps,
+    sparse-array marking). About 40% was kernel thread switching. WebCore,
+    including canvas drawing, was about 0%, and WebKit IPC to the GPU process
+    was not visible.
+  - Only 39 of 3,180 main-thread samples were in `updateRendering`, against
+    about 44% in the fifth run.
+  - The sample appears to have landed in a garbage-collection phase, so it is
+    not comparable with the fifth run's 43 / 22 / 12. It does not show where the
+    window's time went.
+- **Layout (observation).** As in the fifth run, no plot area is visible on any
+  of the eight cards at the default size (`dash2/t+80s`, `dash2/t+300s`).
+
+**Dashboard 1: two cards, BTC-USD 1m and BTC-USD 5m. MET, seen in screenshots**
+(`t+60s`, `t+300s`, and the right-edge crops in `zoom/`).
+- The history span is the same as in the fifth run: candles from Nov 29 to Fri
+  Dec 4, SMA(20) in blue over them, volume, and a full-width RSI(14).
+- The last bar advanced from 22:59 to 23:03 EST on 1m, and from 22:55 to 23:00
+  on 5m.
+- The legend shows the newest bar's study values: on 1m, SMA 44,132.67 and RSI
+  47.07, then 44,103.74 and 52.08; on 5m, 43,995.61 and 49.05, then 44,001.37
+  and 50.78.
+- In the enlarged crops, the SMA line and the RSI line both run to the price
+  axis, level with the axis labels showing those values. Neither line stops
+  short of the newest bars.
+
+**Interval toggle (1m → 5m → 1m on the first card): NOT MEASURED.** It needs
+desktop control of the QA app. The access request for it got no answer, so the
+card's control was not used.
+
+Not covered: the interval toggle; criterion (e); market hours; a profile of the
+CPU window. During the run, another session added a test-only commit
+(`291c7e4`) on the arts-charts branch. The package under test was the one
+built at `61eeddd`. Everything was torn down afterwards.
