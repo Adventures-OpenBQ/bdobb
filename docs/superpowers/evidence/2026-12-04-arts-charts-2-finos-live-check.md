@@ -524,3 +524,258 @@ How times were read: hovering at the price pane's left and right plot edges
 - **Extra SMA/RSI segments after a restart (item 9).** They are still present,
   appear after a single restart, and stack with further restarts. File and line
   were not traced.
+
+## Sixth run (extra SMA/RSI lines measured, live-edge fix)
+
+Result in numbers:
+- **Live-edge fix: PASS.** After a 90 s outage the right edge kept following
+  new bars for 5 minutes.
+- **Extra lines: present in every run, including the baseline before any
+  restart.**
+  - The chart server's own answers already carry duplicate bar times. `/series`
+    and `ta_snapshot` each have one backwards step, from the newest minute back
+    to 13:55Z, and so does the first studies frame on a new socket.
+  - The duplicate count grows by one per minute: 4 at 13:59Z, 15 at 14:10Z, 17
+    at 14:12Z.
+  - It was not reset by a chart-server restart.
+
+Under test:
+- Package: logging build `arts-charts@2.0.0`, built on arts-charts `a9c2e18`
+  (with the live-edge fix).
+  - Checksum `sha256-DpcLQeD_lJScgeMDy3My6JrJK-plFjQ9wKoeeh_6yH0`.
+  - Pinned and approved by digest
+    `sha256-2Z038WUd83KssdnrhNlrx02Dk2rC82xK-KNCvg1-Ru4`; plugin_check `ok`.
+- Chart server: built from `git archive b5227dc` of openbq-docker, exported
+  under the work dir. Not built from the working tree, which has another
+  session's uncommitted changes.
+- FINOS `688a52d` ran on fresh volumes.
+- Card: BTC-USD 1m, `sma:period=20,rsi:period=14`. Headless Chromium,
+  1,600 × 1,000.
+
+The run was 13:58–14:13 UTC on 5 December (08:58–09:13 EST); the stack had
+started at about 13:54Z.
+- Logs (every `[acdbg]` line verbatim, plus `[acdbg-mark]` lines) are in
+  `~/Developer/_builds/arts-charts-outage-2/logs/`.
+- `summary-per-log.txt` there is the per-log tally.
+- Screenshots are in `shots-sixth/`.
+
+### Per run (studies frames per source and type, both columns identical)
+
+Notation: n = points, rep = consecutive repeats, back = backwards steps,
+uniq = unique times, inc = strictly increasing.
+
+| Run | Studies frames: n / rep / back / uniq / inc | Panels 1 and 3 study series (drawn) | Candles (drawn) / volume | SMA lines seen |
+|---|---|---|---|---|
+| A baseline, no outage | stream series 9483 / 0 / 1 / 9479 / no. Deltas: 11 × n=1 and 1 × n=2, all increasing; 1 full delta 9483 / 0 / 1 / 9479 / no | 8043 points, 8040 unique, 1 back, not increasing | 8040, increasing, no repeats; vol max 13,303,963,648, non-zero 2,684 | Main line plus one short extra segment about 08:55–08:59 EST, RSI doubled there (`A-baseline-last-45-min`) |
+| B after the 90 s outage | stream series 9493 / 0 / 1 / 9484 / no. Full deltas 9495/9485, 9497/9486, 9499/9487, 9501/9488, each 1 back, not increasing; 60 × n=1 and 6 × n=2 deltas increasing | 8061 points, 8049 unique, 1 back | 8049, increasing; vol max 13,303,963,648, non-zero 2,693 | Main line plus one extra segment from about 08:55, growing to 09:06 EST by +5 min; RSI doubled (`B-after-live-30s`, `B-after-live-5min`) |
+| C fresh load, server up | stream series 9505 / 0 / 1 / 9490 / no. Deltas: 12 × n=1 and 1 × n=2, increasing | 8065 points, 8051 unique, 1 back | 8051, increasing; vol max 13,303,963,648, non-zero 2,695 | Main line, one return stroke and one second pass over about 08:54–09:09 EST (`C-reload-last-45-min`) |
+| E after a second restart | ta_snapshot 9509 / 0 / 1 / 9492 / no; stream series 9509 / 0 / 1 / 9492 / no. Deltas: 11 × n=1 and 1 × n=2, increasing | 8069 points, 8053 unique, 1 back | 8053, increasing; vol max 13,303,963,648, non-zero 2,697 | Same shape as C over about 08:55–09:12 EST; no further stacking (`E-second-restart-last-45-min`) |
+
+Panels per pass, after the studies arrive:
+- Panel 1: spine, candlestick and one study series.
+- Panel 2: spine and volume.
+- Panel 3: spine and one study series.
+
+There is never more than one study series per panel. The extra lines are one
+series that steps backwards once, not added series.
+
+### D: server-side truth (`server-summary.txt`; bodies not saved)
+
+These were taken at 14:10:22Z, right after C's window.
+- **`POST /series`**, the page's own request:
+  - 8066 bars, 2026-11-30 00:00Z to 2026-12-05 14:10Z; not strictly
+    increasing.
+  - 15 duplicate times, 1 backwards step at **14:09Z → 13:55Z**; 866 bars on
+    today's date.
+  - Volume max 13,303,963,648, non-zero 2,700.
+- **First studies frame on the page's new socket** (series, rev 0):
+  - Candles, SMA and RSI each have n=9505 (from 2026-11-29), 15 duplicates and
+    1 backwards step at 14:09Z → 13:55Z; 865 bars on today's date.
+  - Candle volume: non-zero 3,213.
+- **`GET /ta_snapshot`**, asked directly about one minute later (the page did
+  not request it) with the card's params and the socket's default window:
+  - n=9508, 16 duplicates, 1 backwards step at 14:10Z → 13:55Z, for candles,
+    SMA and RSI alike.
+
+13:55Z (08:55 EST) is where the extra segment starts in every screenshot.
+
+### Live-edge fix (B): PASS
+
+The view was one hour at the live edge: 07:55–09:01 EST, newest bar 09:01.
+- Stop at 14:02:09Z; start at 14:03:39Z; `Live` at 14:03:55Z.
+
+| Time | Right edge | Newest bar |
+|---|---|---|
+| Live + 30 s | 09:04 | 09:04 |
+| Live + 1 min | 09:04 | 09:04 |
+| Live + 3 min | 09:06 | 09:06 |
+| Live + 5 min | 09:08 | 09:08 |
+
+The width held at about 66 minutes. Times come from hovering at the plot
+edges, good to about ±1 bar at this zoom.
+
+### Defects (reported, not fixed)
+
+- **The chart server answers with duplicate, out-of-order bars for the current
+  day.** `/series`, `ta_snapshot` and the socket's first studies frame all hold
+  the bars from 13:55Z on twice: the full list runs to the newest minute, then
+  starts again at 13:55Z. The count grows by one per minute.
+  - The client dedupes candles (drawn candles are strictly increasing), but the
+    SMA and RSI series are drawn with the backwards step. That is the extra line.
+  - 13:55Z is about when this stack started.
+  - Not traced to a file or line.
+- **The duplicates were not cleared by a chart-server restart** (E: 17
+  duplicates after the restart).
+
+## Seventh run (server overlap fix, live-edge fix)
+
+Result: **the server overlap fix holds.**
+- Every `/series`, `ta_snapshot` and new-socket answer had strictly increasing
+  times, 0 duplicates and 0 backwards steps. That held before any restart,
+  after restarts and after an outage.
+- Each screenshot shows one SMA line and one RSI line.
+- The live edge keeps following after a 90 s outage, and the reconnect
+  behaviour is unchanged.
+
+New findings:
+- The 1d card's newest bar is not the server's daily bar.
+- Volume units change at the history/live boundary.
+- On some page loads the card first shows only live-grid's bars, with the
+  history missing for 30–120 s.
+
+Under test:
+- arts-charts `d8fbc08`, package `sha256-W1TYcCpR0L1NR_QlLtxyTnqRrEgH5oePfaxyiwa7h64`.
+  - Its plugin.json is byte-identical to this repo's fixture at `ba21803e`.
+    The package was copied before use.
+  - plugin_check `ok`, digest `sha256-UjKxjSmO_50dMyAY63HGkIRjjGC3OHYcupMrFoU8eTU`;
+    pinned and approved by that digest.
+- Chart server from `git archive 6d02188` of openbq-docker, not the working
+  tree.
+- FINOS `688a52d` on fresh volumes.
+- Card: BTC-USD 1m, `sma:period=20,rsi:period=14`; headless Chromium at
+  1,600 × 1,000.
+
+Timeline: the stack started at 14:32:31Z, BTC-USD was subscribed at 14:34:37Z,
+and live-grid's first BTC bar was 14:35Z (09:35 EST). Measurements began at
+14:50Z, 15 minutes later.
+
+Server values were taken outside the page with the chart server's Basic pair.
+- Requests: `POST /series`; `GET /ta_snapshot` with start = today − 5 days and
+  `warmup=auto`; and a direct new `arts_chart_ws` socket's first studies
+  frame.
+- Only summaries were kept. Times are UTC unless marked EST.
+- Screenshots are in `shots-seventh/`.
+
+1. **Sanity: MET.**
+   - plugin_check `ok` (above).
+   - Seen in `01b-fresh-load-fitted`: full history from Nov 30 to Sat Dec 5,
+     with SMA, volume, RSI and `Live`.
+   - Observation, seen in `01-BTC-USD-1m-full-history`: on the very first
+     load, 60 s after the card was created (14:36Z), only two candles were
+     drawn (09:35 and 09:36 EST, live-grid's bars). See the defects.
+2. **Server fix: MET (measured).** Every source had strictly increasing times,
+   0 duplicates and 0 backwards steps.
+
+   | Round | Taken | n (all three sources) | First | Last | Bars today |
+   |---|---|---|---|---|---|
+   | 1, before any restart | 14:50:18Z | 9531 | 2026-11-29 00:00Z | 14:50Z | 891 |
+   | 2, after the restart at 14:56:04Z | 14:56:41Z | 9537 | 2026-11-29 00:00Z | 14:56Z | 897 |
+   | 3 | 15:00:23Z | 9541 | 2026-11-29 00:00Z | 15:00Z | 901 |
+   | 4, `/series` only | 15:11:54Z | 9552 | 2026-11-29 00:00Z | 15:11Z | 912 |
+
+   - Round 3 was 4 min 19 s after the 14:56:04Z restart, but only 37 s after a
+     second restart at 14:59:46Z (item 6a's rerun).
+   - Round 4 was 6.4 min after the outage's start at 15:05:30Z.
+   - A three-source round exactly 5 minutes after a single, undisturbed
+     restart was not taken.
+3. **No extra lines: MET (seen in screenshots).** Each has one SMA line and
+   one RSI line.
+   - (a) `03a-last-45-min-before-restart`, 09:03–09:54 EST, before any
+     restart.
+   - (b) `03b-last-45-min-after-outage-plus-5-min`: the untouched one-hour
+     view at Live + 5 min after the 90 s outage, 09:03–10:10 EST. This is the
+     same image as `06b-live-edge-after-5-min`; the separate 45-minute zoom
+     failed in my driver.
+   - (c) `03c-last-45-min-fresh-load`, 09:24–10:13 EST.
+4. **History/live boundary: MET (measured, and seen in a screenshot).**
+   - Live-grid's first bar is 09:35 EST (14:35Z).
+   - Hovering every 2 px over 09:06–09:53 EST read every minute once:
+     … 09:32, 09:33, 09:34, 09:35, 09:36, 09:37 …
+   - No gap and no doubled candle. In `04-boundary-live-grid-first-bar` the
+     SMA and RSI run continuously across 09:35.
+   - Observation: the volume units change at the boundary. The server's
+     history bars up to 14:34Z carry 0 or hundreds of millions (14:31Z:
+     517,185,536; 14:33Z: 237,027,328). Live-grid's bars from 14:35Z carry
+     about 167–364 (14:35Z: 208.8). In the 45-minute screenshots the live
+     volume bars look flat.
+5. **Other intervals (measured; one screenshot each, `05-*`).** Each answer is
+   strictly increasing, with 0 duplicates and 0 backwards steps.
+   - **5m:** n=1619, 2026-11-30 00:00Z to 14:50Z, 179 today, with
+     start = today − 5 days as the card sends.
+     - Without `start`, the server defaults to a one-year window and answers
+       502, because the bar source refuses one year of 5m bars.
+   - **1h:** n=8774, 2025-12-05 to 2026-12-05 14:00Z, 15 today.
+   - **1d:** n=366, 2025-12-05 to 2026-12-05, 1 bar today.
+     - Newest bar at 14:50Z: O 45,419.41, H 45,419.41, L 41,185.41,
+       C 43,144.59, V 109,869,621,248.
+     - The last two daily volumes are Dec 4 95,890,660,337 and Dec 5
+       109,869,621,248.
+   - **1w:** n=53, newest 2026-11-30: O 59,959.48, H 61,417.13, L 41,185.41,
+     C 43,144.59, V 428,292,937,489.
+     - Daily volumes Nov 30 – Dec 5: 30,088,675,804 + 30,630,103,883 +
+       23,911,390,138 + 137,902,486,079 + 95,890,660,337 + 109,869,621,248 =
+       **428,292,937,489**. That equals the week's volume exactly.
+     - Today appears once: one Dec 5 daily bar, counted once in the sum.
+   - **1M:** n=12, newest 2026-12-01: O 59,535.66, H 61,417.13, L 41,185.41,
+     C 43,144.59, V 398,204,261,685. That equals the Dec 1–5 daily sum
+     exactly.
+   - Card screenshots: `05-5m`, `05-1h`, `05-1d`, `05-1w`, `05-1M`. In the
+     card, 1w and 1M match the server (1w Vol 430B and 1M 400B at
+     15:17–15:18Z). For 1d, see the defects.
+6. **Reconnect regression: MET (measured).**
+   - Scrolled-back view across a restart: **08:47 – 02:50** before and after
+     Live + 30 s (Thu Dec 3 to Sat Dec 5 on the axis), in `06a-*`.
+     - A first attempt didn't count: its page had only live-grid bars at the
+       time (see the defects).
+   - Live edge across a 90 s outage (stop 15:03:58Z, start 15:05:29Z, `Live`
+     15:05:46Z):
+
+     | Time after Live | Right edge (EST) | Newest bar |
+     |---|---|---|
+     | +1 min | 10:06 | 10:06 |
+     | +3 min | 10:08 | 10:08 |
+     | +5 min | 10:10 | 10:10 |
+
+     The width held at about 67 minutes.
+   - Interval switching, in `06c-*`:
+     - 1m to 5m: 20:35 – 09:55, footer `5min`.
+     - Back to 1m: 19:21 – 09:54, footer `1min`.
+     - 1m scrolled back to 08:05 – 02:57, then 5m: 19:20 – 09:55, fitted
+       rather than the old range.
+7. **Tall volume bar: still there (measured from the server).**
+   - It sits at **2026-12-03 23:41Z** (Thu 18:41 EST), V 13,303,963,648.
+   - Neighbours: 23:39Z 12,435,456; 23:40Z 0; 23:42Z 74,489,856; 23:43Z
+     235,028,480.
+
+### Defects (reported, not fixed; not traced to a file or line)
+
+- **The 1d card's newest bar is not the server's daily bar.**
+  - The card showed Dec 5 as O 43,379.30, H 43,408.10, L 42,284.23,
+    C 42,495.28, Vol 10K, with the footer `stream + stream` (`05-1d`, 15:17Z).
+  - The server's 1d bar for Dec 5 at 15:19Z was O 45,419.41, H 45,419.41,
+    L 41,185.41, C 42,439.31, V 113,988,780,032.
+  - The card's open matches live-grid's 14:36Z bar (O 43,378.65). So the live
+    candle stream appears to replace the full day with a bar built from
+    live-grid's data since the subscription, in its own volume units.
+  - 1w and 1M use `/series + stream` and agree with the server.
+- **Volume units change between history and live bars**, at 14:35Z in the
+  server's 1m answer (item 4).
+- **History is sometimes missing on page load.**
+  - Three of nine page loads first drew only live-grid's bars: the first
+    load at +60 s, item 6a's first attempt at +33 s, and the item 6b load
+    for about 120 s.
+  - In those loads the header change read about 1% instead of about 28%.
+  - The other loads had the history within 8 s. The server's own `/series`
+    always answered in full.
+- **The 1M footer reads `1m · Extended`**, the same as 1-minute. The interval
+  box shows `1M` and the chart is monthly.
