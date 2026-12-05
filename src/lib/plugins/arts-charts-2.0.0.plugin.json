@@ -5,7 +5,7 @@
   "publisher": {
     "name": "SecretoftheUniverse.com LLC"
   },
-  "checksum": "sha256-Z_A9apcAeW_CMcNR1_2W5Mhho1mhC3gEcc244NP0y4M",
+  "checksum": "sha256-5Bpl3efyRo0On5yevRc2EvCk0x7f2RYt0nTk4cTzOTI",
   "name": "Art's Charts",
   "host": {
     "api": 1,
@@ -31,7 +31,6 @@
         ],
         "permissions": [
           "core:data:query",
-          "core:data:read",
           "core:data:stream",
           "core:params:write",
           "core:state:write",
@@ -77,10 +76,6 @@
         },
         "model": {
           "traits": {
-            "data": {
-              "bind": "data",
-              "access": "read"
-            },
             "params": {
               "bind": "params",
               "access": "readwrite"
