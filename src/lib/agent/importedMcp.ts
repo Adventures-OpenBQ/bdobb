@@ -35,8 +35,9 @@ export function parseMcpServers(raw: unknown, appName: string, backendBaseUrl?: 
     // This provider advertises its own container loopback. Only a dashboard opened
     // from the configured private API may bind that endpoint to its backend.
     const localYahoo = entry.url.trim() === "http://127.0.0.1:6900/api/v1/yfinance/mcp"
-      && entry.name === "OpenBB Yahoo Finance" && entry.authType === undefined;
-    const backend = localYahoo && backendBaseUrl ? URL.parse(backendBaseUrl) : null;
+      && appName === "Yahoo Finance" && entry.name === "OpenBB Yahoo Finance" && entry.authType === undefined;
+    const origin = localYahoo && backendBaseUrl ? safeUrl(backendBaseUrl) : null;
+    const backend = origin ? new URL(origin) : null;
     const privateApi = backend?.protocol === "https:" && backend.hostname.endsWith(".ts.net")
       && !backend.port && backend.pathname === "/" && !backend.search && !backend.hash
       && !backend.username && !backend.password;
