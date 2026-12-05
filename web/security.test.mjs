@@ -404,7 +404,7 @@ test("authorized files work; aliases, traversal, source maps, cross-origin and w
   assert.deepEqual(
     response.headers["content-security-policy"].split(";").map(value => value.trim().split(/\s+/))
       .filter(([name]) => name === "frame-src"),
-    [["frame-src", "https://www.youtube.com", "https://docs.openbb.co"]]);
+    [["frame-src", "'self'", "https://www.youtube.com", "https://docs.openbb.co"]]);
   // The sign-in form POSTs to /auth/signin/github, which 302s to GitHub; Chromium
   // and WebKit enforce form-action on that redirect, so the allowlist must name it.
   assert.match(response.headers["content-security-policy"], /form-action 'self' https:\/\/github\.com$/);

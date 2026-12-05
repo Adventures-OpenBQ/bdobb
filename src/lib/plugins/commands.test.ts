@@ -13,11 +13,12 @@ vi.mock("../saveTextFile", () => ({ saveBinaryFile }));
 vi.mock("../logger", () => ({ logError }));
 vi.mock("./packages", async (actual) => ({ ...(await actual<object>()), loadAsset }));
 
-vi.mock("../dataClient", () => ({ fetchWidgetPath: vi.fn() }));
-import { fetchWidgetPath } from "../dataClient";
-import type { BackendConfig } from "../types";
+vi.mock("../dataClient", () => ({ postWidgetQuery: vi.fn() }));
+import { postWidgetQuery } from "../dataClient";
+import type { BackendConfig, WidgetDef } from "../types";
 import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
 import { BundleIntegrityError } from "./packages";
+import { MAX_QUERY_BODY_BYTES, SERVER_CALL_RATE } from "./limits";
 import { MAX_EXPORT_BYTES } from "./protocol";
 import type { InstalledPlugin } from "./manifest";
 
@@ -30,6 +31,7 @@ const make = (permissions: string[]): CommandContext => ({
   plugin,
   permissions,
   notifyLimiter: new RateLimiter(0.5, 5, () => clock),
+  queryLimiter: new RateLimiter(SERVER_CALL_RATE.perSecond, SERVER_CALL_RATE.burst, () => clock),
   notify,
 });
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -83,8 +85,8 @@ describe("brief", () => {
   test("capabilities lists implemented commands", () => {
     const every = [...ALL, "core:proxy:call", "core:backend:call", "core:data:query", "core:presets", "core:dashboard:add-widget"];
     expect(capabilitiesTrait(every)).toEqual([
-      "core:backend:call",
       "core:clipboard:write",
+      "core:data:query",
       "core:default",
       "core:download:save",
       "core:ui:notify",
@@ -93,25 +95,71 @@ describe("brief", () => {
   });
 });
 
-describe("chart data reads", () => {
-  test("uses the card backend and accepts only supported parameters and routes", async () => {
-    const backend = { id: "charts" } as BackendConfig;
-    const allowed = { ...ctx, permissions: ["core:backend:call"], backend };
-    vi.mocked(fetchWidgetPath).mockResolvedValue({ bars: [] });
-    const msg = { path: "series", params: { symbol: "MSFT" } };
-    await expect(dispatchCommand(allowed, "core:backend:call", msg)).resolves.toEqual({ value: { bars: [] } });
-    expect(fetchWidgetPath).toHaveBeenCalledWith(backend, "series", { symbol: "MSFT" });
-    await expect(dispatchCommand(ctx, "core:backend:call", msg)).rejects.toMatchObject({ code: "not_granted" });
-    await expect(dispatchCommand(allowed, "core:backend:call", { path: "/other" })).rejects.toMatchObject({ code: "out_of_scope" });
-    await expect(dispatchCommand(allowed, "core:backend:call", { ...msg, params: { other: "1" } })).rejects.toMatchObject({ code: "invalid_args" });
-    expect(fetchWidgetPath).toHaveBeenCalledTimes(1);
+describe("core:data:query", () => {
+  const backend = { id: "charts" } as BackendConfig;
+  const widget = { endpoint: "/series", method: "POST", params: [{ paramName: "symbol" }, { paramName: "interval" }] } as unknown as WidgetDef;
+  const params = { symbol: "AAPL", interval: "1d" };
+  const query = (over: Partial<CommandContext> = {}): CommandContext => ({ ...ctx, permissions: ["core:data:query"], backend, widget, params, ...over });
+  const body = { op: "series", args: { symbol: "MSFT" } };
+  beforeEach(() => {
+    vi.mocked(postWidgetQuery).mockReset().mockResolvedValue({ bars: [] });
   });
+  test("core:data:query merges body into the POST endpoint request", async () => {
+    await expect(dispatchCommand(query(), "core:data:query", { body })).resolves.toEqual({ value: { bars: [] } });
+    expect(postWidgetQuery).toHaveBeenCalledWith(backend, widget, params, body);
+  });
+  test("core:data:query refuses a body over 256 KiB with too_large", async () => {
+    const big = { op: "series", args: { pad: "x".repeat(MAX_QUERY_BODY_BYTES) } };
+    await expect(dispatchCommand(query(), "core:data:query", { body: big })).rejects.toMatchObject({ code: "too_large" });
+    expect(postWidgetQuery).not.toHaveBeenCalled();
+  });
+  test("core:data:query refuses a body key that names a widget param with out_of_scope", async () => {
+    await expect(dispatchCommand(query(), "core:data:query", { body: { ...body, symbol: "TSLA" } })).rejects.toMatchObject({ code: "out_of_scope" });
+    expect(postWidgetQuery).not.toHaveBeenCalled();
+  });
+  test("core:data:query refuses when the endpoint method is not POST", async () => {
+    const get = { ...widget, method: undefined };
+    await expect(dispatchCommand(query({ widget: get }), "core:data:query", { body })).rejects.toMatchObject({ code: "unavailable" });
+    expect(postWidgetQuery).not.toHaveBeenCalled();
+  });
+  test("the 11th call in one burst is rate_limited, and one more is allowed half a second later", async () => {
+    const ctxLimited = query();
+    for (let i = 0; i < 10; i++) await dispatchCommand(ctxLimited, "core:data:query", { body });
+    await expect(dispatchCommand(ctxLimited, "core:data:query", { body })).rejects.toMatchObject({ code: "rate_limited" });
+    clock += 500;
+    await expect(dispatchCommand(ctxLimited, "core:data:query", { body })).resolves.toEqual({ value: { bars: [] } });
+    await expect(dispatchCommand(ctxLimited, "core:data:query", { body })).rejects.toMatchObject({ code: "rate_limited" });
+    expect(postWidgetQuery).toHaveBeenCalledTimes(11);
+  });
+  test("a refused call spends no allowance", async () => {
+    const ctxLimited = query();
+    for (let i = 0; i < 12; i++) await dispatchCommand(ctxLimited, "core:data:query", { body: [] }).catch(() => {});
+    await expect(dispatchCommand(ctxLimited, "core:data:query", { body })).resolves.toEqual({ value: { bars: [] } });
+  });
+  test("needs the permission, an object body, a backend and a JSON answer", async () => {
+    await expect(dispatchCommand(ctx, "core:data:query", { body })).rejects.toMatchObject({ code: "not_granted" });
+    for (const bad of [undefined, null, [], "x"])
+      await expect(dispatchCommand(query(), "core:data:query", { body: bad })).rejects.toMatchObject({ code: "invalid_args" });
+    await expect(dispatchCommand(query({ backend: undefined }), "core:data:query", { body })).rejects.toMatchObject({ code: "unavailable" });
+    await expect(dispatchCommand(query({ widget: undefined }), "core:data:query", { body })).rejects.toMatchObject({ code: "unavailable" });
+    vi.mocked(postWidgetQuery).mockResolvedValue("<html>");
+    await expect(dispatchCommand(query(), "core:data:query", { body })).rejects.toMatchObject({ code: "unavailable" });
+    vi.mocked(postWidgetQuery).mockRejectedValue(new Error("HTTP 400"));
+    await expect(dispatchCommand(query(), "core:data:query", { body })).rejects.toMatchObject({ code: "unavailable" });
+  });
+});
+
+// BDOBB's chart-GET meaning is removed and FINOS's own is not offered, so the name is left unimplemented.
+test("core:backend:call is unavailable", async () => {
+  const granted = { ...ctx, permissions: ["core:backend:call"] };
+  await expect(dispatchCommand(granted, "core:backend:call", { path: "series", params: {} })).rejects.toMatchObject({ code: "unavailable" });
+  expect(capabilitiesTrait(["core:backend:call", "core:data:query"])).toEqual(["core:data:query", "core:default"]);
 });
 
 describe("capabilities", () => {
   test("a widget requesting a stream still gets its polling capability on this host", async () => {
     ctx.permissions = ["core:backend:call", "core:backend:stream", "stream:chart-stream", "stream:study-series"];
-    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:backend:call", "core:default"]);
+    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:default"]);
     for (const verb of ["open", "send", "close"])
       await expect(dispatchCommand(ctx, `core:backend:stream:${verb}`, {})).rejects.toMatchObject({ code: "unavailable" });
   });
@@ -262,6 +310,15 @@ describe("cleanFilename", () => {
     expect(cleanFilename("")).toBe("download");
     expect(cleanFilename(undefined)).toBe("download");
   });
+});
+
+test("capabilitiesTrait carries one bound:<param> per group-linked param, sorted in, and none otherwise", () => {
+  expect(capabilitiesTrait(["core:data:query"], ["symbol", "interval"])).toEqual(["bound:interval", "bound:symbol", "core:data:query", "core:default"]);
+  expect(capabilitiesTrait(["core:data:query"]).some((c) => c.startsWith("bound:"))).toBe(false);
+});
+
+test("capabilitiesTrait is the sorted permissions plus core:default", () => {
+  expect(capabilitiesTrait(["core:data:stream", "core:data:query"])).toEqual(["core:data:query", "core:data:stream", "core:default"]);
 });
 
 test("tile cancellation is permission-gated and scoped to this card client",async()=>{

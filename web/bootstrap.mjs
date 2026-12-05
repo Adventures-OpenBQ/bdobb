@@ -30,7 +30,7 @@
  * is off or could not be read -- in which case the page must NOT save, because its
  * first save would replace whatever is really in the store with these defaults.
  */
-export function bootstrap(config, saved, { grid = false } = {}) {
+export function bootstrap(config, saved, { grid = false, charts = false } = {}) {
   const liveGrid = Boolean(grid && config.backend);
   // The AI Library's defaults: Rita on the door's /ai (PREVIEW_RITA) and the stack's MCP server
   // on its /mcp (PREVIEW_MCP), at this origin.
@@ -59,6 +59,7 @@ export function bootstrap(config, saved, { grid = false } = {}) {
         id: "preview-grid", name: "Live grid (preview)", baseUrl: config.origin + "/grid",
         authLocation: "header", validateWidgets: false,
       }] : []),
+      ...(charts ? [artsBackend(config)] : []),
     ]),
     "dashboards/preview.json": JSON.stringify({
       id: "preview",
@@ -130,6 +131,17 @@ export function bootstrap(config, saved, { grid = false } = {}) {
               ],
             }]
           : []),
+        ...(charts
+          ? [{
+              id: "arts", name: "Art's Charts", cards: [
+                {
+                  // The widget id is the stack's /arts/widgets.json key; the plugin package arrives through the host's plugin loader.
+                  id: "preview-arts-chart", widgetId: "arts_chart", backendId: "preview-arts",
+                  params: { symbol: "AAPL", interval: "1d" }, layout: { x: 0, y: 0, w: 40, h: 18 },
+                },
+              ],
+            }]
+          : []),
         {
           id: "grouping", name: "Grouping", cards: [
             { id: "preview-grouping-note", widgetId: "note", backendId: "builtin",
@@ -157,9 +169,11 @@ export function bootstrap(config, saved, { grid = false } = {}) {
   // Feeds and a gateway both, like the News tab: without the gateway /news only answers 503.
   const news = config.backend && Object.keys(config.feeds).length ? `window.__bdobbNewsServer=${JSON.stringify(config.origin + "/news")};\n` : "";
   // Saved state REPLACES the default seed: merged, a dashboard the user deleted would return.
-  const files = saved && Object.keys(saved).length ? withServices(saved, services) : seed;
+  const files = saved && Object.keys(saved).length ? withArts(withServices(saved, services), config, charts) : seed;
+  // Read by the host (src/lib/plugins): plugins on, and the same-origin page that frames them (web/plugin-shell.mjs).
+  const plugins = charts ? `window.__bdobbPlugins=true;\nwindow.__bdobbPluginFrame=${JSON.stringify(config.origin + "/plugin-shell")};\n` : "";
   const notice = saved ? "Changes are saved to your account" : "Changes reset on reload";
-  return `${tickets}${persist}${news}window.__bdobbSeed=${JSON.stringify(files).replaceAll("<", "\\u003c")};
+  return `${tickets}${persist}${news}${plugins}window.__bdobbSeed=${JSON.stringify(files).replaceAll("<", "\\u003c")};
 document.addEventListener("DOMContentLoaded",()=>{
  const bar=document.createElement("div");
  bar.className="web-preview-notice";
@@ -210,4 +224,25 @@ function withServices(saved, services) {
     out.mcpDisabledTools = { ...kept, ...services.mcpDisabledTools };
   }
   return { ...saved, "settings.json": JSON.stringify(out) };
+}
+
+const artsBackend = config => ({
+  id: "preview-arts", name: "Art's Charts (preview)", baseUrl: config.origin + "/arts",
+  authLocation: "header", validateWidgets: false,
+});
+
+/**
+ * Saved state gains the Art's Charts backend only when it has none of that id; the user's dashboards
+ * are theirs (they add the card from the picker). An unreadable file is left as it is, and a file that
+ * already names the backend is returned as the user's own bytes.
+ */
+function withArts(saved, config, charts) {
+  if (!charts) return saved;
+  // No saved list: left alone, because writing one would stop the host seeding its default backend.
+  if (saved["backends.json"] === undefined) return saved;
+  let list;
+  try { list = JSON.parse(saved["backends.json"]); } catch { return saved; }
+  if (!Array.isArray(list)) return saved;
+  if (list.some(b => b?.id === "preview-arts")) return saved;
+  return { ...saved, "backends.json": JSON.stringify([...list, artsBackend(config)]) };
 }

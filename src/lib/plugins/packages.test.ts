@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from "node:crypto";
-import { zipSync } from "fflate";
+import { zipSync, strToU8 } from "fflate";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // An in-memory tree of absolute "/"-paths; memfs (src/test/memfs.ts) has no recursive remove and no symlinks.
@@ -71,7 +71,10 @@ vi.mock("../logger", () => ({ logError: vi.fn(async () => {}) }));
 type Packages = typeof import("./packages");
 // The bundle cache lives for the module's life; a fresh module per test keeps one test's load out of the next.
 let BundleIntegrityError: Packages["BundleIntegrityError"];
+let finosChecksum: Packages["finosChecksum"];
 let installPackageFromFolder: Packages["installPackageFromFolder"];
+let installPackageFromZipBytes: Packages["installPackageFromZipBytes"];
+let installBundledPlugin: Packages["installBundledPlugin"];
 let installPackageFromZip: Packages["installPackageFromZip"];
 let listInstalledPlugins: Packages["listInstalledPlugins"];
 let loadAsset: Packages["loadAsset"];
@@ -98,12 +101,18 @@ function seedSource(dir = "/src", manifest: unknown = MANIFEST) {
   fs.put(`${dir}/entry.css`, "a{color:red}");
   fs.put(`${dir}/assets/icon.svg`, "<svg/>");
 }
+// FINOS's rule (discovery.py package_checksum), written out independently of the host: every file but plugin.json.
+const finos = (files: Record<string, string>) => {
+  const listing = Object.keys(files).filter((p) => p !== "plugin.json").sort().map((p) => `${p}\0${hex(files[p])}\n`).join("");
+  return `sha256-${createHash("sha256").update(listing).digest("base64url")}`;
+};
+const SEEDED = { "entry.js": "export default {}", "entry.css": "a{color:red}", "assets/icon.svg": "<svg/>" };
 const destFiles = () => [...fs.files.keys()].filter((k) => k.startsWith("/app/")).sort();
 
 beforeEach(async () => {
   fs.reset();
   vi.resetModules();
-  ({ BundleIntegrityError, installPackageFromFolder, installPackageFromZip, listInstalledPlugins, loadAsset, loadBundle, refreshInstalledPlugins, removePlugin } =
+  ({ BundleIntegrityError, finosChecksum, installPackageFromFolder, installPackageFromZip, installPackageFromZipBytes, installBundledPlugin, listInstalledPlugins, loadAsset, loadBundle, refreshInstalledPlugins, removePlugin } =
     await import("./packages"));
   ({ usePluginRegistryStore } = await import("./registry"));
 });
@@ -170,6 +179,44 @@ describe("installPackageFromFolder", () => {
     expect(destFiles()).toEqual([]);
     expect(fs.dirs.has(DEST)).toBe(false);
     expect(await listInstalledPlugins()).toEqual([]);
+  });
+});
+
+describe("FINOS checksum", () => {
+  // The value `python -m scripts.plugin_check --digest` printed (FINOS 688a52d) for these four synthetic files.
+  test("finosChecksum equals the FINOS checker's value and leaves plugin.json out", async () => {
+    const sha = (s: string) => ({ size: s.length, sha256: hex(s) });
+    const files = { "plugin.json": sha("{}"), "entry.js": sha("export default {}"), "entry.css": sha("a{color:red}"), "sub/icon.svg": sha("<svg/>") };
+    const expected = "sha256-laMpp21x9VLoZycSAU3KQF6VT77V8_fMk_65odPKHd8";
+    expect(await finosChecksum(files)).toBe(expected);
+    expect(await finosChecksum({ ...files, "plugin.json": sha("{changed}") })).toBe(expected);
+  });
+
+  test("a package whose files match its checksum installs, loads and lists", async () => {
+    seedSource("/src", { ...MANIFEST, checksum: finos(SEEDED) });
+    const plugin = await installPackageFromFolder("/src");
+    expect(plugin.checksum).toBe(finos(SEEDED));
+    await loadBundle(plugin);
+    expect(await listInstalledPlugins()).toEqual([plugin]);
+  });
+
+  test("install refuses a package whose bytes differ from its checksum", async () => {
+    seedSource("/src", { ...MANIFEST, checksum: finos({ ...SEEDED, "entry.js": "export default {evil:1}" }) });
+    await expect(installPackageFromFolder("/src")).rejects.toThrow(/do not match its checksum/);
+    expect(destFiles()).toEqual([]);
+  });
+
+  test("loadBundle refuses an installed package whose files no longer match its checksum", async () => {
+    seedSource("/src", { ...MANIFEST, checksum: finos(SEEDED) });
+    const plugin = await installPackageFromFolder("/src");
+    await expect(loadBundle({ ...plugin, checksum: finos({ ...SEEDED, "entry.css": "b{}" }) })).rejects.toThrow(/do not match its checksum/);
+  });
+
+  test("a package with no checksum still loads", async () => {
+    seedSource();
+    const plugin = await installPackageFromFolder("/src");
+    expect(plugin.checksum).toBeUndefined();
+    await loadBundle(plugin);
   });
 });
 
@@ -280,6 +327,47 @@ describe("list, remove and refresh", () => {
     await refreshInstalledPlugins();
     expect(usePluginRegistryStore.getState().plugins).toEqual([plugin]);
     expect(usePluginRegistryStore.getState().vizHandlers).toEqual({ plotly: { pluginId: "plotly", widgetId: "chart" } });
+  });
+});
+
+describe("browser install", () => {
+  // Uint8Array.from: fflate's output must be a jsdom-realm Uint8Array, as archive.test.ts does.
+  const bytesOf = (text: string) => Uint8Array.from(strToU8(text));
+  const zipOf = (manifest: unknown, files: Record<string, string> = SEEDED) =>
+    zipSync({ "plugin.json": bytesOf(JSON.stringify(manifest)), ...Object.fromEntries(Object.entries(files).map(([k, v]) => [k, bytesOf(v)])) });
+
+  test("installPackageFromZipBytes installs a valid ZIP", async () => {
+    const plugin = await installPackageFromZipBytes(zipOf({ ...MANIFEST, checksum: finos(SEEDED) }), "a.zip");
+    expect(plugin).toMatchObject({ id: "plotly", version: "1.0.0" });
+    expect(await listInstalledPlugins()).toEqual([plugin]);
+  });
+
+  test("installPackageFromZipBytes rejects a ZIP whose files do not match its checksum", async () => {
+    const bad = zipOf({ ...MANIFEST, checksum: finos({ ...SEEDED, "entry.js": "export default {evil:1}" }) });
+    await expect(installPackageFromZipBytes(bad, "a.zip")).rejects.toThrow(/do not match its checksum/);
+    expect(destFiles()).toEqual([]);
+  });
+
+  const reply = (body: unknown, ok = true) => vi.fn(async () => ({ ok, status: ok ? 200 : 500, arrayBuffer: async () => (body as Uint8Array).slice().buffer }));
+
+  test("installBundledPlugin fetches, installs and refreshes the registry", async () => {
+    const fetchFn = reply(zipOf({ ...MANIFEST, checksum: finos(SEEDED) }));
+    await installBundledPlugin("/arts/plugin/arts-charts.zip", fetchFn as unknown as typeof fetch);
+    expect(fetchFn).toHaveBeenCalledWith("/arts/plugin/arts-charts.zip");
+    expect(usePluginRegistryStore.getState().plugins.map((p) => p.id)).toEqual(["plotly"]);
+  });
+
+  test("a checksum-mismatched ZIP is rejected, startup still completes, no plugin appears", async () => {
+    const fetchFn = reply(zipOf({ ...MANIFEST, checksum: finos({ ...SEEDED, "entry.js": "x" }) }));
+    await expect(installBundledPlugin("/z", fetchFn as unknown as typeof fetch)).resolves.toBeUndefined();
+    expect(usePluginRegistryStore.getState().plugins).toEqual([]);
+    expect(destFiles()).toEqual([]);
+  });
+
+  test("a failed or rejected fetch does not throw", async () => {
+    await expect(installBundledPlugin("/z", reply(new Uint8Array(), false) as unknown as typeof fetch)).resolves.toBeUndefined();
+    await expect(installBundledPlugin("/z", vi.fn(async () => { throw new Error("net"); }) as unknown as typeof fetch)).resolves.toBeUndefined();
+    expect(usePluginRegistryStore.getState().plugins).toEqual([]);
   });
 });
 

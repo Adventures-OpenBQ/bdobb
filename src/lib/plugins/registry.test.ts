@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, test } from "vitest";
 import type { InstalledPlugin, PluginWidgetDef } from "./manifest";
+import * as registry from "./registry";
 import { getPluginVizTypes, resolvePluginType, usePluginRegistryStore } from "./registry";
 import { buildTraitState } from "./traits";
 
@@ -35,6 +36,11 @@ describe("registry", () => {
     expect(resolvePluginType("chart")).toBeNull();
     expect(resolvePluginType("table")).toBeNull();
     expect(getPluginVizTypes()).toEqual(new Set());
+  });
+
+  test("there is no plugin artifact surface", () => {
+    expect(Object.keys(registry).sort()).toEqual(["getPluginVizTypes", "resolvePluginType", "usePluginRegistryStore"]);
+    expect("artifactHandlers" in usePluginRegistryStore.getState()).toBe(false);
   });
 });
 
@@ -94,5 +100,21 @@ describe("buildTraitState", () => {
       state: { filter: "x", k: 1, rows: [1], look: { mode: "dark" } },
       writable: ["filter"],
     });
+  });
+
+  // As upstream's bindingsOf: a params binding is writable only with core:params:write.
+  test("params and param:<name> bindings stay read-only without core:params:write", () => {
+    const w = widget({
+      model: { traits: { all: { bind: "params", access: "readwrite" }, one: { bind: "param:filter", access: "readwrite" }, s: { bind: "state", access: "readwrite" } } },
+    });
+    expect(buildTraitState({ ...w, permissions: ["core:state:write"] }, base).writable).toEqual(["s"]);
+    expect(buildTraitState({ ...w, permissions: ["core:params:write", "core:state:write"] }, base).writable).toEqual(["all", "one", "s"]);
+  });
+
+  // As upstream's bindingsOf: a state binding is writable only with core:state:write.
+  test("a state binding stays read-only without core:state:write", () => {
+    const w = widget({ model: { traits: { s: { bind: "state", access: "readwrite" } } } });
+    expect(buildTraitState({ ...w, permissions: [] }, base).writable).toEqual([]);
+    expect(buildTraitState({ ...w, permissions: ["core:state:write"] }, base).writable).toEqual(["s"]);
   });
 });

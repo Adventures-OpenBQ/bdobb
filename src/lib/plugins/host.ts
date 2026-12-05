@@ -45,6 +45,8 @@ export type PluginHostHandle = {
   pushTraits(traits: Record<string, unknown>): void;
   setScheme(mode: "light" | "dark"): void;
   callExport(member: string, args: unknown[], timeoutMs: number): Promise<ExportResult>;
+  /** Delivers `content` to the frame as an event; dropped unless the frame is running. */
+  sendEvent(content: unknown): void;
   dispose(): void;
 };
 
@@ -302,6 +304,10 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
       if (ended) return;
       scheme = mode;
       post({ t: "scheme", mode });
+    },
+    sendEvent(content) {
+      if (ended || !running) return;
+      post({ t: "event", content });
     },
     callExport(member, args, timeoutMs) {
       return new Promise((resolve) => {

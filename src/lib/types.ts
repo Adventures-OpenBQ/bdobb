@@ -308,8 +308,12 @@ export type WidgetDef = {
   category: string;
   subCategory: string;
   endpoint: string;
+  /** `"POST"` when widgets.json says so: the only method a plugin's core:data:query may use. */
+  method?: "POST";
   /** A live_grid widget's WebSocket path; absent means "not a live grid". */
   wsEndpoint?: string;
+  /** `data.streamEndpoint`: the WebSocket path a plugin's core:data:stream opens. */
+  streamEndpoint?: string;
   /** Explicit backend capability; legacy quote folding stays separate. */
   chartStreamV1?: boolean;
   /** Bounded, explicitly labelled provider history for a completed US session. */

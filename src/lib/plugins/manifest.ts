@@ -36,6 +36,9 @@ export type InstalledPlugin = {
   files: Record<string, { size: number; sha256: string }>;
   digest: string;
   csp: Record<string, string[]>;
+  publisher?: { name: string; url?: string };
+  /** FINOS's `sha256-<base64url>` over every file but plugin.json; checked against the files when present. */
+  checksum?: string;
   widgets: PluginWidgetDef[];
 };
 export type ResolvedPluginWidget = { plugin: InstalledPlugin; widget: PluginWidgetDef };
@@ -43,6 +46,8 @@ export type ManifestResult = { ok: true; plugin: Omit<InstalledPlugin, "files" |
 
 const PLUGIN_ID = /^[a-z][a-z0-9-]{1,47}$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
+const CHECKSUM = /^sha256-[A-Za-z0-9_-]{43}$/;
+const PUBLISHER_URL = /^https:\/\/\S{1,200}$/;
 const VIZ_TYPE = /^[a-z][a-z0-9-]{0,47}$/;
 // Widget id, trait bind length and settings property names follow the upstream host schema (host/types.ts) and the settings paragraph of package-and-manifest.
 const WIDGET_ID = /^[a-z][a-z0-9_-]{0,47}$/;
@@ -168,6 +173,11 @@ export function readManifest(json: unknown, fallbackVersion?: string): ManifestR
   if (!isStr(json.name)) errs.push("name must be a string");
   if (json.description !== undefined && !isStr(json.description)) errs.push("description must be a string");
 
+  const pub = json.publisher;
+  if (pub !== undefined && !(isObj(pub) && isStr(pub.name) && pub.name.length >= 1 && pub.name.length <= 100 && (pub.url === undefined || (isStr(pub.url) && PUBLISHER_URL.test(pub.url)))))
+    errs.push("publisher must be { name: 1 to 100 characters, url?: an https URL }");
+  if (json.checksum !== undefined && !(isStr(json.checksum) && CHECKSUM.test(json.checksum))) errs.push(`checksum must match ${CHECKSUM}`);
+
   const entry = json.entry;
   if (!isObj(entry) || !isStr(entry.module) || (entry.styles !== undefined && !isStrArray(entry.styles))) errs.push("entry must be { module: string, styles?: string[] }");
 
@@ -215,6 +225,8 @@ export function readManifest(json: unknown, fallbackVersion?: string): ManifestR
       description: (json.description as string | undefined) ?? "",
       entry: { module: e.module, styles: e.styles ?? [] },
       csp,
+      ...(pub !== undefined && { publisher: pub as { name: string; url?: string } }),
+      ...(json.checksum !== undefined && { checksum: json.checksum as string }),
       widgets,
     },
   };

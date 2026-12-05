@@ -7,16 +7,19 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const platform = vi.hoisted(() => ({ on: true }));
 const mapFetch = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: mapFetch }));
-vi.mock("../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platform.on }));
+vi.mock("../../lib/plugins/platform", () => ({ canRunPlugins: () => platform.on, isPluginHostPlatform: () => platform.on }));
 const loadBundle = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/plugins/packages", async (actual) => ({ ...(await actual<object>()), loadBundle }));
+// The credential path: a fresh ticket per (re)connect, added host-side.
+const ticketedWsUrl = vi.hoisted(() => vi.fn(async (_backend: unknown, url: string) => `${url}&ticket=T`));
+vi.mock("../../lib/dataClient", async (actual) => ({ ...(await actual<object>()), ticketedWsUrl }));
 
 import { PluginRenderer } from "./PluginRenderer";
 import { BundleIntegrityError } from "../../lib/plugins/packages";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { SHELL_READY } from "../../lib/plugins/protocol";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
-import type { DashboardCard, WidgetDef } from "../../lib/types";
+import type { BackendConfig, DashboardCard, WidgetDef } from "../../lib/types";
 import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useDashboardStore } from "../../stores/dashboardStore";
@@ -222,7 +225,7 @@ describe("PluginRenderer", () => {
     send({ t: "loaded", exports: [] });
     rerender(<PluginRenderer {...props} params={{ symbol: "MSFT" }} />);
     expect(container.querySelector("iframe")).toBe(frame);
-    expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "MSFT" }, boundParams: ["symbol"] } });
+    expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "MSFT" }, boundParams: ["symbol"], capabilities: ["bound:symbol", "core:default", "core:ui:notify"] } });
   });
 
   test("a theme change reaches the running frame without remounting it", async () => {
@@ -306,12 +309,45 @@ describe("PluginRenderer", () => {
     expect(sent("dispose")).toEqual([]);
   });
 
+  // MS-1b: FINOS writes a multiSelect param as an array; BDOBB stores lists as a comma string.
+  describe("params writes", () => {
+    const pw: ResolvedPluginWidget = {
+      ...resolved,
+      widget: {
+        ...resolved.widget,
+        permissions: [...resolved.widget.permissions, "core:params:write"],
+        model: { traits: { params: { bind: "params", access: "readwrite" } } },
+      },
+    };
+    const listed = { id: "w", type: "plotly", params: [{ paramName: "symbol", type: "text", multiSelect: true }, { paramName: "interval", type: "text" }] } as unknown as WidgetDef;
+    async function running(onParamEdit: (changes: Record<string, string>) => void) {
+      await render(<PluginRenderer widget={listed} data={[1]} card={card} resolved={pw} params={{ symbol: "AAPL", interval: "1d" }} onApplyParams={async (changes) => onParamEdit(changes)} />);
+      ready();
+      send(HELLO);
+      send({ t: "loaded", exports: [] });
+    }
+
+    test("an array of strings for a multiSelect param is applied joined with commas", async () => {
+      const edit = vi.fn();
+      await running(edit);
+      send({ t: "write", traits: { params: { symbol: ["AAPL", "MSFT"], interval: "1d" } } });
+      expect(edit).toHaveBeenCalledWith({ symbol: "AAPL,MSFT", interval: "1d" });
+    });
+
+    test("an array for a param that is not multiSelect is refused, as every non-string value is", async () => {
+      const edit = vi.fn();
+      await running(edit);
+      send({ t: "write", traits: { params: { symbol: "AAPL", interval: ["1d", "1w"] } } });
+      expect(edit).not.toHaveBeenCalled();
+    });
+  });
+
   describe("config/state writes", () => {
     const rw: ResolvedPluginWidget = {
       ...resolved,
       widget: {
         ...resolved.widget,
-        permissions: ["core:state:write"],
+        permissions: [...resolved.widget.permissions, "core:state:write"],
         settings: { schema: { properties: { mode: { enum: ["a", "b"] } } }, defaults: {} },
         model: { traits: { config: { bind: "config", access: "readwrite" }, zoom: { bind: "config:zoom", access: "readwrite" }, state: { bind: "state", access: "readwrite" } } },
       },
@@ -409,5 +445,79 @@ describe("PluginRenderer", () => {
     expect(typeof live?.handle.callExport).toBe("function");
     unmount();
     expect(usePluginHandles.getState().live[card.id]).toBeUndefined();
+  });
+
+  describe("core:data:stream", () => {
+    class FakeWebSocket {
+      static all: FakeWebSocket[] = [];
+      onopen: (() => void) | null = null;
+      onmessage: ((e: { data: unknown }) => void) | null = null;
+      onclose: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      closed = false;
+      constructor(readonly url: string) {
+        FakeWebSocket.all.push(this);
+      }
+      close() {
+        this.closed = true;
+      }
+    }
+    const streaming: ResolvedPluginWidget = { ...resolved, widget: { ...resolved.widget, permissions: ["core:data:stream"] } };
+    const chart = {
+      id: "w", type: "plotly", streamEndpoint: "/arts_chart_ws",
+      params: [{ paramName: "symbol", type: "text", value: "AAPL" }, { paramName: "interval", type: "text", value: "1d" }],
+    } as unknown as WidgetDef;
+    const backend = { id: "b", name: "b", baseUrl: "http://h/charts" } as BackendConfig;
+    const events = () => sent("event").map((m) => m.content);
+    const ui = (r: ResolvedPluginWidget, widget: WidgetDef, params: Record<string, string>) => (
+      <PluginRenderer widget={widget} data={[1]} card={card} resolved={r} backend={backend} params={params} onApplyParams={applyParams} />
+    );
+    async function running(r: ResolvedPluginWidget, widget = chart, params = { symbol: "AAPL" }) {
+      const result = await render(ui(r, widget, params));
+      ready();
+      send(HELLO);
+      send({ t: "loaded", exports: [] });
+      await act(async () => {});
+      return result;
+    }
+    beforeEach(() => {
+      FakeWebSocket.all = [];
+      ticketedWsUrl.mockClear();
+      vi.stubGlobal("WebSocket", FakeWebSocket);
+    });
+
+    test("once the frame runs, the host opens streamEndpoint with the card's params and a ticket, and sends both events", async () => {
+      await running(streaming);
+      expect(FakeWebSocket.all.map((s) => s.url)).toEqual(["ws://h/charts/arts_chart_ws?symbol=AAPL&interval=1d&ticket=T"]);
+      expect(ticketedWsUrl).toHaveBeenCalledWith(backend, "ws://h/charts/arts_chart_ws?symbol=AAPL&interval=1d");
+      const socket = FakeWebSocket.all[0];
+      act(() => socket.onopen!());
+      act(() => socket.onmessage!({ data: '{"kind":"candles","type":"change","candles":[]}' }));
+      await act(() => new Promise((r) => setTimeout(r, 150)));
+      expect(events()).toEqual([
+        { kind: "workspace-event", name: "stream-status", state: "connecting" },
+        { kind: "workspace-event", name: "stream-status", state: "live" },
+        { kind: "workspace-event", name: "stream", messages: [{ kind: "candles", type: "change", candles: [] }] },
+      ]);
+    });
+
+    test("a param change reconnects with the new query", async () => {
+      const { rerender } = await running(streaming);
+      await act(async () => void rerender(ui(streaming, chart, { symbol: "MSFT" })));
+      await act(async () => {});
+      expect(FakeWebSocket.all[0].closed).toBe(true);
+      expect(FakeWebSocket.all.map((s) => s.url).at(-1)).toBe("ws://h/charts/arts_chart_ws?symbol=MSFT&interval=1d&ticket=T");
+    });
+
+    test("closing the card closes the stream", async () => {
+      (await running(streaming)).unmount();
+      expect(FakeWebSocket.all[0].closed).toBe(true);
+    });
+
+    test("no stream opens without the permission, or without a streamEndpoint", async () => {
+      (await running(resolved)).unmount();
+      (await running(streaming, { ...chart, streamEndpoint: undefined })).unmount();
+      expect(FakeWebSocket.all).toEqual([]);
+    });
   });
 });

@@ -1,14 +1,14 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 // The host commands a plugin module may invoke. Ported in part from upstream frontend/src/plugins/authority.ts
-// and PluginWidget.tsx (Apache-2.0): supported commands are carried out, every other name answers `unavailable`.
+// and PluginWidget.tsx (Apache-2.0): the commands in IMPLEMENTED are carried out, every other name answers `unavailable`.
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { fetchWidgetPath } from "../dataClient";
-import type { BackendConfig } from "../types";
+import { postWidgetQuery } from "../dataClient";
+import type { BackendConfig, WidgetDef } from "../types";
 import { logError } from "../logger";
 import { saveBinaryFile } from "../saveTextFile";
-import { LINK_PROTOCOLS, MAX_CLIPBOARD_BYTES, MAX_NOTIFY_LENGTH, NOTIFY_LEVELS } from "./limits";
+import { LINK_PROTOCOLS, MAX_CLIPBOARD_BYTES, MAX_NOTIFY_LENGTH, MAX_QUERY_BODY_BYTES, NOTIFY_LEVELS, persistedBytes } from "./limits";
 import type { InstalledPlugin } from "./manifest";
 import { BundleIntegrityError, isSafePath, loadAsset } from "./packages";
 import { CommandError, MAX_EXPORT_BYTES } from "./protocol";
@@ -19,9 +19,14 @@ export type NotifyLevel = (typeof NOTIFY_LEVELS)[number];
 export type CommandContext = {
   plugin: InstalledPlugin;
   backend?: BackendConfig;
+  /** The card's widget (its widgets.json endpoint) and params: the request core:data:query posts to. */
+  widget?: WidgetDef;
+  params?: Record<string, string>;
   /** The widget's manifest permissions. */
   permissions: readonly string[];
   notifyLimiter: RateLimiter;
+  /** core:data:query's allowance: upstream's server-call rate, per card. */
+  queryLimiter: RateLimiter;
   notify(level: NotifyLevel, text: string, label: string): void;
   /** Host-only, scoped to the current card and input generation. */
   mapResource?(request: Record<string, unknown>, requestId?: string): Promise<MapResource>;
@@ -32,7 +37,7 @@ type Result = { value: unknown; buffers?: ArrayBuffer[] };
 
 // The permission each implemented command needs (upstream COMMAND_PERMISSIONS, cut to what this host carries out).
 const IMPLEMENTED: Record<string, string> = {
-  "core:backend:call": "core:backend:call",
+  "core:data:query": "core:data:query",
   "core:asset:read": "core:default",
   "core:ui:notify": "core:ui:notify",
   "core:ui:open-link": "core:ui:open-link",
@@ -42,11 +47,16 @@ const IMPLEMENTED: Record<string, string> = {
   "core:map:cancel": "core:map:resource",
 };
 // Permissions of upstream commands this host does not carry out; left out of `capabilities` so a module degrades.
-const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:data:query", "core:presets", "core:backend:stream"];
+const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:presets", "core:backend:call", "core:backend:stream"];
 
-/** The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run. */
-export function capabilitiesTrait(permissions: readonly string[]): string[] {
-  return [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p) && !p.startsWith("stream:")).sort();
+/**
+ * The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run,
+ * and one `bound:<param>` per group-linked param (FINOS has no boundParams trait; its hosts never send these).
+ */
+export function capabilitiesTrait(permissions: readonly string[], boundParams: readonly string[] = []): string[] {
+  const caps = [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p) && !p.startsWith("stream:"));
+  caps.push(...boundParams.map((p) => `bound:${p}`));
+  return caps.sort();
 }
 
 /** Token bucket (upstream RateLimiter); `now` is injectable for tests. */
@@ -98,18 +108,24 @@ function linkOf(url: unknown): string {
   return parsed.toString();
 }
 
-// Chart reads always use the configured card backend and its host-owned credentials.
-const chartReads: Record<string, readonly string[]> = {
-  series: ["symbol", "interval", "start", "end", "provider", "session"],
-  ta_registry: [],
-  ta_snapshot: ["symbol", "interval", "source", "macro", "indicators", "anchor", "start", "end", "provider", "basis", "session", "warmup"],
-  symbol_meta: ["symbol"],
-};
-
-const savedChart = /^charts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
 async function run(ctx: CommandContext, name: string, args: Record<string, unknown>, buffers: ArrayBuffer[]): Promise<Result> {
   switch (name) {
+    case "core:data:query": {
+      // Upstream dataQueryRequest's checks, in its order; the card's params stay query values, so the body is msg.body.
+      const { body } = args;
+      if (typeof body !== "object" || body === null || Array.isArray(body)) return fail("invalid_args", "body is an object");
+      if (persistedBytes(body) > MAX_QUERY_BODY_BYTES) fail("too_large", `body is limited to ${MAX_QUERY_BODY_BYTES / 1024} KiB`);
+      const { backend, widget, params = {} } = ctx;
+      if (!backend || !widget) return fail("unavailable", "the widget has no endpoint");
+      if (widget.method !== "POST") fail("unavailable", "the widget's endpoint takes no body, because its method is not POST");
+      const declared = Object.keys(body).find((key) => widget.params.some((p) => p.paramName === key));
+      if (declared) fail("out_of_scope", `${declared} is a param of the widget, which the user sets`);
+      if (!ctx.queryLimiter.take()) fail("rate_limited", "too many server calls");
+      const value = await postWidgetQuery(backend, widget, params, body as Record<string, unknown>);
+      // shortcut: a text answer is refused by its type, so a bare JSON string is too; check the content type if one is ever sent.
+      if (typeof value === "string") fail("unavailable", "the endpoint's answer is not JSON");
+      return { value };
+    }
     case "core:map:resource": {
       if (!ctx.mapResource) return fail("unavailable", "Map resources are not available for this card");
       const {requestId,...request}=args;
@@ -121,23 +137,6 @@ async function run(ctx: CommandContext, name: string, args: Record<string, unkno
       if(Object.keys(args).some(k=>k!=="requestId") || typeof args.requestId!=="string" || !/^[A-Za-z0-9_-]{1,64}$/.test(args.requestId))return fail("invalid_args","Invalid map request id");
       if(!ctx.cancelMapResource)return fail("unavailable","Map resources are not available for this card");
       return {value:{canceled:ctx.cancelMapResource(args.requestId)}};
-    }
-    case "core:backend:call": {
-      const { path, params = {} } = args;
-      if (typeof path !== "string") return fail("invalid_args", "Expected a chart data path");
-      const permitted = Object.hasOwn(chartReads, path) ? chartReads[path] : savedChart.test(path) ? [] : undefined;
-      if (!permitted)
-        return fail("out_of_scope", "Only chart data endpoints are available");
-      if (!ctx.backend) return fail("unavailable", "The chart has no connected backend");
-      if (!params || typeof params !== "object" || Array.isArray(params))
-        return fail("invalid_args", "Expected chart query parameters");
-      const query: Record<string, string> = {};
-      for (const [name, value] of Object.entries(params)) {
-        if (!permitted.includes(name) || typeof value !== "string")
-          return fail("invalid_args", "Unexpected chart query parameter");
-        query[name] = value;
-      }
-      return { value: await fetchWidgetPath(ctx.backend, path, query) };
     }
     case "core:asset:read": {
       const path = args.path;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { PivotGroupUndo } from "./components/PivotGroupUndo";
+import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { type HelpSet } from "./help/index";
@@ -31,8 +32,8 @@ import { bootstrap, viewerIdFromLocation } from "./lib/bootstrap";
 import { onDashboardChanged } from "./lib/dashboardSync";
 import { DOCKS_ID } from "./lib/dashboardsFile";
 import { logError, logInfo } from "./lib/logger";
-import { refreshInstalledPlugins } from "./lib/plugins/packages";
-import { isPluginHostPlatform } from "./lib/plugins/platform";
+import { installBundledPlugin, refreshInstalledPlugins } from "./lib/plugins/packages";
+import { canRunPlugins, isPluginHostPlatform } from "./lib/plugins/platform";
 import { servedTemporalApp } from "./lib/temporal/portable";
 import { firstDashboardInReadingOrder, focusDashboardInWorkspace } from "./lib/workspaceFocus";
 import { useAgentDiscovery } from "./stores/agentDiscoveryStore";
@@ -564,10 +565,11 @@ export default function App() {
     // and each live effect subscribes to this mount's one startup promise.
   }, [viewerId]);
 
-  // Installed plugins, desktop only: the web build has no plugin folder. A failure costs the plugins, never startup.
+  // Installed plugins. Desktop reads its plugin folder; the browser installs the server's ZIP into memfs. A failure costs the plugins, never startup.
   useEffect(() => {
-    if (isPluginHostPlatform())
-      void refreshInstalledPlugins().catch((err: unknown) => logError(`failed to load installed plugins: ${err}`));
+    if (!canRunPlugins()) return;
+    if (isTauri()) void refreshInstalledPlugins().catch((err: unknown) => logError(`failed to load installed plugins: ${err}`));
+    else void installBundledPlugin("/arts/plugin/arts-charts.zip");
   }, []);
 
   // The viewer's only way to hear about the main window's writes. Without it
