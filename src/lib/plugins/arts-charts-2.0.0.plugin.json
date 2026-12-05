@@ -5,7 +5,7 @@
   "publisher": {
     "name": "SecretoftheUniverse.com LLC"
   },
-  "checksum": "sha256-MsSWzeOX7RSIh61WoC4Xn7bWVE5lTOuU49A6AEjaGRI",
+  "checksum": "sha256-WVxCb9g7D11YMqvdcIFTkIUKh891wDH1I5TANc_np1M",
   "name": "Art's Charts",
   "host": {
     "api": 1,
@@ -43,7 +43,8 @@
             "label": "Symbol",
             "type": "text",
             "value": "AAPL",
-            "groupType": "symbol"
+            "groupType": "symbol",
+            "multiSelect": true
           },
           {
             "paramName": "interval",
