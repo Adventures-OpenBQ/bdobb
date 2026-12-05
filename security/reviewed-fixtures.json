@@ -52,5 +52,17 @@
     "rule": "generic-api-key",
     "content_sha256": "7753d7557d0928743100cf1845615aa8be186b031a44b96a54cb642ae59bd897",
     "reason": "Exact public plotly.js3.7.0 Sankey render.js function-reference assignment is not a credential. Full raw module equals official https://registry.npmjs.org/plotly.js/-/plotly.js-3.7.0.tgz after locked SHA512 integrity verification; raw module SHA2567753d7557d0928743100cf1845615aa8be186b031a44b96a54cb642ae59bd897. Nonexecuted diagnostic replacing only that public function reference scans clean. Whole module identity+content hash only; changed bytes/other sources remain scanned."
+  },
+  {
+    "path": "libre-bdobb/guard/test_guard.py",
+    "rule": "generic-api-key",
+    "content_sha256": "4a3b0f7f1abe24a8af69752b1537f6847d6127b5e37125ac857d79a7ffec33ed",
+    "reason": "Reviewed exact frozen Libre guard test module. Both matches are the RFC6455 public example WebSocket handshake nonce (base64 for the sample nonce), once as request header and once as lowercase assertion. No provider credential. Exact module digest only; other files and rules remain scanned."
+  },
+  {
+    "path": "libre-bdobb/guard/test_guard.py",
+    "rule": "generic-api-key",
+    "content_sha256": "0225c9bca99f57b4e8ce46b6e1db45cf0ae8b2867958105efa5bf4396a41c292",
+    "reason": "Exact public RFC6455 WebSocket sample nonce in guard regression fixture; house copyright header added only, Python AST unchanged. Prior module review retained for history; all other rules and changed bytes remain scanned."
   }
 ]

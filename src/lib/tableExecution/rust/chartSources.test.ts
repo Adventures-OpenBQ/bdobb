@@ -28,6 +28,8 @@ async function subset(executor: LocalWorkerExecutor, rev: Revision) {
 it.each(engines)('%s hidden_safety_survives_grandchild and recalculation_drops_presentation_proof', async (_, make) => {
   let input = datasetFromRows(structuredClone(sourceRows), 'root', 1, 'localFile');
   input.provenance.metadata = { chartSources: { metric: sourceReceipt }, chartSourcePresentationProof: { scope: 'invented' } };
+  const temporal = { executionId: 'origin-execution', queryId: 'origin-query', queryRevision: 3, resultHash: 'a'.repeat(64) };
+  input.provenance.receipt = { temporal };
   input.columns[0] = { id: 'alias', sourceFieldId: 'id', label: 'Other' };
   for (const row of input.rows) {
     row.values.alias = row.values.id;

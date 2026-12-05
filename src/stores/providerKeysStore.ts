@@ -22,6 +22,9 @@ import type { WidgetDef } from "../lib/types";
 import { useBackendsStore } from "./backendsStore";
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
 
+/** The key-maint identity remains shared with existing consumers. */
+export { KEY_MAINT_WIDGET_ID } from "../lib/providerKeys";
+
 export type KeysSource = "key-maint" | "probe" | "none";
 
 /**

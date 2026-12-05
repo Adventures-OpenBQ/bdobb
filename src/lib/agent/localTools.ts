@@ -344,7 +344,7 @@ export const LOCAL_TOOLS: AgentTool[] = ([
     input_schema: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Keywords, e.g. \"arts charts\" or \"earnings calendar\". Omit to list some of everything." },
+        query: { type: "string", description: "Keywords, e.g. \"price charts\" or \"earnings calendar\". Omit to list some of everything." },
         limit: { type: "number", description: "Max results (default 20, cap 50)" },
       },
     },

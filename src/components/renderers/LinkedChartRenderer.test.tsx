@@ -1415,3 +1415,23 @@ it('requests the present empty raw key and refuses an unavailable empty key befo
         cleanup(); store.disposeDashboard('d');
     }
 });
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+afterEach(cleanup);
+it('discards a delivered figure when its privileged activation is evicted', async () => {
+ const store=await setup();render(<LinkedChartRenderer dashboardId="d" card={chart} refreshKey={0} store={store} onSettingsChange={async()=>true}/>);
+ await screen.findByTestId('figure');act(()=>store.disposeDashboard('d'));expect(screen.queryByTestId('figure')).toBeNull();
+});
+
+it('offers the carried pie chart as a durable presentation choice', async()=>{
+ const store=await setup();const commit=vi.fn(async()=>true);
+ render(<LinkedChartRenderer dashboardId="d" card={chart} refreshKey={0} store={store} onSettingsChange={commit}/>);
+ await screen.findByTestId('figure');
+ expect(screen.getByRole('option',{name:'Pie'})).toHaveValue('pie');
+ fireEvent.change(screen.getByLabelText('Chart type'),{target:{value:'pie'}});
+ await waitFor(()=>expect(commit).toHaveBeenCalledWith({...settings,type:'pie'}));
+ cleanup();store.disposeDashboard('d');
+});
+});

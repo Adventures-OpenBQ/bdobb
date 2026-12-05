@@ -179,6 +179,10 @@ test("overflowing ordinary title controls accept mouse focus and persist select 
   await expect(card.locator('dd[aria-label="year"]')).toHaveText("2024");
   await expect.poll(() => page.evaluate(() => JSON.parse(window.__bdobb!.read!("dashboards/d1.json")!).tabs[0].cards[0].params.year)).toBe("2024");
   await page.setViewportSize({ width: 1920, height: 844 });
+  // The saved grid width constrains the card independently of the viewport.
+  // Give the same controls a full-width card and verify they actually fit.
+  await card.getByRole("button", { name: "Maximize", exact: true }).click();
+  await expect.poll(() => strip.evaluate(el => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(strip).not.toHaveClass(/card-chips-overflowing/);
   expect(await strip.evaluate(el => getComputedStyle(el).paddingBottom)).toBe("0px");
 });

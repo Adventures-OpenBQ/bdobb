@@ -61,7 +61,7 @@ it('explicitUpdateRequiresConflictResolution',async()=>{
  future.lines=future.lines.filter(l=>!l.id.endsWith('/line/revenue'));future.sections.forEach(section=>{section.lineIds=section.lineIds.filter(id=>!id.endsWith('/line/revenue'));});future.lines.forEach(line=>{if(line.formula){line.formula.expression='1';line.formula.ast={kind:'literal',value:1};}});
  render(<StatementPanel {...props({raw:local})}/>);
  fireEvent.click(screen.getByText('Explicit template update'));
- expect(screen.getByText(/Bundled catalog: 1.0.0/)).toBeVisible();
+ expect(screen.getByText(/Current bundled template version: 1\.1\.0\. This draft uses 1\.0\.0\./)).toBeVisible();
  fireEvent.change(screen.getByLabelText('Supplied template snapshot'),{target:{value:JSON.stringify(future)}});
  fireEvent.click(screen.getByRole('button',{name:'Preview template update'}));
  expect(screen.getByRole('alert')).toHaveTextContent('Resolve every update conflict');

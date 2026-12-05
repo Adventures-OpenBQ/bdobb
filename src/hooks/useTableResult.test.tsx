@@ -271,3 +271,17 @@ it('expands a completed short read when a larger range arrives before publicatio
     await waitFor(() => expect(hook.result.current.blocks.find(b => b.offset === 1)?.rows).toHaveLength(2));
   } finally { hook.unmount(); store.disposeDashboard('d'); }
 });
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+
+it('clears delivered row caches when privileged activation is evicted', async () => {
+  const store = await setup(); const hook = renderHook(() => useTableResult('d', 'w', store));
+  await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+  act(() => store.disposeDashboard('d'));
+  expect(hook.result.current.blocks).toEqual([]);
+  expect(hook.result.current.totals).toBeUndefined();
+  expect(hook.result.current.view.active).toBeUndefined();
+});
+});

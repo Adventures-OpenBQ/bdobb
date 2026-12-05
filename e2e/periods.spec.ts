@@ -279,7 +279,8 @@ test("narrow viewer: clipped header controls remain reachable inside their card 
   await page.clock.setFixedTime(new Date("2026-10-03T16:00:00Z"));
   const cards: SeedCard[] = [
     echoCard("c-echo", "September"),
-    { id: "c-probe", widgetId: "date_probe", backendId: "builtin", params: { expr: "T-1bd", fy_end: "12", as_of: "T" }, layout: { x: 20, y: 0, w: 14, h: 7 } },
+    // Date expression defaults to panel-only controls; opt in to its title row here.
+    { id: "c-probe", widgetId: "date_probe", backendId: "builtin", params: { expr: "T-1bd", fy_end: "12", as_of: "T" }, hideTitleParams: false, layout: { x: 20, y: 0, w: 14, h: 7 } },
     { id: "c-cal", widgetId: "calendar_table", backendId: "b1", params: { symbol: "AAPL", trade: "T-1bd" }, layout: { x: 0, y: 8, w: 20, h: 9 } },
     { id: "c-fiscal", widgetId: "fiscal_table", backendId: "b1", params: { symbol: "AAPL", asof: "FQ0", quarter: "T", span: "FQ-4/FQ0" }, layout: { x: 20, y: 8, w: 24, h: 9 } },
     { id: "c-quote", widgetId: "quote", backendId: "b1", params: { symbol: "AAPL" }, layout: { x: 0, y: 17, w: 20, h: 9 } },
@@ -289,10 +290,13 @@ test("narrow viewer: clipped header controls remain reachable inside their card 
   await expect(trigger(echoed, "Week")).toBeVisible();
   await expect(page.locator(".widget-card")).toHaveCount(5);
 
-  const overflow: string[] = [];
+  let scrollingCards = 0;
   for (const card of await page.locator(".widget-card").all()) {
     const edge = (await card.boundingBox())!;
-    const right = edge.x + edge.width + 1;
+    const right = edge.x + edge.width;
+    const overflow: string[] = [];
+    // Scrolled content may extend beyond its viewport, but actions and the
+    // viewport itself must never extend outside the card.
     for (const el of await card
       .locator("header :is(button, input, select, .param-field, .react-aria-Group, .card-chips):visible")
       .all()) {
@@ -303,12 +307,14 @@ test("narrow viewer: clipped header controls remain reachable inside their card 
       if (box.x + box.width > right || box.x < edge.x - 1)
         overflow.push(`${await el.evaluate((n) => n.outerHTML.slice(0, 80))}: ${box.x + box.width} > ${right}`);
     }
+    expect(overflow).toEqual([]);
     for (const strip of await card.locator(".card-chips:visible").all()) {
       const viewport = (await strip.boundingBox())!;
       expect(viewport.width).toBeGreaterThan(0);
       expect(viewport.x).toBeGreaterThanOrEqual(edge.x - 1);
       expect(viewport.x + viewport.width).toBeLessThanOrEqual(right);
       expect(await strip.evaluate(el => getComputedStyle(el).overflowX)).toBe("auto");
+      scrollingCards++;
       const controls = strip.locator('button:visible, input:visible, select:visible, [role="spinbutton"]:visible');
       expect(await controls.count()).toBeGreaterThan(0);
       for (const control of await controls.all()) {
@@ -316,5 +322,83 @@ test("narrow viewer: clipped header controls remain reachable inside their card 
       }
     }
   }
-  expect(overflow).toEqual([]);
+  expect(scrollingCards).toBeGreaterThan(0);
+  // A long period control also opens its real picker after scrolling.
+  await trigger(echoed, "Week").click();
+  await expect(page.getByRole("dialog", { name: "Week", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Week", exact: true })).toHaveCount(0);
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+
+test.describe("Preserved walk-public/main regressions", () => {
+
+test("narrow viewer: header actions fit and every title control can scroll into view (#13)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  await page.clock.setFixedTime(new Date("2026-10-03T16:00:00Z"));
+  const cards: SeedCard[] = [
+    echoCard("c-echo", "September"),
+    // Date expression defaults to panel-only controls; opt in to its title row here.
+    { id: "c-probe", widgetId: "date_probe", backendId: "builtin", params: { expr: "T-1bd", fy_end: "12", as_of: "T" }, hideTitleParams: false, layout: { x: 20, y: 0, w: 14, h: 7 } },
+    { id: "c-cal", widgetId: "calendar_table", backendId: "b1", params: { symbol: "AAPL", trade: "T-1bd" }, layout: { x: 0, y: 8, w: 20, h: 9 } },
+    { id: "c-fiscal", widgetId: "fiscal_table", backendId: "b1", params: { symbol: "AAPL", asof: "FQ0", quarter: "T", span: "FQ-4/FQ0" }, layout: { x: 20, y: 8, w: 24, h: 9 } },
+    { id: "c-quote", widgetId: "quote", backendId: "b1", params: { symbol: "AAPL" }, layout: { x: 0, y: 17, w: 20, h: 9 } },
+  ];
+  await seedApp(page, dashboardSeed(cards), "/?viewer=d1");
+  const echoed = page.locator(".widget-card").filter({ hasText: "Period echo" });
+  await expect(trigger(echoed, "Week")).toBeVisible();
+  await expect(page.locator(".widget-card")).toHaveCount(5);
+
+  let scrollingCards = 0;
+  for (const card of await page.locator(".widget-card").all()) {
+    const edge = (await card.boundingBox())!;
+    const insideCard = async (control: Locator) => {
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(edge.x - 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(edge.x + edge.width + 1);
+    };
+    // Scrolled content may extend beyond its viewport, but actions and the
+    // viewport itself must never extend outside the card.
+    for (const el of await card
+      .locator("header > button:visible, .card-controls :is(button, input, select):visible")
+      .all()) {
+      await insideCard(el);
+    }
+    const strip = card.locator(".card-chips");
+    await expect(strip).toBeVisible();
+    await insideCard(strip);
+    const size = await strip.evaluate(el => ({ width: el.clientWidth, content: el.scrollWidth, overflow: getComputedStyle(el).overflowX }));
+    expect(size.width).toBeGreaterThan(0);
+    expect(size.overflow).toBe("auto");
+    const controls = strip.locator(":is(button:enabled, input:enabled, select:enabled, [role=spinbutton]):visible");
+    expect(await controls.count()).toBeGreaterThan(0);
+    let scrolled = false;
+    for (const control of await controls.all()) {
+      // Native focus scrolls a keyboard user's next control into the strip.
+      // Check the actual clipped intersection, not only DOM visibility.
+      await control.focus();
+      await expect(control).toBeFocused();
+      const visible = await control.evaluate(el => {
+        const parent = el.closest(".card-chips")!;
+        const viewport = parent.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return { width: Math.min(box.right, viewport.right) - Math.max(box.left, viewport.left), scroll: parent.scrollLeft };
+      });
+      expect(visible.width).toBeGreaterThan(0);
+      scrolled ||= visible.scroll > 0;
+    }
+    if (size.content > size.width) {
+      expect(scrolled).toBe(true);
+      scrollingCards++;
+    }
+  }
+  expect(scrollingCards).toBeGreaterThan(0);
+  // A long period control also opens its real picker after scrolling.
+  await trigger(echoed, "Week").click();
+  await expect(page.getByRole("dialog", { name: "Week", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Week", exact: true })).toHaveCount(0);
+});
 });

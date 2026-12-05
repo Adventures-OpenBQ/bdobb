@@ -48,7 +48,10 @@ function sandbox() {
   const tools = {
     node: "echo 1.2.3",
     python3: `echo "python3 $*" >> "${log}"
-if [ "$1" = "security/gate.py" ]; then exit "\${FAKE_GATE_CODE:-0}"; fi
+if [ "$1" = "security/gate.py" ]; then
+  case "$*" in *"history --revision HEAD"*) exit "\${FAKE_HISTORY_GATE_CODE:-0}";; esac
+  exit "\${FAKE_GATE_CODE:-0}"
+fi
 if [ "$1" = "scripts/public-release.py" ]; then
   if [ "\${FAKE_PUBLIC_SCAN_CODE:-0}" != "0" ]; then exit "$FAKE_PUBLIC_SCAN_CODE"; fi
   if [ "\${FAKE_REJECT_STAPLED:-}" = "1" ] && grep -q stapled "\${!#}"; then exit 23; fi
@@ -56,7 +59,7 @@ if [ "$1" = "scripts/public-release.py" ]; then
   exit 0
 fi
 exit 99`,
-    cargo: "exit 0",
+    cargo: `echo "cargo $*" >> "${log}"; printf '%s\\n' "\${FAKE_CARGO_GRAPH:-}"; exit "\${FAKE_CARGO_CODE:-0}"`,
     pnpm: `echo "pnpm $*" >> "${log}"`,
     xcrun: `echo "xcrun $1 $2" >> "${log}"
 if [ "$1 $2" = "stapler staple" ]; then printf 'stapled' >> "$3"; fi`,
@@ -146,6 +149,30 @@ describe("release.sh", () => {
     expect(published(r.calls)).toEqual([]);
   });
 
+  it("runs the source privacy gate before reading signing files", async () => {
+    const box = sandbox();
+    unlinkSync(join(box.root, "signing", "secrets", "APPLE_TEAM_ID"));
+    const r = await run(box, { FAKE_GATE_CODE: "37" });
+    expect(r.code, r.out).toBe(37);
+    expect(r.calls).toContain("python3 security/gate.py tree");
+    expect(r.out).not.toContain("missing signing value");
+  });
+
+  it("stops before building when the complete source history is refused", async () => {
+    const r = await run(sandbox(), { FAKE_HISTORY_GATE_CODE: "29" });
+    expect(r.code, r.out).toBe(29);
+    expect(r.calls.some(c => c.includes("history --revision HEAD"))).toBe(true);
+    expect(r.calls.some(c => c.startsWith("pnpm tauri:build"))).toBe(false);
+    expect(published(r.calls)).toEqual([]);
+  });
+
+  it.each([{FAKE_CARGO_CODE:"41"}, {FAKE_CARGO_GRAPH:"tauri-plugin-mcp-bridge v0.1.0"}])("refuses an unverified native dependency graph %j", async env => {
+    const r = await run(sandbox(), env);
+    expect(r.code, r.out).not.toBe(0);
+    expect(r.calls.some(c => c.startsWith("pnpm tauri:build"))).toBe(false);
+    expect(published(r.calls)).toEqual([]);
+  });
+
   it("stops before publishing when the unpacked installer privacy scan fails", async () => {
     const r = await run(sandbox(), { FAKE_PUBLIC_SCAN_CODE: "1" });
     expect(r.code).not.toBe(0);
@@ -181,6 +208,14 @@ describe("release.sh", () => {
   it("blocks a changed DMG even when the checksum file stays intact", async () => {
     const r = await run(sandbox(), { FAKE_REPLACE_AFTER_SCAN: "dmg" });
     expect(r.code, r.out).not.toBe(0);
+    expect(published(r.calls)).toEqual([]);
+  });
+
+  it("a dry run checks final stapled bytes without any tag or release write", async () => {
+    const r = await run(sandbox(), { BDOBB_RELEASE_DRY_RUN: "1" });
+    expect(r.code, r.out).toBe(0);
+    expect(r.calls.some(c => c.startsWith("python3 scripts/public-release.py check --checksum "))).toBe(true);
+    expect(r.calls.some(c => c.startsWith("git push"))).toBe(false);
     expect(published(r.calls)).toEqual([]);
   });
 

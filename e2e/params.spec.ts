@@ -112,10 +112,17 @@ test("in the Parameters panel a date's box, picker chip and ◷ badge stay on on
   const panel = await openParametersPanel(page, "Calendar Table");
   const entry = panel.locator(".param-entry").filter({ has: page.locator(".param-badge-expr") });
   const input = await entry.locator(".param-expr-input").boundingBox();
+  const picker = entry.getByTestId("param-picker-chip");
+  const chip = await picker.boundingBox();
   const badge = await entry.locator(".param-badge-expr").boundingBox();
   // Beside the box, on its line -- not dropped under it or under the resolution.
-  expect(badge!.x).toBeGreaterThan(input!.x + input!.width);
+  expect(chip!.x).toBeGreaterThanOrEqual(input!.x + input!.width);
+  expect(Math.abs(chip!.y + chip!.height / 2 - input!.y - input!.height / 2)).toBeLessThan(2);
+  expect(badge!.x).toBeGreaterThanOrEqual(chip!.x + chip!.width);
   expect(badge!.y).toBeLessThan(input!.y + input!.height);
+  await picker.click();
+  await expect(page.getByRole("dialog", { name: "Trade date calendar", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
 });
 
 test("on a narrow card no Parameters panel entry spills out of its cell or the panel", async ({ page }) => {
@@ -193,4 +200,59 @@ test("only row zero stays on the title while later parameter rows persist in the
   await expect(panel.getByLabel("Chamber", { exact: true })).toHaveCount(0);
   await expect(title.getByLabel("Chamber", { exact: true })).toHaveValue("house");
   await card.screenshot({ path: info.outputPath("parameter-rows-persisted.png") });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+
+test.describe("Preserved walk-public/main regressions", () => {
+
+test("only row zero appears on the title line and later parameter rows stay editable in Parameters", async ({ page }) => {
+  // The mock backend's congress widget declares a flat list; here its second
+  // param is moved into a nested array, which is row 1.
+  await page.route("**/widgets.json", async (route) => {
+    const response = await route.fetch();
+    const widgets = (await response.json()) as Record<string, { params?: unknown[] }>;
+    const [chamber, ...rest] = widgets.congress.params ?? [];
+    widgets.congress.params = [chamber, rest];
+    await route.fulfill({ response, json: widgets });
+  });
+  await seedCards(page, [
+    ...DEFAULT_CARDS,
+    {
+      id: "c-congress",
+      widgetId: "congress",
+      backendId: "b1",
+      params: { chamber: "house", committee: "wm" },
+      layout: { x: 0, y: 12, w: 20, h: 9 },
+    },
+  ]);
+  const card = page.locator(".widget-card").filter({ hasText: "Congress Committees" });
+  const titleParams = card.locator(".card-chips");
+  const panel = card.getByRole("region", { name: "Parameters" });
+  await expect(titleParams.getByLabel("Chamber", { exact: true })).toBeVisible();
+  await expect(titleParams.getByLabel("Committee", { exact: true })).toHaveCount(0);
+  await expect(panel).toHaveCount(0);
+  await card.getByRole("button", { name: "Show parameters", exact: true }).click();
+  await expect(panel.getByLabel("Chamber", { exact: true })).toHaveCount(0);
+  const committee = panel.getByLabel("Committee", { exact: true });
+  await expect(committee).toBeVisible();
+  const chamberBox = (await titleParams.getByLabel("Chamber", { exact: true }).boundingBox())!;
+  expect((await committee.boundingBox())!.y).toBeGreaterThanOrEqual(chamberBox.y + chamberBox.height);
+  await committee.selectOption("fs");
+  await expect(committee).toHaveValue("fs");
+  await expect.poll(async () => JSON.parse((await read(page, "dashboards/d1.json"))!).tabs[0].cards
+    .find((entry: { id: string }) => entry.id === "c-congress").params.committee).toBe("fs");
+
+  // Hiding row zero moves it into the panel without duplicating later rows.
+  const showTitle = panel.getByRole("checkbox", { name: "Display on title bar" });
+  await showTitle.uncheck();
+  await expect(titleParams.getByLabel("Chamber", { exact: true })).toHaveCount(0);
+  await expect(panel.getByLabel("Chamber", { exact: true })).toBeVisible();
+  await expect(panel.getByLabel("Committee", { exact: true })).toHaveCount(1);
+  await showTitle.check();
+  await expect(titleParams.getByLabel("Chamber", { exact: true })).toBeVisible();
+  await expect(panel.getByLabel("Chamber", { exact: true })).toHaveCount(0);
+  await expect(panel.getByLabel("Committee", { exact: true })).toHaveValue("fs");
+  await card.screenshot({ path: test.info().outputPath("param-rows.png") });
+});
 });

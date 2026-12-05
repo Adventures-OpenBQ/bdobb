@@ -813,3 +813,90 @@ it('footer says the report model is off, not Pivot, while ordinary grouping is o
  await waitFor(()=>expect(second.container.querySelector('.pivot-footer-summary')).toHaveTextContent('Pivot off'));
  await act(async()=>{await tableExecutionStore.settled('execution');});
 });
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+
+describe.each(['typescript','rust'] as const)('%s provider',engine=>{
+beforeEach(()=>{useDashboardStore.setState({commitTableDefinition:realCommitTableDefinition});vi.stubEnv('DEV',true);vi.stubEnv('VITE_TABLE_ENGINE',engine);});
+afterEach(()=>vi.unstubAllEnvs());
+afterEach(() => { cleanup(); clearDrawerDashboard('execution'); tableExecutionStore.disposeDashboard('execution'); vi.unstubAllGlobals(); });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+it('presents the activated Statement with section-wide toggles instead of ordinary pivot cells',async()=>{
+ const {fixture}=await import('../../lib/statementModel/compileFixtures');const {statement,source}=fixture();
+ const {readLocalFile}=await import('../../lib/localFiles');const values=source.rows[0].values;
+ vi.mocked(readLocalFile).mockReset().mockResolvedValueOnce(new TextEncoder().encode(`${Object.keys(values).join(',')}\n${Object.values(values).join(',')}\n`));
+ vi.stubGlobal('Worker',Boundary);
+ const dashboard={id:'statement-presentation',name:'Statement',tabs:[{id:'t',name:'T',cards:[{id:'statement-card',widgetId:'local_table',backendId:'builtin',params:{file:'data.csv'},tableDefinition:{table:{},search:'',analytical:statement},layout:{x:0,y:0,w:1,h:1}}]}]} as Dashboard;
+ useDashboardStore.setState({dashboards:[dashboard],viewer:false});tableExecutionStore.syncDashboard(dashboard);
+ const {container}=render(<RuntimeRenderer executionIdentity={{dashboardId:'statement-presentation',widgetId:'statement-card'}} file="data.csv" label="Data" refreshKey={0}/>);
+ await act(async()=>{await tableExecutionStore.settled('statement-presentation');});
+ await waitFor(()=>expect(container.querySelector('table.statement-model')).not.toBeNull());
+ const section=container.querySelector('tbody tr.statement-section')!;
+ expect(section.querySelector('.statement-section-label')).toHaveTextContent('Income');
+ expect(section.querySelector('button')).toHaveAttribute('aria-expanded','false');
+ fireEvent.click(section.querySelector('button')!);
+ await waitFor(()=>expect(container.querySelector('tbody tr.statement-section button')).toHaveAttribute('aria-expanded','true'));
+ tableExecutionStore.disposeDashboard('statement-presentation');
+});
+
+
+// #17: an object category with no declared key and no scalar `value` is
+// refused; the card names why, not only the generic incomplete notice.
+
+// First-open path: a table with no report model opens on the chooser with
+// empty Data Columns. Grouping a field saves no measure the user did not choose.
+
+
+
+
+
+});
+});

@@ -23,17 +23,11 @@ python3 security/gate.py publish --artifact release/source.zip -- gh release upl
 
 Run from the repo root or use `--repo /path` before the subcommand. `--report /path/report.json` writes only rule/path/line/blob metadata; matched values never go into the report or terminal. History scans every unique reachable blob, with the blob ID recorded so even removed binary-named files can be inspected with `git show <blob-id>`. A blocked scan exits 1; scanner/extractor/configuration errors exit 2. Both block publication.
 
-IPA files use the ZIP member scan. On a Mac with Xcode, the gate uses
-`xcrun pngcrush` to decode static Apple-optimized PNG icons into a temporary
-directory for OCR. It also scans the original image bytes. Missing tools,
-unsupported animation or failed conversion block publication. The signed input
-is never modified.
-
 ## Policy
 
 Gitleaks' built-in credential rules plus explicit `tskey-` auth (including the legacy format), API, OAuth client and future-variant credentials, Tailscale persisted `privkey:` node/machine keys, and private-key headers. Decoding is enabled to depth 3. Inline `gitleaks:allow` and `scrub-allow` comments and `.gitleaksignore` do not bypass this gate. Files are flattened to text inputs so Gitleaks default path exclusions do not exempt lockfiles/vendor files/binary filenames from tree, history or artifact scans. Binary bytes are also inspected for printable strings; this does not promise detection of encrypted, split or obfuscated secrets.
 
-Privacy rules detect all non-placeholder `*.ts.net` hostnames, CGNAT addresses, RFC1918 addresses, and Tailscale IPv6 addresses. Explicit placeholders such as `host.your-tailnet.ts.net` and documentation addresses such as `192.0.2.1` are safe examples. Privacy details are not credentials and do not themselves require key rotation.
+Privacy rules detect all non-placeholder `*.ts.net` hostnames, CGNAT addresses, RFC1918 addresses, and Tailscale IPv6 addresses. Explicit placeholders such as `host.YOUR-TAILNET.ts.net` and documentation addresses such as `192.0.2.1` are safe examples. Privacy details are not credentials and do not themselves require key rotation.
 
 `privacy-exceptions.json` may allow a **specific path + rule + SHA256 of the exact line**, with a reason, for an intentional public networking example. Artifact exceptions use the exact reported path, including archive names and member paths (for example `source.zip!project/security/test_gate.py`). No directories or archive names are stripped; basenames and globs are never matched. The shipped exceptions cover only the scanner's own reserved-range definitions and synthetic regression fixtures. It never suppresses credential rules. A separate `reviewed-fixtures.json` can classify a verified synthetic credential false positive using **path + rule + SHA256 of the entire normalized file** (`content_sha256`) and a reason; changing any part of that file invalidates its exception. This also protects multiline keys from header-only exceptions. These files start empty; no existing credential findings were automatically exempted. There is no blanket baseline of existing findings. Existing ignored `scripts/scrub-private-patterns.txt` files are loaded automatically (including from the main checkout for linked worktrees). The optional `SECRET_GATE_PRIVATE_PATTERNS_FILE` overrides that lookup and is a required-to-exist file when specified, containing one regex per non-comment line. Inject private literals through a secret store, not tracked configuration. Malformed regexes fail closed.
 
@@ -92,27 +86,6 @@ Each repo keeps its own `privacy-exceptions.json` and `reviewed-fixtures.json`; 
 Historical tags retain their historical workflow files. Do not trigger a backfill by pushing an old tag with an ungated workflow; dispatch the updated release workflow from the branch carrying this gate. Existing published images/source archives and out-of-band uploads are outside this enforcement boundary.
 
 The pre-push hook scans objects introduced by each pushed ref against commits advertised by the actual destination. It does a full scan for a new remote and fails if it cannot read that remote. CI and release history checks still scan full ancestry, including existing findings.
-
-## Source-map scanning and public source provenance
-
-JavaScript/CSS v3 source maps are parsed before scanning. Decoded source content,
-symbol names and all remaining metadata (including unknown extension fields,
-source paths and ignore lists) are scanned. Ignore lists never exempt content;
-duplicate keys, unsupported indexed maps and malformed schemas fail closed.
-The scanner never fetches source URLs. This also exposes credentials hidden by
-JSON Unicode escapes to the existing rules.
-
-An individual decoded source has the computed review identity
-`source-map/sha256/<raw UTF-8 source SHA256>`. Existing exact rule/content
-fixture reviews and exact rule/line privacy reviews may use that identity.
-The source's declared path cannot choose it. Before adding a review, retrieve
-the pinned official package independently, verify its registry/lock integrity,
-and prove exact source-byte equality. Record the public URL and reason. This
-does not exempt a map, bundle, vendor directory, other rules, changed source,
-symbols or metadata. Findings still identify the originating map and source
-index. The V9/V10 reviews cover public Plotly/Tauri source code and one SheetJS
-OpenDocument section citation; the corresponding independent package checks
-are retained with the release-walk evidence.
 
 ## Exact scientific vendor WAV reviews
 

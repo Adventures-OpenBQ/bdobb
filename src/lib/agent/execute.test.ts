@@ -908,6 +908,16 @@ describe("tool results are capped (review A6)", () => {
   });
 });
 
+it("carries engine-rendered local table results before transport capping", async () => {
+  const result = { status: "applied", card_id: "w", undo: "available", preview: { columns: [{ id: "region", label: "Region" }, { id: "amount", label: "Amount" }], rows: [{ values: { region: "East", amount: 360 } }, { values: { region: "West", amount: 615 } }] }, warnings: [], detail: "x".repeat(MAX_RESULT_CHARS + 1000) };
+  const msg = await executeFunction({ function: "execute_agent_tool", input_arguments: { server_id: "bdobb-local", tool_name: "arrange_table", parameters: { card_id: "w" } } }, { fetchWidget: vi.fn(), runAgentTool: vi.fn(async () => result) }, new AbortController().signal);
+  const client = (msg as unknown as { clientTableResult?: { text: string; ending: string } }).clientTableResult;
+  expect(client?.text).toContain("360");
+  expect(client?.text).toContain("615");
+  expect(client?.text).not.toContain("975");
+  expect(client?.ending).toBe("Undo is available.");
+});
+
 describe("PDF cards in get_widget_data", () => {
   const PDF_CARD = card({ id: "7d3e9f10-2b4c-4e5a-8f60-1a2b3c4d5e6f", widgetId: "report", backendId: "reference", title: "Annual Report" });
   const report = widget({ id: "report", backendId: "reference", name: "Report", type: "pdf", params: [] });

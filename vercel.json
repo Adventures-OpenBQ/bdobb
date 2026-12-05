@@ -1,7 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "pnpm typecheck && pnpm test:run && pnpm test:web && pnpm build:web",
-  "installCommand": "pnpm install --frozen-lockfile",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
+  "buildCommand": ". \"${CARGO_HOME:-$HOME/.cargo}/env\" 2>/dev/null; pnpm pivot:build && pnpm typecheck && pnpm test:run && pnpm test:web && pnpm build:web",
+  "installCommand": "bash scripts/vercel-install.sh",
   "outputDirectory": ".vercel/output"
 }

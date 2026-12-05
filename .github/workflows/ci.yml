@@ -131,7 +131,7 @@ jobs:
         run: pnpm exec playwright test --config playwright.qualification.config.ts --project chromium --grep "company switch, row checkboxes"
         env:
           VITE_TABLE_ENGINE: rust
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report

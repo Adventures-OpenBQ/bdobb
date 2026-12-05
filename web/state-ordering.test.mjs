@@ -7,7 +7,7 @@ import {once} from 'node:events';
 import {encode} from '@auth/core/jwt';
 import {createPreviewServer} from './server.mjs';
 import {readConfig, SESSION_COOKIE} from './config.mjs';
-import {STATE_WRITER, STATE_SEQUENCE} from '../src/lib/stateWriteProtocol.mjs';
+const STATE_WRITER = 'x-bdobb-state-writer', STATE_SEQUENCE = 'x-bdobb-state-sequence';
 const env = {APP_ORIGIN:'https://preview.example.com',AUTH_SECRET:'state-ordering-test-only-not-production',AUTH_GITHUB_ID:'test',AUTH_GITHUB_SECRET:'synthetic',SESSION_EPOCH:'state',GITHUB_ALLOWED_USER_IDS:'42',BACKEND_GATEWAY_ORIGIN:'https://gateway.example.com',BACKEND_GATEWAY_TOKEN:'state-ordering-test-only-gateway-token'};
 const writer = '11111111-1111-4111-8111-111111111111';
 async function fixture(t, upstream) {

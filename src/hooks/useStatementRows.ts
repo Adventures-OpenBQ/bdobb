@@ -3,7 +3,8 @@
 
 import { useMemo } from "react";
 import { correctStatementRows, inferYearEnds, isQuarterPeriod, isStatementPeriodParam, knownYearEnds } from "../lib/statementFiscal";
-import { isTableSnapshotEnvelope, tableRows } from "../lib/tableRowValues";
+import { tableRows } from "../lib/tableColumns";
+import { isTableSnapshotEnvelope } from "../lib/tableRowValues";
 import type { BackendConfig, WidgetDef } from "../lib/types";
 import { statementSymbolsOf, useAnnualYearEnds, useStatementYearEnds } from "./useStatementYearEnds";
 
@@ -35,7 +36,7 @@ export function useStatementRows(
   const symbolsKey = statementSymbols.join(",");
   const period = query.period ?? "";
   const yearEnds = useStatementYearEnds(statement ? backend : undefined, statementSymbols);
-  const envelope = widget?.type === "table" && isTableSnapshotEnvelope(rawData) ? rawData : undefined;
+  const envelope = isTableSnapshotEnvelope(rawData) ? rawData : undefined;
   const rows = useMemo(() => (statement ? tableRows(envelope ? envelope.rows : rawData) : null), [statement, envelope, rawData]);
   // What the lookup and the rows themselves establish; null until the lookup has answered.
   const known = useMemo(
@@ -56,7 +57,8 @@ export function useStatementRows(
     // With the bound fields: each labelled row also says who reported, FY or FQ, and its period's two dates, which
     // is what a Statement template binds (statementModel/autoBind.ts) and what makes an exported row self-describing.
     const out = correctStatementRows(rows, period, knownYearEnds(annual.months, known), statementSymbols, false, true);
-    return { data: envelope ? { ...envelope, rows: out.rows } : out.rows, asReported: out.asReported };
+    const data = out.rows === rows ? rawData : envelope ? { ...envelope, rows: out.rows } : out.rows;
+    return { data, asReported: out.asReported };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawData, rows, envelope, known, annual.months, annual.pending, period, symbolsKey]);
 }

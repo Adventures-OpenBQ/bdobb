@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earnings release</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; background-color: Canvas; color: CanvasText; }
+  body { margin: 0 auto; max-width: 76ch; padding: .75rem 1rem; }
+  article { white-space: pre-wrap; overflow-wrap: anywhere; }
+  header { margin-bottom: .65rem; }
+</style>
+<header><a id="source" target="_blank" rel="noopener noreferrer" hidden>SEC filing</a></header>
+<p id="status" role="status">Loading earnings release…</p>
+<article aria-label="Earnings release"></article>
+<script>
+  const notice = document.querySelector("#status");
+  const article = document.querySelector("article");
+  const source = document.querySelector("#source");
+  let current = "";
+  let controller;
+  async function show(params) {
+    const query = new URLSearchParams({symbol: String(params.symbol ?? "AAPL").trim()});
+    if (params.report) query.set("report", String(params.report));
+    if (current === query.toString()) return;
+    current = query.toString();
+    controller?.abort();
+    controller = new AbortController();
+    const signal = controller.signal;
+    source.hidden = true;
+    article.textContent = "";
+    notice.textContent = "Loading earnings release…";
+    try {
+      const response = await fetch(location.pathname + "/document?" + query, {signal});
+      const data = await response.json();
+      if (signal.aborted) return;
+      if (!response.ok) throw new Error(data.detail || "The filing is unavailable.");
+      article.textContent = data.content;
+      source.href = data.url;
+      source.textContent = data.label || "SEC filing";
+      source.hidden = false;
+      notice.textContent = "";
+    } catch (error) {
+      if (!signal.aborted) notice.textContent = error.message;
+    }
+  }
+  window.addEventListener("message", event => {
+    if (event.source === parent && event.data?.type === "openbb-params-update" && event.data.params) {
+      show(event.data.params);
+    }
+  });
+  if (parent !== window) {
+    parent.postMessage({
+      type: "openbb-connect", widgets: [],
+      params: [
+        {paramName: "symbol", label: "Symbol", type: "text", value: "AAPL"},
+        {paramName: "report", label: "Report", type: "endpoint", optionsEndpoint: "/openbb/earnings-release/reports",
+          optionsParams: {symbol: "$symbol"}, value: "", optional: true}
+      ]
+    }, "*");
+  } else {
+    show(Object.fromEntries(new URLSearchParams(location.search)));
+  }
+</script>
+</html>

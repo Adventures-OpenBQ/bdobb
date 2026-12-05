@@ -422,6 +422,7 @@ describe("useWidgetData", () => {
     expect(result.current.data).toEqual(selected);
     // The same rows came back, so the same bounds: no third request, no loop.
     expect(asked()).toHaveLength(2);
+    expect(result.current.data).toEqual(selected);
   });
 
   it("an offset bound against a provider that honours it settles after one bounded request", async () => {
@@ -1763,4 +1764,97 @@ describe("useWidgetData completedAt and stalePastInterval", () => {
     });
     await waitFor(() => expect(result.current.stalePastInterval).toBe(true));
   });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+beforeEach(() => {
+  __resetLoggerForTests();
+  useWidgetRegistryStore.setState({ widgets: [] });
+  useBackendsStore.setState({ backends: [], statuses: {} });
+  useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS } });
+  useDashboardStore.setState({ refreshEpoch: 0 });
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  restoreHidden();
+  await Promise.all(servers.splice(0).map((s) => s.close()));
+});
+describe("useWidgetData", () => {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  // -- Final-review Finding 2: the "do not fetch" guard is pinned by its use,
+  // not just by builtins.test.ts's isolated check of fetchesData itself.
+  // A real backend is running here; if the `!fetchesData(widget)` branch in
+  // the effect above were ever deleted, these two would issue a request to
+  // it (and, for the note case, land in the fetch's error branch and report
+  // "Backend not configured" instead of "ready").
+
+
+  // v5.3.0 §2/§3/§5: `earliest` comes from `data_bounds.min`; "if the widget hasn't yet
+  // reported bounds, the resolver defers". Specified in v5.3 and never shipped.
+  it.each([false, true])("defers `earliest`, resolves reported bounds, and settles with retained snapshot=%s", async (snapshot) => {
+    const rows = [
+      { date: "2024-03-01", close: 2 }, { date: "2019-01-02", close: 1 }, { date: "2026-09-17", close: 3 },
+    ];
+    const payload = snapshot ? { rows, completeness: 'partial' } : rows;
+    const server = await serve({ "/equity/price": payload });
+    useWidgetRegistryStore.setState({
+      widgets: [makeWidget({ id: "w1", name: "History", endpoint: "equity/price", type: "table", dataKey: snapshot ? 'rows' : undefined,
+        params: [{ paramName: "start_date", type: "date" }, { paramName: "end_date", type: "date" }] })],
+    });
+    const { result } = renderHook(() => useWidgetData(card, { start_date: "earliest + 1y", end_date: "latest" }));
+    const asked = () => server.requests.map((r) => {
+      const q = new URLSearchParams(r.search);
+      return [q.get("start_date"), q.get("end_date")];
+    });
+    await waitFor(() => expect(asked()).toHaveLength(2));
+    // First: no bounds yet, so both are LEFT OUT -- never sent as the words.
+    expect(asked()[0]).toEqual([null, null]);
+    // Then: from the data's own first and last date, offset applied.
+    expect(asked()[1]).toEqual(["2020-01-02", "2026-09-17"]);
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 150)); });
+    // The same rows came back, so the same bounds: no third request, no loop.
+    expect(asked()).toHaveLength(2);
+    expect(result.current.data).toEqual(payload);
+  });
+
+
+
+
+
+
+
+
+
+
+});
 });

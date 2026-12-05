@@ -18,7 +18,7 @@ import { authConfig, identity } from "./auth.mjs";
 import { newsSubscription, refSubscription, socketTarget, socketTicket, socketTicketNonce, socketTicketValid, upstreamPath } from "./policy.mjs";
 import * as vendoredPolicy from "./policy.mjs";
 import { bootstrap } from "./bootstrap.mjs";
-import { createPreviewServer, gridSocketServed } from "./server.mjs";
+import { createPreviewServer, gridSocketServed, STATE_LIST_RESPONSE_MAX } from "./server.mjs";
 
 const env = {
   APP_ORIGIN: "https://preview.example.com",
@@ -1403,4 +1403,53 @@ test("News relays a full fifteen-feed favicon reply without dropping the connect
  const message=Promise.race([once(client,'message'),once(client,'close').then(()=>{throw Error('Full favicon reply closed the relay');})]);
  client.send('{"subscribe":[{"url":"https://feeds.example.com/news.xml"}]}');
  const [received]=await message;assert.equal(received.toString(),payload);
+});
+
+test("at-quota escaped state bootstraps completely before persistence is enabled", async t => {
+  const raw = '{"x":1}' + '\t'.repeat(262137);
+  const saved = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`dashboards/quota${i}.json`, raw]));
+  const envelope = JSON.stringify({ files: saved });
+  assert.equal(Buffer.byteLength(envelope), 4194499);
+  const { call } = await fixture(t, { fetchUpstream: async () => new Response(envelope) });
+  const js = (await call("/preview-bootstrap.js", { headers: { cookie: await cookie() } })).body;
+  assert.match(js, /window\.__bdobbPersist=true;/);
+  assert.doesNotMatch(js, /dashboards\/preview\.json/);
+  for (const [name, value] of Object.entries(saved)) assert.ok(js.includes(JSON.stringify(name) + ':' + JSON.stringify(value)));
+});
+
+test("state declared overflow is refused without reading and streamed overflow restores no partial files", async t => {
+  for (const declared of [true, false]) {
+    let reads = 0, cancelled = false;
+    const stream = new ReadableStream({
+      pull(controller) { reads++; controller.enqueue(new Uint8Array(1024 * 1024).fill(32)); },
+      cancel() { cancelled = true; },
+    }, { highWaterMark: 0 });
+    const { call } = await fixture(t, { fetchUpstream: async () => new Response(stream,
+      { headers: declared ? { "content-length": "12603324" } : {} }) });
+    const js = (await call("/preview-bootstrap.js", { headers: { cookie: await cookie() } })).body;
+    assert.doesNotMatch(js, /__bdobbPersist/); assert.match(js, /dashboards\/preview\.json/);
+    assert.equal(cancelled, true);
+    if (declared) assert.equal(reads, 0); else assert.equal(reads, 13);
+  }
+});
+
+test("maximum names and replacement-decoded bytes fit the derived state bound and restore completely", async t => {
+  const saved = {}; let remaining = 2097152;
+  for (let i = 0; i < 200; i++) {
+    const size = Math.ceil(remaining / (200 - i)); remaining -= size;
+    const name = `dashboards/${String(i).padStart(80, 'x')}.json`;
+    assert.equal(name.length, 96); assert.ok(vendoredPolicy.stateFile(name));
+    saved[name] = Buffer.concat([Buffer.from('"'), Buffer.alloc(size - 2, 255), Buffer.from('"')]).toString('utf8');
+  }
+  const envelope = JSON.stringify({ files: saved });
+  assert.equal(STATE_LIST_RESPONSE_MAX, 6 * 2097152 + 200 * (96 + 6) + 11);
+  assert.ok(Buffer.byteLength(envelope) < STATE_LIST_RESPONSE_MAX);
+  // Any decoded code point costs at most six JSON bytes per source byte,
+  // including controls, lone surrogates, escaping and replacement characters.
+  for (const value of ['\u0000', '\t', '"', '\\', '\ud800', '\ufffd'])
+    assert.ok(Buffer.byteLength(JSON.stringify(value)) - 2 <= 6 * Buffer.byteLength(value));
+  const { call } = await fixture(t, { fetchUpstream: async () => new Response(envelope) });
+  const js = (await call('/preview-bootstrap.js', { headers: { cookie: await cookie() } })).body;
+  assert.match(js, /window\.__bdobbPersist=true;/); assert.doesNotMatch(js, /dashboards\/preview\.json/);
+  for (const [name, value] of Object.entries(saved)) assert.ok(js.includes(JSON.stringify(name) + ':' + JSON.stringify(value)));
 });

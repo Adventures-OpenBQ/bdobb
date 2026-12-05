@@ -6,6 +6,7 @@ import { fetchWidgetData } from "../lib/dataClient";
 import { logError } from "../lib/logger";
 import { annualPeriodValue, correctStatementRows, inferYearEnds, isStatementPeriodParam, knownYearEnds } from "../lib/statementFiscal";
 import { tableRows } from "../lib/tableColumns";
+import { isTableSnapshotEnvelope } from "../lib/tableRowValues";
 import type { BackendConfig, WidgetDef } from "../lib/types";
 import { __resetFiscalYearEndCacheForTests, lookupFiscalYearEnd } from "./useFiscalYearEnd";
 
@@ -77,11 +78,13 @@ export async function statementYearEnds(backend: BackendConfig, symbols: string[
  */
 export async function correctStatementData(backend: BackendConfig, widget: WidgetDef, params: Record<string, string>, data: unknown): Promise<unknown> {
   const period = widget.params.find((p) => p.paramName === "period");
-  const rows = period !== undefined && isStatementPeriodParam(period) ? tableRows(data) : null;
+  const envelope = isTableSnapshotEnvelope(data);
+  const rows = period !== undefined && isStatementPeriodParam(period) ? tableRows(envelope ? data.rows : data) : null;
   const symbols = statementSymbolsOf(params);
   if (rows === null || symbols.length === 0) return data;
   const asked = params.period ?? "";
-  return correctStatementRows(rows, asked, knownYearEnds(await statementYearEnds(backend, symbols), inferYearEnds(rows, asked, symbols)), symbols).rows;
+  const corrected = correctStatementRows(rows, asked, knownYearEnds(await statementYearEnds(backend, symbols), inferYearEnds(rows, asked, symbols)), symbols).rows;
+  return corrected === rows ? data : envelope ? { ...data, rows: corrected } : corrected;
 }
 
 /** Each symbol's fiscal-year-end month (1..12), or null when the lookup has no answer. */

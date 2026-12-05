@@ -1067,6 +1067,41 @@ describe("chatStore.load and clear", () => {
     expect(__list()).not.toContain("chat.json");
   });
 
+  it.each(["Stop", "transport failure"])("retains an actual committed note and its tool history through %s", async ending => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, ritaUrl: "https://rita.example", contextSharing: true } });
+    const d = await useDashboardStore.getState().addDashboard("Notes");
+    if (!d) throw new Error("Expected an editable dashboard");
+    useDashboardStore.getState().setActive(d);
+    const note = (await import("../lib/builtins")).BUILTIN_WIDGETS.find(w => w.id === "markdown")!;
+    useWidgetRegistryStore.setState({ widgets: [note] });
+    let round = 0;
+    let secondStarted!: () => void;
+    const reached = new Promise<void>(resolve => { secondStarted = resolve; });
+    route((_url, init) => {
+      if (round++ === 0) return sse('event: copilotFunctionCall\ndata: {"function":"execute_agent_tool","input_arguments":{"server_id":"bdobb-local","tool_name":"add_note","input":{"text":"Already committed"}}}\n\n');
+      secondStarted();
+      if (ending === "transport failure") return Promise.reject(new TypeError("stream closed"));
+      return new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("x", "AbortError"))));
+    });
+    const turn = useChatStore.getState().send("Add a note");
+    await reached;
+    if (ending === "Stop") useChatStore.getState().abort();
+    await turn;
+    const cards = useDashboardStore.getState().dashboards.find(dashboard => dashboard.id === d)!.tabs[0].cards;
+    expect(cards).toHaveLength(1);
+    expect(cards[0].params.text).toBe("Already committed");
+    const committedId = cards[0].id;
+    expect(JSON.parse(__read(`dashboards/${d}.json`)!).tabs[0].cards[0].id).toBe(committedId);
+    await useChatStore.getState().load();
+    const tools = useChatStore.getState().messages.filter(message => message.role === "tool");
+    expect(tools).toHaveLength(1);
+    expect(JSON.stringify(tools)).toContain(committedId);
+    replies(fixture("rita/simple-text.sse"));
+    await useChatStore.getState().send("A separate request");
+    expect(JSON.stringify(bodies.at(-1)!.messages)).toContain(committedId);
+    expect(useDashboardStore.getState().dashboards.find(dashboard => dashboard.id === d)!.tabs[0].cards).toHaveLength(1);
+  });
+
   it("Stop preserves completed tool history across save/reload and marks the turn stopped", async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, ritaUrl: "https://rita.example", contextSharing: true } });
     useBackendsStore.setState({ backends: [backend({ id: "reference", name: "Reference", baseUrl: "http://x" })] });

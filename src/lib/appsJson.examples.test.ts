@@ -37,6 +37,37 @@ const files = [
     .flatMap((d) => readdirSync(join(dir, d.name)).filter((f) => f.endsWith("apps.json")).map((f) => `${d.name}/${f}`)),
 ];
 
+  const KNOWN = [
+    "v10.0.0-live-grid.apps.json",
+    "v3.1.0-builtins.apps.json",
+    "v3.1.0-demo-providers.apps.json",
+    "v3.1.0-openbb-workspace.apps.json",
+    "v3.2.0-video-library.apps.json",
+    "v4.0.0-builtins.apps.json",
+    "v4.0.0-fx-linked-surface.apps.json",
+    "v4.0.0-parameters.apps.json",
+    "v5.0.0-treasury-calendar.apps.json",
+    "v6.0.0-rita.apps.json",
+    "v7.0.0-touch.apps.json",
+    "v8.0.0-news.apps.json",
+    "v8.0.0-pinned.apps.json",
+    "v9-chart-expansion.apps.json",
+    "v9-risk-exposure.apps.json",
+    "v9-screening-income.apps.json",
+    "v9-next-news-sentiment-calendar.apps.json",
+    "v9-next-return-box-violin.apps.json",
+    "v9-next-ownership-snapshot.apps.json",
+    "v9-next-kpi-gauges.apps.json",
+    "v9-next-etf-sunburst.apps.json",
+    "v9-next-dual-axis-overlays.apps.json",
+    "v9-next-estimate-revisions.apps.json",
+    "v9-next-market-map.apps.json",
+    "v9.0.0-calendars.apps.json",
+    "v9.0.0-openbb-workspace-analysis.apps.json",
+    "v10-live-price-views.apps.json",
+    "v5-financial-demo/apps.json",
+  ];
+
 function widget(id: string): WidgetDef {
   return {
     id,
@@ -75,36 +106,6 @@ describe("docs/examples", () => {
   // least the three known examples". Renamed; the arrayContaining check is
   // unchanged, and the list must now name every example file, so a new one is
   // added here too.
-  const KNOWN = [
-    "v10.0.0-live-grid.apps.json",
-    "v3.1.0-builtins.apps.json",
-    "v3.1.0-demo-providers.apps.json",
-    "v3.1.0-openbb-workspace.apps.json",
-    "v3.2.0-video-library.apps.json",
-    "v4.0.0-builtins.apps.json",
-    "v4.0.0-fx-linked-surface.apps.json",
-    "v4.0.0-parameters.apps.json",
-    "v5.0.0-treasury-calendar.apps.json",
-    "v6.0.0-rita.apps.json",
-    "v7.0.0-touch.apps.json",
-    "v8.0.0-news.apps.json",
-    "v8.0.0-pinned.apps.json",
-    "v9-chart-expansion.apps.json",
-    "v9-risk-exposure.apps.json",
-    "v9-screening-income.apps.json",
-    "v9-next-news-sentiment-calendar.apps.json",
-    "v9-next-return-box-violin.apps.json",
-    "v9-next-ownership-snapshot.apps.json",
-    "v9-next-kpi-gauges.apps.json",
-    "v9-next-etf-sunburst.apps.json",
-    "v9-next-dual-axis-overlays.apps.json",
-    "v9-next-estimate-revisions.apps.json",
-    "v9-next-market-map.apps.json",
-    "v9.0.0-calendars.apps.json",
-    "v9.0.0-openbb-workspace-analysis.apps.json",
-    "v10-live-price-views.apps.json",
-    "v5-financial-demo/apps.json",
-  ];
   it("ships every known example file, and no file the list does not name", () => {
     expect(files).toEqual(expect.arrayContaining(KNOWN));
     expect([...files].sort()).toEqual([...KNOWN].sort());
@@ -361,8 +362,8 @@ describe("docs/examples", () => {
   });
 
   // The Demo providers cards are openbq-docker's widget ids (its /widgets.json
-  // as BDOBB's v6 regression run captured it): EIA and BLS search under their
-  // openbq-docker names, and Nasdaq's keyless historical EPS where Alpha
+  // with the domain extensions installed): EIA, BLS search and Nasdaq's keyless
+  // historical EPS on the standard routes, the EPS card where Alpha
   // Vantage's demo-key card was; EconDB and Videos are the extensions
   // openbq-docker v3 adds.
   // REVIEW (2026-10-15, EconDB card): the pinned EconDB id was
@@ -639,6 +640,156 @@ describe("docs/examples", () => {
   // built-in fails the gate until it has a card in the example. v8: News is a
   // v8 built-in whose state needs the v8 envelope, so its sample is the v8
   // News example, not the v4 file a v4-v7 install must still open.
+  it("v4.0.0-builtins: every applicable built-in and param_echo appears at least once", () => {
+    const { ids } = load("v4.0.0-builtins.apps.json");
+    const present = new Set([...ids, ...load("v8.0.0-news.apps.json").ids]);
+    for (const w of BUILTIN_WIDGETS) {
+      // Local file is hidden from the library (WidgetLibrary.tsx) and only
+      // ever created by dropping a real file on the dashboard -- its `file`
+      // param names a stored file nothing here can portably seed, so it gets
+      // no sample card, the same reason it gets no library entry.
+      // Linked cards also need dashboard-owned table IDs. External apps.json
+      // intentionally has no native dependency-reference extension.
+      // The Picture in Picture only does anything in the macOS app (it is a
+      // placeholder elsewhere) and needs a Chrome player to park, so it gets
+      // no sample card either.
+      if ([LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID, LINKED_METRIC_ID, "picture_in_picture"].includes(w.id)) continue;
+      expect(present.has(w.id), `${w.id} has no card in v4.0.0-builtins.apps.json`).toBe(true);
+    }
+    expect(present.has("param_echo")).toBe(true);
+  });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/v10 feature regressions", () => {
+
+describe("docs/examples", () => {
+
+
+  // REVIEW (user ruling 2026-10-14, openbq-docker pairing): was "ships at
+  // least the three known examples". Renamed; the arrayContaining check is
+  // unchanged, and the list must now name every example file, so a new one is
+  // added here too.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  // The Demo providers cards are openbq-docker's widget ids (its /widgets.json
+  // as BDOBB's v6 regression run captured it): EIA and BLS search under their
+  // openbq-docker names, and Nasdaq's keyless historical EPS where Alpha
+  // Vantage's demo-key card was; EconDB and Videos are the extensions
+  // openbq-docker v3 adds.
+  // REVIEW (2026-10-15, EconDB card): the pinned EconDB id was
+  // "economy_indicators_econdb_obb", the ODP 4 shared economy router's id,
+  // which openbq-docker v3+ does not serve. Its vendored openbb-econdb
+  // (v3/econdb, econdb_router.py) mounts under openbb-core 2's provider
+  // namespace, so the widget is econdb_economy_indicators_econdb_obb, and a
+  // country-level symbol without a country answers 422. The id list keeps its
+  // exact-order toEqual; the EconDB params are newly pinned below, so this is a
+  // correction plus a new assertion, not a weaker one.
+
+
+  // The V5 Statement example sits in a directory of its own beside its fixture
+  // backend (widgets.json, cash-flow.json, served locally by its README).
+  // openbq-docker v5+ serves the same synthetic_cash_flow widget id, so the
+  // card must name exactly the fixture's widget, and come back in the
+  // Statement view.
+
+
+  // OpenBB Workspace's CFTC, BLS and IMF dashboards (bdobb-v2 docs/examples/openbb-workspace),
+  // re-keyed to the standard routes served with the domain extensions.
+  // Old saved ids remain covered separately by widgetIdRenames.test.ts. Workspace's navigation_bar strip and
+  // the OpenBB-hosted imf_utils_* custom widgets are dropped. The chokepoint-volume card is an
+  // ssrm_table; v3 could not draw it, so it joins at v4, where SsrmTableRenderer arrives.
+
+
+  // OpenBB Workspace's Analysis Dashboard (bdobb-v2 docs/examples/openbb-workspace),
+  // re-keyed to the openbq-eodhd extension's mirror ids; navigation_bar dropped.
+
+
+  // The card id is the openbb-videos extension's own widget id (path
+  // /api/v1/videos/video, provider "custom"); a rename on either side would
+  // import as unresolved on a real stack while this suite's fixture registry
+  // still served it.
+
+
+  // Episode 5 is where readers first meet the Calendar view: both cards are
+  // openbb-api's own keyless U.S. Treasury widgets (openbb-government-us),
+  // and each must come back from the import as a calendar on these columns.
+
+
+  // The Rita sample is for trying the assistant on a bare install, so it may
+  // lean on nothing a backend has to serve.
+
+
+  // v8: the News sample. Its feeds travel only in the v8 envelope (R1), so
+  // this is the import of a file a v7 install refuses; the card must come
+  // back with every feed, the highlight and the dragged tab order.
+
+
+  // v8: the pinned sample. The donor shipped no example with a pinned card;
+  // this one exercises the v8 envelope's per-card `pinned` (R1). The pins
+  // live only in the envelope, never in the plain layout a v7 install reads.
+
+
+  // v9: Episode 9's example, carried from the donor's v9.6.2-calendars
+  // (4121eb9e, a145640a) into clean's envelope. The EODHD cards are the
+  // openbq-eodhd mirror ids an OpenBB Platform 5 openbb-api serves
+  // (`eodhd_<route>_eodhd_obb`); the Treasury card is clean's own keyless
+  // auction-results widget, as Episode 5's. Each calendar comes back in its
+  // mode, the statement in the Statement view, and the markets share groups.
+
+
+  // Episode 10 (donor e69f4155, 1621cee1). The one example openbb-docker also
+  // edits: its #72 added the two chart cards to live-grid/apps.json directly,
+  // and apps:sync overwrites that file from here, so the card ids are pinned
+  // by name -- a divergence on either side shows up as a named difference.
+  // Every card is live-grid's own widget id, and the grid's symbols ride as
+  // its saved param, so the card subscribes to them on open.
+
+
+  // Every example says which BDOBB it needs, in words a reader sees in the
+  // Apps catalogue: "BDOBB X.Y.Z or later". The version is of the example's
+  // own line (its file name's major) and never below what its BDOBB envelope
+  // needs -- a v8 envelope opens only on 8.0.0 or later.
+
+
+  // Locked widgets never ride a shared example: importing one replaces the
+  // reader's own docks behind the guard (lib/docksImport.ts). The help says to
+  // share a band as its own file instead.
+
+
+  // The description is what the Apps card shows: a reader's summary, not
+  // implementation notes (those live in the comments above).
+
+
+
+
+
+
+  // N2: a sample dashboard exists for every embedded widget, pinned so a new
+  // built-in fails the gate until it has a card in the example. v8: News is a
+  // v8 built-in whose state needs the v8 envelope, so its sample is the v8
+  // News example, not the v4 file a v4-v7 install must still open.
   it("v4.0.0-builtins: every BUILTIN_WIDGETS id, and param_echo, appears at least once", () => {
     const { ids } = load("v4.0.0-builtins.apps.json");
     const present = new Set([...ids, ...load("v8.0.0-news.apps.json").ids]);
@@ -657,4 +808,5 @@ describe("docs/examples", () => {
     }
     expect(present.has("param_echo")).toBe(true);
   });
+});
 });

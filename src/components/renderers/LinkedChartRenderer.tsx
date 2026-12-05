@@ -354,6 +354,7 @@ function LinkedChartView({ dashboardId, card, refreshKey, viewer = false, hints 
         }
         const controller = new AbortController();
         const revision = view.sourceRevision;
+        if (!view.active) { setCompleted(undefined); setError(undefined); setRefused(undefined); setNoMatches(false); return; }
         const executor = source ? store.readExecutor(dashboardId, source) : undefined;
         if (!revision || revision.widgetId !== source || !executor || !view.ready || !['ready', 'empty'].includes(view.status))
             return;
@@ -439,7 +440,7 @@ function LinkedChartView({ dashboardId, card, refreshKey, viewer = false, hints 
         // Status-only failure transitions keep the completed schema, dataset and mapping together.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [store, dashboardId, card.id, source, mapping, active, view.ready, legacy]);
-    const delivered = legacy && completed?.identity === identity ? completed : undefined;
+    const delivered = view.active && legacy && completed?.identity === identity ? completed : undefined;
     const built = useMemo(() => delivered ? buildLinkedFigure(delivered.dataset, delivered.renderedSettings, theme, maxDecimals) : undefined, [delivered, theme, maxDecimals]);
     const figure = useMemo<PlotlyFigure | undefined>(() => {
         if (!built?.ok) return undefined;

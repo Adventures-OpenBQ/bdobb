@@ -16,6 +16,7 @@ import type { TableModelV1 } from '../lib/tableModel/types';
 import { fitsTableWorker, isBackendTable, isManagedTable, isWorkerTableProducer } from "../lib/tableExecution/eligibility";
 import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
 import { datasetFromRows, parseTableSnapshot } from "../lib/localTableData";
+import { copyStatementSourceRow } from "../lib/statementFiscal";
 import { tableColumns, tableRows } from "../lib/tableColumns";
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
 import { isLinkedMetricCard, LOCAL_TABLE_ID } from '../lib/builtins';
@@ -118,7 +119,7 @@ export type RunQuestion = {
   sourceParams?: Record<string, string>;
   progress: { wire: string | null; held: boolean; bounds?: { min: Date; max: Date } };
 };
-type BackendProducer = { backendId: string; widgetId: string; identity: string };
+type BackendProducer = { backendId: string; widgetId: string; identity: string; questionIdentity: string };
 type BackendOwner = { slots: BackendRows[]; producer?: BackendProducer; armed?: RunQuestion; wire?: string; revision: number };
 function canonicalHeaders(headers: Record<string, string>) {
   return Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value])
@@ -139,7 +140,9 @@ function backendProducer(card: DashboardCard, backend: BackendConfig | undefined
     ? [backend.headerName, backend.headerValue] : undefined;
   const identity = JSON.stringify([widget.runButton === true, backend?.id, backend && canonicalRequestUrl(joinUrl(backend.baseUrl, widget.endpoint)), widget.dataKey,
     queryCredential, backend && canonicalHeaders(authHeaders(backend))]);
-  return { backendId: card.backendId, widgetId: card.widgetId, identity };
+  // Refreshing transport authorization retires rows, but replays the last Run.
+  const questionIdentity = JSON.stringify([widget.runButton === true, backend?.id, widget.endpoint, widget.dataKey, widget.table]);
+  return { backendId: card.backendId, widgetId: card.widgetId, identity, questionIdentity };
 }
 function pendingRows(configuration: BackendRows['configuration']): BackendRows {
   let resolve!: () => void;
@@ -166,7 +169,7 @@ function backendTableSource(card: DashboardCard, entry: BackendRows): SourceAdap
     if (!fitsTableWorker(parsed.data)) throw new Error('This table is too large for the table engine');
     const spec = entry.spec ?? useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table;
     // Copied: datasetFromRows fills absent keys, and these rows are also on screen.
-    const rows = (tableRows(parsed.data, spec) ?? []).map(row => ({ ...row }));
+    const rows = (tableRows(parsed.data, spec) ?? []).map(copyStatementSourceRow);
     // The provider's aggregation hint rides as column metadata, so a linked table's input keeps it for Rita's describe_table (V9-P2).
     const columns = spec ? tableColumns(rows, spec).map(c => ({ id: c.field, label: c.header, ...(c.cellDataType ? { dtype: c.cellDataType } : {}), ...(c.format ? { format: c.format } : {}), ...(c.hint ? { metadata: { aggregationHint: c.hint } } : {}) })) : [];
     return { kind: 'dataset', dataset: datasetFromRows(rows, card.id, 0, 'backend', undefined, columns, parsed.snapshot, entry.acquisition) };
@@ -616,6 +619,18 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     const runtime = dashboards.get(d);
     if (runtime?.nodes.has(cardId)) {
       invalidate(runtime, cardId, true);
+      // A replaced authenticated producer must not leave privileged output in
+      // the source or descendants while its replacement is still pending.
+      const clear = (id: string, seen = new Set<string>()) => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        const node = runtime.nodes.get(id);
+        if (!node) return;
+        node.sourceRevision = undefined;
+        node.view = { ...node.view, active: undefined, sourceRevision: undefined, ready: undefined, status: 'pending', stale: false, error: undefined };
+        for (const child of runtime.nodes.values()) if (child.card.linkedSource?.sourceWidgetId === id) clear(child.card.id, seen);
+      };
+      clear(cardId);
       void ensure(d, cardId);
     }
     emit();
@@ -666,7 +681,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     syncDashboard(dashboard: Dashboard) {
       const runtime: Runtime = dashboards.get(dashboard.id) ?? { nodes: new Map(), seen: new Set(), leases: 0, jobs: new Set() };
       const previousGroups = { groups: runtime.groups, groupsDisabled: runtime.groupsDisabled };
-      dashboards.set(dashboard.id, runtime);runtime.groups=dashboard.groups;runtime.groupsDisabled=dashboard.groupsDisabled;runtime.exchange=dashboard.exchange;
+      dashboards.set(dashboard.id, runtime);runtime.groups=structuredClone(dashboard.groups);runtime.groupsDisabled=dashboard.groupsDisabled;runtime.exchange=dashboard.exchange;
       const cards = dashboard.tabs.flatMap(tab => tab.cards).filter(c => c.widgetId === LOCAL_TABLE_ID || c.linkedSource || isBackendTable(c) || isManagedTable(c));
       const ids = new Set(cards.map(c => c.id));
       // A previously owned deleted source is unavailable, whereas foreign persisted references are invalid.
@@ -797,8 +812,10 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       const producer = backendProducer(card, backend, widget);
       if (!sameConfig(producer, owner.producer)) {
         const replaced = owner.producer !== undefined;
+        const sameQuestion = owner.producer?.backendId === producer.backendId
+          && owner.producer.widgetId === producer.widgetId && owner.producer.questionIdentity === producer.questionIdentity;
         owner.producer = producer;
-        owner.armed = undefined;
+        if (!sameQuestion) owner.armed = undefined;
         if (replaced) retireBackendInput(d, card.id, owner);
       }
       return owner.armed ??= initialQuestion?.();

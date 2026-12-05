@@ -99,3 +99,27 @@ it('acquires the explicit financial snapshot from local bytes and requires backe
   expect(selected.data).toEqual([dividendRow]);
   expect(selected.snapshot).toEqual({ completeness: 'unknown' });
 });
+it('retains verified local income facts through its per-row fiscal display correction', async () => {
+  const { incomeEvidence, incomeRow } = await import('../test/fixtures/financialEvidence');
+  const wire = { rows: [incomeRow], completeness: 'bounded', chart_evidence: incomeEvidence };
+  const data = await datasetFromBytes('income.json', new TextEncoder().encode(JSON.stringify(wire)), 'local', 1, { 'HSBA.LSE': 6 });
+  // With no source symbol the local fiscal relabeller refuses to guess.
+  expect(data.provenance.metadata?.financialEvidence).toEqual(incomeEvidence);
+  const identified = { ...wire, rows: [{ ...incomeRow, symbol: 'HSBA.LSE' }] };
+  const corrected = await datasetFromBytes('income.json', new TextEncoder().encode(JSON.stringify(identified)), 'local', 1, { 'HSBA.LSE': 6 });
+  expect(corrected.rows[0].values.fiscal_year).toBe('FY2026');
+  expect(corrected.provenance.metadata?.financialEvidence).toEqual(incomeEvidence);
+});
+
+it('keeps the declared holdings weight sort usable for an empty backend response', async () => {
+  const { tableRows, tableColumns } = await import('./tableColumns');
+  const { calculateView } = await import('./tableExecution/engine');
+  const spec = { columns: [{ field: 'symbol' }, { field: 'weight' }] };
+  const rows = tableRows([], spec)!;
+  const schema = tableColumns(rows, spec).map(c => ({ id: c.field, label: c.header }));
+  const dataset = datasetFromRows(rows, 'etf_holdings_tmx_obb', 1, 'backend', undefined, schema);
+  const definition = { search: '', table: { sorting: [{ id: 'weight', desc: true }] } };
+  expect(dataset.columns.map(c => c.id)).toEqual(['symbol', 'weight']);
+  expect(() => calculateView(dataset, definition, { kind: 'none' })).not.toThrow();
+  expect(tableColumns([{ symbol: 'SPY' }], spec).map(c => c.field)).toEqual(['symbol']);
+});

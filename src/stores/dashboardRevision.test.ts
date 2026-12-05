@@ -42,6 +42,7 @@ const MUTATING = [
   "leaveGroup",
   "renameGroup",
   "deleteGroup",
+  "setGroupSource",
   "addTab",
   "renameTab",
   "removeTab",
@@ -152,6 +153,7 @@ const STEPS: Record<(typeof MUTATING)[number], Step> = {
   leaveGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: () => store().leaveGroup("c1", "symbol") },
   renameGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: (id) => store().renameGroup(store().activeId!, id as string, "Tickers") },
   deleteGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: (id) => store().deleteGroup(store().activeId!, id as string) },
+  setGroupSource: { setup: () => addLocalTable(), run: (id) => store().setGroupSource(store().activeId!, null, { sourceWidgetId: id as string, columnId: "symbol" }) },
   addTab: { run: () => store().addTab(store().activeId!, "Three") },
   renameTab: { run: () => store().renameTab("t1", "First") },
   removeTab: { run: () => store().removeTab("t2") },
@@ -218,6 +220,7 @@ const SCOPED: Record<string, Step> = {
   addTab: { run: () => store().addTab("d1", "Three") },
   renameGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: (id) => store().renameGroup("d1", id as string, "Tickers") },
   deleteGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: (id) => store().deleteGroup("d1", id as string) },
+  setGroupSource: { setup: () => addLocalTable(), run: (id) => store().setGroupSource("d1", null, { sourceWidgetId: id as string, columnId: "symbol" }) },
   savePreset: { run: () => store().savePreset("d1", "Two weeks", "T-2w") },
   deletePreset: { setup: () => store().savePreset("d1", "Two weeks", "T-2w"), run: () => store().deletePreset("d1", "Two weeks") },
   createGroup: { run: () => store().createGroup("c1", "symbol", "ticker", "AAPL") },
@@ -283,6 +286,52 @@ describe("dashboard revision (bdobb#41)", () => {
     expect(store().dashboards.find((d) => d.id === "d0")?.revision, "the active dashboard is untouched").toBe(1);
   });
 
+  it("setDockRows, setDockSeeThrough and a cancel that restores move the docks revision, in memory and on disk, and leave d1 alone", async () => {
+    useDashboardStore.setState({ dashboards: [seed()], activeId: "d1", activeTabId: "t1", dockEdit: null });
+    const docksRevision = () => store().docks.revision ?? 0;
+    const docksDisk = () => (JSON.parse(__read("dashboards/docks.json") ?? "{}") as Dashboard).revision ?? 0;
+    let before = docksRevision();
+    await store().setDockRows("top", 4);
+    expect(docksRevision()).toBeGreaterThan(before);
+    expect(docksDisk()).toBe(docksRevision());
+    before = docksRevision();
+    await store().setDockSeeThrough("top", true);
+    expect(docksRevision()).toBeGreaterThan(before);
+    expect(docksDisk()).toBe(docksRevision());
+    store().beginDockEdit("top");
+    await store().setDockRows("top", 5);
+    before = docksRevision();
+    await store().cancelDockEdit();
+    expect(docksRevision()).toBeGreaterThan(before);
+    expect(docksDisk()).toBe(docksRevision());
+    expect(memRevision()).toBe(5);
+  });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/v10 feature regressions", () => {
+beforeEach(async () => {
+  __reset();
+  __resetJsonStoreForTests();
+  useDashboardStore.setState({ dashboards: [], activeId: null, activeTabId: null, previousId: null, maximizedCardId: null, viewer: false, pendingCardRemoval: null });
+});
+afterEach(async () => {
+  releasePivot?.();
+  releasePivot = undefined;
+  await Promise.resolve();
+  runtime.disposeDashboard("d1");
+  vi.unstubAllGlobals();
+});
+describe("dashboard revision (bdobb#41)", () => {
+
+
+
+
+
+
+
+
   it("setDockRows and a cancel that restores move the docks revision, in memory and on disk, and leave d1 alone", async () => {
     useDashboardStore.setState({ dashboards: [seed()], activeId: "d1", activeTabId: "t1", dockEdit: null });
     const docksRevision = () => store().docks.revision ?? 0;
@@ -299,4 +348,5 @@ describe("dashboard revision (bdobb#41)", () => {
     expect(docksDisk()).toBe(docksRevision());
     expect(memRevision()).toBe(5);
   });
+});
 });

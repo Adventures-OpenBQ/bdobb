@@ -189,3 +189,20 @@ it("still fails closed when the actual tree grep errors", async () => {
   expect(r.out).toContain("tree scan errored");
   expect(r.out).not.toContain("scrub-check: clean");
 });
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+
+describe("reviewed canonical fixture integration", () => {
+  it("accepts only the exact reviewed canonical scanner source files", async () => {
+    expect((await run(reviewedSandbox())).code).toBe(0);
+  });
+
+
+
+
+
+
+});
+});

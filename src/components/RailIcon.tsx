@@ -8,7 +8,7 @@ import type { ReactNode, SVGProps } from "react";
  * glyph every workspace row carries. Dashboard and folder rows have none --
  * their names and their kbd badges do that job.
  */
-export type RailIconName = "add" | "library" | "ai" | "apps" | "workspace" | "connections" | "settings" | "help";
+export type RailIconName = "add" | "open" | "library" | "ai" | "apps" | "workspace" | "connections" | "settings" | "help";
 
 type Glyph = {
   viewBox: string;
@@ -50,6 +50,11 @@ const GLYPHS: Record<RailIconName, Glyph> = {
         <rect x="15" y="4" width="4" height="16" rx="1" />
       </>
     ),
+  },
+  open: {
+    viewBox: "0 0 24 24",
+    paint: { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinejoin: "round" },
+    body: <path d="M3 18V5h6l2 2h8v3H6l-3 9h15l4-9h-3" />,
   },
   // The supplied ai-svgrepo-com.svg, used as-is: a chip with "AI" on its die
   // and eight legs a side. The source draws in a 384-box translated by

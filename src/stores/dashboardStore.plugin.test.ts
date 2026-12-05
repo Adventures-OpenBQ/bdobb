@@ -5,6 +5,7 @@ import { __read, __reset, __seed } from "../test/memfs";
 import { __resetJsonStoreForTests } from "../lib/jsonStore";
 import { __resetLoggerForTests } from "../lib/logger";
 import { MAX_CONFIG_BYTES, MAX_STATE_BYTES } from "../lib/plugins/limits";
+import { persistedCard } from "../lib/widgetData/persistence";
 import { card, widget } from "../test/fixtures";
 import { useDashboardStore } from "./dashboardStore";
 
@@ -71,6 +72,11 @@ describe("patchCardField: plugin", () => {
 });
 
 describe("plugin persistence", () => {
+  it("persistedCard keeps the card's plugin", () => {
+    const c = card({ id: "c", plugin: { config: { a: 1 }, state: { s: true } } });
+    expect(persistedCard(c).plugin).toEqual({ config: { a: 1 }, state: { s: true } });
+  });
+
   it("a stored plugin value over its cap is dropped on load; the rest of the card loads", async () => {
     const big = "x".repeat(MAX_STATE_BYTES);
     __seed(

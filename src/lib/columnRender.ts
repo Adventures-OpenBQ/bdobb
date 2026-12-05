@@ -11,10 +11,12 @@ import { isRecord } from "./isRecord";
  * `cellOnClick` is acted on too, but not here — it is a click target, not an
  * appearance, and lives in cellClickOf (src/lib/tableColumns.ts).
  * `hoverCard` is acted on in TableRenderer (HoverCardCell), validated by
- * hoverCardOf (src/lib/tableColumns.ts). `columnColor` needs no code of its own:
- * colorRules colour a cell whatever renderFn says, and `renderFnParams.colorValueKey`
- * points them at another field of the row. Parsed and deliberately ignored, per
- * the renderer also draws `showCellChange`, `logo`, `rangeBar`, and sparklines.
+ * hoverCardOf (src/lib/tableColumns.ts). `showCellChange` is acted on too
+ * (TableRenderer's data-flash), and so are `logo` and `rangeBar` (TableCell),
+ * none of them here: they are not a colour this module computes. `columnColor`
+ * needs no code of its own: colorRules colour a cell whatever renderFn says,
+ * and `renderFnParams.colorValueKey` points them at another field of the row.
+ * (`sparkline` is a column declaration of its own, drawn by SparklineCell.)
  */
 
 export type ColorRuleCondition =

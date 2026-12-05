@@ -23,3 +23,8 @@ security/image-gate.sh
 security/install.py
 security/sync.py
 security/test_gate.py
+
+# Three hash-bound Libre upstream overlays retain AGPL-3.0-or-later notices; see libre-bdobb/NOTICE.
+libre-bdobb/overlays/terminal/composite/equity/earnings.py
+libre-bdobb/overlays/terminal/server.py
+libre-bdobb/overlays/terminal/static/earnings-release.html

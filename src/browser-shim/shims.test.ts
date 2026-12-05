@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {webLocks} from "../test/webLocks";
 
 // These shims replace the Tauri plugin modules under `vite --mode browser`.
 // The tests pin (a) that each shim exports exactly the names the app imports
@@ -15,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // one would conflict with it (TS2717).
 
 beforeEach(() => {
+  vi.stubGlobal("navigator", {locks: webLocks().locks});
   vi.resetModules();
   delete window.__bdobbSeed;
   delete window.__bdobbFail;
@@ -394,6 +396,36 @@ describe("http shim", () => {
       await fetch("/grid/widgets.json");
       expect(first.status).toBe(401); // the caller still gets its response
       expect(assign).toHaveBeenCalledTimes(1);
+      expect(assign).toHaveBeenCalledWith("/auth/signin");
+    });
+
+    it.each(["init", "request", "init overrides request"] as const)(
+      "keeps the web session after an anonymous probe's 401 (%s)", async (mode) => {
+        vi.stubGlobal("fetch", answer(401));
+        const { fetch, sessionLapsed } = await import("./http");
+        const url = "https://preview.example.com/api/pro/user";
+        const input = mode === "init" ? url : new Request(url, {
+          credentials: mode === "request" ? "omit" : "include",
+        });
+        const response = await fetch(input, mode === "request" ? undefined : { credentials: "omit" });
+        expect(response.status).toBe(401);
+        expect(sessionLapsed()).toBe(false);
+        expect(assign).not.toHaveBeenCalled();
+
+        // An actual cookie-bearing request must still detect an expired session.
+        await fetch("/api/widgets.json");
+        expect(sessionLapsed()).toBe(true);
+        expect(assign).toHaveBeenCalledOnce();
+      },
+    );
+
+    it("detects expiry when init opts a Request back into same-origin cookies", async () => {
+      vi.stubGlobal("fetch", answer(401));
+      const { fetch, sessionLapsed } = await import("./http");
+      await fetch(new Request("https://preview.example.com/api/widgets.json", { credentials: "omit" }), {
+        credentials: "same-origin",
+      });
+      expect(sessionLapsed()).toBe(true);
       expect(assign).toHaveBeenCalledWith("/auth/signin");
     });
 

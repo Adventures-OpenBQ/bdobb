@@ -391,7 +391,11 @@ function renderReadyTableCardWithParams(laterRows = false) {
     activeId: "d1",
     activeTabId: "t1",
   });
-  render(<WidgetCard card={withParams} onRemove={vi.fn()} />);
+  function CurrentCard() {
+    const current = useDashboardStore(state => state.dashboards[0].tabs[0].cards[0]);
+    return <WidgetCard card={current} onRemove={vi.fn()} />;
+  }
+  render(<CurrentCard />);
 }
 
 // Back-port of dev 30ceb877d (v5.7.0): the widget's data.table.pivot preset
@@ -5087,7 +5091,8 @@ describe("live_chart (v10, V10-P4)", () => {
 });
 
 describe("live_grid (v10)", () => {
-  const symbolParam = [{ paramName: "symbol", label: "Symbols", type: "text" }] as WidgetDef["params"];
+  // multiSelect as live-grid's manifest declares it: the grid takes a symbol group's whole list (spec 2026-11-13 §3).
+  const symbolParam = [{ paramName: "symbol", label: "Symbols", type: "text", multiSelect: true }] as WidgetDef["params"];
   function seed(over: Partial<DashboardCard> = {}, groups?: Dashboard["groups"]) {
     const c = { ...card, ...over };
     register({ type: "live_grid", endpoint: "live_grid", wsEndpoint: "live_grid_ws", params: symbolParam });
@@ -6365,4 +6370,106 @@ describe("WidgetCard plugin parameter groups", () => {
     await waitFor(() => expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(2));
     expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("AAPL");
   });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+beforeEach(() => {
+  vi.mocked(save).mockReset();
+  vi.mocked(open).mockReset();
+  vi.mocked(confirm).mockReset();
+  __reset();
+  __resetLoggerForTests();
+  useWidgetRegistryStore.setState({ widgets: [] });
+  useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS } });
+  // `viewer` included: the viewer-mode suite below flips it, and nothing else
+  // in this file would put it back.
+  useDashboardStore.setState({
+    ...REAL_ACTIONS,
+    refreshEpoch: 0,
+    maximizedCardId: null,
+    viewer: false,
+  });
+  useWidgetData.mockReset();
+  postForm.mockReset();
+  postForm.mockResolvedValue(undefined);
+  useWidgetData.mockReturnValue({ status: "ready", data: [], retry: vi.fn() });
+  Object.assign(cellClick, CELL_CLICK_DEFAULT);
+});
+describe("the ⋯ menu, v5.5.0 items", () => {
+  // v8: Pin widget ▸ joins the exact list after Maximize, where the donor put it.
+
+
+  it("Parameters offers title controls when hidden from the title; Escape leaves it open", async () => {
+    renderReadyTableCardWithParams();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Parameters" }));
+
+    const dialog = screen.getByRole("region", { name: "Parameters" });
+    expect(within(dialog).queryByText("Symbol")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Display on title bar" }));
+    expect(within(dialog).getByText("Symbol")).toBeVisible();
+
+    // v5.5.1: docked and saved, so only its own toggles close it.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("region", { name: "Parameters" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Hide parameters" }));
+    expect(screen.queryByRole("region", { name: "Parameters" })).not.toBeInTheDocument();
+  });
+
+
+
+
+
+
+
+
+
+
+
+
+
+  it("the panel's controls carry their own ids, distinct from the chips row's", async () => {
+    renderReadyTableCardWithParams();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Parameters" }));
+
+    const dialog = screen.getByRole("region", { name: "Parameters" });
+    expect(document.querySelectorAll(`[id="${CARD_ID}-symbol"]`)).toHaveLength(1);
+    expect(document.getElementById(`params-${CARD_ID}-symbol`)).toBeNull();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Display on title bar" }));
+    expect(document.getElementById(`${CARD_ID}-symbol`)).toBeNull();
+    const popoverField = document.getElementById(`params-${CARD_ID}-symbol`);
+    expect(popoverField).not.toBeNull();
+    expect(dialog.contains(popoverField)).toBe(true);
+  });
+
+
+
+
+
+
+
+
+
+
+
+  // Copy to ▸ opens in place, a row per tab of every dashboard, so the menu
+  // grows after MenuPanel has clamped it; unless the panel clamps again, the
+  // new rows run off the bottom of the window.
+
+
+
+
+
+});
+
+it("offers table controls for explicit snapshot rows without displaying the envelope as one row", () => {
+  register({ type: "table" });
+  useWidgetData.mockReturnValue({ status: "ready", data: { rows: [{ symbol: "ALDER", close: 101 }], completeness: "complete" }, retry: vi.fn() });
+  render(<WidgetCard card={card} onRemove={vi.fn()} />);
+  expect(screen.getByRole("button", { name: "Filter rows" })).toBeVisible();
+});
 });

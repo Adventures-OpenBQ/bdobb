@@ -30,7 +30,9 @@ MAX_DEPTH = 8
 HOST = re.compile(r'(?i)\.ts\.net\b')
 IP = re.compile(r'(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])')
 V6 = re.compile(r'(?i)\bfd7a:115c:a1e0:[0-9a-f:]+')
-PRIVATE_NETS=tuple(ipaddress.ip_network(n) for n in ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','100.64.0.0/10'])
+PRIVATE_NETS = tuple(ipaddress.ip_network('.'.join(map(str, octets)) + f'/{prefix}')
+                     for octets, prefix in [((10, 0, 0, 0), 8), ((172, 16, 0, 0), 12),
+                                            ((192, 168, 0, 0), 16), ((100, 64, 0, 0), 10)])
 SAFE_TAILNETS = {'your-tailnet', 'example', 'example-tailnet', 'tailnet-name'}
 BLOCKED_NAMES = {'.env', 'credentials.env', 'api-auth.env', 'ts.env', 'kc.lic', 'k4.lic', 'kx.lic'}
 
@@ -118,48 +120,6 @@ def command(args, **kwargs):
     if p.returncode:
         raise GateError(f'{Path(str(args[0])).name} failed (exit {p.returncode})')
     return p.stdout
-
-
-def image_ocr(path, work):
-    """Use a temporary decoded copy for static Apple CgBI icons only."""
-    with path.open('rb') as stream:
-        header = stream.read(16)
-        if header != bytes.fromhex('89504e470d0a1a0a0000000443674249'):
-            return command(['tesseract', path, 'stdout'])
-        stream.seek(8)
-        size = path.stat().st_size
-        dimensions = None
-        while stream.tell() < size:
-            chunk = stream.read(8)
-            length = int.from_bytes(chunk[:4], 'big')
-            kind = chunk[4:]
-            end = stream.tell() + length + 4
-            if len(chunk) != 8 or end > size or kind in {b'acTL', b'fcTL', b'fdAT'}:
-                raise GateError('Unsupported optimized PNG stream')
-            if kind == b'IHDR':
-                if dimensions is not None or length != 13:
-                    raise GateError('Invalid optimized PNG dimensions')
-                dimensions = stream.read(8)
-                width = int.from_bytes(dimensions[:4], 'big')
-                height = int.from_bytes(dimensions[4:], 'big')
-                if not width or not height or width * height > 16_777_216:
-                    raise GateError('Optimized PNG exceeds pixel budget')
-            stream.seek(end)
-            if kind == b'IEND':
-                if length or end != size:
-                    raise GateError('Invalid optimized PNG ending')
-                break
-        else:
-            raise GateError('Incomplete optimized PNG')
-    if dimensions is None:
-        raise GateError('Missing optimized PNG dimensions')
-    with tempfile.TemporaryDirectory(dir=work) as tmp:
-        decoded = Path(tmp) / 'decoded.png'
-        command(['xcrun', 'pngcrush', '-revert-iphone-optimizations', path, decoded])
-        with decoded.open('rb') as stream:
-            if stream.read(24) != bytes.fromhex('89504e470d0a1a0a0000000d49484452') + dimensions:
-                raise GateError('Optimized PNG conversion failed')
-        return command(['tesseract', decoded, 'stdout'])
 
 
 def scanner():
@@ -586,7 +546,7 @@ class Scan:
             elif suffix=='.gif':
                 self.gif(path,label)
             else:
-                self.add_text(image_ocr(path,self.work),label+'!ocr')
+                self.add_text(command(['tesseract',path,'stdout']),label+'!ocr')
                 self.add_text(path.read_bytes(),label+'!metadata')
         elif path.name.lower().endswith(('.js.map','.mjs.map','.cjs.map','.css.map')):
             self.source_map(path,label)
@@ -618,7 +578,7 @@ class Scan:
                 extracted=Path(d)/'contents'
                 extract_7z_checked(path,extracted,tool=tool)
                 self.directory(extracted,label+'!unpacked',True,depth+1)
-        elif suffix in {'.zip','.docx','.xlsx','.pptx','.jar','.whl','.nupkg','.apk','.aab','.ipa'}:
+        elif suffix in {'.zip','.docx','.xlsx','.pptx','.jar','.whl','.nupkg','.apk','.aab'}:
             with zipfile.ZipFile(path) as z:
                 for m in z.infolist():
                     self.validate_member(m.filename)

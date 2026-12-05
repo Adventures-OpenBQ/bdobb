@@ -1,9 +1,13 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { test, expect } from '@playwright/test';
-import { seedCards, read } from './fixtures';
-import { checkChartMeasures } from './fixtures/chart-recipes';
+import { checkChartMeasures } from "./fixtures/chart-recipes";
+import { test, expect } from "@playwright/test";
+import { seedCards, read } from "./fixtures";
+
+
+
+
 const file = '00000000-0000-0000-0000-000000000099.csv';
 const source = { id: 'root', widgetId: 'local_table', backendId: 'builtin', params: { file }, layout: { x: 0, y: 0, w: 40, h: 20 } };
 const csv = { [`files/${file}`]: 'region,team,revenue,date\nA,Alpha,10,2026-01-01\nA,Beta,20,2026-01-02\nB,Beta,90,2026-01-03\n' };

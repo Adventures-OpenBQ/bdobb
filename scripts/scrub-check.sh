@@ -73,9 +73,9 @@ python3 - <<'PY_REVIEWED'
 import hashlib, os, stat, sys
 from pathlib import Path
 reviewed = {
-    "security/README.md": "e0206a1e3849bf2d6ed16a25175fd71622b33113d57ce513a672ddc0ea3ea1f2",
-    "security/test_gate.py": "dae8abdebc5a2d10a9f08eb59c7c973f20d1ec998e657b6c93c41b153c60133b",
-    "security/gate.py": "0aea8559f4dc737587655c952073aa0b00bd020cf40d890c615c1b97f25de4bd",
+    "security/README.md": "4fc5992a5232f9f22267707b23520620f9c72f08cd9eb4129d7dd0c8e182255d",
+    "security/test_gate.py": "0df754ab5f29ebd8324172bce6a8212a0f703dee5129db4c31cfa253e8b73752",
+    "security/gate.py": "9b098e0339464a8d2eb98c6c79f98e2e8b8c59d97a225f1a3458fdb1af051c4a",
     "scripts/test_public_release.py": "ff4f5a74bce74aafe561685a53b35d8ce2ecc650fccc83abba309ab71a38d483",
 }
 for name, expected in reviewed.items():

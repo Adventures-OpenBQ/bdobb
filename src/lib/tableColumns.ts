@@ -331,7 +331,9 @@ export function tableColumns(rows: Row[], spec: TableSpec | undefined): TableCol
     // keys of the row (lowKey/highKey/valueKey), so no row carries its own
     // field, and the "does the payload have it" test would drop the column
     // the manifest asked for.
-    if (!present.has(column.field) && rangeBarOf(column) === undefined) continue;
+    // An empty response has no rows to infer a schema from. Its declared
+    // columns still describe the table and its saved sort.
+    if (rows.length > 0 && !present.has(column.field) && rangeBarOf(column) === undefined) continue;
     taken.add(column.field);
     out.push(declared(column, spec));
   }

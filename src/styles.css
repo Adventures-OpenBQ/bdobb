@@ -2062,7 +2062,8 @@ body {
   color: var(--text-muted);
 }
 .group-chip .param-badge { padding: 0 5px; border-radius: 8px; font-size: var(--font-size-10); }
-.group-chip-label { white-space: nowrap; }
+/* A fed symbol group can hold 500 tickers (spec 2026-11-13): the chip keeps its own width; the title has the rest. */
+.group-chip-label { white-space: nowrap; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; }
 
 /* Forms and panels keep their wrapping layout. Title-bar fields use inline
    layout so only declared row breaks start a new line; max-content measures
@@ -4074,3 +4075,22 @@ body {
 .video-playback-actions button { font-size: 11px; padding: 2px 6px; }
 .video-playback-config { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .video-playback-config label { display: inline-flex; gap: 4px; align-items: center; }
+
+/* Keep native panning on the entire strip. Only the painted indicator is slim. */
+@supports selector(::-webkit-scrollbar) {
+  :is(.card-chips, .tab-bar-tabs, .tab-bar-groups) { scrollbar-width: auto; }
+  :is(.card-chips, .tab-bar-tabs, .tab-bar-groups)::-webkit-scrollbar { height: 3px; }
+  :is(.card-chips, .tab-bar-tabs, .tab-bar-groups)::-webkit-scrollbar-thumb {
+    background: var(--text-muted);
+    border-radius: 3px;
+  }
+}
+@media (any-pointer: coarse) {
+  .left-rail .rail-item,
+  .tab-bar :is(button, [role="tab"]),
+  .widget-card .card-header :is(button, input:not([type="hidden"]), select) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .tab-bar-tabs, .tab-bar-groups, .card-chips:not(:empty) { min-height: 44px; }
+}

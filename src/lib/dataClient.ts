@@ -750,6 +750,7 @@ export async function fetchWidgetData(
   const payload = await request("GET", requestUrl, headers, undefined, {
     signal, onResponse: head => { response = head; },
   });
+  signal?.throwIfAborted();
   const table = widget.type === "table";
   const url = table && onAcquisition ? new URL(requestUrl) : undefined;
   const credentialKey = backend.authLocation === "query" && backend.headerValue ? backend.headerName : undefined;

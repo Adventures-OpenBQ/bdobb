@@ -5,7 +5,7 @@ import type { ChartOptions, DeepPartial, UTCTimestamp } from "lightweight-charts
 import { CandleWicks } from "./candleWicks";
 import { CARD_BG, GRID, TEXT } from "./chartShapes";
 import type { CandleColors } from "./types";
-import { hasOhlc, type UdfBar } from "./udf";
+import {hasOhlc,type UdfBar} from "./udf";
 
 /**
  * The one module that touches lightweight-charts (TradingView's open-source
@@ -45,9 +45,8 @@ export type CandleChartHandle = {
 };
 
 /**
- * A candlestick chart in `el`, with volume as a histogram on its own price
- * scale in the bottom fifth -- the layout the Plotly candlestick uses
- * (chartShapes). Sizing is the library's `autoSize` (its own ResizeObserver),
+ * A candlestick chart in `el`, with volume in a lower pane and its own
+ * visible right-hand scale. Both panes share the time axis. Sizing is the library's `autoSize` (its own ResizeObserver),
  * so a card resized by the grid redraws without anything here watching it.
  * Background, text, grid and scale borders come from the same CARD_BG/TEXT/GRID
  * tokens themedLayout uses, so the two chart libraries look alike in both themes.
@@ -67,9 +66,9 @@ export async function mountCandleChart(
     showVolume: boolean;
     /** The bar width. Under a day, the axis shows times; left out (or a day or more), dates only. */
     barSeconds?: number | null;
-    closeOnly?: boolean;
     /** CSS pixels; native one-pixel wicks remain the default. */
     wickWidth?: number;
+    closeOnly?: boolean;
   },
 ): Promise<CandleChartHandle> {
   const lw = await import("lightweight-charts");
@@ -122,29 +121,31 @@ export async function mountCandleChart(
   // CandleColors is, under the same names the widget's chartConfig uses.
   const { volumeUpColor = UP, volumeDownColor = DOWN, ...candleColors } = colors;
   const candles = closeOnly ? null : chart.addSeries(lw.CandlestickSeries, candleColors);
-  const line = closeOnly ? chart.addSeries(lw.LineSeries, { color: "#4d9de0" }) : null;
+  const line = closeOnly ? chart.addSeries(lw.LineSeries, {color:"#4d9de0"}) : null;
   const wicks = candles && wickWidth > 1 ? new CandleWicks(wickWidth) : null;
   if (wicks) candles!.attachPrimitive(wicks);
   const volume = showVolume
-    ? chart.addSeries(lw.HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "" })
+    ? chart.addSeries(lw.HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "right", title: "Volume" }, 1)
     : null;
   if (volume) {
-    volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-    (candles ?? line)!.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.25 } });
+    volume.priceScale().applyOptions({ visible: true, scaleMargins: { top: 0.1, bottom: 0 } });
+    (candles ?? line)!.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.05 } });
+    chart.panes()[0].setStretchFactor(4);
+    chart.panes()[1].setStretchFactor(1);
   }
 
   let fitted = false;
   return {
     setBars(bars) {
-      line?.setData(bars.map(b => ({ time: b.time as UTCTimestamp, value: b.close })));
+      line?.setData(bars.map(b => ({time:b.time as UTCTimestamp,value:b.close})));
       candles?.setData(
         bars.filter(hasOhlc).map((b) => ({ time: b.time as UTCTimestamp, open: b.open, high: b.high, low: b.low, close: b.close })),
       );
       volume?.setData(
-        bars.map((b, index) => ({
+        bars.map((b,index) => ({
           time: b.time as UTCTimestamp,
           value: b.volume,
-          color: b.close >= (b.open ?? bars[Math.max(0, index - 1)].close) ? volumeUpColor : volumeDownColor,
+          color: b.close >= (b.open ?? bars[Math.max(0,index-1)].close) ? volumeUpColor : volumeDownColor,
         })),
       );
       wicks?.setBars(bars);
@@ -155,7 +156,7 @@ export async function mountCandleChart(
     },
     updateBar(b) {
       if (hasOhlc(b)) wicks?.updateBar(b);
-      line?.update({time: b.time as UTCTimestamp, value: b.close});
+      line?.update({time:b.time as UTCTimestamp,value:b.close});
       if (hasOhlc(b)) candles?.update({ time: b.time as UTCTimestamp, open: b.open, high: b.high, low: b.low, close: b.close });
       volume?.update({
         time: b.time as UTCTimestamp,

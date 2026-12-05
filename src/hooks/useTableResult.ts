@@ -39,6 +39,7 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
     pendingReads.clear();
     const candidate = currentRef.current;
     const executor = store.readExecutor(dashboardId, widgetId);
+    if (!candidate.active) { setSnapshot(undefined); setError(undefined); return; }
     if (!executor || !candidate.active || !candidate.ready || !["ready", "empty"].includes(candidate.status)) return;
     const controller = new AbortController(); const revision = candidate.active;
     void Promise.all([

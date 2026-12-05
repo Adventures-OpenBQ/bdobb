@@ -1860,6 +1860,16 @@ describe("TableRenderer column menu", () => {
 });
 
 describe("hoverCard cells", () => {
+  it('does not scan offscreen date cells for bounds while the filter row is closed',()=>{
+    let reads=0;
+    const data=Array.from({length:500},()=>({get quote(){reads++;return {day:'2026-02-01'};}}));
+    const spec:TableSpec={columns:[{field:'quote',cellDataType:'dateString',renderFn:['hoverCard'],renderFnParams:{hoverCard:{cellField:'day',markdown:'{day}'}}}]};
+    const {rerender}=render(<TableRenderer data={data} spec={spec}/>);
+    expect(reads).toBeLessThan(500);
+    reads=0;rerender(<TableRenderer data={data} spec={spec} filterRow/>);
+    expect(reads).toBeGreaterThanOrEqual(500);
+    expect(screen.getByLabelText('From quote')).toHaveValue('2026-02-01');
+  });
   // The reference backend's table_widget_with_hover_card: the cell is an
   // object, which rendered as "[object Object]".
   const rows = [{ name: { value: "Ethereum", foundedDate: "2015-07-30" }, tvl: 45 }];

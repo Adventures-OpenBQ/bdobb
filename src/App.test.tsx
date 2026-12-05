@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -83,6 +84,8 @@ import { useWorkspacesStore } from "./stores/workspacesStore";
 import { useFoldersStore } from "./stores/foldersStore";
 import { useWidgetRegistryStore } from "./stores/widgetRegistryStore";
 import { backend as makeBackend, widget as makeWidget } from "./test/fixtures";
+import * as startup from "./lib/bootstrap";
+import * as dashboardFiles from "./lib/dashboardsFile";
 
 beforeEach(() => {
   __reset();
@@ -105,6 +108,84 @@ beforeEach(() => {
 });
 
 describe("App", () => {
+  it("keeps a durably imported dashboard when StrictMode replays the startup effect", async () => {
+    __seed("dashboards/main.json", JSON.stringify({ id: "main", name: "Main", tabs: [{ id: "main-tab", name: "Main", cards: [] }] }));
+    const loadDashboards = dashboardFiles.loadDashboards;
+    const bootstrap = startup.bootstrap;
+    const boots: Promise<string[]>[] = [];
+    let reads = 0;
+    let release = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    let captured = () => {};
+    const secondSnapshot = new Promise<void>(resolve => { captured = resolve; });
+    const load = vi.spyOn(dashboardFiles, "loadDashboards").mockImplementation(async () => {
+      const call = ++reads;
+      const snapshot = await loadDashboards();
+      // If effect replay starts another bootstrap, hold its actual pre-import
+      // disk snapshot until after the user has saved and opened a new dashboard.
+      if (call === 2) { captured(); await held; }
+      return snapshot;
+    });
+    const boot = vi.spyOn(startup, "bootstrap").mockImplementation(() => {
+      const work = bootstrap();
+      boots.push(work);
+      return work;
+    });
+    const mounted = render(<StrictMode><App /></StrictMode>);
+    try {
+      await act(async () => {
+        await boots[0];
+        if (boots.length > 1) await secondSnapshot;
+      });
+      const imported: Dashboard = { id: "imported", name: "Imported", tabs: [{ id: "imported-tab", name: "Imported", cards: [] }] };
+      await act(async () => { await useDashboardStore.getState().importDashboards([imported]); });
+      expect(screen.getByRole("tab", { name: "Imported" })).toBeInTheDocument();
+      expect(__read("dashboards/imported.json")).toBeDefined();
+      await act(async () => { release(); await Promise.all(boots); });
+      expect(useDashboardStore.getState().dashboards).toContainEqual(imported);
+      expect(useDashboardStore.getState().activeId).toBe(imported.id);
+      expect(screen.getByRole("tab", { name: "Imported" })).toBeInTheDocument();
+    } finally {
+      release();
+      await act(async () => { await Promise.all(boots); });
+      mounted.unmount();
+      boot.mockRestore();
+      load.mockRestore();
+    }
+  });
+
+  it("delivers startup failures to the live StrictMode effect after cleanup and replay", async () => {
+    let finish = (_labels: string[]) => {};
+    const pending = new Promise<string[]>(resolve => { finish = resolve; });
+    const boot = vi.spyOn(startup, "bootstrap").mockReturnValue(pending);
+    const mounted = render(<StrictMode><App /></StrictMode>);
+    try {
+      await act(async () => { finish(["dashboards"]); await pending; });
+      expect(screen.getByRole("alert")).toHaveTextContent("Failed to load on startup: dashboards.");
+    } finally {
+      mounted.unmount();
+      boot.mockRestore();
+    }
+  });
+
+  it("loads repaired startup files on a real App unmount and remount", async () => {
+    const main = (tab: string) => JSON.stringify({ id: "main", name: "Main", tabs: [{ id: "main-tab", name: tab, cards: [] }] });
+    __seed("dashboards/main.json", main("Before restart"));
+    const first = render(<App />);
+    await screen.findByRole("tab", { name: "Before restart" });
+    await waitFor(() => expect(Object.values(useBackendsStore.getState().statuses)).toEqual(["offline"]));
+    first.unmount();
+    __seed("dashboards/main.json", main("After restart"));
+    const second = render(<App />);
+    try {
+      await screen.findByRole("tab", { name: "After restart" });
+      expect(screen.queryByRole("tab", { name: "Before restart" })).not.toBeInTheDocument();
+      await waitFor(() => expect(Object.values(useBackendsStore.getState().statuses)).toEqual(["offline"]));
+    } finally {
+      second.unmount();
+    }
+  });
+
   it("renders the application shell", async () => {
     render(<App />);
     expect(screen.getByRole("main")).toBeInTheDocument();
@@ -908,7 +989,6 @@ describe("App: locked widget bands", () => {
     __seed("dashboards/z.json", JSON.stringify({ id: "z", name: "Zeta", tabs: [{ id: "t1", name: "Main", cards: [] }] }));
     __seed("dashboards/docks.json", docksFile([], [lockedCard("d1")]));
   }
-
   it("mounts the bottom band below the grid's scroll region, and no empty top band; the rail never lists the docks", async () => {
     seedDocked();
     render(<App />);
@@ -996,4 +1076,82 @@ describe("App: locked widget bands", () => {
     expect(shell).not.toHaveClass("dock-editing");
     expect(screen.getByRole("tab", { name: "Locked Widgets" })).toHaveAttribute("aria-selected", "true");
   });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+beforeEach(() => {
+  __reset();
+  __resetLoggerForTests();
+  __resetJsonStoreForTests();
+  useBackendsStore.setState({ backends: [], statuses: {} });
+  useWidgetRegistryStore.setState({ apps: [] });
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.fontSize;
+  // jsdom keeps one documentElement for the whole file, so an inline custom
+  // property set by a previous test would otherwise be read as this one's.
+  document.documentElement.style.removeProperty("--rail-width");
+  setTheme.mockReset();
+  setTheme.mockResolvedValue(undefined);
+  __resetAgentDiscoveryForTests();
+  fetchAgentsJson.mockReset();
+  fetchAgentsJson.mockImplementation(() => new Promise(() => {}));
+  host.missing = false;
+});
+describe("App: locked widget bands", () => {
+  // An earlier test in this file leaves a workspace active; these are about
+  // single-dashboard mode, where the tab bar is the area's.
+  beforeEach(() => {
+    useWorkspacesStore.setState({ activeWorkspaceId: null });
+  });
+  afterEach(() => {
+    act(() => {
+      useDashboardStore.setState({ docks: makeDefaultDocks(), dockEdit: null });
+    });
+    libraryTarget.current = null;
+  });
+
+  const docksFile = (top: unknown[], bottom: unknown[]) =>
+    JSON.stringify({
+      id: DOCKS_ID,
+      name: "Locked widgets",
+      hidden: true,
+      tabs: [
+        { id: "top", name: "Locked at Top", cards: top },
+        { id: "bottom", name: "Locked at Bottom", cards: bottom },
+      ],
+    });
+  const lockedCard = (id: string) => ({ id, widgetId: "w", backendId: "b1", params: {}, layout: { x: 0, y: 0, w: 20, h: 4 } });
+
+
+
+
+
+
+
+  it("keeps tabs above the top band and maximized cards below both", async () => {
+    // jsdom lays nothing out: stubbing the bar's rect is what makes the old
+    // formula (area top + bar height, both 0 here) and the new one differ.
+    __seed("dashboards/z.json", JSON.stringify({ id: "z", name: "Zeta", tabs: [{ id: "t1", name: "Main", cards: [] }] }));
+    __seed("dashboards/docks.json", docksFile([lockedCard("d0")], []));
+    render(<App />);
+    const band = await screen.findByRole("region", { name: "Locked at Top" });
+    const main = screen.getByRole("main");
+    await waitFor(() => expect(main.querySelector(".tab-bar")).not.toBeNull());
+    const bar = main.querySelector<HTMLElement>(".tab-bar");
+    expect(bar).not.toBeNull();
+    expect(band.compareDocumentPosition(bar as Node) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    band.getBoundingClientRect = () => ({ bottom: 250 }) as DOMRect;
+    (bar as HTMLElement).getBoundingClientRect = () => ({ bottom: 132 }) as DOMRect;
+    act(() => {
+      useDashboardStore.setState((s) => ({ docks: { ...s.docks, dockRows: { top: 7, bottom: 8 } } }));
+    });
+    expect(main.style.getPropertyValue("--dashboard-top")).toBe("250px");
+  });
+
+
+
+
+});
 });

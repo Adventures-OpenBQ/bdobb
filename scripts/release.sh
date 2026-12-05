@@ -49,6 +49,10 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+# Refuse public-source findings before reading any signing credential.
+python3 security/gate.py tree
+python3 security/gate.py --exceptions security/privacy-history-exceptions.json history --revision HEAD
+
 SECRETS="${APPLE_SIGNING_DIR:-$HOME/.apple-signing}/secrets"
 for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
   if [ -z "${!v:-}" ]; then
@@ -62,8 +66,6 @@ if [ "${BDOBB_RELEASE_DRY_RUN:-}" != "1" ]; then
 fi
 echo "building $TAG from $(git rev-parse --short HEAD), signing as $APPLE_SIGNING_IDENTITY"
 
-python3 security/gate.py tree
-python3 security/gate.py --exceptions security/privacy-history-exceptions.json history --revision HEAD
 pnpm typecheck
 pnpm test:run
 bash scripts/scrub-check.sh
@@ -71,7 +73,11 @@ bash scripts/scrub-check.sh
 # The MCP bridge opens a control port and must never ship. It is an optional
 # dependency behind a feature a release never enables; this fails the release
 # if that ever stops being true (the feature made default, the dep made required).
-if cargo tree --manifest-path src-tauri/Cargo.toml -e normal 2>/dev/null | grep -q 'tauri-plugin-mcp-bridge'; then
+if ! DEPENDENCIES=$(cargo tree --manifest-path src-tauri/Cargo.toml -e normal 2>/dev/null); then
+  echo "Could not verify the native release dependency graph; refusing to release."
+  exit 1
+fi
+if grep -q 'tauri-plugin-mcp-bridge' <<< "$DEPENDENCIES"; then
   echo "tauri-plugin-mcp-bridge is in the release build's dependency graph; refusing to release."
   exit 1
 fi

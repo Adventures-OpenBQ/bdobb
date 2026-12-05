@@ -1,4 +1,5 @@
-// Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
 /** API and reference connections can share one eight-slot gateway. Leave room
  * for document/managed requests; hold a slot until the body is consumed. */
 const MAX_ACTIVE = 4;

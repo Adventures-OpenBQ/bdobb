@@ -1,6 +1,10 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+// State response only: JSON escaping/UTF-8 replacement plus names and envelope.
+const STATE_USER_BYTES = 2097152, STATE_MAX_FILES = 200, STATE_MAX_NAME_BYTES = 96;
+export const STATE_LIST_RESPONSE_MAX = 6 * STATE_USER_BYTES + STATE_MAX_FILES * (STATE_MAX_NAME_BYTES + 6) + 11;
+
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { Readable, Transform } from "node:stream";
@@ -156,7 +160,10 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       body = await jsonBody(req, 262144);
       if (typeof body === "number") return reply(res, body);
     }
-    const response = await fetchUpstream(`${cfg.backend}/state/${who.id}/${name}`, {
+    // Keep admitted names as path components, never URL syntax. The configured
+    // bare gateway origin and the literal /state/ prefix own the destination.
+    const statePath = name.split("/").map(part => encodeURIComponent(part)).join("/");
+    const response = await fetchUpstream(`${cfg.backend}/state/${encodeURIComponent(who.id)}/${statePath}`, {
       method: req.method, body, redirect: "error", signal: AbortSignal.timeout(12000),
       headers: { ...gatewayHeaders(cfg), ...fence, ...(body ? { "Content-Type": "application/json" } : {}) },
     });
@@ -254,7 +261,11 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       const response = await fetchUpstream(`${cfg.backend}/state/${who.id}`, {
         headers: gatewayHeaders(cfg), redirect: "error", signal: AbortSignal.timeout(8000) });
       if (!response.ok) { await response.body?.cancel(); return null; }
-      const { files } = JSON.parse((await boundedBody(response.body, 3 * 1024 * 1024)).toString("utf8"));
+      const declared = response.headers.get("content-length");
+      if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > STATE_LIST_RESPONSE_MAX)) {
+        await response.body?.cancel(); return null;
+      }
+      const { files } = JSON.parse((await boundedBody(response.body, STATE_LIST_RESPONSE_MAX)).toString("utf8"));
       const entries = Object.entries(files);
       return entries.every(([name, text]) => stateFile(name) && typeof text === "string") ? Object.fromEntries(entries) : null;
     } catch { return null; }
@@ -546,7 +557,7 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
         } catch { return close(); }
         upstream.on("message", (message, isBinary) => {
           if (isBinary || message.length > MAX_NEWS_REPLY || client.readyState !== WebSocket.OPEN || client.bufferedAmount > MAX_NEWS_REPLY) return close();
-          if (message.length > 65536) {
+          if (message.length > 65536 || client.bufferedAmount > 262144) {
             let reply;
             try { reply = JSON.parse(message.toString()); } catch { return close(); }
             if (!reply || Object.keys(reply).join() !== "feeds") return close();
