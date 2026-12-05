@@ -24,6 +24,8 @@ await rm(root, { recursive: true, force: true });
 const func = `${root}/functions/preview.func`;
 await mkdir(func, { recursive: true });
 await cp("dist/web", `${func}/ui`, { recursive: true });
+// The frame page reads these at start-up (web/plugin-shell.mjs); the bundle cannot carry them.
+await cp("src-tauri/plugin-shell", `${func}/plugin-shell`, { recursive: true });
 await bundle({
   entryPoints: ["web/entry.mjs"], outfile: `${func}/index.mjs`, platform: "node",
   target: "node22", format: "esm", bundle: true, sourcemap: false,

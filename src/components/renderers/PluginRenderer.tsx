@@ -9,10 +9,12 @@ import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
 import { bundledVega, loadBundledVega } from "../../lib/plugins/bundledVega";
 import { isTauri } from "@tauri-apps/api/core";
-import { isPluginHostPlatform } from "../../lib/plugins/platform";
-import { capabilitiesTrait, dispatchCommand, RateLimiter } from "../../lib/plugins/commands";
+import { canRunPlugins } from "../../lib/plugins/platform";
+import { openStream } from "../../lib/plugins/dataStream";
+import { buildWidgetStreamUrl, ticketedWsUrl } from "../../lib/dataClient";
+import { capabilitiesTrait, dispatchCommand, RateLimiter, type CommandContext } from "../../lib/plugins/commands";
 import { usePluginHandles } from "../../lib/plugins/exports";
-import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
+import { NOTIFY_RATE, pluginWriteFits, SERVER_CALL_RATE } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
@@ -45,10 +47,13 @@ const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
 export function PluginRenderer({ widget, data, card, resolved, backend, params, boundParams, onApplyParams, settingsHost }: Props) {
-  const onPlatform = resolved === bundledVega ? isTauri() : isPluginHostPlatform();
+  // The bundled Vega package needs only the native shell; every other plugin runs wherever a plugin frame is served, web build included.
+  const onPlatform = resolved === bundledVega ? isTauri() : canRunPlugins();
   const mode = useResolvedTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);
+  // The host once its frame has loaded the module: events sent before then are dropped.
+  const [running, setRunning] = useState<PluginHostHandle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -66,7 +71,7 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
         theme: { mode },
         config: card.plugin?.config ?? {},
         state: card.plugin?.state,
-        capabilities: capabilitiesTrait(resolved.widget.permissions),
+        capabilities: capabilitiesTrait(resolved.widget.permissions, boundParams),
       }),
     [resolved.widget, data, widget.pluginData, params, boundParams, card.plugin, mode],
   );
@@ -119,11 +124,14 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
     if (!onPlatform || !bundle || !frameWindow) return;
     const start = latest.current;
     seeded.current = start.traits;
-    const commands = {
+    const commands: CommandContext = {
       plugin: start.resolved.plugin,
       get backend() { return latest.current.backend; },
+      get widget() { return latest.current.widget; },
+      get params() { return latest.current.params; },
       permissions: start.resolved.widget.permissions,
       notifyLimiter: new RateLimiter(NOTIFY_RATE.perSecond, NOTIFY_RATE.burst),
+      queryLimiter: new RateLimiter(SERVER_CALL_RATE.perSecond, SERVER_CALL_RATE.burst),
       notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
       cancelMapResource: (requestId:string) => resourceClient.current?.cancel(requestId)??false,
       mapResource: (request: Record<string, unknown>,requestId?:string) => {
@@ -150,8 +158,17 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
         const accepted: Record<string, unknown> = {};
         const plugin: { config?: Record<string, unknown>; state?: unknown } = {};
         const stored: string[] = [];
-        for (const [name, value] of Object.entries(written)) {
+        // A param the widget declares multiSelect may be written as an array of strings (FINOS's shape);
+        // it is stored joined with commas, as every list here is. Any other non-string value is refused.
+        const multi = new Set((latest.current.widget.params ?? []).filter((p) => p.multiSelect === true).map((p) => p.paramName));
+        const joined = (value: unknown): unknown =>
+          typeof value === "object" && value !== null && !Array.isArray(value)
+            ? Object.fromEntries(Object.entries(value).map(([key, v]) =>
+                [key, multi.has(key) && Array.isArray(v) && v.every((x) => typeof x === "string") ? v.join(",") : v]))
+            : value;
+        for (const [name, raw] of Object.entries(written)) {
           const bind = bindings[name]?.bind;
+          const value = bind === "params" ? joined(raw) : raw;
           if (bind === "params" && isStringRecord(value)) {
             const allowed = Object.fromEntries(Object.entries(value).filter(([key]) => declared.has(key)));
             if (Object.keys(allowed).length) {
@@ -198,13 +215,17 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
       },
       onError: (_phase, message) => setError(message),
       // Shared with the card's Export menu, which calls the module's exports on this running frame.
-      onLoaded: (exports) => usePluginHandles.setState((s) => ({ live: { ...s.live, [start.card.id]: { handle, exports } } })),
+      onLoaded: (exports) => {
+        usePluginHandles.setState((s) => ({ live: { ...s.live, [start.card.id]: { handle, exports } } }));
+        setRunning(handle);
+      },
       onLog: () => {},
       onCsp: () => {},
     });
     handle.setScheme(start.mode);
     hostRef.current = handle;
     return () => {
+      setRunning(null);
       handle.dispose();
       hostRef.current = null;
       usePluginHandles.setState((s) => {
@@ -214,6 +235,28 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
       });
     };
   }, [onPlatform, bundle, pluginId, version, widgetId]);
+
+  // core:data:stream (upstream PluginWidget): one host-owned socket per card while its frame runs, reopened when the
+  // address (the widget's params) changes. The ticket is asked per connect; nothing credential-bearing reaches the frame.
+  const streamUrl = useMemo(() => {
+    if (!backend || !resolved.widget.permissions.includes("core:data:stream")) return null;
+    try {
+      return buildWidgetStreamUrl(backend, widget, params);
+    } catch {
+      return null; // a malformed saved backend URL: no stream, the widget polls
+    }
+  }, [backend, widget, params, resolved.widget.permissions]);
+  useEffect(() => {
+    if (!streamUrl || !running) return;
+    const opened = openStream(
+      () => (latest.current.backend ? ticketedWsUrl(latest.current.backend, streamUrl) : Promise.reject(new Error("no backend"))),
+      {
+        onMessages: (messages) => running.sendEvent({ kind: "workspace-event", name: "stream", messages }),
+        onState: (state, retryIn) => running.sendEvent({ kind: "workspace-event", name: "stream-status", state, retryIn }),
+      },
+    );
+    return () => opened.close();
+  }, [streamUrl, running]);
 
   // Live updates go to the running frame; the frame is never remounted for them.
   useEffect(() => {

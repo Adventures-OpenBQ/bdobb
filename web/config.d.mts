@@ -4,6 +4,7 @@ export interface PreviewConfig {
   temporalDB: boolean;
   rita: boolean;
   mcp: boolean;
+  charts: boolean;
   origin: string;
   allowedIds: Set<string>;
   feeds: Record<string, number>;

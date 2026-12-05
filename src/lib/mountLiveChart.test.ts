@@ -16,7 +16,7 @@ function setup() {
   const container = document.createElement("div");
   document.body.append(container);
   const controller = new AbortController();
-  const host = {pushTraits:vi.fn(),dispose:vi.fn(),setScheme:vi.fn(),callExport:vi.fn()};
+  const host = {pushTraits:vi.fn(),dispose:vi.fn(),setScheme:vi.fn(),callExport:vi.fn(),sendEvent:vi.fn()};
   let lifecycle: PluginHostOptions;
   vi.mocked(startPluginHost).mockImplementation((_window,config)=>{ lifecycle=config; return host; });
   const mounting = mountLiveChart(container, options, "MSFT", controller.signal, vi.fn());

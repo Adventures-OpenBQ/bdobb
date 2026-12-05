@@ -21,6 +21,8 @@ import { handleAuth, identity } from "./auth.mjs";
 // refused.
 import * as vendoredPolicy from "./policy.mjs";
 import { temporalRoute, temporalStatus } from "./temporal-policy.mjs";
+import { frameCsp, shellPage, HASH } from "./plugin-shell.mjs";
+import { chartsRoute, chartsSocketTarget, chartsStatus } from "./charts-policy.mjs";
 import { bootstrap } from "./bootstrap.mjs";
 import { STATE_WRITER, STATE_SEQUENCE, stateWriteVersion } from "../src/lib/stateWriteProtocol.mjs";
 
@@ -43,7 +45,7 @@ const PUBLIC_BRANDING = new Set([
 ]);
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://rss.nytimes.com; " +
-  "worker-src 'self' blob:; frame-src https://www.youtube.com https://docs.openbb.co; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; " +
+  "worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://docs.openbb.co; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; " +
   // form-action governs a form's redirect chain too, not just its own action URL, and
   // Chromium/WebKit enforce that on the OAuth hop after /auth/signin/github's 302 --
   // Firefox does not enforce it there, which is how this silently broke in only two browsers.
@@ -219,6 +221,36 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
     } finally { clearTimeout(timer); res.off("close", disconnect); }
   }
   /**
+   * Art's Charts through the door: /arts/<p> -> <gateway>/<p>, exactly three requests (the socket is
+   * /socket-ticket's): GET widgets.json, POST series (256 KiB in, 8 MiB out), GET the plugin
+   * package (4 MiB), each also admitted by the vendored charts-policy. Only the gateway token goes
+   * upstream; a 401 is a 502 (the page's http shim would read it as signed-out); no error body is relayed.
+   */
+  async function relayCharts(req, res, url, cfg) {
+    if (!cfg.charts) return reply(res, 404);
+    // Concatenated onto the origin, never resolved against it: "/arts//x" must stay a path.
+    const inner = new URL(cfg.origin + url.pathname.slice("/arts".length) + url.search);
+    const zip = req.method === "GET" && inner.pathname === "/plugin/arts-charts.zip";
+    const series = req.method === "POST" && inner.pathname === "/series";
+    const route = zip || series || (req.method === "GET" && inner.pathname === "/widgets.json") ? chartsRoute(inner, req.method) : null;
+    if (!route) return reply(res, 404);
+    if (req.headers.origin && req.headers.origin !== cfg.origin) return reply(res, 403);
+    if (series && foreign(req, cfg)) return reply(res, 403);
+    let body;
+    if (series) {
+      body = await jsonBody(req, 256 * 1024);
+      if (typeof body === "number") { if (body === 413) res.setHeader("Connection", "close"); return reply(res, body); }
+    } else if (req.headers["transfer-encoding"] || Number(req.headers["content-length"] ?? 0) !== 0) return reply(res, 405);
+    const response = await fetchUpstream(cfg.backend + route.path, { method: req.method, body, redirect: "error", signal: AbortSignal.timeout(12000),
+      headers: { ...gatewayHeaders(cfg), ...(zip ? { Accept: "application/zip" } : {}), ...(series ? { "Content-Type": "application/json" } : {}) } });
+    const status = response.status === 401 ? 502 : chartsStatus(response.status);
+    // Only a 200 carries upstream bytes; every other status is the mapped code alone.
+    if (status !== 200) { await response.body?.cancel(); return reply(res, status); }
+    const want = zip ? /^application\/zip$/i : /^application\/json(?:\s*;|$)/i;
+    if (!want.test(response.headers.get("content-type") ?? "")) { await response.body?.cancel(); return reply(res, 502); }
+    return reply(res, 200, await boundedBody(response.body, (zip ? 4 : 8) * 1024 * 1024), zip ? "application/zip" : MIME[".json"]);
+  }
+  /**
    * openbq-mcp, through the door's /mcp: one JSON-RPC message per POST, its JSON or event-stream
    * answer piped back. The door filters each message and binds each session to the principal;
    * this layer adds the session's GitHub id, carries MCP's own two headers each way and nothing
@@ -335,6 +367,14 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       // Browser tabs and OS installation surfaces may fetch branding before
       // they have a session cookie. Only literal, non-sensitive asset names
       // are admitted, with GET and no query; cross-site checks still apply.
+      // The plugin frame: static and secret-free (the same page the desktop scheme serves), so it is the one
+      // response without X-Frame-Options and needs no session. frame-ancestors keeps it to this origin, and the
+      // header sandbox keeps its origin opaque even when an embedder leaves the iframe's sandbox attribute off.
+      if (cfg.charts && url.pathname === "/plugin-shell" && req.method === "GET" && !url.search) {
+        res.removeHeader("X-Frame-Options");
+        res.setHeader("Content-Security-Policy", frameCsp(HASH) + "; frame-ancestors 'self'; sandbox allow-scripts");
+        return reply(res, 200, shellPage(), MIME[".html"]);
+      }
       if (PUBLIC_BRANDING.has(url.pathname) && req.method === "GET" && !url.search) {
         try { return reply(res, 200, await readFile(resolve(assets, "." + url.pathname)), MIME[extname(url.pathname)]); }
         catch { return reply(res, 404); }
@@ -349,6 +389,7 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       if (cfg.rita && url.pathname.startsWith("/ai/")) return await relayRita(req, res, url, cfg, who);
       // Off (PREVIEW_MCP unset), /mcp is what it always was here: 404, and its POST a 405.
       if (cfg.mcp && (url.pathname === "/mcp" || url.pathname.startsWith("/mcp/"))) return await relayMcp(req, res, url, cfg, who);
+      if (url.pathname === "/arts" || url.pathname.startsWith("/arts/")) return await relayCharts(req, res, url, cfg);
       const table = policy.tableRoute?.(url, req.method, cfg);
       if (table || url.pathname.startsWith("/table/")) {
         if (!table) return reply(res,404);
@@ -424,7 +465,7 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       if (req.method !== "GET") return reply(res, 405);
       if (req.headers.origin && req.headers.origin !== cfg.origin) return reply(res, 403);
       if (url.pathname === "/preview-bootstrap.js") {
-        return reply(res, 200, bootstrap(cfg, await savedState(cfg, who), { grid: gridSocketServed(policy, cfg.origin) }), MIME[".js"]);
+        return reply(res, 200, bootstrap(cfg, await savedState(cfg, who), { grid: gridSocketServed(policy, cfg.origin), charts: cfg.charts }), MIME[".js"]);
       }
       // A ticket is what a signed-in browser shows the gateway instead of the machine
       // token it must never hold (policy.mjs socketTicket). It names one validated socket
@@ -435,8 +476,11 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       // here. A grid or reference ticket needs only the gateway; a news ticket needs feeds too.
       if (url.pathname === "/socket-ticket") {
         const asked = url.searchParams.getAll("for");
+        // Art's Charts' one socket (the policy also knows /ta_series_ws, which this door does not serve): the same
+        // ticket, its target the charts policy's (the inner path, prefix stripped).
+        const arts = cfg.charts && asked.length === 1 && /^\/arts\/arts_chart_ws(?:\?|$)/.test(asked[0]);
         const target = asked.length === 1 && [...url.searchParams.keys()].length === 1
-          ? socketTarget(asked[0], cfg.origin) : null;
+          ? (arts ? chartsSocketTarget(asked[0].slice("/arts".length), cfg.origin) : socketTarget(asked[0], cfg.origin)) : null;
         if (!target) return reply(res, 404);
         // An empty approved-feed map is not a news preview: newsSubscription would refuse
         // every feed the browser asked for, so the socket could only ever close.

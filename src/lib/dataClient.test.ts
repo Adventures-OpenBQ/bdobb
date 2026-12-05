@@ -34,6 +34,7 @@ import { stubMatchMedia } from "../test/matchMedia";
 import {
   authHeaders,
   buildWidgetUrl,
+  buildWidgetStreamUrl,
   buildWidgetWsUrl,
   describeHttpError,
   extractData,
@@ -322,6 +323,17 @@ describe("fetchWidgetData over real HTTP", () => {
     server = await startMockServer({ "/equity/price": { results: [{ close: 1 }] } });
     const b = { ...backend, baseUrl: server.url };
     expect(await fetchWidgetData(b, widget({ dataKey: "results" }), {})).toEqual([{ close: 1 }]);
+  });
+
+  // As upstream's first paint: a widget declared `method: "POST"` is fetched by POST with the params in the query.
+  it("POSTs a widget declared POST, with an empty JSON body and the params in the query", async () => {
+    server = await startMockServer({ "/equity/price": { results: [{ close: 2 }] } });
+    const b = { ...backend, baseUrl: server.url };
+    expect(await fetchWidgetData(b, widget({ dataKey: "results", method: "POST" }), { symbol: "AAPL" })).toEqual([{ close: 2 }]);
+    const sent = server.requests.at(-1)!;
+    expect(sent.method).toBe("POST");
+    expect(JSON.parse(sent.body)).toEqual({});
+    expect(new URLSearchParams(sent.search).get("symbol")).toBe("AAPL");
   });
 
   it("loads missing legacy overnight bundles alongside Rita's existing per-year calendars", async () => {
@@ -1227,6 +1239,31 @@ describe("fetchWidgetPath", () => {
     const asked = server.requests.at(-1);
     expect(asked?.path).toBe("/grid/symbol_meta");
     expect(Object.fromEntries(new URLSearchParams(asked?.search))).toEqual({ symbol: "AAPL,MSFT", key: "abc" });
+  });
+});
+
+describe("buildWidgetStreamUrl", () => {
+  const streamWidget = {
+    ...makeWidget({}),
+    streamEndpoint: "/arts_chart_ws",
+    params: [
+      { paramName: "symbol", type: "text", value: "AAPL" },
+      { paramName: "interval", type: "text", value: "1d" },
+      { paramName: "chart_id", type: "text", value: "" },
+    ],
+  } as WidgetDef;
+  it("joins streamEndpoint as a ws URL with the widget's declared params, empty ones left out", () => {
+    const url = buildWidgetStreamUrl(makeBackend({ baseUrl: "https://h/charts/" }), streamWidget, { symbol: "MSFT", panels: "x", chart_id: "" });
+    expect(url).toBe("wss://h/charts/arts_chart_ws?symbol=MSFT&interval=1d");
+  });
+  it("carries a query-placed credential last, and no header one", () => {
+    expect(buildWidgetStreamUrl(makeBackend({ baseUrl: "http://h", authLocation: "query", headerName: "key", headerValue: "abc" }), streamWidget, {}))
+      .toBe("ws://h/arts_chart_ws?symbol=AAPL&interval=1d&key=abc");
+    expect(buildWidgetStreamUrl(makeBackend({ baseUrl: "http://h", authLocation: "header", headerName: "Authorization", headerValue: "Basic c2VjcmV0" }), streamWidget, {}))
+      .toBe("ws://h/arts_chart_ws?symbol=AAPL&interval=1d");
+  });
+  it("is null for a widget with no streamEndpoint", () => {
+    expect(buildWidgetStreamUrl(makeBackend({}), makeWidget({}), {})).toBeNull();
   });
 });
 

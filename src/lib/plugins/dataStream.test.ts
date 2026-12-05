@@ -1,0 +1,169 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { MAX_STREAM_MESSAGE_CHARS, openStream, type SocketLike, type StreamState } from "./dataStream";
+import { capabilitiesTrait, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
+
+class FakeSocket implements SocketLike {
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  closed = false;
+  constructor(readonly url: string) {}
+  close() {
+    this.closed = true;
+  }
+}
+
+let sockets: FakeSocket[];
+let states: [StreamState, number | undefined][];
+let batches: unknown[][];
+let asked: number;
+const last = () => sockets.at(-1)!;
+// Resolves a fresh (ticketed) address per connect, as the host's ticket path does.
+const target = async () => `wss://h/arts_chart_ws?symbol=AAPL&ticket=t${++asked}`;
+const open = () =>
+  openStream(target, {
+    onMessages: (messages) => batches.push(messages),
+    onState: (state, retryIn) => states.push([state, retryIn]),
+    socket: (url) => {
+      const s = new FakeSocket(url);
+      sockets.push(s);
+      return s;
+    },
+  });
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  sockets = [];
+  states = [];
+  batches = [];
+  asked = 0;
+});
+afterEach(() => vi.useRealTimers());
+
+describe("openStream (core:data:stream)", () => {
+  test("opening emits stream-status connecting, then live once the socket opens", async () => {
+    const stream = open();
+    await settle();
+    expect(states).toEqual([["connecting", undefined]]);
+    expect(last().url).toBe("wss://h/arts_chart_ws?symbol=AAPL&ticket=t1");
+    last().onopen!();
+    expect(states).toEqual([["connecting", undefined], ["live", undefined]]);
+    stream.close();
+    expect(states.at(-1)).toEqual(["closed", undefined]);
+    expect(last().closed).toBe(true);
+  });
+
+  test("messages are delivered as parsed JSON, batched every 100 ms or 200 messages", async () => {
+    const stream = open();
+    await settle();
+    last().onopen!();
+    for (let i = 0; i < 250; i++) last().onmessage!({ data: JSON.stringify({ i }) });
+    // The 200th message flushes at once; the rest wait for the 100 ms tick.
+    expect(batches.map((b) => b.length)).toEqual([200]);
+    expect(batches[0][0]).toEqual({ i: 0 });
+    await vi.advanceTimersByTimeAsync(99);
+    expect(batches).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(batches.map((b) => b.length)).toEqual([200, 50]);
+    stream.close();
+  });
+
+  test("a message that is not JSON text, or longer than 256,000 characters, is dropped", async () => {
+    const stream = open();
+    await settle();
+    last().onopen!();
+    const long = JSON.stringify({ text: "x".repeat(MAX_STREAM_MESSAGE_CHARS) });
+    for (const data of [long, "not json", "", new ArrayBuffer(4), JSON.stringify({ ok: 1 })]) last().onmessage!({ data });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(batches).toEqual([[{ ok: 1 }]]);
+    expect(MAX_STREAM_MESSAGE_CHARS).toBe(256_000);
+    stream.close();
+  });
+
+  test("a drop emits retrying and reconnects after 1 s, doubling to 15 s, each time with a fresh address", async () => {
+    const stream = open();
+    await settle();
+    const delays: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      last().onclose!();
+      const [state, retryIn] = states.at(-1)!;
+      expect(state).toBe("retrying");
+      delays.push(retryIn!);
+      const before = sockets.length;
+      await vi.advanceTimersByTimeAsync(retryIn! * 1000 - 1);
+      expect(sockets).toHaveLength(before);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sockets).toHaveLength(before + 1);
+    }
+    expect(delays).toEqual([1, 2, 4, 8, 15, 15]);
+    expect(new Set(sockets.map((s) => s.url)).size).toBe(sockets.length);
+    // An open resets the backoff.
+    last().onopen!();
+    last().onerror!();
+    expect(states.at(-1)).toEqual(["retrying", 1]);
+    stream.close();
+  });
+
+  test("an address that cannot be resolved is retried like a drop", async () => {
+    const stream = openStream(() => Promise.reject(new Error("no ticket")), {
+      onMessages: () => {},
+      onState: (state, retryIn) => states.push([state, retryIn]),
+      socket: () => {
+        throw new Error("never opened");
+      },
+    });
+    await settle();
+    expect(states).toEqual([["connecting", undefined], ["retrying", 1]]);
+    stream.close();
+  });
+
+  test("close stops the retry and drops the pending batch", async () => {
+    const stream = open();
+    await settle();
+    last().onopen!();
+    last().onmessage!({ data: "{}" });
+    last().onclose!();
+    stream.close();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(sockets).toHaveLength(1);
+    expect(batches).toEqual([]);
+    expect(states.at(-1)).toEqual(["closed", undefined]);
+  });
+
+  test("reconnect opens a new socket at once and closes the old one", async () => {
+    const stream = open();
+    await settle();
+    const first = last();
+    stream.reconnect();
+    await settle();
+    expect(first.closed).toBe(true);
+    expect(sockets).toHaveLength(2);
+    stream.close();
+  });
+});
+
+describe("the relay is gone", () => {
+  const ctx = {
+    plugin: { id: "p", name: "P" },
+    permissions: ["core:data:stream", "core:backend:stream"],
+    notifyLimiter: new RateLimiter(1, 1),
+    queryLimiter: new RateLimiter(1, 1),
+    notify: () => {},
+    // What the old relay context carried: a stream command must not reach it.
+    streams: { open: async () => ({ id: "s1" }), send: () => {}, close: () => {}, dispose: () => {} },
+  } as unknown as CommandContext;
+
+  test.each(["open", "send", "close"])("core:backend:stream:%s is not a command", async (name) => {
+    await expect(dispatchCommand(ctx, `core:backend:stream:${name}`, { stream: "chart-stream" })).rejects.toMatchObject({ code: "unavailable" });
+  });
+
+  test("capabilities lists core:data:stream from the permission, and no stream:* entries", () => {
+    const caps = capabilitiesTrait(["core:data:query", "core:data:stream", "core:backend:stream"]);
+    expect(caps).toContain("core:data:stream");
+    expect(caps.filter((c) => c.startsWith("stream:"))).toEqual([]);
+  });
+});

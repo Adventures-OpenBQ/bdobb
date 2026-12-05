@@ -90,9 +90,12 @@ describe("ArtifactView", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  it("renders anything else as JSON", () => {
+  it("renders anything else as JSON, a former plugin artifact type included", () => {
     render(<ArtifactView artifact={{ type: "mystery", uuid: "z", content: { a: 1 } }} />);
     expect(screen.getByText(/"a": 1/)).toBeInTheDocument();
+    render(<ArtifactView artifact={{ type: "arts_chart_snapshot", uuid: "s", content: { schema: "arts-chart-snapshot/1", symbol: "AAPL" } }} />);
+    expect(screen.getByText(/"symbol": "AAPL"/)).toBeInTheDocument();
+    expect(screen.queryByText(/Install the Art's Charts/)).toBeNull();
   });
 
   it("renders a tool-error artifact as one warning line", () => {

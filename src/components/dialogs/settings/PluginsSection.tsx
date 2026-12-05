@@ -4,7 +4,7 @@ import { confirm, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import type { InstalledPlugin } from "../../../lib/plugins/manifest";
 import { installPackageFromFolder, installPackageFromZip, listInstalledPlugins, refreshInstalledPlugins, removePlugin } from "../../../lib/plugins/packages";
-import { isPluginHostPlatform } from "../../../lib/plugins/platform";
+import { canInstallPlugins } from "../../../lib/plugins/platform";
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -15,7 +15,7 @@ const reasonsOf = (message: string) => (MANIFEST_PREFIX.test(message) ? message.
 const typesOf = (p: InstalledPlugin) => [...new Set(p.widgets.flatMap((w) => w.handles.map((h) => h.type)))];
 
 export function PluginsSection() {
-  const onPlatform = isPluginHostPlatform();
+  const onPlatform = canInstallPlugins();
   const [plugins, setPlugins] = useState<InstalledPlugin[]>([]);
   const [installing, setInstalling] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);

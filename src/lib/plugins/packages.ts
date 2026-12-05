@@ -42,6 +42,17 @@ async function digestOf(files: Files): Promise<string> {
   return `sha256-${btoa(String.fromCharCode(...raw))}`;
 }
 
+/** FINOS's package checksum (discovery.py package_checksum): like `digestOf` but base64url without padding, and plugin.json left out. */
+export async function finosChecksum(files: Files): Promise<string> {
+  const listing = Object.keys(files).filter((p) => p !== MANIFEST).sort().map((p) => `${p}\0${files[p].sha256}\n`).join("");
+  const raw = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(listing)));
+  return `sha256-${btoa(String.fromCharCode(...raw)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")}`;
+}
+
+async function assertChecksum(plugin: { checksum?: string }, files: Files) {
+  if (plugin.checksum !== undefined && plugin.checksum !== (await finosChecksum(files))) throw new Error("the files do not match its checksum");
+}
+
 const isName = (s: string) => isSafePath(s) && !s.includes("/");
 
 const pluginsDir = async () => join(await appDataDir(), "plugins");
@@ -74,7 +85,24 @@ export async function installPackageFromFolder(dir: string): Promise<InstalledPl
 
 export async function installPackageFromZip(path: string): Promise<InstalledPlugin> {
   if ((await stat(path)).size > MAX_PACKAGE_BYTES) throw new Error("Plugin ZIP exceeds 32 MiB");
-  return installTree(unpackPlugin(await readFile(path)), await basename(path));
+  return installPackageFromZipBytes(await readFile(path), await basename(path));
+}
+
+export async function installPackageFromZipBytes(bytes: Uint8Array, source: string): Promise<InstalledPlugin> {
+  if (bytes.byteLength > MAX_PACKAGE_BYTES) throw new Error("Plugin ZIP exceeds 32 MiB");
+  return installTree(unpackPlugin(bytes), source);
+}
+
+/** Browser startup: fetch the server's plugin ZIP (session cookie only), install it, fill the registry. A failure costs the plugin, never startup. */
+export async function installBundledPlugin(url: string, fetchFn: typeof fetch = fetch): Promise<void> {
+  try {
+    const res = await fetchFn(url);
+    if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+    await installPackageFromZipBytes(new Uint8Array(await res.arrayBuffer()), "arts-charts.zip");
+    await refreshInstalledPlugins();
+  } catch (err) {
+    void logError(`failed to install the bundled plugin: ${err}`);
+  }
 }
 
 async function installTree(tree: Map<string, Uint8Array<ArrayBuffer>>, source: string): Promise<InstalledPlugin> {
@@ -90,6 +118,7 @@ async function installTree(tree: Map<string, Uint8Array<ArrayBuffer>>, source: s
   const files: Files = {};
   for (const [path, bytes] of tree) files[path] = { size: bytes.byteLength, sha256: await sha256Hex(bytes) };
   const digest = await digestOf(files);
+  await assertChecksum(manifest, files);
 
   // Built only from the id and version readManifest has matched against its patterns.
   const target = await packageDir(manifest);
@@ -190,6 +219,7 @@ export function loadBundle(plugin: InstalledPlugin): Promise<VerifiedBundle> {
   let pending = bundles.get(key);
   if (!pending) {
     pending = (async () => {
+      await assertChecksum(plugin, plugin.files);
       const dir = await packageDir(plugin);
       const paths = [MANIFEST, plugin.entry.module, ...plugin.entry.styles];
       const [, entry, ...styles] = await Promise.all(paths.map((p) => verifiedFile(dir, plugin.files, p)));

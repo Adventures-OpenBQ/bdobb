@@ -5,5 +5,6 @@ export const FRAME_SANDBOX = "allow-scripts";
 
 // Tauri serves custom schemes as http://<scheme>.localhost/ on Windows, <scheme>://localhost/ elsewhere.
 export function pluginFrameSrc(): string {
+  if (window.__bdobbPluginFrame) return window.__bdobbPluginFrame;
   return navigator.userAgent.includes("Windows") ? "http://bdobb-plugin.localhost/" : "bdobb-plugin://localhost/";
 }

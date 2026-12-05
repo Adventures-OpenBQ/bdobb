@@ -117,6 +117,31 @@ test("a cancelled dialog never reaches the browser-download branch", async () =>
   expect(create).not.toHaveBeenCalledWith("a");
 });
 
+test("saveBinaryFile triggers an anchor download of the bytes under --mode browser", async () => {
+  vi.stubEnv("MODE", "browser");
+  save.mockResolvedValue("/tmp/chart.png");
+  writeFile.mockResolvedValue(undefined);
+  const click = vi.fn();
+  const anchor = { href: "", download: "", click, remove: vi.fn() } as unknown as HTMLAnchorElement;
+  vi.spyOn(document, "createElement").mockReturnValue(anchor);
+  vi.spyOn(document.body, "append").mockImplementation(() => undefined as never);
+  const createURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:y");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+
+  await expect(saveBinaryFile("chart.png", "chart.png", new Uint8Array([1, 2, 3]), "png")).resolves.toBe(true);
+
+  expect(anchor.download).toBe("chart.png");
+  expect(click).toHaveBeenCalled();
+  expect((createURL.mock.calls[0][0] as Blob).type).toBe("image/png");
+});
+
+test("saveBinaryFile does not touch the DOM outside browser mode", async () => {
+  vi.stubEnv("MODE", "test");
+  save.mockResolvedValue("/tmp/chart.png");
+  const create = vi.spyOn(document, "createElement");
+  await saveBinaryFile("chart.png", "chart.png", new Uint8Array([1]), "png");
+  expect(create).not.toHaveBeenCalledWith("a");
+});
 
 test("downloads binary plugin exports in browser mode", async () => {
   vi.stubEnv("MODE", "browser");
