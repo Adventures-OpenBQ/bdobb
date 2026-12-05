@@ -624,3 +624,100 @@ At the end of the run:
 - the app data in `~/Library` and the stack, target, package copy and exports were deleted.
 
 Kept: this report, `shots-bdobb-eighth/`, the seventh-run report and shots, and the FINOS files.
+
+# BDOBB ninth run (small-card layout, three panes), 2026-12-05
+
+## What was tested
+
+| Part | Version |
+|---|---|
+| WIDGET | 37569174. Package copied, not rebuilt. Checksum `sha256-M7cmQ17TW…`. Its plugin.json is byte-identical (`cmp`) to HOST `src/lib/plugins/arts-charts-2.0.0.plugin.json` at 9a6ed401. WIDGET's working tree still has another session's three uncommitted server edits; they were not used. |
+| STACK | 0e94e6da, built from `git archive 0e94e6d`. |
+| HOST | 9a6ed401, built from `git archive 9a6ed401`. The QA app was built debug, with identifier `…finoscheck.r20261205c`. |
+
+The build steps were the same as before (wasm-bindgen 0.2.128 inside the export).
+
+The app ran in WKWebView at 1,400×900, and captures are 1×. The access card for the QA app timed out again, so the pointer checks are NOT MEASURED.
+
+## Ninth run (small-card layout, three panes)
+
+| # | Assertion | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Eight 10×14 cards at 1400×900 | **MET, with D6** | `01-eight-cards-t120.png`, `01b-zoom-card1-btc1m.png`, `01c-zoom-card2-eth1m.png`. Compared with `shots-bdobb-eighth/01-eight-cards-t120.png`. |
+| 2 | 10×18 and 10×19 cards | **NOT MET: D5 still present in 2 of 4 cards** | `02-band-10x18-10x19.png`, `02-band-zoom-card1-10x18.png` |
+| 3 | Two large cards | **MET, with notes** | `03-two-large-20x27.png` |
+| 4 | Mid-size card, 16×24 (about 525 px wide) | **MET** | `04-mid-16x24.png` |
+| 5 | Pointer checks (shrink and grow a card, RSI ×, warning hover, scrolled-back view across a restart) | **NOT MEASURED** | Access card timed out. |
+| 6 | 90 s outage with eight cards | **MET** | `06a`–`06d` |
+| 7 | CPU, eight cards | **MEASURED: 71.3%** | `measure.sh` |
+
+**Item 1**
+- **Panes:** every card now draws price, volume and RSI, with one time axis at the bottom. In the eighth run the cards drew price only.
+- **Heights (BTC-USD 1m):** price about 120 px, volume about 35 px, RSI about 40 px (expected about 115 / 40 / 40).
+- **RSI readability:** RSI is readable at 40 px. The line is visible and the last-value tag is present ("50.50"). Its scale numbers are not drawn.
+- **Scrollbars:** none.
+- **Readings and status bar:** one-line readings, one-row status bar.
+- **Labels across panes:** no label of one pane is drawn over another pane's label or tag.
+- **Labels within a pane:**
+  - The volume pane's last-value tag is cut in half at the pane's lower edge, so the value can't be read (D6).
+  - In the price pane, the blue SMA tag half covers the last-price tag. In `06d` (ETH 5m) the last-price tag "1.348K" also runs into the "1.4K" tick label.
+
+**Item 2**
+- **Panes:** three panes and one time axis in all four cards.
+- **D5 still present:** in the 10×18 BTC-USD card and the 10×19 ETH-USD card, the RSI "100.00" label is drawn over the clipped volume tag ("822.33", "8.29K").
+- **Missing tick labels:**
+  - The AAPL and MSFT cards show no RSI scale numbers at all.
+  - BTC and ETH show only "100.00", and no card shows RSI "0.00".
+  - Volume shows only its top tick ("10B", "4B", "10M").
+  - The first and last time-axis labels are cut at the edges ("…2026", "Sat, Dec").
+
+**Item 3:** the large cards (20×27) look as in the eighth run, with an axis on each pane, one SMA line and one RSI line. Edge tick labels:
+- RSI "0.00" has disappeared.
+- RSI "100.00" is still drawn, half clipped at the pane top, with the value tag over its lower half. The 5m card shows no RSI scale numbers at all.
+- Volume now shows a "10B" top tick.
+
+Information lost: the RSI scale. The value tag and the 70/30 guides remain, but the guides are unlabeled. The volume value can't be read in large cards either (D6).
+
+**Item 4:** the mid-size card (16×24, about 525 px wide):
+- one shared time axis at the bottom;
+- readable panes: price about 290 px, volume about 45 px, RSI about 45 px;
+- all four chips visible, readings on one line plus the change line, coverage note in its own row above the plot, one-row status bar.
+
+The volume tag is clipped (D6), with the RSI "100.00" directly beneath it.
+
+**Item 6:**
+- Before the outage the readings showed bar 12:20.
+- With the chart server stopped from 12:20:03 to 12:21:34, all eight cards showed "Disconnected".
+- After the restart they showed bar 12:22 at +40 s and bar 12:24 at +160 s.
+- All eight cards kept three panes with one axis.
+- One SMA and one RSI line.
+- D4 is still present: during the outage the 1m readings showed bar 12:09.
+
+**Item 7:** CPU as % of one core, 180 s window from 60 to 240 s after launch, same method. All three panes were drawn this time.
+
+| Run | GPU | WebContent | app | Networking | Total |
+|---|---|---|---|---|---|
+| 9th (this run) | 25.8 | 41.1 | 3.7 | 0.8 | **71.3** |
+| 8th (price pane only) | | | | | 59.3 |
+| 7th | | | | | 78.2 |
+| Earlier, before history was drawn | | | | | 37.5 |
+| Earlier, after history was drawn | | | | | 73.8–80.5 |
+
+Requests: 42 POST /series in the launch minute, then none in the window.
+
+## Defects (report only, no fix)
+
+- **D4 (still present):** while disconnected, the 1m readings and header price fall back to an older bar (12:20 to 12:09). They recover after the reconnect.
+- **D5 (still present):** in the 10×18 and 10×19 cards, the RSI "100.00" tick is drawn over the volume pane's last-value tag. The new "labels that don't fit are not drawn" rule doesn't seem to cover the RSI top tick: in large cards it is drawn half clipped, under its own value tag.
+- **D6 (present since the seventh run, now in every size):** the volume pane's last-value tag is cut in half at the pane's lower edge, so the volume value can't be read. Seen in small, 10×18/19, mid and large cards.
+- **Observation, lost labels:** RSI "0.00" is no longer drawn in any card, and small cards show no RSI scale at all.
+- **Observation, stacked tags:** in the price pane the SMA tag covers the last-price tag. This is TradingView stacking, seen in earlier runs too.
+
+## Teardown
+
+At the end of the run:
+- the app was quit;
+- the `finoscheck` compose project was taken down with `down -v --remove-orphans`, and its four images removed;
+- the app data in `~/Library` and the stack, target, package copy and exports were deleted.
+
+Kept: this report, `shots-bdobb-ninth/`, the earlier BDOBB and FINOS reports and shots.
