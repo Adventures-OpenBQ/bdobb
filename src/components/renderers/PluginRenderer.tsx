@@ -126,8 +126,17 @@ export function PluginRenderer({ widget, data, card, resolved, settingsHost, bac
         const accepted: Record<string, unknown> = {};
         const plugin: { config?: Record<string, unknown>; state?: unknown } = {};
         const stored: string[] = [];
-        for (const [name, value] of Object.entries(written)) {
+        // A param the widget declares multiSelect may be written as an array of strings (FINOS's shape);
+        // it is stored joined with commas, as every list here is. Any other non-string value is refused.
+        const multi = new Set((latest.current.widget.params ?? []).filter((p) => p.multiSelect === true).map((p) => p.paramName));
+        const joined = (value: unknown): unknown =>
+          typeof value === "object" && value !== null && !Array.isArray(value)
+            ? Object.fromEntries(Object.entries(value).map(([key, v]) =>
+                [key, multi.has(key) && Array.isArray(v) && v.every((x) => typeof x === "string") ? v.join(",") : v]))
+            : value;
+        for (const [name, raw] of Object.entries(written)) {
           const bind = bindings[name]?.bind;
+          const value = bind === "params" ? joined(raw) : raw;
           if (bind === "params" && isStringRecord(value)) {
             Object.assign(changes, value);
             accepted[name] = { ...latest.current.effectiveParams, ...changes };
