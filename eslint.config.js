@@ -87,9 +87,14 @@ export default tseslint.config(
     ...jsxA11y.flatConfigs.recommended,
   },
   {
-    files: ["scripts/**/*.{js,mjs}", "e2e/**/*.ts", "*.config.{js,ts}",
+    files: ["scripts/**/*.{js,mjs}", ".github/qa/**/*.{js,mjs}", "e2e/**/*.ts", "*.config.{js,ts}",
       // The Vercel web function and the reference-demo deploy scripts run on Node.
       "web/**/*.mjs", "deploy/**/*.mjs", "server/**/*.ts", "plugins/*/build.mjs", "plugins/*/*-build.mjs"],
     languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // The original hash-bound fixture deliberately retries its health probe.
+    files: [".github/qa/v5-table-native/currency-runtime.mjs"],
+    rules: { "no-empty": ["error", { allowEmptyCatch: true }] },
   },
 );

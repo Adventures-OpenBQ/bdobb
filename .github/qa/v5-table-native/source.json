@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/Adventures-OpenBQ/bdobb",
+  "revision": "81efa339556a2c7160babd36bc7f6611ad99195e",
+  "tree": "a140a02cd759e523eea2d05763b6a0756b45c30a",
+  "dockerfileSha256": "e3a9e2cd0cd5d96d8be057f2084f14566180b5f89f09ff913b6ffaa3784a2fe4",
+  "rust": "1.98.1",
+  "node": "26.10.0",
+  "icu": "78.3",
+  "xlsx": "0.20.3",
+  "sourceArchiveSha256": "1bff001a2a4f51b2419d5956d4de503578ddc523173e5a1c878959fb1afc0e6c"
+}
