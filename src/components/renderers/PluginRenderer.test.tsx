@@ -298,6 +298,7 @@ describe("PluginRenderer", () => {
       ...resolved,
       widget: {
         ...resolved.widget,
+        permissions: ["core:state:write"],
         settings: { schema: { properties: { mode: { enum: ["a", "b"] } } }, defaults: {} },
         model: { traits: { config: { bind: "config", access: "readwrite" }, zoom: { bind: "config:zoom", access: "readwrite" }, state: { bind: "state", access: "readwrite" } } },
       },
