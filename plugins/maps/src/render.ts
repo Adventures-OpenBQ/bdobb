@@ -39,16 +39,16 @@ export async function render({model,el,signal,experimental}:Input) {
     const edits=selectionParams(params as RecordValue,properties);
     if(Object.keys(edits).length){model.set("params",{...params,...edits});model.save_changes();}
   };
-  let fitStateInsets:(()=>void)|undefined;
+  let refitOnResize:(()=>void)|undefined;
   let resizing=false;
-  const releaseMap=()=>{fitStateInsets=undefined;markers.splice(0).forEach(m=>m.remove());map?.remove();map=undefined;controls.replaceChildren();};
+  const releaseMap=()=>{refitOnResize=undefined;markers.splice(0).forEach(m=>m.remove());map?.remove();map=undefined;controls.replaceChildren();};
   const dispose=()=>{if(dead)return;dead=true;generation++;observer.disconnect();releaseMap();resources.dispose();if(protocolRegistered)removeProtocol("bdobb-map");for(const event of events)model.off(event,update);signal?.removeEventListener("abort",dispose);root.remove();};
   const observer=new ResizeObserver(()=>{
     if(!map || !canvas.clientWidth || !canvas.clientHeight)return;
     resizing=true;
     try {
       map.resize();
-      fitStateInsets?.();
+      refitOnResize?.();
     } finally { resizing=false; }
   });
   observer.observe(canvas);
@@ -169,22 +169,31 @@ export async function render({model,el,signal,experimental}:Input) {
           if(points.length && !v.center && !v.bounds && !v.place) {
             const bounds=points.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[Infinity,Infinity,-Infinity,-Infinity]) as [number,number,number,number];
             if(bounds[0]===bounds[2] && bounds[1]===bounds[3])active.jumpTo({center:[bounds[0],bounds[1]],zoom:8});
-            else active.fitBounds(bounds,{padding:45,duration:0,maxZoom:17});
+            else if(markers.length) {
+              const fit=()=>{
+                const credit=canvas.querySelector(".maplibregl-ctrl-attrib");
+                const creditHeight=credit?.getBoundingClientRect().height ?? 0;
+                const padding={top:25,right:45,bottom:Math.ceil(creditHeight)+20,left:45};
+                active.fitBounds(bounds,{padding,duration:0,maxZoom:17});
+              };
+              fit();
+              refitOnResize=fit;
+            } else active.fitBounds(bounds,{padding:45,duration:0,maxZoom:17});
           }
           if(v.bounds) {
             const bounds=v.bounds as [number,number,number,number];
             const fit=()=>active.fitBounds(bounds,{padding:25,duration:0});
             fit();
-            if(d.stateInsets)fitStateInsets=fit;
+            if(d.stateInsets)refitOnResize=fit;
           }
           if(v.center)active.jumpTo({center:v.center as [number,number],zoom:v.zoom as number|undefined,bearing:v.bearing as number|undefined,pitch:v.pitch as number|undefined});
           else if(v.pitch!==undefined)active.setPitch(v.pitch as number);
           // Keep normalized selection/layout scoping while respecting saved/manual cameras.
           if(ui.viewport && ui.viewport.stateInsets===d.stateInsets) {
-            fitStateInsets=undefined;
+            refitOnResize=undefined;
             active.jumpTo(ui.viewport);
           }
-          active.on("moveend",()=>{if(dead || current!==generation || resizing)return;fitStateInsets=undefined;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing(),...(d.stateInsets && {stateInsets:true as const})}});});
+          active.on("moveend",()=>{if(dead || current!==generation || resizing)return;refitOnResize=undefined;const center=active.getCenter();saveState({viewportSelection:selection,viewport:{center:[center.lng,center.lat],zoom:active.getZoom(),pitch:active.getPitch(),bearing:active.getBearing(),...(d.stateInsets && {stateInsets:true as const})}});});
           if(v.place)warnings.push(`Opening place “${String(v.place)}” is unavailable in the offline index.`);
           status.textContent=[`${count} features · ${d.layers.length} layers`,...warnings].join("\n");
           // Hover on desktop, tap to pin on touch. Only explicit detail points

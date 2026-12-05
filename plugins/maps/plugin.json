@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "id": "bdobb-maps",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "name": "Maps",
   "description": "MapLibre maps from existing map widget payloads, with local assets and declared host resource reads.",
   "publisher": {"name": "SecretoftheUniverse.com LLC"},
