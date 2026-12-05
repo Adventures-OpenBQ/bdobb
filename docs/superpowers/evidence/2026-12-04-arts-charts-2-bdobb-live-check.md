@@ -276,3 +276,80 @@ markets were closed and only crypto was ticking.
 Not covered: criterion (e), the Rita `snapshot_chart` check, which still needs
 the chat UI and a model key; candles and study lines on screen (see above);
 market hours. Everything was torn down afterwards.
+
+## Fifth run (after the fit and CPU fixes)
+
+Changes under test:
+- arts-charts `4b5aa1e`: the view fits once per symbol and interval, with no
+  refit on reconnect; the chart's update helper no longer deep-compares every
+  held history point on each stream delta. The package checksum is
+  `sha256-rV78n02W…`, as staged, not rebuilt.
+- openbq-docker `defe3e3`, with the chart server vendored from it.
+- This repo `4a80bcca`.
+
+The stack, gateway, Funnel route and method are the same as in the fourth
+run, with the fresh QA identifier `…finoscheck.r20261204e`. Before launch,
+BTC-USD, ETH-USD, AAPL and MSFT were on live-grid's watchlist, as in the fourth
+run. Window captures were taken of the QA app's window only, at its default
+size of 1,400 × 900. Screenshots are in
+`~/Developer/_builds/arts-charts-2-live-check/shots-recheck/bdobb5/`. The run was
+at 21:41 to 21:53 EST on Friday, so markets were closed and only crypto was
+ticking.
+
+**Dashboard 1: two cards, BTC-USD 1m and BTC-USD 5m, side by side, each half
+the grid width and 27 rows tall. MET, seen in screenshots** (`t+60s`, `t+300s`).
+- Both cards show a plot area under the legend: candles from Nov 29 to Fri Dec 4
+  filling the price pane, the SMA(20) line in blue over them, volume, and a
+  full-width RSI(14) line.
+- The last bar advanced between the shots: 1m from 21:42 to 21:46 EST, and 5m
+  from 21:40 to 21:45. The view kept the same range, with no refit jump.
+- The card expand control was not needed.
+
+**Dashboard 2: the fourth run's eight Art's Charts cards (AAPL,MSFT 5m in
+place of EURUSD) plus the three host cards.**
+
+| | Fifth run | Fourth run | Third run |
+|---|---|---|---|
+| a. `/arts_chart_ws` accepts | 8, all in minute 02:47; 0 `/ta_series_ws` | 8 | 8 |
+| b. Candle and study reads in the 180 s window | **0 and 0** | 0 and 0 | 0 and 3 |
+| c. Socket accepts after the first minute, 6.1 min from launch | 0; no reauthenticate, resync, `candles ended` or refusals | 0 | 0 |
+| d. Client CPU, % of one core (GPU / web content / app / networking) | **73.8 (25.9 / 44.2 / 2.7 / 0.9)** | 78.4 (28.3 / 46.3 / 2.9 / 1.0) | 37.5 (10.4 / 21.9 / 4.2 / 1.0) |
+| Busiest containers | kdb 50%, chart server 18%, live-grid 16% | kdb 55%, live-grid 19% | kdb 19%, live-grid 18% |
+
+- **Reads (measured).** 43 POST `/series` in minute 02:47, all 200, then
+  none. In-process there were 16 `series` reads, which is 2 per card (start and
+  going live), plus 8 `ta_registry` and 11 `ta_snapshot`, all 200. There was no
+  repeating poll, and the app logged 0 `core:data:query failed` lines.
+- **Gateway (measured).** The AAPL,MSFT card's POSTs (6, all 200) and its
+  socket (accepted) reached the chart server through the gateway container. The
+  gateway logs no requests; it logged no refusals. A ticketed probe through the
+  gateway got `ticket 200` and full studies on every card:
+  - 1m: BTC-USD 8,826 points, ETH-USD 8,827, AAPL 4,026, MSFT 3,881, TSLA 4,647.
+  - 5m: BTC-USD and ETH-USD 2,629, and the AAPL,MSFT list 1,061.
+- **CPU (measured).** It fell 4.6 points from the fourth run and is still about
+  twice run 3. The fix removed little of the rise; most of it remains in GPU and
+  web content.
+- **Where the web content time goes (measured, roughly).** A 10 s `sample` of
+  the QA app's WebContent process was taken right after the CPU window, not
+  inside it.
+  - Of the busy (non-waiting) top-of-stack samples, about 43% were
+    JavaScriptCore. Much of that was allocation, garbage collection (weak-map
+    and object marking) and `globalFuncCloneObject`, which is object cloning.
+  - About 22% was WebCore, mostly canvas 2D drawing (`CanvasRenderingContext2D`
+    draw bookkeeping, colour parsing). About 12% was WebKit IPC to the GPU
+    process.
+  - On the main thread, roughly 44% of samples were inside
+    `RemoteLayerTreeDrawingArea::updateRendering`, that is, painting.
+  - This is one short sample; it gives the proportions, not a profile.
+- **What the eight-card layout shows (observation).** At the default window
+  size no plot area is visible on any of the eight cards, as in the fourth
+  run (`dash2/t+80s`, `dash2/t+300s`).
+  - Each card shows the legend (with the large last price drawn over the OHLC
+    text), the series chips, "Accepted trade coverage is incomplete", and the
+    footer. The footer's `Live` text overlaps a drawing-tool button.
+  - Each card has its own vertical scrollbar, so the plot sits below the visible
+    part of the card. Nothing was changed.
+
+Not covered: criterion (e), the Rita `snapshot_chart` check; market hours; the
+cause of the remaining CPU, which needs a proper profile. Everything was torn
+down afterwards.
