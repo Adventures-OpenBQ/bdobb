@@ -1,3 +1,4 @@
+/* global console, fetch, process, setTimeout */
 // Actual compiled Linux table-service/contained worker, synthetic loopback data only.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -23,7 +24,7 @@ async function call(path,method='GET',body,principal='qa-owner'){
 }
 try{
  let ready=false;
- for(let n=0;n<100;n++){try{const r=await fetch(base+'/healthz');if(r.status===401){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,25));}
+ for(let n=0;n<100;n++){try{const r=await fetch(base+'/healthz');if(r.status===401){ready=true;break;}}catch{ /* Readiness retries only; assertion below remains mandatory. */ }await new Promise(r=>setTimeout(r,25));}
  assert(ready,'anonymous health endpoint should refuse after startup');
  await call('/healthz');
  const source=await call('/sources/backends','POST',{idempotencyKey:'v9-current-contract-owned',binding:{backendId:'qa',widgetId:'currency',params:{}}});

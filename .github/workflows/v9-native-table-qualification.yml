@@ -34,7 +34,7 @@ jobs:
           test "$(git -C source rev-parse HEAD)" = 6b4a28bf29faf911d231624faa755b7bc813e887
           git -C source archive --format=tar HEAD > evidence/source.tar
           echo 'cd264efc2766b4ee8e608693031acf02ab38e6fc5b537dc71c7af98f439c08b2  evidence/source.tar' | sha256sum -c -
-          echo '72cd3df2418b1c5b68bcef8554435bea937d5def75b8b9ddd37e528f236d32b9  harness/.github/qa/v9-table-native/currency-runtime.mjs' | sha256sum -c -
+          echo '203bd1b1808fc67a7d9e574baf1b8ec8f5d8b985c92a3ed369e5604072a4c8da  harness/.github/qa/v9-table-native/currency-runtime.mjs' | sha256sum -c -
           echo 'e3a9e2cd0cd5d96d8be057f2084f14566180b5f89f09ff913b6ffaa3784a2fe4  source/deploy/table-service/Dockerfile' | sha256sum -c -
           cp harness/.github/qa/v9-table-native/source.json source/.table-source.json
       - name: Build locked service on native x86-64
@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo 'a1f421a758fc3e36ed20d13630b1afbba8305beb53927348ba6eaf0a07a24768  harness/.github/qa/v9-table-native/changed-fields.mjs' | sha256sum -c -
+          echo '407bd785ac2a327eb524896b3702afe5d0cec68f886ee1a32f31f98d3b02d1b1  harness/.github/qa/v9-table-native/changed-fields.mjs' | sha256sum -c -
           own="v9-changed-table-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           cleanup() { docker rm --force "$own" >/dev/null 2>&1 || true; }
           trap cleanup EXIT

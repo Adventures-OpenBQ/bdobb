@@ -1,3 +1,4 @@
+/* global AbortSignal, console, fetch, process */
 // V9 supplemental service acceptance. Run inside the pinned image, sequentially
 // with the original currency fixture, as UID 10001 with Docker --network none.
 import assert from 'node:assert/strict';
@@ -63,7 +64,7 @@ try {
   const base='http://127.0.0.1:18080';
   let ready=false;
   for (let attempt=0; attempt<100 && !ready; attempt++) {
-    try { ready=(await fetch(base+'/healthz')).status===401; } catch {}
+    try { ready=(await fetch(base+'/healthz')).status===401; } catch { /* Readiness retries only; assertion below remains mandatory. */ }
     if (!ready) await sleep(25);
   }
   assert(ready,'service startup');
