@@ -1,4 +1,4 @@
-// vendored from openbq-docker v9.0.0 funnel-gateway/policy.mjs sha256:9bb645fcc139e399f36a03fd53521a21942c92884d0253c9d7d35705a6876361
+// vendored from openbq-docker v9.0.0 funnel-gateway/policy.mjs sha256:351f13c347096384203ed9fec7044bb701b7917c4cd1bc9a1797e088eb1ed796
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the Apache License, Version 2.0.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -138,6 +138,8 @@ export function upstreamPath(url, config) {
   // Every widget's own data call, and every parameter dropdown's
   // optionsEndpoint, under the bounds documented at the top of this file.
   if (url.pathname.startsWith("/api/api/v1/")) {
+    // Provider MCP handlers share the API prefix but belong on the private connection.
+    if (url.pathname.split("/").includes("mcp")) return null;
     if (!OPENBB_ROUTE_RE.test(url.pathname)) return null;
     return boundedForward(url);
   }
