@@ -863,3 +863,35 @@ Shots are in `shots-recheck/`. The console shows zero `invalid_args`. The only c
 - **It happens with a non-Performance series:** I added EMA(50) on a fresh card in a new dashboard. Compare `R4-4-fresh-card-before-EMA.png` with `R4-5-EMA-performance-lines.png` (the file names come from the shared step; this is EMA, not Performance).
 - **It persists:** after the added series is removed again, the stretched layout stays (`R2-0-performance-removed.png`), and it survives reloads.
 - **Co-occurs (not diagnosed):** the same apply rewrites the Studies param to the `…:source=local` form.
+
+## Re-check at 29096e4
+
+This re-check was in FINOS only. Heads: WIDGET 29096e4, STACK 025d6b85, FINOS 688a52df.
+- The widget package was built at 16:07:44, after the 16:05:09 commit, from a clean tree at 29096e4.
+- STACK's vendored `client/plugin/entry.tsx` and `SeriesPalette.tsx` are identical to WIDGET's.
+- plugin_check: "ok", digest `sha256-RwxWTgDPQtZWhNpoUoCqgW6nJmSYescchZ0SQkknWZY`, which was pinned, approved, enabled and granted.
+- FINOS ran on a fresh database (new volumes), so every card is new. L1–L5 used one new dashboard with one default card.
+
+Shots are in `shots-recheck-2/`.
+
+**L1: PASS.** Steps: fresh default AAPL 1d card → Chart settings → Series → + Add series → EMA → Add to chart → OK → OK.
+- Layout: price with SMA(20) and EMA(50), then volume, then RSI, with one time axis under RSI.
+- The price scale fits the candles (about 240–380).
+- The same after a reload.
+- Shots: `L1-0-fresh-default.png`, `L1-EMA-applied.png`, `L1-2-EMA-after-reload.png`.
+
+**L2: PASS.** Removing EMA(50) brings back the default layout, and it stays after a reload. Shots: `L2-1-EMA-removed.png`, `L2-2-after-reload.png`.
+
+**L3: PASS.** With Symbol `AAPL,MSFT`, I added Performance with defaults.
+- Two entries appear, `Performance($ymbol, T-3m)` and `Performance(list:2, T-3m)`, both on P1·L (panel 1, left).
+- The left percent scale runs about -9% to +16%. Both lines are readable: AAPL in grey (tag 9.0%) and MSFT in blue (tag -9.0%).
+- The candles stay on the right price scale (about 240–380) and are not flattened.
+- Volume and RSI panes are still in order, with one time axis.
+- The same after a reload.
+- Shots: `L3-0-AAPL-MSFT-before.png`, `L3-Performance-selected.png`, `L3-Performance-applied.png`, `L3-2-after-reload.png`.
+
+**L4: PASS.** Removing both Performance entries brings back the default layout, with the left scale gone. It stays after a reload. Shots: `L4-1-performance-removed.png`, `L4-2-after-reload.png`.
+
+**L5: PASS.** Changing the interval inside the chart from 1d to 5min makes FINOS's Interval box read `5m` within 8 s. The chart shows "5m @ 19:55", and both still show 5m after a reload. Over the whole run (L1–L5) the console has zero `invalid_args` and zero `out_of_scope`. Shots: `L5-1-5min.png`, `L5-2-after-reload.png`.
+
+**L6: NOT MEASURED.** I found no save-to-server control on the card. A search of the card's buttons and labels for save, chart id, load or share found nothing. A search of the widget source labels found only "Save layout as a macro" and the favourites. The brief allowed skipping L6 unless it was cheap, so I did not go further.
