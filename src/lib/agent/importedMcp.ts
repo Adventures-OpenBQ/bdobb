@@ -18,7 +18,7 @@ import type { McpAuthType, McpServerConfig, McpServerSource } from "./types";
 
 export type ImportedMcpServer = { name: string; description: string; url: string; authType: McpAuthType };
 
-export function parseMcpServers(raw: unknown, appName: string): ImportedMcpServer[] {
+export function parseMcpServers(raw: unknown, appName: string, backendBaseUrl?: string): ImportedMcpServer[] {
   if (!Array.isArray(raw)) return [];
   const out: ImportedMcpServer[] = [];
   raw.forEach((entry, i) => {
@@ -32,12 +32,20 @@ export function parseMcpServers(raw: unknown, appName: string): ImportedMcpServe
       void logOnce(`apps.json:${appName}:mcp_servers:${i}`, `apps.json app ${appName}: mcp_servers[${i}] is malformed; skipped`);
       return;
     }
+    // This provider advertises its own container loopback. Only a dashboard opened
+    // from the configured private API may bind that endpoint to its backend.
+    const localYahoo = entry.url.trim() === "http://127.0.0.1:6900/api/v1/yfinance/mcp"
+      && entry.name === "OpenBB Yahoo Finance" && entry.authType === undefined;
+    const backend = localYahoo && backendBaseUrl ? URL.parse(backendBaseUrl) : null;
+    const privateApi = backend?.protocol === "https:" && backend.hostname.endsWith(".ts.net")
+      && !backend.port && backend.pathname === "/" && !backend.search && !backend.hash
+      && !backend.username && !backend.password;
     out.push({
       name: entry.name,
       description: entry.description,
-      url: entry.url.trim(),
+      url: privateApi ? new URL("/api/v1/yfinance/mcp", backend).href : entry.url.trim(),
       // The reference's default; anything unrecognised is treated the same.
-      authType: entry.authType === "token" ? "token" : "oauth",
+      authType: privateApi || entry.authType === "token" ? "token" : "oauth",
     });
   });
   return out;
