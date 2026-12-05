@@ -1,0 +1,209 @@
+# Art's Charts 2.0.0: BDOBB live check (plan Task 8)
+
+Date: 2026-12-04. Plan: `docs/superpowers/plans/2026-12-04-finos-valid-arts-charts.md`.
+Result: **every card streams on one socket, with no polling and no reconnects, at
+less client CPU than 1.2.1. But the streamed studies arrive empty**: the chart
+server's study feed gets no window from the stream and asks yfinance for a year
+of intraday bars, which yfinance refuses.
+
+## Commits under test
+
+openbq-docker `252c784` (`claude/main-arts-charts-backend`, chart server vendored
+from arts-charts `100e722`), this repo `8037bdc6` (`claude/main-arts-charts-widget`),
+and arts-charts `a842921` (`codex/optional-arts-charts-plugin`). All three were
+built from clean working trees and left unchanged.
+
+## Setup
+
+The fifth relay run's stack, rebuilt under a new compose project: openbq-api, kdb,
+live-grid, the chart server and the funnel gateway, all on loopback ports. The kdb
+image was the earlier secured image with the vendored source copied over it, as
+before. A debug build of this branch under a QA identifier. The 2.0.0 package was
+built with `pnpm build:plugin`, and the staged files were installed unchanged into
+the app's `plugins/arts-charts/2.0.0/` with the host's package record. Before
+launch the manifest's `checksum` was recomputed and matched. The dashboard and the
+two backends were seeded the same way as before. It held eight Art's Charts cards
+(BTC-USD, ETH-USD, EURUSD, AAPL, MSFT, TSLA at 1m; BTC-USD, ETH-USD at 5m; SMA 20
+and RSI 14 on each) and the three host cards (Live Grid, Day Chart, Live Chart).
+The app reached both backends through the gateway via the existing Funnel mapping
+on port 10000, which still proxies to `127.0.0.1:18091`, where this gateway
+listened. Tailscale was not changed.
+
+The measurement started at 18:34 EST on Friday. **US markets were closed**:
+equities had closed at 16:00 and FX for the weekend. Only crypto was ticking, so
+tick volume and CPU are lower than in the fifth run, which was measured during
+market hours.
+
+## What was measured
+
+CPU is CPU seconds used over 180 s (60 to 240 s after launch) by the QA app's own
+processes, given as a percentage of one core. Request and socket counts come from
+the chart server's and live-grid's logs. The chart server answers each POST
+`/series` operation by an in-process GET, and its httpx log records those GETs, so
+the operations could be told apart.
+
+| | 2.0.0 (this run) | 1.2.1, fifth run |
+|---|---|---|
+| `/arts_chart_ws` accepts at start-up | 8 (one per card), all in the first minute | n/a (two relay streams) |
+| Candle reads (`series`) in the 180 s window | 0 | 0 |
+| Study reads (`ta_snapshot`) in the 180 s window | 0 | 0 |
+| Socket accepts after the first minute, 5.6 min from launch | 0 (`arts_chart_ws` and `chart_stream_ws`) | 0 in 4 min |
+| Client CPU, % of one core (GPU / web content / app / networking) | 37.6 (9.6 / 22.6 / 4.3 / 1.0) | 46.2 (12.4 / 26.1 / 5.7, networking included in total) |
+| Busiest containers | kdb 25–37%, live-grid 14–17% | live-grid 31%, kdb 20%, openbq-api 15% |
+
+- **Start-up reads.** 35 POST `/series` in the first 15 s, then none: 8 plain
+  first paints, 8 `ta_registry`, 11 `ta_snapshot`, 8 `symbol_meta`. Five answered
+  502. They were one first paint and four `ta_snapshot`, all yfinance refusing
+  the 1m range (EURUSD on every request, and BTC-USD and ETH-USD at
+  `start=2026-11-25`). There were no 4xx answers. The app log has five matching
+  `core:data:query failed: HTTP 502` lines and no rate-limit refusals.
+- **No `/ta_series_ws` was opened.** live-grid accepted nine `chart_stream_ws`:
+  the chart server's eight upstream feeds and the host's Live Chart card.
+- **No reconnects.** The gateway logged no `4001` and live-grid no
+  `coverage_lost` or resync. The chart server logged no `candles ended` and no
+  refusals. The widget did not write interval or studies into the cards' params:
+  after the run the seeded params were unchanged on disk, and there was no extra
+  accept per card.
+- **What the sockets send.** A probe opened each card's socket through the
+  gateway with a ticket, as the host does. Every view received a candles
+  `snapshot` and a studies `series`. None received `unavailable`. BTC-USD and
+  ETH-USD then sent about 38 candle changes in 8 s. EURUSD, AAPL and MSFT sent
+  none, because their markets were closed.
+
+## Findings
+
+1. **Streamed studies are empty (likely product defect).** The studies `series`
+   on every probed socket had no candles. Its subtitle read
+   `1m · local · adjusted · bars unavailable: HTTP 400`. The chart server logged
+   `bars unavailable for <symbol>: Client error '400 Bad Request' …
+   interval=1m&start_date=2025-12-04` for all eight of the app's sockets at
+   start-up, and again at 23:35 and 23:37 UTC. The stream's query is the card's
+   params, which carry no `start`. The study feed therefore defaults to 365 days
+   (`router.py:169`), and yfinance refuses that for 1m and 5m bars. 1.2.1's
+   `/ta_series_ws` URL carried the card's window and provider, which 2.0.0's
+   stream drops. The card does not fall back to polling (0 `ta_snapshot` in the
+   window), so the study panes most likely stay empty. Not seen on screen.
+2. yfinance refuses even nine days of 1m bars (`start=2026-11-25`) and any
+   `EURUSD` request. This is the same as finding 6 of the relay run and does not
+   depend on 2.0.0.
+
+## Not covered
+
+- What the cards show: no screen was available. "Live" status is inferred from
+  sockets that were accepted, stayed open and delivered data.
+- Criterion (e), the Rita `snapshot_chart` reference and opening the saved chart
+  in a card. It needs the chat UI and a model key, and the earlier runs never
+  drove it without the GUI. A person has to ask Rita in the QA app for a
+  snapshot of a chart, check that the answer is text, and open the referenced
+  chart in an Art's Charts card.
+- A run during US market hours, which would be comparable to the fifth run's
+  CPU figure. Also iPad, runs longer than about six minutes, and study lag
+  behind candles. One run.
+
+Everything was torn down afterwards: the compose project and its volumes, the
+four images built for the run, the QA app's data, WebKit and cache folders, and
+the build folder.
+
+## Second run (after the stream window fix)
+
+Changes under test: arts-charts `a8d4b3c`, vendored in openbq-docker `2d6c58f`.
+When a card's stream query has no `start`, the chart server now uses the widget's
+window (5 days intraday, 365 otherwise) and adds warm-up padding for the studies.
+The widget now polls studies when a studies frame says bars are unavailable. This
+repo is unchanged at `8037bdc6`. The stack, app build, package install, dashboard
+and method are the same as in the first run, with a fresh QA identifier. The
+launch was at 19:03 EST on Friday (00:03 UTC on 5 December), so US markets were
+closed and only crypto was ticking.
+
+| | Second run |
+|---|---|
+| `/arts_chart_ws` accepts | 8, all in the first minute; 0 `/ta_series_ws` |
+| Candle reads (`series`) in the 180 s window | 0 |
+| Study reads (`ta_snapshot`) in the 180 s window | **18**: 3 from each of the six 1m cards, all answered 502 |
+| Socket accepts after the first minute, 5.2 min from launch | 0; no `4001`, resync or `candles ended` |
+| Client CPU, % of one core (GPU / web content / app / networking) | 37.7 (11.0 / 21.1 / 4.6 / 1.0) |
+| Busiest containers | kdb 24%, live-grid 20% |
+
+**The fix works for 5m and not for 1m.** A ticketed probe of each card's socket
+found:
+
+- **5m cards (BTC-USD, ETH-USD):** the studies `series` arrived in 6 chunks and
+  held 2,540 points per series from `2026-11-26 00:00`, with the subtitle
+  `5m · local · adjusted`. For their study feed the chart server asked the bar
+  source for `interval=5m&start_date=2026-11-26`, and got 200. These cards did
+  not poll studies.
+- **1m cards (BTC-USD, ETH-USD, EURUSD, AAPL, MSFT, TSLA):** the studies `series`
+  held 0 points, with the subtitle `1m · local · adjusted · bars unavailable:
+  HTTP 400`. The chart server asked for `interval=1m&start_date=2026-11-26`
+  (the 5-day window plus warm-up padding), and yfinance answered 400, as it did
+  for nine days of 1m bars in the first run. As designed, these six cards fall
+  back to polling studies once a minute. Their polls ask for
+  `start=2026-11-25`, which yfinance also refuses, so every poll answered 502.
+  From launch to the probe: 32 study reads at 1m answered 502 and 5 answered
+  200 (start-up reads at `start=2026-11-29`). The app log has 32
+  `core:data:query failed: HTTP 502` lines.
+- Candles: every card received a candles `snapshot` and none received
+  `unavailable`. The crypto views sent about 45 changes in 10 s; the closed
+  markets sent none or almost none.
+
+So 1m studies still show nothing, and those cards now poll and fail once a
+minute. The padded 1m window has to fit what the bar provider gives (about seven
+days for yfinance 1m), both on the stream and in the widget's poll. The 5m path
+is fixed. CPU is unchanged from the first run, with the same off-hours caveat.
+
+Not covered: the same as the first run, including criterion (e), the Rita
+`snapshot_chart` check, which still needs the GUI and a model key. Everything
+was torn down as before.
+
+## Third run (after the 1m window clamp)
+
+Changes under test: arts-charts `4f5a03f`, vendored in openbq-docker `568ea24`.
+The chart server's shared bar fetch (`odp_bars.py`) now limits a yfinance 1m
+request to at most 7 days before the end. This repo is unchanged at `8037bdc6`.
+The setup and method are the same as in the first two runs, with a fresh QA
+identifier; the installed package is byte-identical to the second run's. The
+launch was at 19:27 EST on Friday (00:27 UTC on 5 December), so US markets were
+closed and only crypto was ticking.
+
+**Yahoo accepts the clamped 1m window.** A typical chart server log line:
+`GET http://openbq-api:6900/api/v1/yfinance/equity/historical?symbol=BTC-USD&provider=yfinance&interval=1m&start_date=2026-11-29&end_date=2026-12-05&prepost=true "HTTP/1.1 200 OK"`.
+The stream's 1m study feed asked for `start_date=2026-11-30` (end 2026-12-06)
+and got 200 for BTC-USD, ETH-USD, AAPL, MSFT and TSLA. The 5m feed asked for
+`start_date=2026-11-26` and got 200.
+
+| | Third run |
+|---|---|
+| `/arts_chart_ws` accepts | 8, all in the first minute; 0 `/ta_series_ws` |
+| Candle reads (`series`) in the 180 s window | 0 |
+| Study reads (`ta_snapshot`) in the 180 s window | 3, all from the EURUSD card, all 502 |
+| Socket accepts after the first minute, 5.1 min from launch | 0; no reauthenticate, resync or `candles ended` |
+| Client CPU, % of one core (GPU / web content / app / networking) | 37.5 (10.4 / 21.9 / 4.2 / 1.0) |
+| Busiest containers | kdb 19%, live-grid 18% |
+
+Studies on each card's socket (ticketed probe, frames reassembled from chunks):
+
+| Card | Points per series | First bar | Subtitle |
+|---|---|---|---|
+| BTC-USD 1m | 7,233 | 2026-11-30 00:00 | `1m · local · adjusted` |
+| ETH-USD 1m | 7,233 | 2026-11-30 00:00 | `1m · local · adjusted` |
+| EURUSD 1m | 0 | n/a | `1m · local · adjusted · bars unavailable: HTTP 400` |
+| AAPL 1m | 4,010 | 2026-11-30 09:00 | `1m · local · adjusted` |
+| MSFT 1m | 3,861 | 2026-11-30 09:00 | `1m · local · adjusted` |
+| TSLA 1m | 4,621 | 2026-11-30 09:00 | `1m · local · adjusted` |
+| BTC-USD 5m | 2,545 | 2026-11-26 00:00 | `5m · local · adjusted` |
+| ETH-USD 5m | 2,545 | 2026-11-26 00:00 | `5m · local · adjusted` |
+
+**EURUSD still fails, and not because of the window.** The request was
+`…historical?symbol=EURUSD&provider=yfinance&interval=1m&start_date=2026-11-29&end_date=2026-12-05&prepost=true "HTTP/1.1 400 Bad Request"`.
+openbq-api logged `Yahoo Finance request failed: $EURUSD: possibly delisted; no
+timezone found` and `Quote not found for symbol: EURUSD`. Yahoo does not know
+the bare `EURUSD` symbol, the same as in the relay runs. That card is the only
+one that falls back to polling studies: 6 study reads from launch to the probe,
+all 502, and its first paint also answered 502. Every other in-process read
+answered 200. The app logged 9 `core:data:query failed: HTTP 502` lines, all
+from that card. No fix was attempted.
+
+Candles: every card received a snapshot and none received `unavailable`. CPU is
+unchanged from the earlier runs, with the same off-hours caveat. Criterion (e),
+the Rita `snapshot_chart` check, is still not measured. Everything was torn down
+as before.
