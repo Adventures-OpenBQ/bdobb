@@ -85,7 +85,24 @@ export async function installPackageFromFolder(dir: string): Promise<InstalledPl
 
 export async function installPackageFromZip(path: string): Promise<InstalledPlugin> {
   if ((await stat(path)).size > MAX_PACKAGE_BYTES) throw new Error("Plugin ZIP exceeds 32 MiB");
-  return installTree(unpackPlugin(await readFile(path)), await basename(path));
+  return installPackageFromZipBytes(await readFile(path), await basename(path));
+}
+
+export async function installPackageFromZipBytes(bytes: Uint8Array, source: string): Promise<InstalledPlugin> {
+  if (bytes.byteLength > MAX_PACKAGE_BYTES) throw new Error("Plugin ZIP exceeds 32 MiB");
+  return installTree(unpackPlugin(bytes), source);
+}
+
+/** Browser startup: fetch the server's plugin ZIP (session cookie only), install it, fill the registry. A failure costs the plugin, never startup. */
+export async function installBundledPlugin(url: string, fetchFn: typeof fetch = fetch): Promise<void> {
+  try {
+    const res = await fetchFn(url);
+    if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+    await installPackageFromZipBytes(new Uint8Array(await res.arrayBuffer()), "arts-charts.zip");
+    await refreshInstalledPlugins();
+  } catch (err) {
+    void logError(`failed to install the bundled plugin: ${err}`);
+  }
 }
 
 async function installTree(tree: Map<string, Uint8Array<ArrayBuffer>>, source: string): Promise<InstalledPlugin> {

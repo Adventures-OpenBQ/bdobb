@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const platform = vi.hoisted(() => ({ on: true }));
-vi.mock("../../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platform.on }));
+vi.mock("../../../lib/plugins/platform", () => ({ canInstallPlugins: () => platform.on }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: vi.fn(), open: vi.fn() }));
 vi.mock("../../../lib/plugins/packages", () => ({
   installPackageFromFolder: vi.fn(),

@@ -8,7 +8,7 @@ import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { logError } from "../../lib/logger";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
-import { isPluginHostPlatform } from "../../lib/plugins/platform";
+import { canRunPlugins } from "../../lib/plugins/platform";
 import { openStream } from "../../lib/plugins/dataStream";
 import { buildWidgetStreamUrl, ticketedWsUrl } from "../../lib/dataClient";
 import { capabilitiesTrait, dispatchCommand, RateLimiter, type CommandContext } from "../../lib/plugins/commands";
@@ -40,7 +40,7 @@ const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
 export function PluginRenderer({ widget, data, card, resolved, settingsHost, backend, effectiveParams = card.params, boundParams, onParamEdit }: Props) {
-  const onPlatform = isPluginHostPlatform();
+  const onPlatform = canRunPlugins();
   const mode = useResolvedTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);

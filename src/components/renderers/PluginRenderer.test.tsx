@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const platform = vi.hoisted(() => ({ on: true }));
-vi.mock("../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platform.on }));
+vi.mock("../../lib/plugins/platform", () => ({ canRunPlugins: () => platform.on }));
 const loadBundle = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/plugins/packages", async (actual) => ({ ...(await actual<object>()), loadBundle }));
 // The credential path: a fresh ticket per (re)connect, added host-side.

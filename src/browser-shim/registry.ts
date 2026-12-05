@@ -29,6 +29,10 @@ declare global {
     __bdobbPersist?: boolean;
     /** Set by the web preview's bootstrap: the server an empty News card falls back to (src/lib/news.ts). */
     __bdobbNewsServer?: string;
+    /** Set by the web preview's bootstrap when it serves the plugin shell: the browser then runs plugins (src/lib/plugins/platform.ts). */
+    __bdobbPlugins?: boolean;
+    /** Set with __bdobbPlugins: the sandboxed shell's URL, which the plugin iframe loads (src/lib/plugins/frame.ts). */
+    __bdobbPluginFrame?: string;
     /**
      * Paths memfs must fail every operation on, the driver's half of
      * `__failPath`. A seed can only describe files that ARE readable, and

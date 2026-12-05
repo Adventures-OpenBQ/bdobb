@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from "node:crypto";
+import { zipSync, strToU8 } from "fflate";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // An in-memory tree of absolute "/"-paths; memfs (src/test/memfs.ts) has no recursive remove and no symlinks.
@@ -71,6 +72,8 @@ type Packages = typeof import("./packages");
 let BundleIntegrityError: Packages["BundleIntegrityError"];
 let finosChecksum: Packages["finosChecksum"];
 let installPackageFromFolder: Packages["installPackageFromFolder"];
+let installPackageFromZipBytes: Packages["installPackageFromZipBytes"];
+let installBundledPlugin: Packages["installBundledPlugin"];
 let listInstalledPlugins: Packages["listInstalledPlugins"];
 let loadAsset: Packages["loadAsset"];
 let loadBundle: Packages["loadBundle"];
@@ -107,7 +110,7 @@ const destFiles = () => [...fs.files.keys()].filter((k) => k.startsWith("/app/")
 beforeEach(async () => {
   fs.reset();
   vi.resetModules();
-  ({ BundleIntegrityError, finosChecksum, installPackageFromFolder, listInstalledPlugins, loadAsset, loadBundle, refreshInstalledPlugins, removePlugin } =
+  ({ BundleIntegrityError, finosChecksum, installPackageFromFolder, installPackageFromZipBytes, installBundledPlugin, listInstalledPlugins, loadAsset, loadBundle, refreshInstalledPlugins, removePlugin } =
     await import("./packages"));
   ({ usePluginRegistryStore } = await import("./registry"));
 });
@@ -322,5 +325,46 @@ describe("list, remove and refresh", () => {
     await refreshInstalledPlugins();
     expect(usePluginRegistryStore.getState().plugins).toEqual([plugin]);
     expect(usePluginRegistryStore.getState().vizHandlers).toEqual({ plotly: { pluginId: "plotly", widgetId: "chart" } });
+  });
+});
+
+describe("browser install", () => {
+  // Uint8Array.from: fflate's output must be a jsdom-realm Uint8Array, as archive.test.ts does.
+  const bytesOf = (text: string) => Uint8Array.from(strToU8(text));
+  const zipOf = (manifest: unknown, files: Record<string, string> = SEEDED) =>
+    zipSync({ "plugin.json": bytesOf(JSON.stringify(manifest)), ...Object.fromEntries(Object.entries(files).map(([k, v]) => [k, bytesOf(v)])) });
+
+  test("installPackageFromZipBytes installs a valid ZIP", async () => {
+    const plugin = await installPackageFromZipBytes(zipOf({ ...MANIFEST, checksum: finos(SEEDED) }), "a.zip");
+    expect(plugin).toMatchObject({ id: "plotly", version: "1.0.0" });
+    expect(await listInstalledPlugins()).toEqual([plugin]);
+  });
+
+  test("installPackageFromZipBytes rejects a ZIP whose files do not match its checksum", async () => {
+    const bad = zipOf({ ...MANIFEST, checksum: finos({ ...SEEDED, "entry.js": "export default {evil:1}" }) });
+    await expect(installPackageFromZipBytes(bad, "a.zip")).rejects.toThrow(/do not match its checksum/);
+    expect(destFiles()).toEqual([]);
+  });
+
+  const reply = (body: unknown, ok = true) => vi.fn(async () => ({ ok, status: ok ? 200 : 500, arrayBuffer: async () => (body as Uint8Array).slice().buffer }));
+
+  test("installBundledPlugin fetches, installs and refreshes the registry", async () => {
+    const fetchFn = reply(zipOf({ ...MANIFEST, checksum: finos(SEEDED) }));
+    await installBundledPlugin("/arts/plugin/arts-charts.zip", fetchFn as unknown as typeof fetch);
+    expect(fetchFn).toHaveBeenCalledWith("/arts/plugin/arts-charts.zip");
+    expect(usePluginRegistryStore.getState().plugins.map((p) => p.id)).toEqual(["plotly"]);
+  });
+
+  test("a checksum-mismatched ZIP is rejected, startup still completes, no plugin appears", async () => {
+    const fetchFn = reply(zipOf({ ...MANIFEST, checksum: finos({ ...SEEDED, "entry.js": "x" }) }));
+    await expect(installBundledPlugin("/z", fetchFn as unknown as typeof fetch)).resolves.toBeUndefined();
+    expect(usePluginRegistryStore.getState().plugins).toEqual([]);
+    expect(destFiles()).toEqual([]);
+  });
+
+  test("a failed or rejected fetch does not throw", async () => {
+    await expect(installBundledPlugin("/z", reply(new Uint8Array(), false) as unknown as typeof fetch)).resolves.toBeUndefined();
+    await expect(installBundledPlugin("/z", vi.fn(async () => { throw new Error("net"); }) as unknown as typeof fetch)).resolves.toBeUndefined();
+    expect(usePluginRegistryStore.getState().plugins).toEqual([]);
   });
 });
