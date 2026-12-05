@@ -3071,3 +3071,10 @@ it.each(['missing binding', 'filtered series'])('opens Parameters from the basic
     expect(within(parameters).getByRole('button', { name: /^Measures/ })).toBeVisible();
   } finally { factory.mockRestore(); }
 });
+
+it('source menu opens Feed symbol group for the table (spec 2026-11-13 §2)', () => {
+  render(<WidgetCard card={source} onRemove={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Card menu' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Feed symbol group' }));
+  expect(screen.getByRole('dialog', { name: 'Feed symbol group' })).toBeTruthy();
+});
