@@ -207,3 +207,72 @@ Candles: every card received a snapshot and none received `unavailable`. CPU is
 unchanged from the earlier runs, with the same off-hours caveat. Criterion (e),
 the Rita `snapshot_chart` check, is still not measured. Everything was torn down
 as before.
+
+## Fourth run (after the history, manifest and gateway fixes)
+
+Changes under test: arts-charts `bc638da` (the card keeps the fetched history
+and draws the stream's bars after it, fitting once; plugin.json drops
+`core:data:read` and the `data` trait), openbq-docker `47d1bdf` (chart server
+vendored from `bc638da`; the gateway admits a comma list of up to five tickers
+on POST `/series` and `/arts_chart_ws`), and this repo `f48d8c66`. The setup and
+method are the same as in run 3: QA identifier `…finoscheck.r20261204d`, the
+package installed unchanged with its checksum asserted, and both backends
+reached through the gateway via the existing Funnel on port 10000. The EURUSD
+card was replaced by an **AAPL,MSFT 5m** card, and EURUSD was dropped from the
+Live Grid card. Before the launch, BTC-USD, ETH-USD, AAPL and MSFT were already
+on live-grid's watchlist from the FINOS run, which used the same stack. The
+launch was at 21:13:59 EST on Friday (02:13:59 UTC on 5 December), so US
+markets were closed and only crypto was ticking.
+
+| | Fourth run | Third run |
+|---|---|---|
+| a. `/arts_chart_ws` accepts | 8, all in minute 02:14; 0 `/ta_series_ws` | 8, all in the first minute |
+| b. Candle (`series`) and study (`ta_snapshot`) reads in the 180 s window | **0 and 0** | 0 and 3 (EURUSD) |
+| c. Socket accepts after the first minute, 5.8 min from launch | 0; no reauthenticate, resync, `candles ended` or refusals | 0 |
+| d. Client CPU, % of one core (GPU / web content / app / networking) | **78.4 (28.3 / 46.3 / 2.9 / 1.0)** | 37.5 (10.4 / 21.9 / 4.2 / 1.0) |
+| Busiest containers | kdb 55%, live-grid 19%, chart server 13% | kdb 19%, live-grid 18% |
+
+- **Start-up reads (measured).** 42 POST `/series` in minute 02:14, all 200,
+  then none. In-process: exactly **2 `series` reads per card**, consistent
+  with one read at start and one when the stream went live. The AAPL,MSFT card's
+  reads went out as its list's first entry, AAPL 5m. There were also 8
+  `ta_registry` and 10 `ta_snapshot` reads, all 200. This is no repeating
+  poll. The app logged 0 `core:data:query failed` lines.
+- **Multi-symbol card admitted (measured).** The chart server logged
+  `POST /series?symbol=AAPL%2CMSFT&interval=5m… 200 OK` (5 times) and
+  `WebSocket /arts_chart_ws?symbol=AAPL%2CMSFT&interval=5m… [accepted]`. All of
+  them came from the gateway container's address. The gateway
+  logs nothing per request; it logged no refusal (it logged only its 3 start-up
+  lines). A ticketed probe through the gateway got `ticket 200` for
+  `symbol=AAPL,MSFT`, a candles snapshot and a studies series of 1,061 points
+  from 2026-11-27 09:00.
+- **What the sockets send (measured, ticketed probe through the gateway).**
+  Every card got a candles snapshot and a studies series with no
+  `unavailable`:
+  - 1m: BTC-USD 8,800 points and ETH-USD 8,799 (from 2026-11-29 00:00); AAPL
+    4,026, MSFT 3,881 and TSLA 4,647 (from 2026-11-30 09:00).
+  - 5m: BTC-USD and ETH-USD 2,624 (from 2026-11-26).
+  - The crypto views sent about 45 candle changes in 10 s.
+- **On screen (seen in screenshots, partly).** `screencapture -l` captured only
+  the QA app's window, at t+80 s and t+300 s
+  (`~/Developer/_builds/arts-charts-2-live-check/shots-recheck/bdobb/`).
+  - All eight Art's Charts cards show `Live · stream + stream` with SMA and RSI
+    values in the legend. The 1m crypto cards' last bar advanced from 21:15
+    to 21:18 EST between the shots. The AAPL,MSFT card shows `AAPL,MSFT` with
+    AAPL's prices (345.10, the Friday close).
+  - **But no plot area is visible.** The window opened at 1,400 × 900, and at
+    the seeded 10 × 14 card size the legend, series chips and footer fill each
+    card. Enlarging the window by script was refused by macOS (`Access not
+    allowed`, -10003), and I did not work around that. **History candles and
+    study lines on the 1m and 5m cards are NOT MEASURED on screen.** The
+    delivered data above is measured.
+- **CPU doubled (finding).** 78.4% of one core against 37.5% in run 3, mostly
+  GPU (28.3 against 10.4) and web content (46.3 against 21.9), at the same
+  off-hours, with the same eight cards and method. The likely cause is that each
+  card now draws its full fetched history: about 8,800 bars per 1m crypto card,
+  where it previously drew only the stream's bars. That is not proven; a
+  profile or a run with fewer cards would show it. kdb also ran hotter (55%).
+
+Not covered: criterion (e), the Rita `snapshot_chart` check, which still needs
+the chat UI and a model key; candles and study lines on screen (see above);
+market hours. Everything was torn down afterwards.
