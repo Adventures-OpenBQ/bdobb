@@ -35,7 +35,9 @@ function fixture() {
     mkdirSync(join(root, 'examples/episode3/assets'), { recursive: true });
     writeFileSync(join(root, 'examples/episode3/assets/bdobb-logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   }
-  const env = { ...process.env, HOME: home, EPISODE: '10' }; delete env.OPENBQ_DOCKER_DIR;
+  const env = { ...process.env, HOME: home, USERPROFILE: home, EPISODE: '10' }; delete env.OPENBQ_DOCKER_DIR;
+  const selectedHome = execFileSync(process.execPath, ['-e', 'process.stdout.write(require("node:os").homedir())'], { env, encoding: 'utf8' });
+  expect(selectedHome === home, 'Refuse the sync unless the child selects the temporary home').toBe(true);
   return { env, defaultOutput, selectedOutput };
 }
 it('rejects positional destinations before touching either checkout', () => {
