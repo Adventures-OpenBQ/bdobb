@@ -48,7 +48,7 @@ const chartsSha = createHash("sha256").update(chartsBody).digest("hex");
 writeFileSync(join(ROOT, "web", "charts-policy.mjs"), `// vendored from openbq-docker ${tag} funnel-gateway/charts-policy.mjs sha256:${chartsSha}\n${chartsBody}`);
 writeFileSync(join(ROOT, "web", "charts-policy.vendored.json"),
   JSON.stringify({ tag, commit: revision, repository, path: "funnel-gateway/charts-policy.mjs", sha256: chartsSha }, null, 2) + "\n");
-// The stack's SSRM routes (lanes/ssrm_widgets.json) as door paths, so SSRM_ROUTES_JSON can be held equal to them.
+// The stack's SSRM routes (lanes/ssrm_widgets.json) as door paths, de-duplicated as the stack's config.mjs does, so SSRM_ROUTES_JSON can be held equal to them.
 const widgets = JSON.parse(execFileSync("git", ["-C", OD, "show", `${commit ?? tag}:lanes/ssrm_widgets.json`], { encoding: "utf8" }));
-writeFileSync(join(ROOT, "web", "ssrm-routes.vendored.json"), JSON.stringify(widgets.map(w => `/api${w.route}/ssrm`), null, 2) + "\n");
+writeFileSync(join(ROOT, "web", "ssrm-routes.vendored.json"), JSON.stringify([...new Set(widgets.map(w => `/api${w.route}/ssrm`))], null, 2) + "\n");
 console.log(`web/policy.mjs <- openbq-docker ${commit ?? tag} funnel-gateway/policy.mjs as ${tag} (${sha256})`);

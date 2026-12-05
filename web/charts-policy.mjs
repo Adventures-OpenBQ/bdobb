@@ -1,4 +1,4 @@
-// WORKING-TREE COPY, NOT VENDORED: replace with pnpm gateway:vendor once the STACK change is committed
+// vendored from openbq-docker v12.0.0 funnel-gateway/charts-policy.mjs sha256:3ca9ef7838896cc4ef6a8ef52590c156873dbd9109055d3593adba425a169920
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the Apache License, Version 2.0.
 // SPDX-License-Identifier: Apache-2.0
 
