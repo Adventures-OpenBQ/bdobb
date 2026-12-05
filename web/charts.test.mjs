@@ -93,7 +93,8 @@ test("a POST body over 256 KiB is a 413 and a foreign or missing Origin a 403; n
   assert.equal((await call("/arts/series", { method: "POST", headers: await post(), body: big })).status, 413);
   const small = '{"op":"query"}';
   assert.equal((await call("/arts/series", { method: "POST", headers: await post({ Origin: "https://evil.example.com" }), body: small })).status, 403);
-  const { Origin, ...noOrigin } = await post();
+  const noOrigin = await post();
+  delete noOrigin.Origin;
   assert.equal((await call("/arts/series", { method: "POST", headers: noOrigin, body: small })).status, 403);
   assert.equal((await call("/arts/series", { method: "POST", headers: await post({ "Content-Type": "text/plain" }), body: small })).status, 415);
   assert.deepEqual(calls, []);
