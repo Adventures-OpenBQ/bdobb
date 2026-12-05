@@ -365,11 +365,12 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       // Browser tabs and OS installation surfaces may fetch branding before
       // they have a session cookie. Only literal, non-sensitive asset names
       // are admitted, with GET and no query; cross-site checks still apply.
-      // The plugin frame: static and secret-free (the same page the desktop scheme serves), framed by this
-      // origin alone, so it is the one response without X-Frame-Options and needs no session.
+      // The plugin frame: static and secret-free (the same page the desktop scheme serves), so it is the one
+      // response without X-Frame-Options and needs no session. frame-ancestors keeps it to this origin, and the
+      // header sandbox keeps its origin opaque even when an embedder leaves the iframe's sandbox attribute off.
       if (cfg.charts && url.pathname === "/plugin-shell" && req.method === "GET" && !url.search) {
         res.removeHeader("X-Frame-Options");
-        res.setHeader("Content-Security-Policy", frameCsp(HASH));
+        res.setHeader("Content-Security-Policy", frameCsp(HASH) + "; frame-ancestors 'self'; sandbox allow-scripts");
         return reply(res, 200, shellPage(), MIME[".html"]);
       }
       if (PUBLIC_BRANDING.has(url.pathname) && req.method === "GET" && !url.search) {
@@ -473,8 +474,9 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       // here. A grid or reference ticket needs only the gateway; a news ticket needs feeds too.
       if (url.pathname === "/socket-ticket") {
         const asked = url.searchParams.getAll("for");
-        // Art's Charts' socket: the same ticket, its target the charts policy's (the inner path, prefix stripped).
-        const arts = cfg.charts && asked.length === 1 && asked[0].startsWith("/arts/");
+        // Art's Charts' one socket (the policy also knows /ta_series_ws, which this door does not serve): the same
+        // ticket, its target the charts policy's (the inner path, prefix stripped).
+        const arts = cfg.charts && asked.length === 1 && /^\/arts\/arts_chart_ws(?:\?|$)/.test(asked[0]);
         const target = asked.length === 1 && [...url.searchParams.keys()].length === 1
           ? (arts ? chartsSocketTarget(asked[0].slice("/arts".length), cfg.origin) : socketTarget(asked[0], cfg.origin)) : null;
         if (!target) return reply(res, 404);

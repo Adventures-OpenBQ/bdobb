@@ -191,7 +191,8 @@ test("a ticket for /arts/arts_chart_ws opens on the gateway under its grammar; a
   assert.equal(url.searchParams.get("interval"), "1d");
   assert.ok(url.searchParams.get("ticket"));
   assert.equal(res.body.includes(env.BACKEND_GATEWAY_TOKEN), false);
-  for (const bad of ["/arts/other", "/arts/arts_chart_ws?symbol=AAPL&evil=1", "/arts//arts_chart_ws", "/arts/ta_registry"]) {
+  for (const bad of ["/arts/other", "/arts/arts_chart_ws?symbol=AAPL&evil=1", "/arts//arts_chart_ws", "/arts/ta_registry",
+    "/arts/ta_series_ws?symbol=AAPL&interval=1d&indicators=sma:period=20", "/arts/arts_chart_wsx?symbol=AAPL&interval=1d"]) {
     assert.equal((await call("/socket-ticket?for=" + encodeURIComponent(bad), { headers })).status, 404, bad);
   }
 });
@@ -216,7 +217,7 @@ test("GET /plugin-shell is the locked frame page: no session, no X-Frame-Options
     assert.equal(res.status, 200);
     assert.match(res.headers["content-type"], /^text\/html/);
     assert.equal(res.body, shellPage());
-    assert.equal(res.headers["content-security-policy"], frameCsp(HASH));
+    assert.equal(res.headers["content-security-policy"], frameCsp(HASH) + "; frame-ancestors 'self'; sandbox allow-scripts");
     assert.equal(res.headers["x-frame-options"], undefined);
   }
   assert.equal((await call("/plugin-shell?x=1")).status, 401);
