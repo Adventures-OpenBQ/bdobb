@@ -58,7 +58,7 @@ describe("buildTraitState", () => {
     expect(buildTraitState(w, base)).toEqual({ state: { mapping: base.widgetData }, writable: [] });
   });
 
-  test("parameter bindings need permission while state and config keep their own access", () => {
+  test("parameter and state bindings require independent grants while config retains its access", () => {
     const w = widget({ model: { traits: {
       all: { bind: "params", access: "readwrite" },
       filter: { bind: "param:filter", access: "readwrite" },
@@ -69,8 +69,13 @@ describe("buildTraitState", () => {
     } } });
     const denied = buildTraitState({ ...w, permissions: ["core:data:read"] }, base);
     expect(denied.state).toMatchObject({ all: base.params, filter: "x" });
-    expect(denied.writable).toEqual(["state", "settings", "setting"]);
+    expect(denied.state.state).toEqual(base.state);
+    expect(denied.writable).toEqual(["settings", "setting"]);
     expect(buildTraitState({ ...w, permissions: ["core:params:write"] }, base).writable)
+      .toEqual(["all", "filter", "settings", "setting"]);
+    expect(buildTraitState({ ...w, permissions: ["core:state:write"] }, base).writable)
+      .toEqual(["state", "settings", "setting"]);
+    expect(buildTraitState({ ...w, permissions: ["core:params:write", "core:state:write"] }, base).writable)
       .toEqual(["all", "filter", "state", "settings", "setting"]);
   });
 
