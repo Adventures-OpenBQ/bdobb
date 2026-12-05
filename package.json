@@ -70,7 +70,7 @@
     "@tauri-apps/plugin-opener": "^2",
     "fflate": "0.8.3",
     "lightweight-charts": "5.0.8",
-    "pdfjs-dist": "5.7.284",
+    "pdfjs-dist": "5.5.207",
     "plotly.js": "^3.7.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -117,7 +117,9 @@
   "pnpm": {
     "overrides": {
       "source-map-js@<1.2.2": "1.2.2",
-      "minimatch@>=7.0.0 <11.0.1": "11.0.1",
+      "minimatch@>=7.0.0 <11.0.10": "11.0.10",
+      "cross-spawn@>=7.0.0 <7.1.1": "7.1.1",
+      "plotly.js@3.7.0>maplibre-gl": "5.24.1",
       "zod@>=4.0.0 <4.6.6": "4.6.6"
     },
     "patchedDependencies": {

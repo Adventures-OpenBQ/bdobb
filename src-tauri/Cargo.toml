@@ -69,3 +69,7 @@ windows = { version = "=0.61.3", features = ["Win32_UI_Accessibility", "Win32_Sy
 # version (compared 2026-11-12) and still does not re-globalize SwiftRs.o, so the
 # vendored copy's version was bumped to keep this patch applying.
 swift-rs = { path = "vendor/swift-rs" }
+
+# GTK3 requires glib 0.18. Backport the upstream VariantStrIter fix from
+# gtk-rs/gtk-rs-core#1343 until the Linux WebKit stack moves to glib >= 0.20.
+glib = { path = "vendor/glib" }
