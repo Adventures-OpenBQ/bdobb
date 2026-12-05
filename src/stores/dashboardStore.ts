@@ -32,14 +32,16 @@ import { firstFreeSpot } from "../lib/dockLayout";
 import { IMPORT_MAX_DASHBOARDS } from "../lib/importLimits";
 import { deleteLocalFile } from "../lib/localFiles";
 import { logError, logInfo, logOnce } from "../lib/logger";
-import { effectiveParams, nextGroupName, type ParamEdit } from "../lib/paramGroups";
+import { effectiveParams, handBackValue, nextGroupName, type ParamEdit } from "../lib/paramGroups";
 import { fiscalChain } from "../lib/fiscalChain";
 import { isFiscalType, parseFyEndMonth, relabel } from "../lib/periods";
 import { bindableKeys, seedParams } from "../lib/params";
 import { cardSourceIdentity } from "../lib/cardSourceIdentity";
 import {PIP_GRAB_CHANNEL} from "../lib/youtubePlayback";
 import { withOptional } from "../lib/collections";
+import { canFeedGroup } from "../lib/symbolGroupSource";
 import type {
+  GroupSource,
   ParamGroup,
   CardView,
   Dashboard,
@@ -225,6 +227,13 @@ type DashboardState = {
   dropUngroupable: (cardId: string, paramNames: string[]) => Promise<void>;
   renameGroup: (dashboardId: string, groupId: string, name: string) => Promise<void>;
   deleteGroup: (dashboardId: string, groupId: string) => Promise<void>;
+  /**
+   * Spec 2026-11-13: set, replace or (with null) remove a symbol group's table source; Remove
+   * keeps the group's current value. `groupId` null creates a new symbol group fed by `source`.
+   * Returns the group's id; null when the viewer refuses it, the group is not a symbol group, or
+   * the table may not feed it (canFeedGroup).
+   */
+  setGroupSource: (dashboardId: string, groupId: string | null, source: GroupSource | null) => Promise<string | null>;
   /**
    * The dashboard's saved relative presets (spec §4): save appends, or
    * replaces the entry with the same name in place; delete removes by name
@@ -485,8 +494,10 @@ function unbind(card: DashboardCard, paramName: string, value: string): Dashboar
  * stays out of the store, so a member whose year end came from it shifts on
  * delete exactly as an endpoint-fed one does.
  */
-function deleteHandBack(dashboard: Dashboard, card: DashboardCard, paramName: string, value: string): string {
+function deleteHandBack(dashboard: Dashboard, card: DashboardCard, paramName: string, group: ParamGroup): string {
   const widget = useWidgetRegistryStore.getState().widgets.find((w) => w.id === card.widgetId);
+  // What the member showed (user ruling U4): a list group's first entry unless it takes the list.
+  const value = handBackValue(group, widget, paramName);
   const param = widget?.params.find((p) => p.paramName === paramName);
   if (!widget || !param || !isFiscalType(param.type)) return value;
   const values = effectiveParams(card, dashboard.groups, widget, dashboard.groupsDisabled ?? false);
@@ -908,7 +919,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
             })),
           })),
         })),
-        groups: source.groups?.map((g) => ({ ...g, id: groupIdMap.get(g.id) ?? g.id })),
+        // A group's table source follows its table into the copy (spec 2026-11-13 §1); an id
+        // that names no card here is kept as it is, and reads as "Source unavailable".
+        groups: source.groups?.map((g) => ({
+          ...g,
+          id: groupIdMap.get(g.id) ?? g.id,
+          ...(g.source ? { source: { ...g.source, sourceWidgetId: cardIdMap.get(g.source.sourceWidgetId) ?? g.source.sourceWidgetId } } : {}),
+        })),
         presets: source.presets?.map((p) => ({ ...p })),
       };
 
@@ -1039,11 +1056,27 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
               // value instead of the one the group was holding.
               (c.bindings ?? [])
                 .filter((b) => b.groupId === groupId)
-                .reduce((acc, b) => unbind(acc, b.paramName, deleteHandBack(d, c, b.paramName, group.value)), c),
+                .reduce((acc, b) => unbind(acc, b.paramName, deleteHandBack(d, c, b.paramName, group)), c),
             ),
           })),
         };
       });
+    },
+
+    setGroupSource: async (dashboardId, groupId, source) => {
+      if (refuse("setGroupSource")) return null;
+      const dashboard = dashboardById(dashboardId);
+      const group = groupId === null ? undefined : dashboard?.groups?.find((g) => g.id === groupId);
+      if (!dashboard || (groupId === null ? !source : group?.groupType !== "symbol")) return null;
+      if (source && !canFeedGroup(dashboard, groupId ?? undefined, source.sourceWidgetId)) return null;
+      const id = groupId ?? crypto.randomUUID();
+      const updated = await mutateDashboard(dashboardId, (d) => ({
+        ...d,
+        groups: groupId === null && source
+          ? [...(d.groups ?? []), { id, name: nextGroupName(d.groups), paramName: "symbol", groupType: "symbol", value: "", source }]
+          : d.groups?.map((g) => (g.id === id ? withOptional(g, "source", source ?? undefined) : g)),
+      }));
+      return updated ? id : null;
     },
 
     savePreset: async (dashboardId, name, expr) => {
