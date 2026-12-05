@@ -441,3 +441,186 @@ Not covered: the interval toggle; criterion (e); market hours; a profile of the
 CPU window. During the run, another session added a test-only commit
 (`291c7e4`) on the arts-charts branch. The package under test was the one
 built at `61eeddd`. Everything was torn down afterwards.
+
+# BDOBB seventh run (small-card layout, final build), 2026-12-05
+
+## What was tested
+
+| Part | Version |
+|---|---|
+| WIDGET | 6fa21bbe. Package at `client/dist/package/arts-charts/2.0.0`, checksum `sha256-yP8LsJTbP…`. Its plugin.json is byte-identical (`cmp`) to HOST `src/lib/plugins/arts-charts-2.0.0.plugin.json` at 6b3ee19e. |
+| STACK | 34ed0845, built from `git archive 34ed084`. |
+| HOST | 6b3ee19e on `claude/main-arts-charts-widget`, built from `git archive 6b3ee19e`. The QA app was built debug, with identifier `…finoscheck.r20261205a`. |
+
+All three repos were clean before the run. Afterwards, WIDGET and STACK were clean, and HOST had one untracked file that another session created at 10:41 (`docs/superpowers/evidence/2026-12-05-arts-charts-browser-mode-live-check.md`). This run wrote nothing to the repos. The app ran in WKWebView at 1,400×900. This time the window captures came out at 1× (1,400×900 px), not the 2× of earlier runs.
+
+**Build notes**
+- **Pivot Wasm artifact missing from the export.** `git archive` of HOST leaves it out because it is gitignored, so `vite build` fails with "Pivot requires wasm-bindgen 0.2.128". The build succeeded after installing wasm-bindgen-cli 0.2.128 with the pinned Rust 1.98.1 into the export's `.pivot-tools`, as the error message instructs (fetched from crates.io, kept under B). In short, a clean export of HOST does not build without this extra step.
+- **pnpm skipped some build scripts.** `pnpm install --frozen-lockfile` skipped the build scripts of esbuild and es5-ext. The build was not affected.
+- **Port 18091 was taken at first.** Another session's stack (`bmcheck-*`) held loopback port 18091, which the Funnel points at. I took my partial stack down and waited until that stack had gone, about 10 minutes, without touching it.
+- **No pointer access.** The access request for the QA app timed out unanswered, and the macOS window resize was refused ("Access not allowed"). Items 3 and 5 and the scroll-back part of item 6 are therefore NOT MEASURED.
+
+## Seventh run (small-card layout, final build)
+
+| # | Assertion | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Eight 10×14 cards at 1400×900 draw a plot, with no overlap and no card scrollbar | **PARTLY MET** | `01-eight-cards-t120.png`, `01b-zoom-card1-btc1m.png`, `01c-zoom-card6-btc5m.png` |
+| 2 | 10×18 and 10×19 cards: rail clear of the status bar, status texts not overlapping | **MET** | `02-band-10x18-10x19.png`, `02-band-zoom-bottom-cards1-2.png` |
+| 3 | Chips scroll sideways, RSI removable with ×, rail tooltip, warning tooltip | **NOT MEASURED** | No pointer access. The chips row does show a sideways scrollbar in every small card (seen). |
+| 4 | Two large cards look as in run 5 | **MET, with D1/D2** | `04-two-large-20x27.png` |
+| 5 | Resize across the threshold and back | **NOT MEASURED** | The window resize was refused. Dragging a card needs pointer access. |
+| 6a | A scrolled-back card survives a chart server restart with its time range | **NOT MEASURED** | Needs pointer access to scroll. |
+| 6b | A live-edge card keeps following after a 90 s outage | **MET** | `06a`–`06d` |
+| 6c | One SMA and one RSI line | **MET** | Large cards: `04-two-large-20x27.png` |
+| 7 | Client CPU, eight cards | **MEASURED: 78.2%** | `measure.sh` |
+
+**Item 1, in detail**
+- **Plot:** every one of the eight cards draws candles. The price plot is about 92 px tall (BTC-USD 1m card).
+- **Narrow layout is active:**
+  - symbol and price share the first row;
+  - no change pill;
+  - status bar is one row reading "Live · 1min · Extended · Rendered by TradingView". "Live" and the credit are readable in all eight cards.
+- **Fixed since the earlier defect:** no text sits over buttons, and the footer no longer sits on the rail.
+- **Not met:**
+  - Each card still shows its own vertical scrollbar (D2).
+  - The volume and RSI panes are strips about 30 px tall, mostly filled by a repeated time axis (D1).
+  - The readings take two lines (D3).
+  - The price-scale label partly covers a tick label ("40000"/"40K" under the last-price tag), which is normal TradingView behaviour.
+
+**Item 4:** both large cards (BTC-USD 1m and 5m) show:
+- the full chrome: change pill, full readings, chips on two rows, and "session: extended hours / 4 series · 8 tools / last bar … EST";
+- candles from Nov 30 to Dec 5 filling the price pane;
+- one blue SMA(20) line, volume, and a full-width RSI(14) with its 70/30 guides.
+
+Nothing is hidden. Two exceptions: the volume and RSI value labels are clipped at the pane edge ("171.98", "0.00"), and the time axis is drawn three times (D1).
+
+**Item 6b:**
+- Before the outage, the readings showed bar 10:51 (at 10:51:47).
+- With the chart server stopped from 10:51:47 to 10:53:18, all eight cards showed "Disconnected", with the status bar cut correctly ("1min · E…").
+- After the restart, BTC and ETH showed bar 10:53 at +40 s and bar 10:55 at +160 s, so they follow again.
+- One oddity, observation D4: during the outage the 1m readings showed bar 10:42 instead of 10:51.
+
+**Item 7:** CPU as % of one core, 180 s window from 60 to 240 s after launch. This is the same method and duration as runs 3–6.
+
+| Run | GPU | WebContent | app | Networking | Total |
+|---|---|---|---|---|---|
+| 7th (this run) | 28.1 | 44.4 | 4.6 | 1.0 | **78.2** |
+| Earlier, before history was drawn | | | | | 37.5 |
+| Earlier, after history was drawn | | | | | 73.8–80.5 |
+
+During the window: 72 POST /series, 24 `arts_chart_ws`, no re-authentication, no resyncs. All requests came in the first two minutes after launch; none came in the last three minutes of the window.
+
+## Defects (report only, no fix)
+
+- **D1, panes squeezed in small cards.** In 10×14 cards the volume and RSI panes shrink to strips about 30 px tall. Each strip draws its own time-axis row ("Dec 2026 / Fri, Dec 4"), so the time axis appears three times and the RSI line can't be read. The lower panes' value labels are clipped. In large and 10×18/19 cards the RSI is readable, but the time axis still repeats per pane and the value labels are still clipped.
+- **D2, card scrollbar.** Every Art's Charts card, small or large, shows a full-height vertical scrollbar at its right edge. I did not inspect whether it belongs to the host card body or the widget's root.
+- **D3, short mode differs from the description:**
+  - The readings take two lines: OHLC clipped at the card edge, then the SMA and RSI values.
+  - "Accepted trade coverage is incomplete" sits on its own row above the plot, not in the status bar cut with "…".
+  - No tooltip check was possible.
+- **D4, readings during the outage (observation).** While disconnected, the 1m readings and header price fell back to an older bar: 10:42 and 42,384.05, against 10:51 and 42,464.67 before the outage. They recovered after the reconnect.
+- **Minor.** In `06d`, two price-scale labels overlap on the BTC-USD 1m card.
+
+## Teardown
+
+At the end of the run:
+- the app was quit;
+- the `finoscheck` compose project was taken down with `down -v --remove-orphans`, and its four images removed;
+- the app data in `~/Library` and the stack, target and exports were deleted.
+
+The FINOS sixth and seventh files and shots are kept, along with this report and `shots-bdobb-seventh/`.
+
+# BDOBB eighth run (small-card layout round 3, host frame fix), 2026-12-05
+
+## What was tested
+
+| Part | Version |
+|---|---|
+| WIDGET | c3f7499d. Package copied, not rebuilt, from `client/dist/package/arts-charts/2.0.0`. Checksum `sha256-6NYmchU4b…`. Its plugin.json is byte-identical (`cmp`) to HOST `src/lib/plugins/arts-charts-2.0.0.plugin.json` at 4430eaa9. WIDGET's working tree had another session's uncommitted server edits; they were not used. |
+| STACK | 1bb3703b, built from `git archive 1bb3703`. |
+| HOST | 4430eaa9, built from `git archive 4430eaa9`. The QA app was built debug, with identifier `…finoscheck.r20261205b`. |
+
+The build steps were the same as in the seventh run: wasm-bindgen 0.2.128, installed with Rust 1.98.1 inside the export, for the gitignored pivot Wasm.
+
+The app ran in WKWebView at 1,400×900, and captures are 1×. The access card for the QA app timed out again, so the pointer checks are NOT MEASURED.
+
+## Eighth run (small-card layout round 3, host frame fix)
+
+| # | Assertion | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Eight 10×14 cards at 1400×900 | **MET, with notes** | `01-eight-cards-t120.png`, `01b-zoom-card1-btc1m.png`, `01c-zoom-card3-aapl1m.png`. Compared with seventh-run `shots-bdobb-seventh/01-eight-cards-t120.png`. |
+| 2 | 10×18 and 10×19 cards | **MET, with D5** | `02-band-10x18-10x19.png`, `02-band-zoom-card1-10x18.png`, `02-band-zoom-card2-10x19.png` |
+| 3 | Two large cards | **MET** | `03-two-large-20x27.png` |
+| 4 | Host cards with no plugin (day chart, live quotes, live chart) | **Seen, with an observation** | `04-host-cards.png`, `04-host-zoom-daychart.png` |
+| 5 | Pointer checks (RSI ×, chips scroll, rail tooltip, warning tooltip, card resize, scrolled-back view across a restart) | **NOT MEASURED** | Access card timed out. |
+| 6 | 90 s outage with eight cards | **MET (recovery and following); re-enlarging NOT MEASURED** | `06a`–`06d` |
+| 7 | CPU, eight cards | **MEASURED: 59.3%** | `measure.sh` |
+
+**Item 1, against seventh-run shot 01**
+- **Scrollbars:** none anywhere in any card: card body, chips row and rail. The seventh run had a full-height card scrollbar and a visible chips bar and rail bar.
+- **Panes:** every card draws the price pane only, with one time axis at the bottom. Volume and RSI are hidden in all eight cards.
+  - Nothing in view says which panes are hidden.
+  - The Volume and RSI chips are presumably in the off-screen part of the sideways-scrolling chips row. Only "Candlestick" and "SMA(20)" are visible, and I could not scroll the row without the pointer.
+- **Heights:** the price plot is about 197 px tall (BTC-USD 1m card); the study panes are 0 px (hidden).
+  - Hiding both panes is a question for the implementer, not a confirmed defect: about 197 px of plot looks like enough room for two panes of about 40 px.
+- **Readings:** one line. In a 330 px card the line ends at the OHLC values ("… H 42,377.90 L"), so the SMA and RSI values that follow OHLC are never visible.
+- **Status bar:** one row reading "Live · Accepted trade co… · Rendered by TradingView". The warning is red and cut with "…".
+- **Overlaps:** no text sits over other text. Only TradingView's usual behaviour remains: the last-price tag covers a tick label (e.g. "344.00"), and the top tick ("364.00") is clipped at the pane top.
+
+**Item 2:** both the 10×18 and 10×19 cards show:
+- price, volume (about 40 px) and RSI (about 35 px), with one time axis at the bottom;
+- no scrollbar;
+- the rail ending above the status bar, and status texts that don't overlap.
+
+Defect D5 appears here.
+
+**Item 3:** the large cards (BTC-USD 1m and 5m, 20×27) look as in the seventh run's item 4:
+- full chrome, candles from Nov 30 to Dec 5;
+- one blue SMA(20) line and one green RSI(14) line with its 70/30 guides;
+- each pane has its own time axis (expected).
+
+The card-body scrollbar is gone. The volume and RSI value labels are still clipped at the pane edge ("98.08", "0.00").
+
+**Item 4:** all three host cards fill their cards and nothing is collapsed. Observation:
+- The Day Chart's tile strip shows a horizontal scrollbar and a vertical one, although the visible tile looks complete.
+- The Live quotes table shows a horizontal scrollbar for its wider columns.
+- The Live Chart shows none.
+
+There is no earlier capture of these cards to compare against, so I can't say whether the bars are new. The Day Chart's ETH-USD tile draws no line; its footer reports "1 partial/error", which is data, not layout.
+
+**Item 6:**
+- Before the outage the readings showed bar 11:38 (at 11:38:21).
+- With the chart server stopped from 11:38:21 to 11:39:51, all eight cards showed "Disconnected", with the status bar cut ("1min · Exte…").
+- After the restart, BTC and ETH showed bar 11:40 at +40 s and bar 11:42 at +160 s.
+- All eight cards had their RSI pane hidden, and all recovered.
+- I could not check whether RSI comes back when a card is enlarged after the outage (needs a resize).
+- The 1m readings again fell back during the outage, from bar 11:38 to 11:32 (D4, still present).
+
+One SMA and one RSI line: seen in the large cards (item 3).
+
+**Item 7:** CPU as % of one core, 180 s window from 60 to 240 s after launch, same method as before.
+
+| Run | GPU | WebContent | app | Networking | Total |
+|---|---|---|---|---|---|
+| 8th (this run) | 19.8 | 34.8 | 3.8 | 0.8 | **59.3** |
+| 7th | 28.1 | 44.4 | 4.6 | 1.0 | 78.2 |
+| Earlier, before history was drawn | | | | | 37.5 |
+| Earlier, after history was drawn | | | | | 73.8–80.5 |
+
+The request pattern changed too: 42 POST /series in the launch minute, then 3 a minute. In the seventh run there were 72 in the window.
+
+## Defects and observations (report only, no fix)
+
+- **D4 (still present):** while disconnected, the 1m readings and header price fall back to a bar about six minutes older. They recover after the reconnect.
+- **D5 (new):** in 10×18 and 10×19 cards, the volume pane's last-value tag ("162.24", "3.05K") is covered by the RSI pane's "100.00" axis label at the pane boundary. The tag also uses different units from its axis ("10B", "4B"); that is the units defect already recorded in FINOS.
+- **Observation, item 1:** in 10×14 cards both study panes are hidden even though the price plot gets about 197 px, and nothing visible says so. In narrow cards the SMA and RSI readings fall past the card edge.
+- **Observation, item 4:** the Day Chart shows scrollbars inside its tile strip.
+
+## Teardown
+
+At the end of the run:
+- the app was quit;
+- the `finoscheck` compose project was taken down with `down -v --remove-orphans`, and its four images removed;
+- the app data in `~/Library` and the stack, target, package copy and exports were deleted.
+
+Kept: this report, `shots-bdobb-eighth/`, the seventh-run report and shots, and the FINOS files.
