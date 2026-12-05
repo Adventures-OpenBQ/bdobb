@@ -263,3 +263,264 @@ more than one card or user. Everything was torn down afterwards: both compose
 projects with their volumes and networks, the five images built for the run,
 and the secrets files. The screenshots and the FINOS reference clone were
 kept.
+
+## Fourth run (reconnect view fix)
+
+Result: **the fix does not hold in FINOS.** After a chart-server restart, a
+scrolled-back view is not put back. It collapses to the two newest bars, each
+drawn about half the plot wide. The same happens to a live-edge view. The
+history is still loaded; only the view is lost. Two more problems were seen:
+extra SMA and RSI line segments appear once the chart server has been
+restarted, and a zoomed live-edge view does not follow new bars.
+
+Under test: arts-charts `07eeea9` (the package's plugin.json was byte-identical
+to this repo's fixture, so it was not rebuilt), openbq-docker `c95a73d` (chart
+server), this repo `1b596d4d`.
+
+The method is the same as the third run:
+- FINOS `688a52d` ran from its own compose. The package was pinned, approved,
+  enabled and granted.
+- The chart server was a direct connection with a Basic header, without the
+  gateway.
+- Headless Chromium came from this repo's Playwright install, with a
+  1,600 × 1,000 viewport.
+- Card: BTC-USD 1m, `sma:period=20,rsi:period=14`.
+
+The run was 05:49 to 06:37 UTC on 5 December (Sat 00:49 to 01:37 EST); only
+crypto was ticking. Screenshots are in `shots-reconnect/` next to this file.
+
+How times were read: the legend shows the bar under the cursor. Hovering at the
+price pane's left and right plot edges gives the visible start and end times
+(time only). The date comes from the time-axis labels in the screenshot. At a
+two-day zoom one pixel is about 2.5 minutes. In this file "restart" means
+`docker restart` of the chart server container; FINOS and the page were not
+touched.
+
+1. **Sanity: MET.**
+   - plugin_check, measured: `arts-charts@2.0.0, files 6, checksum
+     sha256-xSdpnxioo9i7Ek9ZUEUSNmngJjIxgAz8XrW0mEZg-no, digest
+     sha256-2uHRD66hu2o8dD9o0xW5bQIg39nd5IwdlhISy-lgD-s`, then `ok`.
+   - Seen in `01`: the card is fitted from Sun Nov 29 to Sat Dec 5 00:50, with
+     the SMA over the candles, volume, a full-width RSI and `Live`.
+2. **The fix, scrolled-back view across a restart: NOT MET (measured, and seen
+   in screenshots), twice.** The view was wheel-zoomed to about 40 hours,
+   ending about 6.5 hours before the newest bar.
+
+   | | Before restart | After "Live" + 30 s |
+   |---|---|---|
+   | Run A (`02A-*`) | Thu Dec 3 03:42 to Fri Dec 4 18:17 | Sat Dec 5 00:51 to 00:52 |
+   | Run B, after a page reload (`02B-*`) | 02:15 to 18:05 | Sat Dec 5 00:52 to 00:53 |
+
+   - After the restart the plot shows two candles, each about half the plot
+     wide. The SMA and RSI are drawn only across those two bars.
+   - Run B's dates were not checked against its axis; it used the same zoom as
+     run A.
+   - `Live` returned about 3 s after the restart each time.
+   - A diagnostic repeat (`03-diag-*`) sampled the view every 0.5 s:
+     - Disconnected for about 2 s.
+     - Then `Live`, with the footer at `stream + /ta_snapshot`. The view showed
+       the first two bars of the whole history, Sun Nov 29 19:00 to 19:01
+       (`03-diag-restart+2s`), with `SMA(20) —` and `RSI(14) —`.
+     - About 1.5 s later it jumped to the two newest bars and stayed there.
+   - Zooming out afterwards shows the full history with SMA and RSI
+     (`03-diag-zoomed-out-after-collapse`), so the data is intact.
+   - The new restore block is
+     `client/src/components/renderers/ArtsChartsRenderer.tsx:1747` (`sameView`)
+     and `:1962-1978` (put-back, pending and dropped branches).
+   - A likely path, not confirmed: the short bar set that arrives first on
+     reconnect (the `/ta_snapshot` phase) leaves the library's range
+     collapsed. The pending range is then dropped, either as "the user moved"
+     (`:1751`) or as "wholly older" (`:1977`), so the full set never restores
+     it.
+3. **Longer outage (90 s stop): view NOT kept; bars across the outage
+   present.**
+   - The footer read `Disconnected` for the whole stop.
+   - Before the stop: Thu Dec 3 02:38 to Fri Dec 4 18:12 (`04-outage-scrolled-back-before`).
+   - After start, `Live` returned 12 s later. At +30 s the view was
+     Sat Dec 5 00:57 to 00:58, again two bars (`04-outage-after-start`).
+   - Gap check, measured: a cursor scan of the newest 30 minutes found every
+     minute from 00:34 to 00:59 EST present. That includes 00:56 to 00:58,
+     which the stop covered from about 00:56:50 to 00:58:37.
+   - `04-outage-newest-30-min` shows the same 30 minutes. In it, extra SMA and
+     RSI segments start about 00:48 (see Defects).
+4. **Live edge across a restart: NOT MET as a view.**
+   - Before: about 70 minutes, Sat 00:24 to 01:34, with the newest bar (01:34)
+     at the right edge (`06-live-edge-before-restart`).
+   - After `Live` + 10 s: 01:33 to 01:34 (`06-live-edge-after-restart`). The
+     view is still at the live edge, but collapsed to two bars, as in item 2.
+5. **Observation: a zoomed live-edge view does not follow new bars.** The
+   page was untouched for 4 minutes and there was no reconnect.
+   - Start: 00:20 to 01:29, newest bar 01:29 at the right edge
+     (`05-live-edge-1h-start`).
+   - After 4 minutes: 00:19 to 01:29, newest bar 01:33 (`05-live-edge-1h-after-4-min`).
+   - The view stayed put. The four new bars, 01:30 to 01:33, went off the
+     right edge.
+   - A first attempt, whose view had empty space to the right of the newest
+     bar, also kept its start time; new bars filled the space.
+6. **Interval 1m → 5m → 1m: MET, seen in screenshots** (`07-interval-5m`,
+   `07-interval-back-1m`).
+   - Each view is fitted from Sun Nov 29 to Sat Dec 5, with SMA and RSI.
+   - The footer reads `5min · Extended` and then `1min · Extended`, matching
+     the legend.
+   - The 5m candles and RSI are visibly coarser.
+
+Defects (report only, nothing patched):
+- **Reconnect collapses the view to two bars** (items 2, 3, 4). Line
+  references are under item 2.
+- **Extra study line segments after restarts.** Once the chart server had been
+  restarted, the card draws an extra SMA segment and an extra RSI segment from
+  about 00:48 to 00:50 EST onwards (`04-outage-newest-30-min`, its crop in
+  `zoom/`, and `05-*`). One is nearly flat and ends at the legend's current
+  SMA value. These persisted on fresh page loads while the chart server stayed
+  up after a restart. Not checked: whether they come from the chart server's
+  stream studies, which restart with a short history, or from the card.
+  Screenshot `01`, before any restart, is too zoomed out to tell.
+- **A zoomed live-edge view does not follow new bars** (item 5).
+- Low confidence: in the 30-minute view after the outage, volume shows one tall
+  bar at 00:46 and almost nothing for the other bars. This may be history
+  volumes and stream volumes on different scales; not investigated.
+
+Not covered: reconnects through FINOS's relay or API restart; market hours.
+Everything was torn down afterwards: both compose projects with their volumes
+and networks, the five images built for the run, and the secrets files. The
+screenshots, this file and the FINOS reference clone were kept.
+
+## Fifth run (reconnect view, reworked)
+
+Result: **the reworked fix holds in FINOS.** Across chart-server restarts and a
+90 s outage, a scrolled-back view keeps its start and end times. There is no
+collapse and no visible jump while reconnecting. A live-edge view keeps its
+width, and interval switches fit. A view chosen during an outage is kept.
+
+Two defects remain:
+- **A live-edge view stops following after an outage.** It follows new bars
+  when nothing interrupts it, but not after a 90 s stop.
+- **Extra SMA and RSI segments still appear after a restart.** They now appear
+  after a single restart and stack with each further one.
+
+Under test (local, nothing pushed):
+- arts-charts `a3d33d7`. The package's plugin.json was byte-identical to this
+  repo's fixture, so it was not rebuilt.
+- openbq-docker `b5227dc` ("re-vendor arts-charts at a3d33d7"), the chart
+  server.
+- This repo `26cf4161`.
+
+Method: the same as the fourth run.
+- FINOS `688a52d` ran from its own compose on fresh volumes. The package was
+  pinned, approved, enabled and granted.
+- The chart server was a direct connection with a Basic header.
+- Headless Chromium ran with a 1,600 × 1,000 viewport.
+- Card: BTC-USD 1m, `sma:period=20,rsi:period=14`.
+
+The run was about 07:45 to 08:35 UTC on 5 December (Sat 02:45 to 03:35 EST).
+Times below are EST; only crypto was ticking. Screenshots are in `shots-fifth/`.
+
+How times were read: hovering at the price pane's left and right plot edges
+(x 352 and 1486) and reading the legend time. Dates come from the axis labels.
+- **Hover accuracy at the two-day zoom:** about 40 h over 1,134 px, so about
+  2.1 min per px. Readings are good to about ±2 min.
+- **Live-bar flashes:** when a tick arrives, the legend briefly shows the live
+  bar. That explains stray readings of the newest time (for example "02:50"
+  during item 2).
+- **Blank space past the newest bar:** hovering there also reads as the newest
+  bar (see the note under item 3).
+
+"Restart" means `docker restart` of the chart-server container; "outage" means
+`docker stop`, a 90 s wait, then `docker start`.
+
+1. **Sanity: MET.**
+   - plugin_check, measured: `ok`, checksum
+     `sha256-ahN29RnoZm5yJVHU49P3JEf7NNmUWipqCGLY2shywF0`, digest
+     `sha256-WmvCEyDSdEdLplEkpDdDYOdwuPlR_gCUtPTsNDUxTLI`.
+   - Seen in `01`: fitted from Sun Nov 29 to Sat Dec 5, with SMA, volume, RSI
+     and `Live`; last bar 02:49.
+2. **Scrolled-back two-day view across a restart: MET, twice (measured).**
+   - Run A (Thu Dec 3 to Fri Dec 4): before **03:50 – 20:00**; after Live + 30 s
+     **03:50 – 20:00**.
+   - Run B, on a fresh page load: before **02:54 – 19:52**; after **02:54 –
+     19:53**. The 1 min difference is within the ±2 min accuracy.
+   - Sampled about every 0.3 s through restart A:
+     - Status was `Disconnected` from 0.3 to 2.2 s and `Live` from 2.5 s.
+     - Every sample read 03:50 | 20:00, except two right-edge readings of
+       "02:50" (at +8.3 s and +16.3 s). Those are live-bar legend flashes, not
+       view changes.
+     - **No visible jump.**
+   - Seen in `02A-during-reconnect` (+2 s): the same Fri Dec 4 range, with the
+     footer `Disconnected /series + /ta_snapshot`. SMA and RSI read "—" and the
+     RSI pane is empty while disconnected. No collapse.
+   - Other screenshots: `02A/02B-before/after-restart`.
+3. **90 s outage: MET (measured, and seen in screenshots).**
+   - Same view, first run: before **04:35 – 20:08**; status `Disconnected` for
+     the whole stop and `Live` 14 s after start; after Live + 30 s **04:34 –
+     20:08**. Screenshots `03-outage-*`.
+   - Same view, repeat: **06:06 – 20:39** before and after. Status `Live` 15 s
+     after start. Screenshots `03b-outage-*`.
+   - Gap check, on a separate page:
+     - Set-up: a live-edge view of about 47 minutes, then a 90 s outage at
+       03:28:02–03:29:33.
+     - After Live + 60 s, the newest bar was pulled to the right edge and every
+       2 px hovered across the plot.
+     - **Every minute from 02:45 to 03:34 was present, including 03:28–03:30.**
+       The out-of-order readings in the log are live-bar flashes.
+     - Seen in `09`: continuous candles from 02:48 to 03:34.
+   - Note on the earlier `03b` gap scan, which is discarded: my driver left
+     blank space to the right of the newest bar, so the range read as 41 minutes
+     while the bars filled only about 100 px. A 4 px scan then skipped every
+     other bar. That was a driver artefact, not a gap. Its screenshot was
+     replaced by the run above.
+4. **Live-edge one-hour view across a restart: MET (measured).**
+   - Before **01:51 – 03:00**, last bar 03:00; after Live + 30 s **01:51 –
+     03:00**, last bar 03:00.
+   - Seen in `04-live-edge-before/after-restart`: width kept, newest bar at the
+     edge.
+   - No new bar formed during this short restart. For a longer outage see the
+     defect below.
+5. **Following: MET for both halves (measured).**
+   - Live edge, 4 minutes untouched: start **01:52 – 03:01** (last bar 03:01);
+     after **01:56 – 03:05** (last bar 03:05). The view advanced with the new
+     bars.
+   - Scrolled back, 4 minutes untouched: **04:00 – 20:15** at start and at
+     end, while the last bar moved from 03:06 to 03:10. It did not move.
+   - Screenshots `05-*`.
+6. **Interval switching: MET (measured, and seen in screenshots).**
+   - 1m to 5m: **20:25 – 02:50**, footer `5min · Extended`.
+   - Back to 1m: **20:30 – 02:52**, footer `1min · Extended`.
+   - 1m scrolled back to **04:04 – 20:21**, then switched to 5m: **19:20 –
+     02:50**, fitted. Seen in `06-5m-after-scrolled-back-1m`: Mon Nov 30 to
+     Sat Dec 5.
+7. **Placeholder-series regression: MET (seen in screenshots).**
+   - There is no line at zero on any panel.
+   - The scales match the fourth run's `01`: price 40000–64000, RSI 0–100, and
+     volume.
+   - Crosshair and legend values are normal on hover (`07-crosshair-*`). They
+     match the server's bars, for example Nov 30 06:49Z O 59,989.72.
+   - "Vol 0" does appear in the legend on many history bars. That is the
+     source data, not a placeholder: 6,037 of the 9,113 Yahoo one-minute bars
+     have volume 0.0. SMA and RSI never showed zero.
+8. **Wheel zoom during an outage is kept: MET (measured).**
+   - Pre-outage view: **03:55 – 20:06**.
+   - Zoomed during the outage to **12:22 – 11:04** (about 23 h).
+   - After Live + 30 s: **12:22 – 11:04**.
+   - Screenshots `08-*`.
+9. **Extra SMA/RSI segments after a restart: still present (observed).**
+   - In `09` and `03c/03d`, a page that had one 90 s outage shows a second,
+     flatter SMA line and a doubled RSI line over roughly the last 45 minutes.
+   - In `04` and `05` the extra segments cover about the last 15–20 minutes.
+   - In `03c` (one outage on that page) there are three SMA lines.
+
+### Defects (reported, not fixed)
+
+- **A live-edge view stops following after an outage.** This reproduced twice
+  on fresh pages.
+  - In `03c-after-outage-not-followed`, a live-edge view ended at 03:21 before
+    the stop. At Live + 60 s it still ended at 03:21 while the newest bar was
+    03:24, and at 03:26 in the screenshot.
+  - In `03d-after-outage-not-followed`, the view ended at 03:28 before the stop.
+    It still ended at 03:28 with the newest bar at 03:30, and at 03:32 in the
+    screenshot.
+  - It looks as if the view saved for the reconnect is put back as a fixed time
+    range, so it stops following the live edge. Item 5 shows that following
+    works when nothing interrupts it. File and line were not traced.
+- **Extra SMA/RSI segments after a restart (item 9).** They are still present,
+  appear after a single restart, and stack with further restarts. File and line
+  were not traced.
