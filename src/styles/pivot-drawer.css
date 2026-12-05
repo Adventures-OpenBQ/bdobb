@@ -746,3 +746,14 @@
 @media (pointer: coarse) { .pivot-drawer :is(.table-model-authoring,.table-model-inspection) button { min-height: 44px; } }
 /* Body copy follows the panel scale; notes keep their smaller size. */
 .pivot-drawer-body :where(p) { font-size: var(--font-size-12); }
+
+@media (pointer: coarse) {
+  /* When the filled drawer uses horizontal tabs, reserve room for the tab row,
+     a member button, panel actions and the return-to-table strip. A wrapped
+     toolbar can still be scrolled to reach its last row. */
+  .widget-card:has(.pivot-drawer[data-mode="fill"][data-orientation="horizontal"][data-short])
+    > .card-header:not(:has(.card-controls-collapsed)) {
+    max-height: max(52px, calc(100% - 220px));
+    overflow-y: auto;
+  }
+}

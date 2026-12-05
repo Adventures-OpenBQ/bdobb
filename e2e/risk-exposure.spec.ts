@@ -291,7 +291,12 @@ test('scrolls to the final watchlist panel and zero-weight region and inspects b
     for (const symbol of ['ALDER', 'BIRCH']) await watchlist.getByLabel(symbol, { exact: true }).uncheck();
     await apply(watchlist);
     await expect.poll(() => panelsPlot.evaluate(el => (el as Graph)._fullData.map(t => t.name))).toEqual(['CEDAR']);
+    // The open settings consume plot height. Restore the viewing geometry
+    // before checking that a single panel fits and supports Plotly gestures.
+    await expect.poll(remaining).toBeGreaterThan(0);
+    await watchlist.getByRole('button', { name: 'Hide parameters', exact: true }).click();
     await expect.poll(remaining).toBe(0);
+    await expect.poll(() => panelsPlot.evaluate(el => (el as Graph)._fullLayout.dragmode)).toBe('zoom');
     const displayedDates = () => panelsPlot.evaluate(el => (el as Graph)._fullLayout.xaxis.range);
     const before = await displayedDates();
     const surface = panelsPlot.locator('.nsewdrag');
