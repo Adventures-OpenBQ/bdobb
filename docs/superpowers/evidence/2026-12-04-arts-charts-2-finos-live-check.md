@@ -165,3 +165,101 @@ Screenshots: `~/Developer/_builds/arts-charts-2-live-check/shots-recheck/finos/`
 Not covered: AAPL 1m and ETH-USD on screen; multiple users; runs over 10
 minutes; market hours. FINOS was torn down after this run (containers,
 volumes, network, both images).
+
+## Third run (final build)
+
+Changes under test: arts-charts `a378c0b`, whose package is the staged 2.0.0
+(checksum `sha256-rV78n02W…`, not rebuilt). The widget code equals the BDOBB
+fifth run's, plus a test-config-only commit. Also under test: openbq-docker
+`5aa594f` (chart server vendored from it) and this repo `72ff3756`.
+
+The method is the same as the earlier FINOS runs:
+- FINOS `688a52d` ran from its own compose (API image arm64, web image amd64),
+  with the agent services off.
+- The package sat unchanged in `WIDGET_PLUGINS_DIR`. It was pinned, approved,
+  enabled and granted.
+- The chart server ran without the gateway, with login on, on its loopback
+  port. It was added as a direct connection with a Basic `Authorization`
+  header.
+- BTC-USD and ETH-USD were on live-grid's watchlist.
+- Headless Chromium came from this repo's Playwright install, with a
+  1,600 × 1,000 viewport.
+
+The run was 04:45 to 04:55 UTC on 5 December (Friday 23:45 EST), so only crypto
+was ticking. Screenshots are in
+`~/Developer/_builds/arts-charts-2-live-check/shots-final/`.
+
+1. **plugin_check reports ok: MET, measured.** `arts-charts@2.0.0, files 6,
+   checksum sha256-rV78n02W3Y_qXd2iMCiI5mjersF34SYSdM5sd9lt3xU, digest
+   sha256-Lx8PVOEYhIk4I-qVWjzQf9LouqySDYHwaeYYcISD6Mg`, then `ok: the server
+   would offer this version for approval`. FINOS approved, enabled and granted
+   that digest.
+2. **BTC-USD 1m with SMA and RSI, live for 5 minutes: MET, seen and
+   measured.**
+   - At t+1 min and t+5 min (`02`, `03`) the plot shows the whole fetch, fitted:
+     candles from Sun Nov 29 to Fri Dec 4 23:00, volume, and a full-width RSI.
+     The SMA line runs over the candles.
+   - The last bar advanced from 23:46 to 23:50 EST. The newest bar's SMA and
+     RSI are in the legend both times (44,603.06 / 52.17, then
+     44,481.77 / 40.19).
+   - Browser relay frames over 300 s: 2 candle snapshots, 1,396 candle changes,
+     2 studies series and 65 studies deltas.
+   - There were 3 socket opens, all within 10 s of the card being added: the
+     default AAPL 1d view, then BTC-USD 1d and BTC-USD 1m as the toolbar fields
+     were committed. There were 2 closes, both from those changes. No reconnect
+     followed. The chart server logged no `arts_chart_ws` accepts between 04:46
+     and 04:49.
+3. **Interval switch 1m → 5m → 1m: MET, seen in screenshots** (`04`, `05`).
+   Each was taken 30 s after the change.
+   - At 5m the footer reads `5min · Extended` and the legend `5m @ 23:50`. The
+     candles are visibly coarser and the RSI smoother.
+   - Back at 1m the footer reads `1min · Extended` and the legend `1m @ 23:51`.
+   - Both views have the full history from Sun Nov 29 to Fri Dec 4, with SMA,
+     RSI and the newest values in the legend. There is no empty plot, and no
+     bars of the other interval are visible.
+   - The view was fitted to the new history each time.
+   - Each change opened exactly one socket and closed the previous one.
+4. **Reconnect keeps the view: NOT MET as written. There is no refit, but the
+   range moves. Seen in screenshots, twice.**
+   - The reconnect was forced by restarting the chart server container
+     (`docker restart`). FINOS's API and relay were not touched, nor was the
+     page.
+   - The footer went `Disconnected` and returned to `Live` about 3 s later. The
+     browser logged one failed open (502 from FINOS's relay) and then a
+     successful one.
+   - Zoomed by wheel (`06`), the view spanned about Wed Dec 2 08:00 to Fri Dec 4
+     16:45, ending about 7 hours before the newest bar.
+   - After the reconnect (`07`) the zoom width was the same, about 57 hours,
+     with no fit to the whole history. But the window had moved right by about
+     7 hours and now ended at the newest bar (23:51).
+   - A repeat on a fresh page load (`10`, `11`) gave the same result.
+   - The user's zoom level survives a reconnect, but a view scrolled back from
+     the newest bar does not. The fit itself is not re-run: the seed effect is
+     guarded (`client/src/components/renderers/ArtsChartsRenderer.tsx:2248-2268`).
+     What moves the window was not found. A likely place is how the
+     reconnect's candle snapshot replaces the series data and the time scale's
+     offset from the last bar. Nothing was patched.
+5. **Symbol round trip BTC-USD → ETH-USD → BTC-USD at 1m: MET, seen in
+   screenshots** (`08`, `09`). Each was taken 30 s after the change.
+   - ETH-USD shows its full fitted history (Nov 29 to Dec 4, about 1.3K–1.8K)
+     with RSI. Its legend showed `SMA(20) —` and `RSI(14) —` for the newest bar
+     at that moment. Studies for the newest bar arrive a little after the
+     candle, as noted in the second run.
+   - The returning BTC-USD view shows its full history fitted, with SMA and
+     RSI values in the legend.
+   - Each change opened one socket. "Fitted once" is from the settled state
+     only; intermediate frames were not captured.
+
+All 42 POST `/series` calls returned 200.
+
+Findings:
+- Reconnect moves a scrolled-back view to the newest bar (assertion 4); see
+  above.
+- The inline-script CSP violation from the first run is still logged on every
+  load.
+
+Not covered: FINOS relay or API restarts as a way to reconnect; market hours;
+more than one card or user. Everything was torn down afterwards: both compose
+projects with their volumes and networks, the five images built for the run,
+and the secrets files. The screenshots and the FINOS reference clone were
+kept.
