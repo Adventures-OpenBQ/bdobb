@@ -4,7 +4,7 @@
 // and PluginWidget.tsx (Apache-2.0): the commands in IMPLEMENTED are carried out, every other name answers `unavailable`.
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { fetchWidgetPath, postWidgetQuery } from "../dataClient";
+import { postWidgetQuery } from "../dataClient";
 import type { BackendConfig, WidgetDef } from "../types";
 import { logError } from "../logger";
 import { saveBinaryFile } from "../saveTextFile";
@@ -38,7 +38,6 @@ type Result = { value: unknown; buffers?: ArrayBuffer[] };
 // The permission each implemented command needs (upstream COMMAND_PERMISSIONS, cut to what this host carries out).
 const IMPLEMENTED: Record<string, string> = {
   "core:data:query": "core:data:query",
-  "core:backend:call": "core:backend:call",
   "core:asset:read": "core:default",
   "core:ui:notify": "core:ui:notify",
   "core:ui:open-link": "core:ui:open-link",
@@ -48,7 +47,7 @@ const IMPLEMENTED: Record<string, string> = {
   "core:map:cancel": "core:map:resource",
 };
 // Permissions of upstream commands this host does not carry out; left out of `capabilities` so a module degrades.
-const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:presets", "core:backend:stream"];
+const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:presets", "core:backend:call", "core:backend:stream"];
 
 /**
  * The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run,
@@ -109,16 +108,6 @@ function linkOf(url: unknown): string {
   return parsed.toString();
 }
 
-// Chart reads always use the configured card backend and its host-owned credentials.
-const chartReads: Record<string, readonly string[]> = {
-  series: ["symbol", "interval", "start", "end", "provider", "session"],
-  ta_registry: [],
-  ta_snapshot: ["symbol", "interval", "source", "macro", "indicators", "anchor", "start", "end", "provider", "basis", "session", "warmup"],
-  symbol_meta: ["symbol"],
-};
-
-const savedChart = /^charts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
 async function run(ctx: CommandContext, name: string, args: Record<string, unknown>, buffers: ArrayBuffer[]): Promise<Result> {
   switch (name) {
     case "core:data:query": {
@@ -148,23 +137,6 @@ async function run(ctx: CommandContext, name: string, args: Record<string, unkno
       if(Object.keys(args).some(k=>k!=="requestId") || typeof args.requestId!=="string" || !/^[A-Za-z0-9_-]{1,64}$/.test(args.requestId))return fail("invalid_args","Invalid map request id");
       if(!ctx.cancelMapResource)return fail("unavailable","Map resources are not available for this card");
       return {value:{canceled:ctx.cancelMapResource(args.requestId)}};
-    }
-    case "core:backend:call": {
-      const { path, params = {} } = args;
-      if (typeof path !== "string") return fail("invalid_args", "Expected a chart data path");
-      const permitted = Object.hasOwn(chartReads, path) ? chartReads[path] : savedChart.test(path) ? [] : undefined;
-      if (!permitted)
-        return fail("out_of_scope", "Only chart data endpoints are available");
-      if (!ctx.backend) return fail("unavailable", "The chart has no connected backend");
-      if (!params || typeof params !== "object" || Array.isArray(params))
-        return fail("invalid_args", "Expected chart query parameters");
-      const query: Record<string, string> = {};
-      for (const [name, value] of Object.entries(params)) {
-        if (!permitted.includes(name) || typeof value !== "string")
-          return fail("invalid_args", "Unexpected chart query parameter");
-        query[name] = value;
-      }
-      return { value: await fetchWidgetPath(ctx.backend, path, query) };
     }
     case "core:asset:read": {
       const path = args.path;

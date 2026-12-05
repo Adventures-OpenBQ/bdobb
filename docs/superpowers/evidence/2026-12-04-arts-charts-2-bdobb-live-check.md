@@ -815,3 +815,59 @@ At the end of the run:
 - the app data in `~/Library` and the stack, target, package copy and exports were deleted.
 
 Kept: this report, `shots-bdobb-tenth/`, the earlier BDOBB and FINOS reports and shots.
+
+# BDOBB eleventh run, 2026-12-05
+
+Heads: WIDGET 29096e4, STACK 025d6b85, HOST e8649df3.
+- HOST's branch tip was still e8649df3, so the build is from that commit (via `git archive`).
+- HOST's working tree had one modified file from another session (`docs/superpowers/evidence/2026-12-05-arts-charts-browser-mode-live-check.md`). It is not part of the export, and I did not touch it.
+- The widget package was built at 16:07:44, after 29096e4. Its plugin.json is byte-identical to HOST's copy at e8649df3.
+- The QA app is `com.artcashin.bdobb.qa.finoscheck.r20261205f` ("BDOBB QA Finos Check"), a debug build.
+- The stack is the `finoscheck` project, exported from 025d6b85, with loopback ports only. The gateway was reached through the existing Funnel.
+- Every card was freshly seeded into a new app-data folder.
+
+Shots are in `shots-bdobb-eleventh/`. They are window captures only.
+
+## Access
+
+I requested access to the QA app once, after it was built and running. The request timed out with no answer. The tool's answer said not to request again until the user replies in chat, so I did not make the second request the brief allowed. That leaves every pointer item NOT MEASURED.
+
+## Results
+
+**B1: PASS.** One seeded default card (AAPL, 1d, `sma:period=20,rsi:period=14`) draws candles, SMA(20), volume and RSI(14). It shows "Live", "stream + stream" and "4 series · 8 tools". Shot: `B1-default-card.png`.
+- Note: in BDOBB each of the three panes has its own time axis, so there are three. In FINOS the default card has one time axis under the last pane. This is visible in `B1-default-card.png` and `B7-one-card.png`.
+
+**B2: NOT MEASURED.** No access.
+
+**B3: NOT MEASURED.** No access.
+
+**B4: NOT MEASURED.** No access.
+
+**B5: NOT MEASURED.** No access.
+
+**B6 (a), (b), (c): NOT MEASURED.** No access.
+
+**B7: MEASURED.** I used the earlier runs' measure.sh: CPU seconds of the app's own processes (the app plus its WebKit processes) over 180 s, starting 60 s after launch, as percent of one core.
+
+| Cards | App processes total | WebContent | GPU | App | Networking |
+|---|---|---|---|---|---|
+| 1 default card (AAPL 1d) | 0.5% | 0.3% | 0.1% | 0.2% | 0.0% |
+| 8 cards at 10x14 (AAPL, MSFT, TSLA, BTC-USD, ETH-USD, AAPL, MSFT, TSLA; 1d) | 18.4% | 10.0% | 6.8% | 1.2% | 0.3% |
+
+- One-card container CPU: live-grid 6.0%, kdb 1.1%, api 0.3%, arts-charts 0.2%, gateway 0.0%.
+- Eight-card container CPU: live-grid 14.0%, kdb 17.7%, arts-charts 6.5%, gateway 0.7%, api 0.4%.
+- All eight cards drew and showed "Live". Shots: `B7-one-card.png`, `B7-eight-cards.png`.
+- It is Saturday, so AAPL had no new ticks. The single-card figure is an idle US-equity card. The eight-card set includes two crypto cards, which do tick.
+- The live-grid log has no line containing "lease" for the eight-card window, so I could not confirm the lease from the logs.
+
+## Defects
+
+None measured. The three time axes in B1 are a difference from FINOS and from the B4 expectation ("one time axis"). B4 itself was not measured.
+
+## Teardown
+
+- The app has quit, and the stack is down with its volumes removed.
+- The four images, the app's data folders and all build folders are removed.
+- WIDGET and STACK are clean at their heads.
+- HOST's branch moved to d678698e during the run, and HOST has two modified files from another session. I made no writes to HOST, and this build is from e8649df3.
+- The Funnel still points at port 18091.

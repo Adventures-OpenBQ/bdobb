@@ -13,8 +13,8 @@ vi.mock("../saveTextFile", () => ({ saveBinaryFile }));
 vi.mock("../logger", () => ({ logError }));
 vi.mock("./packages", async (actual) => ({ ...(await actual<object>()), loadAsset }));
 
-vi.mock("../dataClient", () => ({ postWidgetQuery: vi.fn(), fetchWidgetPath: vi.fn() }));
-import { fetchWidgetPath, postWidgetQuery } from "../dataClient";
+vi.mock("../dataClient", () => ({ postWidgetQuery: vi.fn() }));
+import { postWidgetQuery } from "../dataClient";
 import type { BackendConfig, WidgetDef } from "../types";
 import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
 import { BundleIntegrityError } from "./packages";
@@ -85,7 +85,6 @@ describe("brief", () => {
   test("capabilities lists implemented commands", () => {
     const every = [...ALL, "core:proxy:call", "core:backend:call", "core:data:query", "core:presets", "core:dashboard:add-widget"];
     expect(capabilitiesTrait(every)).toEqual([
-      "core:backend:call",
       "core:clipboard:write",
       "core:data:query",
       "core:default",
@@ -150,25 +149,17 @@ describe("core:data:query", () => {
   });
 });
 
-describe("chart data reads", () => {
-  test("uses the card backend and accepts only supported parameters and routes", async () => {
-    const backend = { id: "charts" } as BackendConfig;
-    const allowed = { ...ctx, permissions: ["core:backend:call"], backend };
-    vi.mocked(fetchWidgetPath).mockResolvedValue({ bars: [] });
-    const msg = { path: "series", params: { symbol: "MSFT" } };
-    await expect(dispatchCommand(allowed, "core:backend:call", msg)).resolves.toEqual({ value: { bars: [] } });
-    expect(fetchWidgetPath).toHaveBeenCalledWith(backend, "series", { symbol: "MSFT" });
-    await expect(dispatchCommand(ctx, "core:backend:call", msg)).rejects.toMatchObject({ code: "not_granted" });
-    await expect(dispatchCommand(allowed, "core:backend:call", { path: "/other" })).rejects.toMatchObject({ code: "out_of_scope" });
-    await expect(dispatchCommand(allowed, "core:backend:call", { ...msg, params: { other: "1" } })).rejects.toMatchObject({ code: "invalid_args" });
-    expect(fetchWidgetPath).toHaveBeenCalledTimes(1);
-  });
+// BDOBB's chart-GET meaning is removed and FINOS's own is not offered, so the name is left unimplemented.
+test("core:backend:call is unavailable", async () => {
+  const granted = { ...ctx, permissions: ["core:backend:call"] };
+  await expect(dispatchCommand(granted, "core:backend:call", { path: "series", params: {} })).rejects.toMatchObject({ code: "unavailable" });
+  expect(capabilitiesTrait(["core:backend:call", "core:data:query"])).toEqual(["core:data:query", "core:default"]);
 });
 
 describe("capabilities", () => {
   test("a widget requesting a stream still gets its polling capability on this host", async () => {
     ctx.permissions = ["core:backend:call", "core:backend:stream", "stream:chart-stream", "stream:study-series"];
-    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:backend:call", "core:default"]);
+    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:default"]);
     for (const verb of ["open", "send", "close"])
       await expect(dispatchCommand(ctx, `core:backend:stream:${verb}`, {})).rejects.toMatchObject({ code: "unavailable" });
   });
