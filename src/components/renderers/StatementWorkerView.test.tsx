@@ -37,3 +37,12 @@ it('reads a plain backend response as the whole answer: no completeness banner',
   await waitFor(() => expect(registered.inputs).toHaveLength(1));
   expect(registered.inputs[0]).toMatchObject({ completeness: { kind: 'complete', warnings: [] } });
 });
+it('identifies the retained worker snapshot while the remounted source is fetching', async () => {
+  state.load.mockResolvedValue(snapshot(state.view.active));
+  const props = {dashboardId:'d', widgetId:'cash', owned:true, data:null, collapsed:new Set<string>(), onToggle:() => {}};
+  const view = render(<StatementWorkerView {...props} sourceLoading/>);
+  await waitFor(() => expect(screen.queryByText('Loading Statement…')).not.toBeInTheDocument());
+  expect(screen.getByText('Updating Statement — showing completed data (stale).')).toBeVisible();
+  view.rerender(<StatementWorkerView {...props} sourceLoading={false}/>);
+  expect(screen.queryByText('Updating Statement — showing completed data (stale).')).not.toBeInTheDocument();
+});

@@ -35,7 +35,7 @@ const stores: ReturnType<typeof createTableExecutionStore>[] = [];
 function open(saved: Dashboard = dashboard) {
   const store = createTableExecutionStore({
     executor: id => createWorkerExecutor(id, () => new WorkerBoundary() as unknown as Worker),
-    source: card => card.id === source.id ? backendTableSource(card) : undefined,
+    source: (card, dashboardId) => card.id === source.id ? backendTableSource(card, dashboardId) : undefined,
   });
   stores.push(store);
   store.setBackendRows(saved.id,source.id,rows());

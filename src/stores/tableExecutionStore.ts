@@ -11,6 +11,7 @@ import { validateLinkedBindings } from '../lib/tableModel/linkedBindings';
 import type { TableCommitGuard } from './dashboardStore';
 import type { Dashboard, DashboardCard, PivotConfig, TableSort, TableSpec } from '../lib/types';
 import { fitsTableWorker, isBackendTable, isManagedTable, isWorkerTableProducer } from "../lib/tableExecution/eligibility";
+import { logError } from "../lib/logger";
 import { datasetFromRows } from "../lib/localTableData";
 import { tableColumns, tableRows } from "../lib/tableColumns";
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
@@ -82,25 +83,25 @@ export type ExecutionDependencies = {
   managedProvider?: (card: DashboardCard) => ExecutionProvider;
   executor?: (id: string) => LocalWorkerExecutor;
   engine?: TableEngine;
-  source: (card: DashboardCard) => SourceAdapter | undefined;
+  source: (card: DashboardCard, dashboardId: string) => SourceAdapter | undefined;
   reconcileSelection?: (dashboardId: string, widgetId: string, definition: TableDefinition, selection: SelectionSpec, guard: TableCommitGuard) => Promise<boolean>;
 };
 /**
  * The rows each backend table card fetched, handed over by its WidgetCard so
  * the worker never fetches a second time. `ready` settles on the first rows.
  */
-const backendRows = new Map<string, { data?: unknown; ready: Promise<void>; resolve: () => void;
+const backendRows = new Map<string, { data?: unknown; finishLabels?: () => Promise<unknown>; ready: Promise<void>; resolve: () => void;
   // A translated AG Grid card hands these over WITH its rows: the spec the
   // worker builds its dataset from, and a starting pivot/sorting that apply
   // only while the card has none of its own.
   spec?: TableSpec; pivot?: PivotConfig; sorting?: TableSort[] }>();
-function rowsEntry(id: string) {
-  let entry = backendRows.get(id);
+function rowsEntry(key: string) {
+  let entry = backendRows.get(key);
   if (!entry) {
     let resolve!: () => void;
     const ready = new Promise<void>(r => { resolve = r; });
     entry = { ready, resolve };
-    backendRows.set(id, entry);
+    backendRows.set(key, entry);
   }
   return entry;
 }
@@ -137,17 +138,17 @@ function defaultSorting(card: DashboardCard, table: TableDefinition['table'], su
  * Built the same way whether a definition is first created in syncDashboard
  * or rebuilt in setBackendRows once the suggestion arrives with the rows.
  */
-function buildDefinition(card: DashboardCard): TableDefinition {
+function buildDefinition(card: DashboardCard, dashboardId: string): TableDefinition {
   const base = card.table ?? card.tableDefinition?.table ?? {};
   const rest = card.tableDefinition ?? { search: '' };
   if (!isBackendTable(card)) return { ...rest, table: base };
-  const entry = backendRows.get(card.id);
+  const entry = backendRows.get(JSON.stringify([dashboardId, card.id]));
   const spec = entry?.spec ?? useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table;
   return { ...rest, table: defaultSorting(card, defaultPivot(card, defaultHidden(card, base, spec), entry?.pivot), entry?.sorting) };
 }
-export function backendTableSource(card: DashboardCard): SourceAdapter {
+export function backendTableSource(card: DashboardCard, dashboardId: string): SourceAdapter {
   return { async acquire() {
-    const entry = rowsEntry(card.id);
+    const entry = rowsEntry(JSON.stringify([dashboardId, card.id]));
     await entry.ready;
     // The card's own fetch failed: its children must not keep the previous rows.
     if (entry.data instanceof Error) throw entry.data;
@@ -407,7 +408,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
           }
         }
         else {
-          const source = deps.source(node.card);
+          const source = deps.source(node.card, d);
           if (!source) {
             unavailable(node, 'unavailable', 'Source unavailable; choose a source');
             return;
@@ -544,13 +545,13 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
           node.acquisition = undefined;
           disposeNode(node);
           runtime.nodes.delete(id);
-          backendRows.delete(id);
+          backendRows.delete(JSON.stringify([dashboard.id, id]));
           for (const child of runtime.nodes.values())
             if (child.card.linkedSource?.sourceWidgetId === id)
               invalidate(runtime, child.card.id);
         }
       for (const card of cards) {
-        const existing = runtime.nodes.get(card.id), definition:TableDefinition = buildDefinition(card), selection = card.tableSelection ?? { kind: 'none' };
+        const existing = runtime.nodes.get(card.id), definition:TableDefinition = buildDefinition(card, dashboard.id), selection = card.tableSelection ?? { kind: 'none' };
         const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
         if (!existing)
           runtime.nodes.set(card.id, { card: structuredClone(card), runtimeParams:emptyRuntime, groupCandidates:snapshotCandidates(baseline.candidates),groupDiagnostics:baseline.diagnostics, acquired: false, version: 0, view: { status: 'pending', requested: { widgetId: card.id, input: 0, model: 1, output: 1 }, definition: structuredClone(definition), selection: structuredClone(selection), stale: false } });
@@ -573,6 +574,10 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             existing.view = { ...existing.view, definition: structuredClone(nextDefinition), selection: structuredClone(nextSelection) };
           }
           if(sourceChanged && existing.managed){disposeNode(existing);existing.executor=undefined;existing.managed=undefined;}
+          if (sourceChanged) {
+            const entry = backendRows.get(JSON.stringify([dashboard.id, card.id]));
+            if (entry) entry.finishLabels = undefined;
+          }
           if (sourceChanged || modelChanged || runtimeChanged || groupsChanged)
             invalidate(runtime, card.id, sourceChanged);
           if (!card.linkedChart && !isWorkerTableProducer(card)) {
@@ -607,10 +612,30 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
      * A backend table card's newly fetched rows, with the starting spec/pivot/
      * sorting a translated AG card carries. A change re-acquires the table.
      */
-    setBackendRows(d: string, id: string, data: unknown, defaults?: { spec?: TableSpec; pivot?: PivotConfig; sorting?: TableSort[] }) {
-      const entry = rowsEntry(id);
+    setBackendRows(d: string, id: string, data: unknown, defaults?: { spec?: TableSpec; pivot?: PivotConfig; sorting?: TableSort[]; finishLabels?: () => Promise<unknown> }): (() => void) | void {
+      const finishLabels = defaults?.finishLabels;
+      const key = JSON.stringify([d, id]);
+      const entry = rowsEntry(key);
+      entry.finishLabels = finishLabels;
+      // The component normally publishes corrected rows itself. Once detached,
+      // it can finish only the dataset still owned by this dashboard and card.
+      const onDetach = finishLabels && (() => {
+        const current = () => backendRows.get(key) === entry && entry.data === data && entry.finishLabels === finishLabels;
+        // React may replace this hand-off during the same effect flush.
+        queueMicrotask(async () => {
+          if (!current()) return;
+          try {
+            const corrected = await finishLabels();
+            if (current() && corrected !== data) api.setBackendRows(d, id, corrected);
+          } catch (error) {
+            if (current()) void logError(`Could not finish fiscal labels for table ${id}: ${String(error)}`);
+          } finally {
+            if (current()) entry.finishLabels = undefined;
+          }
+        });
+      });
       const defaultsSame = sameConfig(entry.spec, defaults?.spec) && sameConfig(entry.pivot, defaults?.pivot) && sameConfig(entry.sorting, defaults?.sorting);
-      if ('data' in entry && entry.data === data && defaultsSame) return;
+      if ('data' in entry && entry.data === data && defaultsSame) return onDetach;
       const replaced = 'data' in entry;
       entry.data = data;
       entry.spec = defaults?.spec; entry.pivot = defaults?.pivot; entry.sorting = defaults?.sorting;
@@ -620,15 +645,16 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       // the acquisition already pending on `ready` reads this fresh definition
       // once resolved, so no invalidation (which would abort it) is needed.
       if (node) {
-        const rebuilt = buildDefinition(node.card);
+        const rebuilt = buildDefinition(node.card, d);
         if (!sameConfig(node.view.definition, rebuilt)) node.view = { ...node.view, definition: rebuilt };
       }
       entry.resolve();
       // A node that failed on the previous rows (too large, fetch error) retries on new ones.
-      if (!replaced || !runtime || !node || (!node.acquired && !node.acquisition && !node.view.error)) return;
+      if (!replaced || !runtime || !node || (!node.acquired && !node.acquisition && !node.view.error)) return onDetach;
       invalidate(runtime, id, true);
       emit();
       void ensure(d, id);
+      return onDetach;
     },
     ensureTable(d: string, id: string) {
       void ensure(d, id);
@@ -725,7 +751,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
           return preview.columns;
         }finally{session.result.dispose();}
       }
-      const source = deps.source(node.card);
+      const source = deps.source(node.card, d);
       if (!source) throw new Error('Source schema unavailable');
       const executor = makeExecutor(id);
       try {
@@ -808,7 +834,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         node.acquisition?.controller.abort();
         node.acquisition = undefined;
         disposeNode(node);
-        backendRows.delete(node.card.id);
+        backendRows.delete(JSON.stringify([d, node.card.id]));
       }
       runtime.nodes.clear();
       runtime.seen.clear();
@@ -832,14 +858,14 @@ export const tableExecutionStore = createTableExecutionStore({
   reconcileSelection: async (d, id, definition, selection, guard) => {
     const { useDashboardStore } = await import('./dashboardStore');
     return useDashboardStore.getState().commitTableDefinition(d, id, definition, selection, guard);
-  }, source: card => card.widgetId === LOCAL_TABLE_ID && !card.linkedSource ? { async acquire(signal) {
+  }, source: (card, dashboardId) => card.widgetId === LOCAL_TABLE_ID && !card.linkedSource ? { async acquire(signal) {
       const bytes = await readLocalFile(card.params.file);
       if (signal.aborted)
         throw new DOMException('Aborted', 'AbortError');
       const backendId = card.params.fiscalYearEndBackend;
       const backend = backendId ? useBackendsStore.getState().backends.find(b => b.id === backendId) : undefined;
       return { kind: 'file', name: card.params.file, bytes, ...(backend ? { yearEnds: (symbols: string[]) => statementYearEnds(backend, symbols) } : {}) };
-    } } : isBackendTable(card) ? backendTableSource(card) : undefined });
+    } } : isBackendTable(card) ? backendTableSource(card, dashboardId) : undefined });
 export type TableExecutionStore = ReturnType<typeof createTableExecutionStore>;
 
 /** Release store waiters immediately even when a native read ignores cancellation. */

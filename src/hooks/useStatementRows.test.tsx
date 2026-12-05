@@ -21,7 +21,7 @@ describe("useStatementRows", () => {
   it("relabels a statement's rows from the year end; raw until it is known", async () => {
     fetchFiscalYearEnd.mockResolvedValue({ fiscalYearEnd: "September" });
     const { result } = renderHook(() => useStatementRows(statement, backend, query, raw));
-    expect(result.current).toEqual({ data: raw, asReported: false });
+    expect(result.current).toEqual({ data: raw, asReported: false, finishLabels: expect.any(Function) });
     await waitFor(() => expect(result.current.data).not.toBe(raw));
     expect(result.current).toEqual({ data: [{ ...raw[0], fiscal_period: "FQ1", fiscal_year: "FY2026" }], asReported: false });
   });
@@ -31,6 +31,18 @@ describe("useStatementRows", () => {
     const { result } = renderHook(() => useStatementRows(statement, backend, query, raw));
     await waitFor(() => expect(result.current.asReported).toBe(true));
     expect(result.current.data).toEqual(raw);
+  });
+
+  it("keeps the detached response intact when its shared lookup fails", async () => {
+    let fail!: (err: Error) => void;
+    fetchFiscalYearEnd.mockImplementation(() => new Promise((_resolve, reject) => { fail = reject; }));
+    const { result, unmount } = renderHook(() => useStatementRows(statement, backend, query, raw));
+    const finish = result.current.finishLabels!;
+    unmount();
+    const settled = finish();
+    await waitFor(() => expect(fetchFiscalYearEnd).toHaveBeenCalledTimes(1));
+    fail(new Error("provider unavailable"));
+    expect(await settled).toBe(raw);
   });
 
   it("passes a non-statement widget's rows through without a lookup", () => {

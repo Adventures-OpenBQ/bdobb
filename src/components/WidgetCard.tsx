@@ -517,9 +517,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // an ordinary table hands the rows over exactly as before (no 4th argument).
     else if (agOk && status === "ready" && data !== null) {
       if (ag) tableExecutionStore.setBackendRows(dashboardId, card.id, data, { spec: ag.table, pivot: ag.pivot, sorting: ag.sorting });
+      else if (fiscalRows.finishLabels) return tableExecutionStore.setBackendRows(dashboardId, card.id, data, { finishLabels: fiscalRows.finishLabels });
       else tableExecutionStore.setBackendRows(dashboardId, card.id, data);
     }
-  }, [dashboardId, backendSource, agOk, card.id, data, status, failed, error, ag]);
+  }, [dashboardId, backendSource, agOk, card.id, data, status, failed, error, ag, fiscalRows.finishLabels]);
 
   const managedTable = isManagedTable(card);
   const modes: ViewMode[] = useMemo(() => availableViews(widget ? { ...widget, table: tableSpec } : widget, data, { linkedSource: card.linkedSource }), [widget, data, tableSpec, card.linkedSource]);
