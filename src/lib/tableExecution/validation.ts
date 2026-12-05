@@ -29,7 +29,7 @@ function dataset(v: unknown): void {
   optional(f, "lastSuccessAt", finite); optional(f, "error", text); optional(f, "diagnostics", x => array(x, text));
 }
 function scoped(v: Obj): void { if (!["input", "filtered", "selected", "presented"].includes(String(v.scope))) fail("Invalid scope"); cloneRecord(v.values); optional(v, "empty", bool); optional(v, "cellErrors", cellErrors); optional(v, "members", x => array(x, x => {const m = obj(x); str(m.key); text(m.label); cloneValue(m.value); count(m.count);})); }
-function columns(v: unknown): void { if (!Array.isArray(v)) fail("Expected columns"); v.forEach(x => { const c = obj(x); text(c.id); text(c.label); optional(c, "sourceFieldId", text); optional(c, "sourceBindingId", text); optional(c, "measureId", str); optional(c, "dtype", x => choice(x, ["text", "number", "boolean", "date", "dateString", "object"])); optional(c, "aggregation", x => choice(x, AGG_NAMES)); optional(c, "analytical", analyticalColumn); optional(c, "metadata", cloneRecord); optional(c, "splitPath", groupMembers); optional(c, "format", x => { const f = obj(x); optional(f, "formatterFn", x => choice(x, ["int", "none", "percent", "normalized", "normalizedPercent", "dateToYear"])); optional(f, "decimalPlaces", finite); }); }); }
+function columns(v: unknown): void { if (!Array.isArray(v)) fail("Expected columns"); v.forEach(x => { const c = obj(x); text(c.id); text(c.label); optional(c, "sourceFieldId", text); optional(c, "sourceBindingId", text); optional(c, "measureId", str); optional(c, "dtype", x => choice(x, ["text", "number", "boolean", "date", "dateString", "object"])); optional(c, "aggregation", x => choice(x, AGG_NAMES)); optional(c, "analytical", analyticalColumn); optional(c, "metadata", cloneRecord); optional(c, "splitPath", groupMembers); optional(c, "format", x => { const f = obj(x); optional(f, "formatterFn", x => choice(x, ["int", "none", "percent", "normalized", "normalizedPercent", "dateToYear", "currency"])); optional(f, "decimalPlaces", finite); optional(f, "currency", text); }); }); }
 function dataRows(v: unknown): void { if (!Array.isArray(v)) fail("Expected rows"); v.forEach(x => { const r = obj(x); str(r.id); obj(r.values); optional(r, "groupPath", groupMembers); optional(r, "cellErrors", cellErrors); optional(r, "cellFormats", value => cellFormats(value, obj(r.values))); }); }
 
 function text(v: unknown): void { if (typeof v !== "string") fail("Expected string"); }
@@ -246,7 +246,7 @@ export function validateExecutionRequest(raw: unknown): ExecutionRequest {
     case "rows": { const r = obj(v.request); strings(r.groupPath); count(r.offset); count(r.limit); break; }
     case "facets": str(v.categoryId); break;
     case "chartData": fieldNames(v.fields); break;
-    case "presented": str(v.transferId); optional(v, "ignoreSelection", bool); break;
+    case "presented": str(v.transferId); optional(v, "ignoreSelection", bool); optional(v, "source", bool); break;
     case "cancel": str(v.targetRequestId); break;
     case "inspect": inspectionRequest(v); break;
     case "inputSchema": case "totals": case "dispose": break;
@@ -315,8 +315,9 @@ function cellFormats(value: unknown, values: Obj): void {
   for (const [id, raw] of Object.entries(formats)) {
     boundedText(id); if (!Object.hasOwn(values, id)) fail('Cell format has no delivered value');
     const format = obj(raw);
-    if (Object.keys(format).some(key => !['formatterFn', 'decimalPlaces'].includes(key))) fail('Unexpected cell format field');
-    optional(format, 'formatterFn', fn => choice(fn, ['int', 'none', 'percent', 'normalized', 'normalizedPercent', 'dateToYear']));
+    if (Object.keys(format).some(key => !['formatterFn', 'decimalPlaces', 'currency'].includes(key))) fail('Unexpected cell format field');
+    optional(format, 'formatterFn', fn => choice(fn, ['int', 'none', 'percent', 'normalized', 'normalizedPercent', 'dateToYear', 'currency']));
+    optional(format, 'currency', text);
     optional(format, 'decimalPlaces', n => { count(n); if (n > 100) fail('Cell format precision exceeds limit'); });
   }
 }

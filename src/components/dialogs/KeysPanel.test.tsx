@@ -115,6 +115,119 @@ beforeEach(() => {
 });
 
 describe("KeysPanel", () => {
+  it.each(["individual first", "full first"])("preserves both providers during overlapping checks: %s", async (order) => {
+    connectKeyMaint();
+    const rows = [keysPayload.rows[0], { provider: "FRED", env_var: "FRED_API_KEY", status: "set" }];
+    fetchWidgetData.mockResolvedValueOnce({ tier: 3, rows });
+    let finishFull!: (reply: unknown) => void;
+    let finishIndividual!: (reply: unknown) => void;
+    fetchWidgetData.mockImplementationOnce(() => new Promise((resolve) => { finishFull = resolve; }));
+    testProviderKey.mockImplementationOnce(() => new Promise((resolve) => { finishIndividual = resolve; }));
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Check all providers" }));
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    const newer = { kind: "credential", result: "ok", detail: "individual result", usage: { used: 7, limit: 100, window: "day" } };
+    const full = { tier: 3, rows: [
+      { ...rows[0], test: { result: "auth_failed", detail: "older result" } },
+      { ...rows[1], test: { result: "ok", detail: "other provider refreshed" } },
+    ] };
+    if (order === "individual first") {
+      await act(async () => finishIndividual({ test: newer, checks: [newer] }));
+      await act(async () => finishFull(full));
+    } else {
+      await act(async () => finishFull(full));
+      await act(async () => finishIndividual({ test: newer, checks: [newer] }));
+    }
+    expect(screen.getByText("7 of 100 calls today (7.0%)")).toBeInTheDocument();
+    expect(screen.getByText("other provider refreshed")).toBeInTheDocument();
+    expect(fetchWidgetData).toHaveBeenCalledTimes(2);
+    expect(testProviderKey).toHaveBeenCalledTimes(1);
+    expect(useProviderKeysStore.getState().probe).toMatchObject({ fmp: "green", fred: "green" });
+  });
+
+  it.each(["initial", "wrapped", "flat"])("renders structured check input safely: %s", async (entry) => {
+    connectKeyMaint();
+    const malformed = { result: "error", detail: { message: "must-stay-private" }, code: ["http_auth"], checked_at: {} };
+    const valid = { kind: "credential", result: "ok", detail: "HTTP 200", usage: { used: 3, limit: 100, window: "day" } };
+    const checks = [{}, { result: {}, kind: "connectivity" }, { result: "bad-private-result", kind: "connectivity" }, valid];
+    const reply = { test: malformed, checks };
+    fetchWidgetData.mockResolvedValue({ tier: 3, rows: [{ ...keysPayload.rows[0], ...(entry === "initial" ? reply : {}) }] });
+    testProviderKey.mockResolvedValue(entry === "flat" ? malformed : reply);
+    const { container } = render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    if (entry !== "initial") await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    expect(await screen.findByRole("button", { name: "Retest" })).toBeInTheDocument();
+    expect(screen.getAllByText("vendor returned an error").length).toBeGreaterThan(0);
+    expect(container.textContent).not.toMatch(/must-stay-private|bad-private-result|Connectivity check · undefined/);
+    if (entry !== "flat") {
+      expect(screen.getByText("3 of 100 calls today (3.0%)")).toBeInTheDocument();
+      expect(screen.getAllByText(/Credential check ·/)).toHaveLength(1);
+      expect(screen.queryByText(/Connectivity check ·/)).toBeNull();
+    }
+  });
+
+  it("does not apply a pending Test to a changed backend connection", async () => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue(keysPayload);
+    let finish: (reply: unknown) => void = () => {};
+    testProviderKey.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    const credential = { result: "ok", detail: "HTTP 200", kind: "credential", usage: { used: 5, limit: 100, window: "day" } };
+    fetchWidgetData.mockResolvedValue({ ...keysPayload, rows: [{ ...keysPayload.rows[0], checks: [credential] }] });
+    act(() => useBackendsStore.setState({ backends: [{ ...keysBackend, baseUrl: "http://other-key-maint.local" }] }));
+    await screen.findByText("5 of 100 calls today (5.0%)");
+    const stale = { ...credential, usage: { used: 99, limit: 100, window: "day" } };
+    await act(async () => { finish({ checks: [stale], test: stale }); });
+    expect(screen.getByText("5 of 100 calls today (5.0%)")).toBeInTheDocument();
+    expect(screen.queryByText("99 of 100 calls today (99.0%)")).not.toBeInTheDocument();
+  });
+
+  it("keeps the newest per-provider Test when replies finish out of order", async () => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue(keysPayload);
+    let finish: (reply: unknown) => void = () => {};
+    testProviderKey.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    const newer = { result: "ok", detail: "HTTP 200", kind: "credential", usage: { used: 7, limit: 100, window: "day" } };
+    testProviderKey.mockResolvedValueOnce({ checks: [newer], test: newer });
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    await screen.findByText("7 of 100 calls today (7.0%)");
+    const stale = { ...newer, usage: { used: 99, limit: 100, window: "day" } };
+    await act(async () => { finish({ checks: [stale], test: stale }); });
+    expect(screen.getByText("7 of 100 calls today (7.0%)")).toBeInTheDocument();
+  });
+
+  it("updates the valid provider when the backend includes a null sibling row", async () => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue({ ...keysPayload, rows: [null, ...keysPayload.rows] });
+    const credential = { result: "ok", detail: "HTTP 200", kind: "credential", usage: { used: 42, limit: 100, window: "day" } };
+    testProviderKey.mockResolvedValue({ checks: [credential], test: credential });
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    expect(await screen.findByText("42 of 100 calls today (42.0%)")).toBeInTheDocument();
+  });
+
+  it.each(["not a list", [null]])("opens provider Details safely with malformed checks: %j", async (checks) => {
+    connectKeyMaint();
+    fetchWidgetData.mockResolvedValue({ ...keysPayload, rows: [{ ...keysPayload.rows[0], checks }] });
+    render(<KeysPanel backendId="km" />);
+    await screen.findByRole("heading", { name: "FMP" });
+    await userEvent.click(screen.getByRole("button", { name: "Details for FMP" }));
+    expect(screen.getByRole("button", { name: "Test" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "API usage" })).not.toBeInTheDocument();
+  });
+
   it("cancels an in-flight provider status read on unmount", async () => {
     connectKeyMaint();
     fetchWidgetData.mockReturnValueOnce(new Promise(() => {}));

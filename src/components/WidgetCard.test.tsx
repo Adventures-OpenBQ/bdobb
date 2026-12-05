@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 // The Export menu goes through the native save dialog. Nothing else on this
@@ -21,6 +21,19 @@ vi.mock("xlsx", () => ({
   },
   write: () => new Uint8Array([0x50, 0x4b, 0x03, 0x04]).buffer,
 }));
+
+// WRAPPED, not replaced: the real renderer still runs, and the card's props to it are recorded.
+const pipProps = vi.hoisted(() => vi.fn());
+vi.mock("./renderers/PictureInPictureRenderer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./renderers/PictureInPictureRenderer")>();
+  return {
+    ...actual,
+    PictureInPictureRenderer: (props: Parameters<typeof actual.PictureInPictureRenderer>[0]) => {
+      pipProps(props);
+      return actual.PictureInPictureRenderer(props);
+    },
+  };
+});
 
 // REPLACED like RssRenderer: the real one opens a websocket. What the card
 // owes it is five props, and this makes them observable.
@@ -81,6 +94,21 @@ vi.mock("../lib/dataClient", async (importOriginal) => {
  */
 const cellClick = { paramName: "symbol", value: "MSFT", forceUpdate: false };
 const CELL_CLICK_DEFAULT = { ...cellClick };
+
+// The renderer's protocol has its own tests; expose a map selection here to
+// exercise the real card/store/group path rather than jsdom iframe isolation.
+vi.mock("./renderers/PluginRenderer", () => ({
+  PluginRenderer: (props: { params: Record<string, string>; onApplyParams: (edits: Record<string, string>) => Promise<void> }) => (
+    <div>
+      <span data-testid="map-effective-params">{JSON.stringify(props.params)}</span>
+      <button aria-label="Select map point" onClick={() => void props.onApplyParams({ symbol: "MSFT", undeclared: "ignored" })} />
+      <button aria-label="Select and clear map point" onClick={() => {
+        void props.onApplyParams({ symbol: "MSFT" });
+        void props.onApplyParams({ symbol: "AAPL" });
+      }} />
+    </div>
+  ),
+}));
 
 // Wraps the REAL renderer -- every other test in this file still exercises the
 // genuine one, table.widget-table included -- and adds the one thing jsdom
@@ -250,7 +278,7 @@ vi.mock("../lib/plotly", () => ({
   renderPlot: () => Promise.resolve(),
   purgePlot: () => {},
   resizePlot: () => {},
-  REGISTERED_TRACE_TYPES: new Set(["scatter", "candlestick", "bar"]),
+  REGISTERED_TRACE_TYPES: new Set(["scatter", "candlestick", "bar", "heatmap", "surface"]),
 }));
 
 // jsdom implements no ResizeObserver; ChartRenderer needs one to mount at
@@ -270,6 +298,7 @@ import { UNRESOLVED_BACKEND_ID } from "../lib/appsJson";
 import { __failPath, __read, __readBytes, __reset, __seed, __writes } from "../test/memfs";
 import { __resetLoggerForTests, logInfo } from "../lib/logger";
 import { DEFAULT_SETTINGS } from "../lib/settingsFile";
+import { normalizeWidgets } from "../lib/widgetsJson";
 import { NOTHING_TO_TRANSPOSE } from "../lib/transpose";
 import type { Dashboard, DashboardCard, WidgetDef } from "../lib/types";
 import { backend, card as makeCard, widget as makeWidget } from "../test/fixtures";
@@ -353,8 +382,8 @@ function renderReadyCard() {
 /** A resolved, ready table card with one visible param -- what the menu-order
  * and Parameters-popover tests need (hasControls, showsTable and canExport
  * all true). */
-function renderReadyTableCardWithParams() {
-  register({ type: "table", params: [{ paramName: "symbol", label: "Symbol", type: "text" }] });
+function renderReadyTableCardWithParams(laterRows = false) {
+  register({ type: "table", params: [{ paramName: "symbol", label: "Symbol", type: "text" }, ...(laterRows ? [{paramName: "market", label: "Market", type: "text", row: 1}] : [])] });
   const withParams = { ...card, params: { symbol: "AAPL" } };
   useWidgetData.mockReturnValue({ status: "ready", data: [{ symbol: "AAPL" }], retry: vi.fn() });
   useDashboardStore.setState({
@@ -408,6 +437,35 @@ beforeEach(() => {
 });
 
 describe("WidgetCard", () => {
+  it("keeps only row zero in the compact title and exposes later rows in the parameter card", async () => {
+    register(normalizeWidgets({w1: {name: "One", endpoint: "/a", params: [{paramName: "symbol", label: "Symbol", type: "text"}, {paramName: "start", label: "Start", type: "date", row: 1}]}}, "b1").widgets[0]);
+    useWidgetData.mockReturnValue({status: "ready", data: [], retry: vi.fn()});
+    useDashboardStore.setState({dashboards: [{id: "d1", name: "D", tabs: [{id: "t1", name: "Main", cards: [card]}]}], activeId: "d1", activeTabId: "t1"});
+    const {container} = render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-chips")).toContainElement(screen.getByLabelText("Symbol"));
+    expect(screen.queryByRole("textbox", {name: "Start"})).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", {name: "Show parameters"}));
+    expect(screen.getByRole("region", {name: "Parameters"})).toContainElement(screen.getByRole("textbox", {name: "Start"}));
+    expect(container.querySelector(".card-chips")).not.toContainElement(screen.getByRole("textbox", {name: "Start"}));
+    expect(screen.getAllByLabelText("Symbol")).toHaveLength(1);
+    expect(within(screen.getByRole("region", {name: "Parameters"})).queryByLabelText("Symbol")).toBeNull();
+  });
+
+  it("keeps row zero editable in the panel while title controls are collapsed", async () => {
+    register(normalizeWidgets({w1: {name: "One", endpoint: "/a", params: [{paramName: "symbol", label: "Symbol", type: "text"}, {paramName: "market", label: "Market", type: "text", row: 1}]}}, "b1").widgets[0]);
+    useSettingsStore.setState({settings: {...DEFAULT_SETTINGS, collapseWidgetControls: true}});
+    useDashboardStore.setState({dashboards: [{id: "d1", name: "D", tabs: [{id: "t1", name: "Main", cards: [card]}]}], activeId: "d1", activeTabId: "t1"});
+    const {container} = render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", {name: "Show parameters"}));
+    const panel = screen.getByRole("region", {name: "Parameters"});
+    expect(within(panel).getByLabelText("Symbol")).toBeInTheDocument();
+    expect(within(panel).getByLabelText("Market")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", {name: "Show widget controls"}));
+    expect(within(panel).queryByLabelText("Symbol")).toBeNull();
+    expect(container.querySelector(".card-chips")).toContainElement(screen.getByLabelText("Symbol"));
+    expect(within(panel).getByLabelText("Market")).toBeInTheDocument();
+  });
+
   it("renders the widget name as the drag handle", () => {
     register();
     render(<WidgetCard card={card} onRemove={vi.fn()} />);
@@ -1629,6 +1687,73 @@ describe("the clock built-in", () => {
 
     expect(screen.getByText("London")).toBeInTheDocument();
     expect(screen.queryByText(/No data for these parameters/)).not.toBeInTheDocument();
+  });
+});
+
+describe("the Picture in Picture built-in", () => {
+  it("dispatches to its renderer, which is a placeholder outside the macOS app", () => {
+    register({ id: "picture_in_picture", backendId: "builtin", type: "picture_in_picture", endpoint: "" });
+    useWidgetData.mockReturnValue({ status: "ready", data: null, retry: vi.fn() });
+    const c = { ...card, widgetId: "picture_in_picture", backendId: "builtin", params: { source: "Live TV" } };
+    useDashboardStore.setState({
+      dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [c] }] }],
+      activeId: "d1",
+      activeTabId: "t1",
+    });
+
+    render(<WidgetCard card={c} onRemove={vi.fn()} />);
+
+    // jsdom is not Tauri, so this is the web preview's placeholder, and no mute button.
+    expect(screen.getByText("Available in the macOS desktop app")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mute" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/No data for these parameters/)).not.toBeInTheDocument();
+  });
+});
+
+describe("the Picture in Picture built-in with collapsed controls", () => {
+  it("tells the renderer a menu is open while the collapsed controls are dropped down", async () => {
+    register({ id: "picture_in_picture", backendId: "builtin", type: "picture_in_picture", endpoint: "" });
+    useWidgetData.mockReturnValue({ status: "ready", data: null, retry: vi.fn() });
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, collapseWidgetControls: true } });
+    const c = { ...card, widgetId: "picture_in_picture", backendId: "builtin", params: {} };
+    useDashboardStore.setState({
+      dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [c] }] }],
+      activeId: "d1",
+      activeTabId: "t1",
+    });
+    pipProps.mockClear();
+    render(<WidgetCard card={c} onRemove={vi.fn()} />);
+    expect(pipProps.mock.lastCall?.[0].menuOpen).toBe(false);
+
+    await userEvent.click(screen.getByRole("button", { name: /show widget controls/i }));
+    expect(pipProps.mock.lastCall?.[0].menuOpen).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: /show widget controls/i }));
+    expect(pipProps.mock.lastCall?.[0].menuOpen).toBe(false);
+  });
+});
+
+describe("the Picture in Picture built-in in the docks", () => {
+  const pipCard = { ...card, widgetId: "picture_in_picture", backendId: "builtin", params: {} };
+  const dock = () => {
+    const docks = makeDefaultDocks();
+    useDashboardStore.setState({ docks: { ...docks, tabs: [{ ...docks.tabs[0], cards: [pipCard] }, docks.tabs[1]] } });
+    register({ id: "picture_in_picture", backendId: "builtin", type: "picture_in_picture", endpoint: "" });
+    useWidgetData.mockReturnValue({ status: "ready", data: null, retry: vi.fn() });
+    pipProps.mockClear();
+  };
+
+  it("hands a locked card's renderer read-only, so the live band never rewrites its height", () => {
+    dock();
+    render(<WidgetCard card={pipCard} dashboardId={DOCKS_ID} onRemove={vi.fn()} locked />);
+    expect(pipProps).toHaveBeenCalled();
+    expect(pipProps.mock.calls.every(([p]) => p.readOnly === true)).toBe(true);
+  });
+
+  it("hands the dock editor's card a writable renderer", () => {
+    dock();
+    render(<WidgetCard card={pipCard} dashboardId={DOCKS_ID} onRemove={vi.fn()} />);
+    expect(pipProps.mock.calls.every(([p]) => p.readOnly === false)).toBe(true);
   });
 });
 
@@ -4599,15 +4724,14 @@ describe("the ⋯ menu, v5.5.0 items", () => {
     ]);
   });
 
-  it("Parameters offers title controls when hidden from the title; Escape leaves it open", async () => {
-    renderReadyTableCardWithParams();
+  it("Parameters opens later rows in a docked panel with visible labels; Escape leaves it open", async () => {
+    renderReadyTableCardWithParams(true);
     await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Parameters" }));
 
     const dialog = screen.getByRole("region", { name: "Parameters" });
-    expect(within(dialog).queryByText("Symbol")).toBeNull();
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Display on title bar" }));
-    expect(within(dialog).getByText("Symbol")).toBeVisible();
+    expect(within(dialog).getByText("Market")).toBeVisible();
+    expect(within(dialog).queryByLabelText("Symbol")).toBeNull();
 
     // v5.5.1: docked and saved, so only its own toggles close it.
     await userEvent.keyboard("{Escape}");
@@ -4640,7 +4764,7 @@ describe("the ⋯ menu, v5.5.0 items", () => {
     renderReadyTableCardWithParams();
     expect(screen.queryByRole("region", { name: "Parameters" })).not.toBeInTheDocument();
     const show = screen.getByRole("button", { name: "Show parameters" });
-    expect(show.querySelector("svg")).not.toBeNull();
+    expect(show).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(show);
     expect(screen.getByRole("region", { name: "Parameters" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hide parameters" })).toHaveAttribute("aria-expanded", "true");
@@ -4683,17 +4807,14 @@ describe("the ⋯ menu, v5.5.0 items", () => {
     expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
   });
 
-  it("the panel's controls carry their own ids, distinct from the chips row's", async () => {
-    renderReadyTableCardWithParams();
+  it("the later-row panel controls carry their own ids, distinct from the title row", async () => {
+    renderReadyTableCardWithParams(true);
     await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Parameters" }));
 
     const dialog = screen.getByRole("region", { name: "Parameters" });
     expect(document.querySelectorAll(`[id="${CARD_ID}-symbol"]`)).toHaveLength(1);
-    expect(document.getElementById(`params-${CARD_ID}-symbol`)).toBeNull();
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Display on title bar" }));
-    expect(document.getElementById(`${CARD_ID}-symbol`)).toBeNull();
-    const popoverField = document.getElementById(`params-${CARD_ID}-symbol`);
+    const popoverField = document.getElementById(`params-${CARD_ID}-market`);
     expect(popoverField).not.toBeNull();
     expect(dialog.contains(popoverField)).toBe(true);
   });
@@ -4796,6 +4917,40 @@ describe("the ⋯ menu, v5.5.0 items", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Other › Play" }));
 
     expect(copyCardTo).toHaveBeenCalledWith(CARD_ID, "d2", "t3");
+  });
+
+  it("a sibling title edit does not reevaluate this card's data hook", async () => {
+    renderReadyCard();
+    const sibling={...card,id:"sibling"};
+    act(()=>useDashboardStore.setState(s=>({dashboards:s.dashboards.map(d=>({...d,tabs:d.tabs.map(tab=>({...tab,cards:[...tab.cards,sibling]}))}))})));
+    await act(async()=>{});useWidgetData.mockClear();
+    act(()=>useDashboardStore.setState(s=>({dashboards:s.dashboards.map(d=>({...d,tabs:d.tabs.map(tab=>({...tab,cards:tab.cards.map(c=>c.id==="sibling"?{...c,title:"Renamed"}:c)}))}))})));
+    expect(useWidgetData).not.toHaveBeenCalled();
+  });
+
+  it("a closed Copy-to menu does not subscribe the card to other dashboard edits", async () => {
+    renderReadyCard();
+    const other: Dashboard = {id:"d2",name:"Other",tabs:[{id:"t2",name:"Work",cards:[]}]};
+    act(() => useDashboardStore.setState(s => ({dashboards:[...s.dashboards,other]})));
+    await act(async () => {});
+    useWidgetData.mockClear();
+    act(() => useDashboardStore.setState(s => ({dashboards:s.dashboards.map(d => d.id === "d2" ? {...d,name:"Renamed"} : d)})));
+    expect(useWidgetData).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", {name:"Card menu"}));
+    await userEvent.click(screen.getByRole("menuitem", {name:"Copy to ▸"}));
+    expect(screen.getByRole("menuitem", {name:"Renamed"})).toBeInTheDocument();
+  });
+
+  it("open Copy-to targets stay current without reevaluating the card data hook", async () => {
+    renderReadyCard();
+    act(() => useDashboardStore.setState(s => ({dashboards:[...s.dashboards,{id:"d2",name:"Other",tabs:[{id:"t2",name:"Work",cards:[]}]}]})));
+    await userEvent.click(screen.getByRole("button", {name:"Card menu"}));
+    await userEvent.click(screen.getByRole("menuitem", {name:"Copy to ▸"}));
+    useWidgetData.mockClear();
+    act(() => useDashboardStore.setState(s => ({dashboards:s.dashboards.map(d => d.id === "d2" ? {...d,name:"Renamed",tabs:[...d.tabs,{id:"t3",name:"Added",cards:[]}]} : d)})));
+    expect(screen.getByRole("menuitem", {name:"Renamed › Added"})).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", {name:"Other"})).toBeNull();
+    expect(useWidgetData).not.toHaveBeenCalled();
   });
 
   // Copy to ▸ opens in place, a row per tab of every dashboard, so the menu
@@ -5545,9 +5700,11 @@ describe("WidgetCard locked", () => {
 // ruling 2026-10-07). It still needs the Pivot button to change its pivot.
 describe("a backend table on the table worker", () => {
   beforeEach(() => { worker.fits = true; return () => { worker.fits = false; }; });
+  const completedRequest = { dashboardId: "d1", cardId: card.id };
+  const acquisition = { endpoint: '/eodhd/etf/holdings', parameters: { symbol: 'FUND_A.US' }, retrievedAt: 2000 };
   function setUp(data: unknown) {
     register({ type: "table", table: { columns: [{ field: "asset", headerName: "Asset" }] } });
-    useWidgetData.mockReturnValue({ status: "ready", data, retry: vi.fn(), attempt: 0 });
+    useWidgetData.mockReturnValue({ status: "ready", data, acquisition, completedRequest, retry: vi.fn(), attempt: 0 });
     useDashboardStore.setState({
       dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [card] }] }],
       activeId: "d1",
@@ -5564,7 +5721,7 @@ describe("a backend table on the table worker", () => {
     const table = screen.getByTestId("local-table");
     expect(table).toHaveAttribute("data-runtime", card.id);
     expect(table).toHaveAttribute("data-spec", "yes");
-    expect(handOver).toHaveBeenCalledWith("d1", card.id, data, undefined, undefined);
+    expect(handOver).toHaveBeenCalledWith(completedRequest, data, acquisition);
     // The worker's drawer replaces the in-thread panel's button.
     expect(screen.getByRole("button", { name: "Pivot" })).toHaveAttribute("data-widget", card.id);
     handOver.mockRestore();
@@ -5579,7 +5736,7 @@ describe("a backend table on the table worker", () => {
     render(<WidgetCard card={card} onRemove={vi.fn()} />);
     expect(screen.queryByTestId("local-table")).toBeNull();
     expect(screen.getByRole("button", { name: "Pivot" })).toHaveAttribute("data-pivot", "off");
-    expect(handOver).toHaveBeenCalledWith("d1", card.id, data, undefined, undefined);
+    expect(handOver).toHaveBeenCalledWith(completedRequest, data, acquisition);
     handOver.mockRestore();
   });
 
@@ -5587,10 +5744,10 @@ describe("a backend table on the table worker", () => {
     const { tableExecutionStore } = await import("../stores/tableExecutionStore");
     const handOver = vi.spyOn(tableExecutionStore, "setBackendRows").mockImplementation(() => {});
     setUp([{ asset: "AAA", volume: 100 }]);
-    useWidgetData.mockReturnValue({ status, data: [{ asset: "OLD" }], error: "HTTP 404", retry: vi.fn(), attempt: 0 });
+    useWidgetData.mockReturnValue({ status, completedRequest, data: [{ asset: "OLD" }], error: "HTTP 404", retry: vi.fn(), attempt: 0 });
     render(<WidgetCard card={card} onRemove={vi.fn()} />);
     expect(handOver).toHaveBeenCalledTimes(1);
-    expect(handOver.mock.calls[0][2]).toEqual(new Error("HTTP 404"));
+    expect(handOver.mock.calls[0][1]).toEqual(new Error("HTTP 404"));
     handOver.mockRestore();
   });
 });
@@ -5636,6 +5793,72 @@ describe("Pivot on a backend table", () => {
     const c = setUp({ view: "transposed" });
     render(<WidgetCard card={c} onRemove={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "Pivot" })).toBeNull();
+  });
+});
+
+// A translated AG Grid widget is an ordinary backend table; an untranslatable
+// response is a plain raw card with none of the table affordances.
+describe("AG Grid widget as a backend table", () => {
+  const completedRequest = { dashboardId: "d1", cardId: card.id };
+  const rows = [{ region: "APAC", revenue: 100 }, { region: "EMEA", revenue: 50 }];
+  function renderAg(data: unknown, type = "aggrid-table") {
+    worker.fits = false; // in-thread path: the toolbar's Pivot/Filter live there
+    register({ type });
+    useWidgetData.mockReturnValue({ status: "ready", completedRequest, data, retry: vi.fn(), attempt: 0 });
+    useDashboardStore.setState({
+      dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [card] }] }],
+      activeId: "d1",
+      activeTabId: "t1",
+    });
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+  }
+
+  it("a mappable response shows the same Pivot, Filter rows and Columns items as a type:table widget", async () => {
+    renderAg(rows);
+    expect(screen.getByRole("button", { name: "Pivot" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter rows" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    expect(screen.getByRole("menuitem", { name: /^Columns/ })).toBeInTheDocument();
+    expect(screen.queryByTestId("raw-json")).toBeNull();
+  });
+
+  it("a type:table widget with the same rows shows those same affordances (the control)", async () => {
+    renderAg(rows, "table");
+    expect(screen.getByRole("button", { name: "Pivot" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter rows" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    expect(screen.getByRole("menuitem", { name: /^Columns/ })).toBeInTheDocument();
+  });
+
+  it("an untranslatable response shows the raw view with none of them, and feeds the worker nothing", async () => {
+    const { tableExecutionStore } = await import("../stores/tableExecutionStore");
+    const handOver = vi.spyOn(tableExecutionStore, "setBackendRows").mockImplementation(() => {});
+    renderAg({ not: "a grid" }); // a dict with no array-valued entries does not map
+    expect(screen.getByTestId("raw-json")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pivot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Filter rows" })).toBeNull();
+    expect(handOver).not.toHaveBeenCalled();
+    handOver.mockRestore();
+  });
+
+  it("a failed fetch hands the worker an Error, so linked children learn the AG source failed", async () => {
+    const { tableExecutionStore } = await import("../stores/tableExecutionStore");
+    const handOver = vi.spyOn(tableExecutionStore, "setBackendRows").mockImplementation(() => {});
+    worker.fits = false;
+    register({ type: "aggrid-table" });
+    // First-load failure: no rows yet, so the response does not translate (agOk
+    // false) -- the error must still reach the store.
+    useWidgetData.mockReturnValue({ status: "error", completedRequest, data: null, error: "HTTP 500", retry: vi.fn(), attempt: 0 });
+    useDashboardStore.setState({
+      dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [card] }] }],
+      activeId: "d1",
+      activeTabId: "t1",
+    });
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(handOver).toHaveBeenCalledTimes(1);
+    expect(handOver.mock.calls[0][1]).toEqual(new Error("HTTP 500"));
+    expect(screen.queryByRole("button", { name: "Pivot" })).toBeNull();
+    handOver.mockRestore();
   });
 });
 describe('managed SSRM consumer controls',()=>{
@@ -5766,6 +5989,240 @@ describe("fiscal labels on worker and server tables", () => {
   });
 });
 
+it('treats linked-chart source selection as saved Parameters, closed by default', async () => {
+  const {tableExecutionStore} = await import('../stores/tableExecutionStore');
+  const ensure = vi.spyOn(tableExecutionStore, 'ensureTable').mockImplementation(() => {});
+  try {
+    register({params: []});
+    const linked = {...card, linkedSource: {kind: 'widget' as const, sourceWidgetId: 'missing'}, linkedChart: {type: 'surface' as const, display: 'grouped' as const, measures: []}};
+    useDashboardStore.setState({dashboards: [{id: 'd1', name: 'D', tabs: [{id: 't1', name: 'Main', cards: [linked]}]}], activeId: 'd1', activeTabId: 't1'});
+    render(<WidgetCard card={linked} onRemove={vi.fn()}/>);
+    expect(screen.queryByRole('region', {name: 'Parameters'})).toBeNull();
+    expect(screen.queryByRole('button', {name: 'Choose source'})).toBeNull();
+    await userEvent.click(screen.getByRole('button', {name: 'Show parameters'}));
+    expect(within(screen.getByRole('region', {name: 'Parameters'})).getByRole('button', {name: 'Choose source'})).toBeVisible();
+    await waitFor(() => expect(useDashboardStore.getState().dashboards[0].tabs[0].cards[0].paramsOpen).toBe(true));
+    await userEvent.click(screen.getByRole('button', {name: 'Hide parameters'}));
+    expect(screen.queryByRole('button', {name: 'Choose source'})).toBeNull();
+    await waitFor(() => expect(useDashboardStore.getState().dashboards[0].tabs[0].cards[0]).not.toHaveProperty('paramsOpen'));
+  } finally {ensure.mockRestore();}
+});
+
+it('keeps a saved linked-chart configuration hidden while its card is locked', async () => {
+  const {tableExecutionStore} = await import('../stores/tableExecutionStore');
+  const ensure = vi.spyOn(tableExecutionStore, 'ensureTable').mockImplementation(() => {});
+  try {
+    register({params: []});
+    const linked = {...card, paramsOpen: true, linkedSource: {kind: 'widget' as const, sourceWidgetId: 'missing'}, linkedChart: {type: 'surface' as const, display: 'grouped' as const, measures: []}};
+    useDashboardStore.setState({dashboards: [{id: 'd1', name: 'D', tabs: [{id: 't1', name: 'Main', cards: [linked]}]}], activeId: 'd1', activeTabId: 't1'});
+    render(<WidgetCard card={linked} onRemove={vi.fn()} locked />);
+    expect(screen.queryByRole('region', {name: 'Parameters'})).toBeNull();
+    expect(screen.queryByRole('button', {name: 'Choose source'})).toBeNull();
+    expect(screen.queryByRole('button', {name: 'Hide parameters'})).toBeNull();
+  } finally {ensure.mockRestore();}
+});
+
+describe('integrated analytical title parameter ordering', () => {
+  async function headerFixture(over: Partial<DashboardCard> = {}, analytical = true) {
+    const {tableExecutionStore} = await import('../stores/tableExecutionStore');
+    const model = {
+      schemaVersion: 1 as const, enabled: true,
+      categories: [{id: 'year', name: 'Year', sourceFieldId: 'year', transform: 'native' as const}, {id: 'sector', name: 'Sector', sourceFieldId: 'sector', transform: 'native' as const}],
+      measures: [], formulas: [], params: {promotePage: true, filters: [{id: 'sector-param', categoryId: 'sector', label: 'Sector', multiSelect: true}]},
+      layout: {rows: [], columns: [], values: [], page: {categoryId: 'year', memberKeys: ['["number",2025]']}},
+      checklists: [{categoryId: 'sector', memberKeys: ['["string","Tech"]']}], resultFilters: [], subtotals: {grandTotal: false, groups: false},
+    };
+    const definition = {table: {}, search: '', ...(analytical ? {analytical: model} : {})};
+    const item: DashboardCard = {...card, params: {symbol: 'AAPL', market: 'NYSE'}, ...(analytical ? {tableDefinition: definition} : {}), ...over};
+    register({type: 'table', params: [{paramName: 'symbol', label: 'Symbol', type: 'text'}, {paramName: 'market', label: 'Market', type: 'text', row: 1}]});
+    const view = vi.spyOn(tableExecutionStore, 'readView').mockReturnValue({status: 'pending', requested: {widgetId: item.id, input: 0, model: 0, output: 0}, definition, selection: {kind: 'none'}, stale: false});
+    const ensure = vi.spyOn(tableExecutionStore, 'ensureTable').mockImplementation(() => {});
+    useDashboardStore.setState({dashboards: [{id: 'd1', name: 'D', tabs: [{id: 't1', name: 'Main', cards: [item]}]}], activeId: 'd1', activeTabId: 't1'});
+    try {
+      const rendered = render(<WidgetCard card={item} onRemove={vi.fn()}/>);
+      return {...rendered, dispose: () => {rendered.unmount(); view.mockRestore(); ensure.mockRestore();}};
+    } catch (error) {view.mockRestore(); ensure.mockRestore(); throw error;}
+  }
+
+  it('composes Page then ordinary row zero then filter in the real title scroller, with later rows only docked', async () => {
+    const rendered = await headerFixture();
+    try {
+      const header = rendered.container.querySelector('header')!;
+      const strip = header.querySelector('.card-chips')!;
+      expect(Array.from(header.querySelectorAll('.param-label')).map(el => el.textContent)).toEqual(['Year', 'Symbol', 'Sector']);
+      expect(Array.from(strip.querySelectorAll('.param-label')).map(el => el.textContent)).toEqual(['Year', 'Symbol', 'Sector']);
+      expect(strip.querySelectorAll('[data-pivot-param="pivot:page"]')).toHaveLength(1);
+      expect(header.querySelectorAll('[data-pivot-param="pivot:page"]')).toHaveLength(1);
+      expect(strip).toContainElement(screen.getByLabelText('Symbol'));
+      expect(strip.querySelectorAll('[data-pivot-param]')).toHaveLength(2);
+      expect(strip.compareDocumentPosition(header.querySelector('.card-controls')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.queryByRole('textbox', {name: 'Market'})).toBeNull();
+      await userEvent.click(screen.getByRole('button', {name: 'Show parameters'}));
+      const panel = screen.getByRole('region', {name: 'Parameters'});
+      expect(within(panel).getByRole('textbox', {name: 'Market'})).toHaveValue('NYSE');
+      expect(within(panel).queryByLabelText('Symbol')).toBeNull();
+      expect(within(strip as HTMLElement).queryByLabelText('Market')).toBeNull();
+      expect(screen.getAllByLabelText('Symbol')).toHaveLength(1);
+      expect(screen.getAllByLabelText('Market')).toHaveLength(1);
+      expect(Array.from(strip.querySelectorAll('.param-label')).map(el => el.textContent)).toEqual(['Year', 'Symbol', 'Sector']);
+    } finally {rendered.dispose();}
+  });
+
+  it('keeps an ordinary-only row-zero title and its later-row dock unchanged', async () => {
+    const rendered = await headerFixture({}, false);
+    try {
+      const strip = rendered.container.querySelector('.card-chips')!;
+      expect(Array.from(strip.querySelectorAll('.param-label')).map(el => el.textContent)).toEqual(['Symbol']);
+      expect(rendered.container.querySelectorAll('[data-pivot-param]')).toHaveLength(0);
+      await userEvent.click(screen.getByRole('button', {name: 'Show parameters'}));
+      const panel = screen.getByRole('region', {name: 'Parameters'});
+      expect(within(panel).getByLabelText('Market')).toHaveValue('NYSE');
+      expect(within(panel).queryByLabelText('Symbol')).toBeNull();
+      expect(screen.getAllByLabelText('Symbol')).toHaveLength(1);
+    } finally {rendered.dispose();}
+  });
+
+  it('keeps hidden ordinary title controls only in the analytical dock while preserving Page before filter', async () => {
+    const rendered = await headerFixture({hideTitleParams: true});
+    try {
+      const header = rendered.container.querySelector('header')!;
+      const strip = header.querySelector('.card-chips')!;
+      expect(Array.from(strip?.querySelectorAll('.param-label') ?? []).map(el => el.textContent)).toEqual(['Year', 'Sector']);
+      expect(within(header).queryByLabelText('Symbol')).toBeNull();
+      await userEvent.click(screen.getByRole('button', {name: 'Show parameters'}));
+      const panel = screen.getByRole('region', {name: 'Parameters'});
+      expect(within(panel).getByLabelText('Symbol')).toHaveValue('AAPL');
+      expect(within(panel).getByLabelText('Market')).toHaveValue('NYSE');
+      expect(screen.getAllByLabelText('Symbol')).toHaveLength(1);
+      expect(screen.getAllByLabelText('Market')).toHaveLength(1);
+    } finally {rendered.dispose();}
+  });
+
+  it('moves collapsed ordinary row zero out of the dock only when its analytical title controls open', async () => {
+    useSettingsStore.setState({settings: {...DEFAULT_SETTINGS, collapseWidgetControls: true}});
+    const rendered = await headerFixture();
+    try {
+      await userEvent.click(screen.getByRole('button', {name: 'Show parameters'}));
+      const panel = screen.getByRole('region', {name: 'Parameters'});
+      expect(within(panel).getByLabelText('Symbol')).toHaveValue('AAPL');
+      expect(within(panel).getByLabelText('Market')).toHaveValue('NYSE');
+      await userEvent.click(screen.getByRole('button', {name: 'Show widget controls'}));
+      const strip = rendered.container.querySelector('.card-chips')!;
+      expect(Array.from(strip.querySelectorAll('.param-label')).map(el => el.textContent)).toEqual(['Year', 'Symbol', 'Sector']);
+      expect(within(panel).queryByLabelText('Symbol')).toBeNull();
+      expect(within(panel).getByLabelText('Market')).toHaveValue('NYSE');
+      expect(screen.getAllByLabelText('Symbol')).toHaveLength(1);
+    } finally {rendered.dispose();}
+  });
+
+  it('does not expose analytical or ordinary parameter controls on a minimized card', async () => {
+    const rendered = await headerFixture({minimized: true});
+    try {
+      expect(rendered.container.querySelectorAll('.card-chips, [data-pivot-param]')).toHaveLength(0);
+      expect(screen.queryByLabelText('Symbol')).toBeNull();
+      expect(screen.queryByLabelText('Market')).toBeNull();
+      expect(screen.queryByRole('region', {name: 'Parameters'})).toBeNull();
+    } finally {rendered.dispose();}
+  });
+});
+
+
+describe('title scrollbar overflow lifecycle', () => {
+  function overflowFixture() {
+    const observers: {targets: Set<Element>; callback: ResizeObserverCallback; disconnected: boolean}[] = [];
+    const previous = globalThis.ResizeObserver;
+    class ControlledResizeObserver {
+      readonly state: typeof observers[number];
+      constructor(callback: ResizeObserverCallback) {
+        this.state = {targets: new Set(), callback, disconnected: false};
+        observers.push(this.state);
+      }
+      observe(target: Element) { this.state.targets.add(target); }
+      unobserve(target: Element) { this.state.targets.delete(target); }
+      disconnect() { this.state.targets.clear(); this.state.disconnected = true; }
+    }
+    vi.stubGlobal('ResizeObserver', ControlledResizeObserver);
+    register({type: 'table', params: [{paramName: 'symbol', label: 'Symbol', type: 'text'}]});
+    const item = {...card, params: {symbol: 'AAPL'}};
+    useBackendsStore.setState({backends: [backend()]});
+    useDashboardStore.setState({dashboards: [{id: 'd1', name: 'D', tabs: [{id: 't1', name: 'Main', cards: [item]}]}], activeId: 'd1', activeTabId: 't1'});
+    const rendered = render(<WidgetCard card={item} onRemove={vi.fn()}/>);
+    const strip = rendered.container.querySelector('.card-chips') as HTMLElement;
+    let viewport = 100, content = 100;
+    Object.defineProperties(strip, {
+      clientWidth: {configurable: true, get: () => viewport},
+      scrollWidth: {configurable: true, get: () => content},
+    });
+    function resize(target: Element, nextViewport: number, nextContent: number) {
+      viewport = nextViewport; content = nextContent;
+      act(() => {
+        for (const observer of observers.filter(o => o.targets.has(target))) {
+          observer.callback([{target} as ResizeObserverEntry], {} as ResizeObserver);
+        }
+      });
+    }
+    return {rendered, strip, item, observers, resize,
+      dimensions: (nextViewport: number, nextContent: number) => {viewport = nextViewport; content = nextContent;},
+      dispose: () => {rendered.unmount(); vi.stubGlobal('ResizeObserver', previous);},
+    };
+  }
+
+  it('reserves scrollbar space only for actual overflow and removes it when a resize fits the content', async () => {
+    const f = overflowFixture();
+    try {
+      expect(f.strip).not.toHaveClass('card-chips-overflowing');
+      f.resize(f.strip, 100, 240);
+      await waitFor(() => expect(f.strip).toHaveClass('card-chips-overflowing'));
+      f.resize(f.strip, 300, 240);
+      await waitFor(() => expect(f.strip).not.toHaveClass('card-chips-overflowing'));
+      f.resize(f.strip, 100, 101); // One pixel of rounding does not justify a gutter.
+      expect(f.strip).not.toHaveClass('card-chips-overflowing');
+      expect(within(f.strip).getByLabelText('Symbol')).toHaveValue('AAPL');
+    } finally {f.dispose();}
+  });
+
+  it('remeasures asynchronous direct-content growth even when the strip width does not change', async () => {
+    const f = overflowFixture();
+    try {
+      const content = f.strip.firstElementChild!;
+      await waitFor(() => expect(f.observers.some(o => o.targets.has(content))).toBe(true));
+      f.resize(content, 100, 260);
+      await waitFor(() => expect(f.strip).toHaveClass('card-chips-overflowing'));
+      f.resize(content, 100, 80);
+      await waitFor(() => expect(f.strip).not.toHaveClass('card-chips-overflowing'));
+    } finally {f.dispose();}
+  });
+
+  it('observes newly mounted direct content and releases it when removed', async () => {
+    const f = overflowFixture();
+    try {
+      const incoming = document.createElement('span');
+      f.dimensions(100, 250);
+      act(() => {f.strip.appendChild(incoming);});
+      await waitFor(() => expect(f.observers.some(o => o.targets.has(incoming))).toBe(true));
+      await waitFor(() => expect(f.strip).toHaveClass('card-chips-overflowing'));
+      f.dimensions(100, 80);
+      act(() => {incoming.remove();});
+      await waitFor(() => expect(f.observers.every(o => !o.targets.has(incoming))).toBe(true));
+      await waitFor(() => expect(f.strip).not.toHaveClass('card-chips-overflowing'));
+    } finally {f.dispose();}
+  });
+
+  it('disconnects strip and content observation when title controls are hidden or the card unmounts', async () => {
+    const f = overflowFixture();
+    try {
+      f.resize(f.strip, 100, 220);
+      await waitFor(() => expect(f.strip).toHaveClass('card-chips-overflowing'));
+      const active = f.observers.filter(o => o.targets.has(f.strip));
+      expect(active.length).toBeGreaterThan(0);
+      f.rendered.rerender(<WidgetCard card={{...f.item, hideTitleParams: true}} onRemove={vi.fn()}/>);
+      expect(f.rendered.container.querySelector('.card-chips')).toBeNull();
+      await waitFor(() => expect(active.every(o => o.disconnected && o.targets.size === 0)).toBe(true));
+      f.rendered.unmount();
+      expect(f.observers.every(o => o.targets.size === 0)).toBe(true);
+    } finally {f.dispose();}
+  });
+});
 
 describe("Day Chart snapshot refresh status",()=>{
   it("reports actual snapshot completion and clear without claiming a live feed",async()=>{
@@ -5858,9 +6315,161 @@ it('a viewer Day Chart cannot reorder its configured watchlist', async () => {
   useBackendsStore.setState({backends:[]});
 });
 
+describe("WidgetCard plugin parameter groups", () => {
+  beforeEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([{
+      id: "maps", version: "1.0.0", name: "Maps", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+      widgets: [{ id: "map", name: "Map", description: "", params: [], handles: [{ type: "map" }], permissions: [], grid: { w: 20, h: 9 } }],
+    }]);
+    register({ type: "map", params: [{ paramName: "symbol", label: "Symbol", type: "text" }] });
+    useWidgetRegistryStore.setState(s => ({ widgets: [...s.widgets, makeWidget({ id: "w2", params: [{ paramName: "symbol", label: "Symbol", type: "text" }] })] }));
+    const bindings = [{ groupId: "g1", paramName: "symbol" }];
+    useDashboardStore.setState({
+      dashboards: [{ id: "d1", name: "D", tabs: [{ id: "t1", name: "Main", cards: [
+        { ...card, id: "c1", params: { symbol: "IBM" }, bindings },
+        { ...card, id: "c2", widgetId: "w2", params: { symbol: "ORCL" }, bindings },
+      ] }], groups: [{ id: "g1", name: "Company", paramName: "symbol", groupType: "symbol", value: "AAPL" }] }],
+      activeId: "d1", activeTabId: "t1",
+    });
+  });
+  afterEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([]);
+  });
+  function Cards() {
+    const cards = useDashboardStore(s => s.dashboards[0].tabs[0].cards);
+    return <>{cards.map(c => <WidgetCard key={c.id} card={c} onRemove={vi.fn()} />)}</>;
+  }
+  it("gives the plugin effective values and routes its selection to the shared group", async () => {
+    render(<Cards />);
+    expect(screen.getByTestId("map-effective-params").textContent).toBe('{"symbol":"AAPL"}');
+    await userEvent.click(screen.getByRole("button", { name: "Select map point" }));
+    await waitFor(() => expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("MSFT"));
+    const cards = useDashboardStore.getState().dashboards[0].tabs[0].cards;
+    expect(cards.map(c => c.params)).toEqual([{ symbol: "IBM" }, { symbol: "ORCL" }]);
+    expect(useWidgetData.mock.calls.filter(([c]) => c.id === "c2").at(-1)![1]).toEqual({ symbol: "MSFT" });
+    expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(1);
+  });
+  it("routes a guest selection to its owning dashboard while another pane is active", async () => {
+    useDashboardStore.setState(s => ({
+      dashboards: [...s.dashboards, { id: "other", name: "Other pane", tabs: [{ id: "other-tab", name: "Other", cards: [] }], groups: [] }],
+      activeId: "other", activeTabId: "other-tab",
+    }));
+    render(<Cards />);
+    expect(screen.getByTestId("map-effective-params").textContent).toBe('{"symbol":"AAPL"}');
+    await userEvent.click(screen.getByRole("button", { name: "Select map point" }));
+    await waitFor(() => expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("MSFT"));
+    expect(useDashboardStore.getState().activeId).toBe("other");
+    expect(useDashboardStore.getState().dashboards[1].groups).toEqual([]);
+    expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(1);
+  });
+  it("preserves a rapid group change and reversal before React renders again", async () => {
+    render(<Cards />);
+    await userEvent.click(screen.getByRole("button", { name: "Select and clear map point" }));
+    await waitFor(() => expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(2));
+    expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("AAPL");
+  });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+beforeEach(() => {
+  vi.mocked(save).mockReset();
+  vi.mocked(open).mockReset();
+  vi.mocked(confirm).mockReset();
+  __reset();
+  __resetLoggerForTests();
+  useWidgetRegistryStore.setState({ widgets: [] });
+  useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS } });
+  // `viewer` included: the viewer-mode suite below flips it, and nothing else
+  // in this file would put it back.
+  useDashboardStore.setState({
+    ...REAL_ACTIONS,
+    refreshEpoch: 0,
+    maximizedCardId: null,
+    viewer: false,
+  });
+  useWidgetData.mockReset();
+  postForm.mockReset();
+  postForm.mockResolvedValue(undefined);
+  useWidgetData.mockReturnValue({ status: "ready", data: [], retry: vi.fn() });
+  Object.assign(cellClick, CELL_CLICK_DEFAULT);
+});
+describe("the ⋯ menu, v5.5.0 items", () => {
+  // v8: Pin widget ▸ joins the exact list after Maximize, where the donor put it.
+
+
+  it("Parameters offers title controls when hidden from the title; Escape leaves it open", async () => {
+    renderReadyTableCardWithParams();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Parameters" }));
+
+    const dialog = screen.getByRole("region", { name: "Parameters" });
+    expect(within(dialog).queryByText("Symbol")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Display on title bar" }));
+    expect(within(dialog).getByText("Symbol")).toBeVisible();
+
+    // v5.5.1: docked and saved, so only its own toggles close it.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("region", { name: "Parameters" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Hide parameters" }));
+    expect(screen.queryByRole("region", { name: "Parameters" })).not.toBeInTheDocument();
+  });
+
+
+
+
+
+
+
+
+
+
+
+
+
+  it("the panel's controls carry their own ids, distinct from the chips row's", async () => {
+    renderReadyTableCardWithParams();
+    await userEvent.click(screen.getByRole("button", { name: "Card menu" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Parameters" }));
+
+    const dialog = screen.getByRole("region", { name: "Parameters" });
+    expect(document.querySelectorAll(`[id="${CARD_ID}-symbol"]`)).toHaveLength(1);
+    expect(document.getElementById(`params-${CARD_ID}-symbol`)).toBeNull();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Display on title bar" }));
+    expect(document.getElementById(`${CARD_ID}-symbol`)).toBeNull();
+    const popoverField = document.getElementById(`params-${CARD_ID}-symbol`);
+    expect(popoverField).not.toBeNull();
+    expect(dialog.contains(popoverField)).toBe(true);
+  });
+
+
+
+
+
+
+
+
+
+
+
+  // Copy to ▸ opens in place, a row per tab of every dashboard, so the menu
+  // grows after MenuPanel has clamped it; unless the panel clamps again, the
+  // new rows run off the bottom of the window.
+
+
+
+
+
+});
+
 it("offers table controls for explicit snapshot rows without displaying the envelope as one row", () => {
   register({ type: "table" });
   useWidgetData.mockReturnValue({ status: "ready", data: { rows: [{ symbol: "ALDER", close: 101 }], completeness: "complete" }, retry: vi.fn() });
   render(<WidgetCard card={card} onRemove={vi.fn()} />);
   expect(screen.getByRole("button", { name: "Filter rows" })).toBeVisible();
+});
 });

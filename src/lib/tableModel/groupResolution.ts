@@ -37,6 +37,7 @@ export function resolveGroupTransport(raw:string,domain:ReadonlyMap<string,reado
 }
 export function observedGroupResolution(raw:string,model:TableModelV1,categoryId:string,input:EvaluatedRows):GroupResolution{
  const category=model.categories.find(c=>c.id===categoryId);const domain=new Map<string,string[]>();let complete=Boolean(category);
+ if(raw==='')return resolveGroupTransport(raw,domain,complete&&input.rows.every(row=>input.members.get(row.id)?.get(categoryId)?.ok===true));
  for(const row of input.rows){const member=input.members.get(row.id)?.get(categoryId);if(!member?.ok){complete=false;continue;}const text=category?.transform==='native'&&!category.legacyBucket?String(member.value.value):member.value.label;const keys=domain.get(text)??[];if(!keys.includes(member.value.key))keys.push(member.value.key);domain.set(text,keys);}
  return resolveGroupTransport(raw,domain,complete);
 }

@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const MOCK_URL = `http://127.0.0.1:${process.env.BDOBB_MOCK_PORT ?? 4174}`;
 
@@ -97,6 +97,17 @@ export function memfs(page: Page) {
 export const read = (page: Page, path: string): Promise<string | undefined> =>
   memfs(page).read(path);
 
+/**
+ * Load the real store through a document-owned ES module. The subsequent
+ * evaluation delivers the update synchronously in this viewer page.
+ */
+export async function deliverSharedGroupValue(page: Page, dashboardId: string, groupId: string, value: string): Promise<void> {
+  await page.addScriptTag({ type: 'module', url: '/e2e/fixtures/pivot-shared-group.ts' });
+  await page.evaluate(({ dashboardId, groupId, value }) => {
+    window.deliverPivotGroupValue(dashboardId, groupId, value);
+  }, { dashboardId, groupId, value });
+}
+
 export async function seedApp(
   page: Page,
   files: Record<string, string | number[]> = defaultSeed(),
@@ -169,4 +180,18 @@ export async function openAILibrary(page: Page): Promise<void> {
   await openRail(page);
   await page.getByRole("button", { name: "AI Library" }).click();
   await page.getByRole("dialog", { name: "AI Library" }).waitFor();
+}
+
+/**
+ * Ticks measures on a linked chart: opens its Measures checklist (the button
+ * inside `scope`, a chart card or the page when there is one chart), ticks
+ * each name, and applies. The checklist is a popup on the page, not inside
+ * the card.
+ */
+export async function tickChartMeasures(page: Page, scope: Page | Locator, ...names: (string | RegExp)[]): Promise<void> {
+  await scope.getByRole("button", { name: /^Measures/ }).click();
+  const list = page.getByRole("dialog", { name: "Measures", exact: true });
+  for (const name of names) await list.getByRole("checkbox", { name, exact: true }).check();
+  await list.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(list).toBeHidden();
 }

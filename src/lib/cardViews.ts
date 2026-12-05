@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ViewMode } from "../components/ViewToggle";
-import { fetchesData, SSRM_TYPES } from "./builtins";
+import { fetchesData, isTableType, SSRM_TYPES } from "./builtins";
 import { detectDateColumn } from "./calendarView";
 import { rowChartAxes, rowsOf } from "./chartShapes";
 import { widenLongRows } from "./statementRows";
@@ -41,7 +41,7 @@ export function availableViews(widget: WidgetDef | undefined, data: unknown, car
   // actually arrived carry a time column — a property of the DATA, per the
   // spec, not of the widget's self-description.
   if (type !== "chart" && rows && rowChartAxes(rows, widget?.table?.columns) !== null) list.push({ value: "chart", label: "Chart" });
-  if (isManaged(widget) || type === "local_table" || card.linkedSource || (type === "table" && tableData && detectStatement([...new Set((widenLongRows(tableData) ?? tableData).flatMap(row => Object.keys(row)))]) !== null)) list.push({ value: "statement", label: "Statement" });
+  if (isManaged(widget) || type === "local_table" || card.linkedSource || (isTableType(type) && tableData && detectStatement([...new Set((widenLongRows(tableData) ?? tableData).flatMap(row => Object.keys(row)))]) !== null)) list.push({ value: "statement", label: "Statement" });
   if (rows?.length && detectDateColumn(rows) !== null) list.push({ value: "calendar", label: "Calendar" });
   // Raw shows the payload useWidgetData fetched. iframe/note/clock/keys
   // never fetch — they report data: null unconditionally and WidgetCard's
@@ -54,7 +54,7 @@ export function availableViews(widget: WidgetDef | undefined, data: unknown, car
   if (widget && fetchesData(widget)) list.push({ value: "raw", label: "Raw" });
   // Transposed is a property of the DATA too: a row array with something to
   // turn on its side. Offered for the two table-typed cards only.
-  if (type === "table" || type === "local_table") {
+  if (isTableType(type) || type === "local_table") {
     // tableRows, not rowsOf: rowsOf accepts array-typed elements
     // ([[1,2],[3,4]]) that the transposed view cannot render at all, and
     // offering the option there would dead-end in the empty state with
@@ -78,7 +78,7 @@ export function availableViews(widget: WidgetDef | undefined, data: unknown, car
 export function possibleViews(widget: WidgetDef, card: Pick<DashboardCard, "linkedSource">): CardView[] {
   if (widget.type === "pdf" || widget.type === "multi_file_viewer") return [];
   const fetches = fetchesData(widget);
-  const table = widget.type === "table" || widget.type === "local_table";
+  const table = isTableType(widget.type) || widget.type === "local_table";
   const views: CardView[] = [];
   if (fetches && widget.type !== "chart") views.push("chart");
   if (table || card.linkedSource || isManaged(widget)) views.push("statement");

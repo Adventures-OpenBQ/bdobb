@@ -1,6 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import * as sourceIdentity from '../lib/cardSourceIdentity';
+import * as authoringValidation from '../components/renderers/table-model/authoringValidation';
 import { saveDashboard } from '../lib/dashboardsFile';
 import { fixture as statementFixture } from '../lib/statementModel/compileFixtures';
 import { PivotParamControl } from '../components/PivotParamRow';
@@ -354,4 +356,149 @@ it('a table-state patch during a recalculation waits for it, and one left at the
   coordinator.patchTable({widths:{region:200}});
   await waitFor(()=>expect(table().widths).toEqual({region:200}));
  }finally {release();await runtime.settled('d');}
+});
+
+it('width saves publish owned presentation metadata only after disk success and keep the analytical revision', async () => {
+ const {coordinator}=await setup();
+ const before=runtime.readView('d','w'), executor=runtime.readExecutor('d','w')!;
+ const apply=vi.spyOn(executor,'applyModel');const gate=delayDisk();
+ coordinator.patchTable({widths:{region:210}});
+ await waitFor(()=>expect(gate.write).toHaveBeenCalled());
+ expect(runtime.readView('d','w')).toBe(before);
+ gate.unblock();
+ await waitFor(()=>expect(runtime.readView('d','w').definition.table.widths).toEqual({region:210}));
+ await runtime.settled('d');
+ const current=runtime.readView('d','w');
+ expect(current.active).toBe(before.active);expect(current.requested).toBe(before.requested);
+ expect(current.ready!.inspection.definition.table.widths).toEqual({region:210});
+ expect(JSON.parse(__read('dashboards/d.json')!).tabs[0].cards[0].table.widths).toEqual({region:210});
+ expect(runtime.sourceMatches('d','w',dashboards.getState().dashboards[0].tabs[0].cards)).toBe(true);
+ expect(apply).not.toHaveBeenCalled();
+ __failPath('dashboards/d.json');
+ coordinator.patchTable({widths:{region:310}});
+ await waitFor(()=>expect(coordinator.getSnapshot().error).toBeTruthy());
+ expect(runtime.readView('d','w')).toBe(current);
+ expect(current.ready!.inspection.definition.table.widths).toEqual({region:210});
+});
+
+it('reuses authoring eligibility for unchanged views without hiding external intent or ownership changes', async () => {
+  const { coordinator, base, model } = await setup();
+  const snapshot = coordinator.getSnapshot(), view = runtime.readView('d', 'w');
+  const validation = vi.spyOn(authoringValidation, 'checkAuthoringModel');
+  dashboards.setState({ activeTabId: 'another-tab' });
+  runtime.syncDashboard(dashboards.getState().dashboards[0]);
+  await runtime.settled('d');
+  expect(runtime.readView('d', 'w')).toBe(view);
+  expect(coordinator.getSnapshot()).toBe(snapshot);
+  expect(validation).not.toHaveBeenCalled();
+
+  // An equal-looking external replacement still invalidates captured authoring bases.
+  dashboards.setState(state => ({ dashboards: state.dashboards.map(d => ({ ...d, tabs: d.tabs.map(t => ({ ...t, cards: t.cards.map(c => ({ ...c, tableDefinition: structuredClone(c.tableDefinition) })) })) })) }));
+  expect(coordinator.getSnapshot().authoringEpoch).toBeGreaterThan(snapshot.authoringEpoch);
+  expect(await coordinator.replaceModel(base, model)).toMatchObject({ status: 'refused', reason: 'stale' });
+  expect(__read('dashboards/d.json')).toBeUndefined();
+  dashboards.setState({ viewer: true });
+  expect(coordinator.getSnapshot()).toMatchObject({ canReplace: false, canEnqueue: false, canRepair: false });
+  dashboards.setState({ viewer: false });
+  expect(coordinator.getSnapshot().canEnqueue).toBe(true);
+});
+
+it('rechecks authoring eligibility when a new ready view replaces the previous one', async () => {
+  const { coordinator } = await setup();
+  const validation = vi.spyOn(authoringValidation, 'checkAuthoringModel');
+  const previous = runtime.readView('d', 'w');
+  runtime.refresh('d', 'w');
+  expect(coordinator.getSnapshot().canEnqueue).toBe(false);
+  await runtime.settled('d');
+  const current = runtime.readView('d', 'w');
+  expect(current).not.toBe(previous);
+  expect(current.active!.input).toBeGreaterThan(previous.active!.input);
+  expect(coordinator.getSnapshot().canEnqueue).toBe(true);
+  expect(validation).toHaveBeenCalledTimes(1);
+  validation.mockClear();
+  runtime.syncDashboard(dashboards.getState().dashboards[0]);
+  await runtime.settled('d');
+  expect(validation).not.toHaveBeenCalled();
+  expect(await coordinator.editModel(coordinator.authoringBase(), { apply: m => ({ ...m, measures: m.measures.map(measure => ({ ...measure, customLabel: 'Rechecked' })) }) })).toEqual({ status: 'saved' });
+  await runtime.settled('d');
+  expect(persisted().measures[0].customLabel).toBe('Rechecked');
+});
+
+
+it('avoids deriving an idle card source for independent runtime progress', async () => {
+  const { coordinator } = await setup();
+  const dashboard = dashboards.getState().dashboards[0];
+  const sibling = { ...dashboard.tabs[0].cards[0], id: 'sibling' };
+  const next = { ...dashboard, tabs: [{ ...dashboard.tabs[0], cards: [...dashboard.tabs[0].cards, sibling] }] };
+  dashboards.setState({ dashboards: [next] }); runtime.syncDashboard(next);
+  runtime.ensureTable('d', 'sibling'); await runtime.settled('d');
+  const view = runtime.readView('d', 'w'), snapshot = coordinator.getSnapshot();
+  const derive = vi.spyOn(sourceIdentity, 'cardSourceIdentity');
+  runtime.refresh('d', 'sibling'); await runtime.settled('d');
+  expect(runtime.readView('d', 'w')).toBe(view);
+  expect(coordinator.getSnapshot()).toBe(snapshot);
+  expect(derive.mock.calls.filter(([card]) => card?.id === 'w')).toHaveLength(0);
+  runtime.refresh('d', 'w');
+  expect(coordinator.getSnapshot().canReplace).toBe(false);
+  await runtime.settled('d');
+  expect(coordinator.getSnapshot().canReplace).toBe(true);
+  expect(derive.mock.calls.some(([card]) => card?.id === 'w')).toBe(true);
+});
+
+it('retries a deferred table patch on a same-view runtime emission', async () => {
+  const { coordinator } = await setup();
+  const view = runtime.readView('d', 'w');
+  const source = vi.spyOn(runtime, 'sourceMatches').mockReturnValue(false);
+  coordinator.patchTable({ widths: { revenue: 275 } });
+  expect(__read('dashboards/d.json')).toBeUndefined();
+  source.mockRestore();
+  runtime.syncDashboard(dashboards.getState().dashboards[0]);
+  expect(runtime.readView('d', 'w')).toBe(view);
+  expect(coordinator.getSnapshot().pending).toBe(true);
+  await waitFor(() => expect(JSON.parse(__read('dashboards/d.json')!).tabs[0].cards[0].tableDefinition.table.widths).toEqual({ revenue: 275 }));
+  await runtime.settled('d');
+  expect(runtime.readView('d', 'w').active).toBe(view.active);
+  expect(coordinator.getSnapshot().pending).toBe(false);
+});
+
+it('avoids source derivation for unrelated dashboard and sibling-card edits', async () => {
+  const { coordinator } = await setup();
+  const dashboard = dashboards.getState().dashboards[0];
+  const next = { ...dashboard, tabs: [{ ...dashboard.tabs[0], cards: [...dashboard.tabs[0].cards, { ...dashboard.tabs[0].cards[0], id: 'sibling' }] }] };
+  dashboards.setState({ dashboards: [next, { id: 'elsewhere', name: 'Elsewhere', tabs: [] }] });
+  runtime.syncDashboard(next); await runtime.settled('d');
+  const view = runtime.readView('d', 'w'), snapshot = coordinator.getSnapshot();
+  const derive = vi.spyOn(sourceIdentity, 'cardSourceIdentity');
+  dashboards.setState(state => ({ dashboards: state.dashboards.map(d => d.id === 'elsewhere' ? { ...d, name: 'Renamed' } : d) }));
+  dashboards.setState(state => ({ dashboards: state.dashboards.map(d => d.id === 'd' ? { ...d, tabs: d.tabs.map(t => ({ ...t, cards: t.cards.map(c => c.id === 'sibling' ? { ...c, title: 'Sibling title' } : c) })) } : d) }));
+  expect(runtime.readView('d', 'w')).toBe(view);
+  expect(coordinator.getSnapshot()).toBe(snapshot);
+  expect(derive.mock.calls.filter(([card]) => card?.id === 'w')).toHaveLength(0);
+});
+
+it('delivers idle owner source, viewer and removal changes before runtime synchronization', async () => {
+  const { coordinator } = await setup();
+  const before = coordinator.getSnapshot(), view = runtime.readView('d', 'w');
+  dashboards.setState(state => ({ dashboards: state.dashboards.map(d => ({ ...d, tabs: d.tabs.map(t => ({ ...t, cards: t.cards.map(c => ({ ...c, params: { file: 'changed.csv' } })) })) })) }));
+  expect(runtime.readView('d', 'w')).toBe(view);
+  expect(coordinator.getSnapshot().authoringEpoch).toBeGreaterThan(before.authoringEpoch);
+  dashboards.setState({ viewer: true });
+  expect(coordinator.getSnapshot()).toMatchObject({ canReplace: false, canEnqueue: false, canRepair: false });
+  dashboards.setState({ viewer: false });
+  expect(coordinator.getSnapshot().canReplace).toBe(true);
+  dashboards.setState(state => ({ dashboards: state.dashboards.map(d => ({ ...d, tabs: d.tabs.map(t => ({ ...t, cards: [] })) })) }));
+  expect(runtime.readView('d', 'w')).toBe(view);
+  expect(coordinator.getSnapshot()).toMatchObject({ canReplace: false, canEnqueue: false, canRepair: false });
+});
+
+it('retries a deferred table patch on an unrelated dashboard event', async () => {
+  const { coordinator } = await setup(); const view = runtime.readView('d', 'w');
+  const source = vi.spyOn(runtime, 'sourceMatches').mockReturnValue(false);
+  coordinator.patchTable({ widths: { revenue: 315 } });
+  expect(__read('dashboards/d.json')).toBeUndefined(); source.mockRestore();
+  dashboards.setState({ activeTabId: 'unrelated-tab' });
+  expect(runtime.readView('d', 'w')).toBe(view);
+  expect(coordinator.getSnapshot().pending).toBe(true);
+  await waitFor(() => expect(JSON.parse(__read('dashboards/d.json')!).tabs[0].cards[0].tableDefinition.table.widths).toEqual({ revenue: 315 }));
+  await runtime.settled('d'); expect(coordinator.getSnapshot().pending).toBe(false);
 });

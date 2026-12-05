@@ -43,5 +43,7 @@ writeFileSync(join(ROOT, "web", "policy.vendored.json"),
   JSON.stringify({ tag, commit: revision, repository, path: "funnel-gateway/policy.mjs", sha256 }, null, 2) + "\n");
 // The stack's SSRM routes (lanes/ssrm_widgets.json) as door paths, so SSRM_ROUTES_JSON can be held equal to them.
 const widgets = JSON.parse(execFileSync("git", ["-C", OD, "show", `${commit ?? tag}:lanes/ssrm_widgets.json`], { encoding: "utf8" }));
-writeFileSync(join(ROOT, "web", "ssrm-routes.vendored.json"), JSON.stringify(widgets.map(w => `/api${w.route}/ssrm`), null, 2) + "\n");
+// Provider entries can share a route. Keep each door path once, in registry order.
+const routes = [...new Set(widgets.map(w => `/api${w.route}/ssrm`))];
+writeFileSync(join(ROOT, "web", "ssrm-routes.vendored.json"), JSON.stringify(routes, null, 2) + "\n");
 console.log(`web/policy.mjs <- openbq-docker ${commit ?? tag} funnel-gateway/policy.mjs as ${tag} (${sha256})`);

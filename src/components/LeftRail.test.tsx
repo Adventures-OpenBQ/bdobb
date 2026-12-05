@@ -1709,6 +1709,18 @@ describe("LeftRail apps.json and the viewer window", () => {
     }
   });
 
+  it("opens the native JSON chooser from the iPad Open action", async () => {
+    vi.stubEnv("TAURI_ENV_PLATFORM", "ios");
+    try {
+      vi.mocked(open).mockResolvedValue(null);
+      render(<LeftRail onOpenLibrary={vi.fn()} onOpenAI={vi.fn()} onOpenApps={vi.fn()} onOpenConnections={vi.fn()} onOpenSettings={vi.fn()} onOpenHelp={vi.fn()} />);
+      await userEvent.click(screen.getByRole("button", { name: "Open…" }));
+      expect(open).toHaveBeenCalledWith({ multiple: false, filters: [{ name: "apps.json", extensions: ["json"] }] });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("imports a file, adds its dashboards, activates the first, and reports the counts", async () => {
     useWidgetRegistryStore.setState({ widgets: [{ ...libraryWidget(), id: "quote", backendId: "b1" }] });
     __seedFs(

@@ -4,10 +4,11 @@
 // opaque-origin frame served from the bdobb-plugin: scheme.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { logError } from "../../lib/logger";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
+import { bundledVega, loadBundledVega } from "../../lib/plugins/bundledVega";
+import { isTauri } from "@tauri-apps/api/core";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { capabilitiesTrait, dispatchCommand, RateLimiter } from "../../lib/plugins/commands";
 import { usePluginHandles } from "../../lib/plugins/exports";
@@ -15,8 +16,11 @@ import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { buildTraitState } from "../../lib/plugins/traits";
-import type { DashboardCard, WidgetDef } from "../../lib/types";
+import { MapResourceClient } from "../../lib/plugins/mapResources";
+import { CommandError } from "../../lib/plugins/protocol";
+import type { BackendConfig, DashboardCard, WidgetDef } from "../../lib/types";
 import { useDashboardStore } from "../../stores/dashboardStore";
+import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { PluginSettingsForm } from "./PluginSettingsForm";
 
 const NOTICE_MS = 8000;
@@ -26,6 +30,13 @@ type Props = {
   data: unknown;
   card: DashboardCard;
   resolved: ResolvedPluginWidget;
+  /** Used only by host resource transport; never included in model traits. */
+  backend?: BackendConfig;
+  /** Already merged with the card's live parameter groups. */
+  params: Record<string, string>;
+  /** Names linked to dashboard groups; values and credentials stay host-owned. */
+  boundParams?: readonly string[];
+  onApplyParams: (edits: Record<string, string>) => Promise<void>;
   /** The card's Parameters panel while it is open and editable: where the plugin's settings form draws. */
   settingsHost?: HTMLElement | null;
 };
@@ -33,8 +44,8 @@ type Props = {
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
-export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
-  const onPlatform = isPluginHostPlatform();
+export function PluginRenderer({ widget, data, card, resolved, backend, params, boundParams, onApplyParams, settingsHost }: Props) {
+  const onPlatform = resolved === bundledVega ? isTauri() : isPluginHostPlatform();
   const mode = useResolvedTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);
@@ -49,17 +60,32 @@ export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
     () =>
       buildTraitState(resolved.widget, {
         data,
-        params: card.params,
+        widgetData: widget.pluginData,
+        params,
+        boundParams,
         theme: { mode },
         config: card.plugin?.config ?? {},
         state: card.plugin?.state,
         capabilities: capabilitiesTrait(resolved.widget.permissions),
       }),
-    [resolved.widget, data, card.params, card.plugin, mode],
+    [resolved.widget, data, widget.pluginData, params, boundParams, card.plugin, mode],
   );
   // Read by the host's callbacks, which outlive the render that created them.
-  const latest = useRef({ card, traits, mode, resolved });
-  latest.current = { card, traits, mode, resolved };
+  const latest = useRef({ card, traits, mode, resolved, widget, params, onApplyParams, backend });
+  latest.current = { card, traits, mode, resolved, widget, params, onApplyParams, backend };
+  const resourceClient = useRef<MapResourceClient | null>(null);
+  const resourceParamsKey = JSON.stringify(params);
+  // Invalidate before a guest can invoke again. UI-only state writes keep the
+  // same input key, while changed data/params/auth cancel every old resource.
+  useLayoutEffect(() => {
+    if (!onPlatform || !backend) return;
+    const client = new MapResourceClient({ backend, widgetData: widget.pluginData });
+    resourceClient.current = client;
+    return () => {
+      client.dispose();
+      if (resourceClient.current === client) resourceClient.current = null;
+    };
+  }, [onPlatform, backend, widget.pluginData, resourceParamsKey, data, resolved.plugin.id, resolved.plugin.version, resolved.widget.id]);
   // resolvePluginType returns a fresh wrapper per call: the host restarts only when the plugin itself changes,
   // since the frame posts ws-shell-ready once per load and a restarted host would never hear it again.
   const { id: pluginId, version } = resolved.plugin;
@@ -74,7 +100,7 @@ export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
     if (!onPlatform) return;
     let live = true;
     const plugin = latest.current.resolved.plugin;
-    loadBundle(plugin).then(
+    (plugin === bundledVega.plugin ? loadBundledVega() : loadBundle(plugin)).then(
       (b) => live && setLoaded({ key: `${plugin.id}@${plugin.version}`, bundle: b }),
       (err: unknown) => {
         if (!live) return;
@@ -95,9 +121,16 @@ export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
     seeded.current = start.traits;
     const commands = {
       plugin: start.resolved.plugin,
+      get backend() { return latest.current.backend; },
       permissions: start.resolved.widget.permissions,
       notifyLimiter: new RateLimiter(NOTIFY_RATE.perSecond, NOTIFY_RATE.burst),
       notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
+      cancelMapResource: (requestId:string) => resourceClient.current?.cancel(requestId)??false,
+      mapResource: (request: Record<string, unknown>,requestId?:string) => {
+        const client = resourceClient.current;
+        if (!client) return Promise.reject(new CommandError("unavailable", "Map resources are not available for this card"));
+        return client.fetch(request,requestId);
+      },
     };
     const handle = startPluginHost(frameWindow, {
       // A copy per mount: load transfers the buffer, which would detach the caller's.
@@ -108,20 +141,29 @@ export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
       permissions: start.resolved.widget.permissions,
       onInvoke: (name, msg, buffers) => dispatchCommand(commands, name, msg, buffers),
       onWrite: (written) => {
-        const { card: current, resolved: live } = latest.current;
+        const { card: current, resolved: live, widget: definition, params: effective, onApplyParams: applyParams } = latest.current;
         const bindings = live.widget.model?.traits ?? {};
-        let params = current.params;
+        const declared = new Set(definition.params.map((p) => p.paramName));
+        let params = effective;
+        const edits: Record<string, string> = {};
+        const parameterTraits: string[] = [];
         const accepted: Record<string, unknown> = {};
         const plugin: { config?: Record<string, unknown>; state?: unknown } = {};
         const stored: string[] = [];
         for (const [name, value] of Object.entries(written)) {
           const bind = bindings[name]?.bind;
           if (bind === "params" && isStringRecord(value)) {
-            params = { ...params, ...value };
-            accepted[name] = params;
-          } else if (bind?.startsWith("param:") && typeof value === "string") {
-            params = { ...params, [bind.slice(6)]: value };
-            accepted[name] = value;
+            const allowed = Object.fromEntries(Object.entries(value).filter(([key]) => declared.has(key)));
+            if (Object.keys(allowed).length) {
+              params = { ...params, ...allowed };
+              Object.assign(edits, allowed);
+              parameterTraits.push(name);
+            }
+          } else if (bind?.startsWith("param:") && declared.has(bind.slice(6)) && typeof value === "string") {
+            const key = bind.slice(6);
+            params = { ...params, [key]: value };
+            edits[key] = value;
+            parameterTraits.push(name);
           } else if (bind === "state") {
             plugin.state = value;
             stored.push(name);
@@ -143,11 +185,15 @@ export function PluginRenderer({ data, card, resolved, settingsHost }: Props) {
             .patchCardField(current.id, "plugin", plugin)
             .catch((err: unknown) => logError(`failed to save plugin state for card ${current.id}: ${err}`));
         }
-        if (params !== current.params)
-          void useDashboardStore
-            .getState()
-            .applyCardParams(current.id, { cardParams: params, groupEdits: [] })
+        for (const name of parameterTraits) {
+          const bind = bindings[name].bind;
+          accepted[name] = bind === "params" ? params : params[bind.slice(6)];
+        }
+        if (Object.keys(edits).length) {
+          latest.current.params = params;
+          void applyParams(edits)
             .catch((err: unknown) => logError(`failed to apply plugin params for card ${current.id}: ${err}`));
+        }
         return accepted;
       },
       onError: (_phase, message) => setError(message),

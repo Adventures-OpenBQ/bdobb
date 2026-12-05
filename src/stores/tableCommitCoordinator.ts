@@ -22,6 +22,7 @@ export type RepairContext = { view: ViewState; columns: DatasetColumn[] };
 export type CommitSnapshot = { authoringEpoch: number; pending: boolean; selectionPending: boolean; error?: string; canReplace: boolean; canEnqueue: boolean; canRepair: boolean };
 export type PivotGroupOutcome = Exclude<CommitOutcome, { status: 'saved' | 'superseded' }> | PivotGroupCommitResult;
 export type PivotUndoOutcome = Exclude<CommitOutcome, { status: 'saved' | 'superseded' }> | PivotGroupUndoResult;
+type DashboardSnapshot = ReturnType<typeof dashboards.getState>;
 type Base = { view: ViewState; generation: number; chain: object };
 type Command = { edit: ModelEdit; resolve: (outcome: CommitOutcome) => void };
 type Operation = { controller: AbortController; view: ViewState; resolve: (outcome: CommitOutcome) => void; selection: boolean; functional: boolean; published?: ViewState; awaitingPublication?: boolean; group?: boolean };
@@ -55,11 +56,12 @@ export class TableCommitCoordinator {
   private snapshot!: CommitSnapshot;
   private snapshotBase?: Base;
   private authoringEpoch = 0;
+  private authoringEligibility?: { view: ViewState; valid: boolean };
   constructor(readonly dashboardId: string, readonly widgetId: string, private onDispose: () => void) {
     this.observed = this.view(); this.source = this.sourceIdentity(); this.persisted = this.persistedIntent(); this.updateSnapshot();
   }
   private view = () => runtime.readView(this.dashboardId, this.widgetId);
-  private card = () => dashboards.getState().dashboards.find(d => d.id === this.dashboardId)?.tabs.flatMap(t => t.cards).find(c => c.id === this.widgetId);
+  private card = (state = dashboards.getState()) => state.dashboards.find(d => d.id === this.dashboardId)?.tabs.flatMap(t => t.cards).find(c => c.id === this.widgetId);
   private persistedIntent = () => { const card = this.card(); return [card?.table, card?.tableDefinition, card?.tableSelection]; };
   // As before: JSON.stringify typed as string, though no card gives undefined.
   private sourceIdentity = () => cardSourceIdentity(this.card()) as string;
@@ -73,7 +75,7 @@ export class TableCommitCoordinator {
   retain = () => {
     if (this.disposed) throw new Error('Table coordinator has been disposed');
     if (++this.owners === 1) {
-      this.unsubscribe = [runtime.subscribe(this.changed), dashboards.subscribe(this.changed)];
+      this.unsubscribe = [runtime.subscribe(this.runtimeChanged), dashboards.subscribe(this.dashboardChanged)];
       this.changed();
     }
     let released = false;
@@ -96,6 +98,14 @@ export class TableCommitCoordinator {
     const token = {}; this.bases.set(token, { view: this.view(), generation: this.generation, chain: this.chain });
     return { token };
   };
+  private hasAuthoringModel(view: ViewState): boolean {
+    // Views and their admitted inspections are immutable snapshots. Keep just
+    // the current view's eligibility, not its compiled model or an edit proof.
+    if (this.authoringEligibility?.view !== view) {
+      this.authoringEligibility = { view, valid: !!checkAuthoringModel(view.definition.analytical, view.ready!.inspection.inputColumns).model };
+    }
+    return this.authoringEligibility.valid;
+  }
   private updateSnapshot() {
     const view = this.view(), idle = !this.operation && !this.activation && !this.queue.length;
     const available = this.owner();
@@ -110,7 +120,7 @@ export class TableCommitCoordinator {
       pending: !idle && !this.operation?.selection, selectionPending: !!this.operation?.selection,
       error: this.error,
       canReplace: available && idle && ready(view),
-      canEnqueue: available && !this.operation?.selection && (this.chainActive || idle && ready(view) && !!checkAuthoringModel(view.definition.analytical, view.ready!.inspection.inputColumns).model),
+      canEnqueue: available && !this.operation?.selection && (this.chainActive || idle && ready(view) && this.hasAuthoringModel(view)),
       canRepair: available && idle && view.status !== 'updating',
     };
     if (!equal(next, this.snapshot)) { this.snapshot = next; this.listeners.forEach(fn => fn()); }
@@ -122,6 +132,16 @@ export class TableCommitCoordinator {
     if ('message' in outcome) this.error = outcome.message;
     this.updateSnapshot();
   }
+  private dashboardChanged = (state: DashboardSnapshot, previous: DashboardSnapshot) => {
+    // Dashboard cards are immutable snapshots. Busy sessions keep every event;
+    // idle sessions need only their own card, viewer authority and current view.
+    if (this.operation || this.activation || this.queue.length || this.tablePatch || state.viewer !== previous.viewer || this.card(state) !== this.card(previous) || this.view() !== this.observed) this.changed();
+  };
+  private runtimeChanged = () => {
+    // Unchanged idle views cannot change this coordinator's snapshot. Keep every
+    // busy/retry event and all dashboard/command checks on the full path.
+    if (this.operation || this.activation || this.queue.length || this.tablePatch || this.view() !== this.observed) this.changed();
+  };
   private changed = () => {
     if (this.publishing) return;
     const owner = this.owner();

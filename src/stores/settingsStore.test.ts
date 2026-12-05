@@ -11,6 +11,7 @@ import { selectEffective, useSettingsStore } from "./settingsStore";
 import { useWorkspaceStore } from "./workspaceStore";
 
 const realQueueUpload = useWorkspaceStore.getState().queueUpload;
+const realSave = useSettingsStore.getState().save;
 const entry = { mode: "login" as const, connection: { id: "ws1", name: "Work", baseUrl: "https://workspace.example" }, username: "alice", userId: "11111111-1111-4111-8111-111111111111", token: "synthetic-session", displaySettings: {}, state: "signed-in" as const };
 
 beforeEach(() => {
@@ -18,7 +19,7 @@ beforeEach(() => {
   __reset();
   __resetLoggerForTests();
   __resetJsonStoreForTests();
-  useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS }, draft: null });
+  useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS }, draft: null, save: realSave });
 });
 
 describe("useSettingsStore", () => {
@@ -94,6 +95,19 @@ describe("useSettingsStore", () => {
     expect(JSON.parse(__read("settings.json") ?? "").ritaMaxFunctionRounds).toBe(40);
     await useSettingsStore.getState().save({ ritaMaxFunctionRounds: 0 });
     expect(useSettingsStore.getState().settings.ritaMaxFunctionRounds).toBe(1);
+  });
+
+  it.each(["EU", "", "12$"])("keeps the previous defaultCurrency when %j is saved", async (bad) => {
+    await useSettingsStore.getState().save({ defaultCurrency: "GBP" });
+    await useSettingsStore.getState().save({ defaultCurrency: bad });
+    expect(useSettingsStore.getState().settings.defaultCurrency).toBe("GBP");
+    expect(JSON.parse(__read("settings.json") ?? "").defaultCurrency).toBe("GBP");
+  });
+
+  it("stores a valid lowercase defaultCurrency upper-cased", async () => {
+    await useSettingsStore.getState().save({ defaultCurrency: "eur" });
+    expect(useSettingsStore.getState().settings.defaultCurrency).toBe("EUR");
+    expect(JSON.parse(__read("settings.json") ?? "").defaultCurrency).toBe("EUR");
   });
 
   it("rounds a fractional widgetGap before it reaches the disk", async () => {

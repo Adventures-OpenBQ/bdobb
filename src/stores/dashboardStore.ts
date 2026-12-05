@@ -1,59 +1,73 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { validatePivotGroupPlan, type PivotGroupPlan } from '../lib/pivotGroupChange';
-import type { PivotGroupProofContext } from '../lib/tableExecution/pivotGroupProof';
-import { reservedPivotName } from '../lib/paramGroups';
-
-import type { LinkedChartSettings, LinkedPresentation } from "../lib/widgetData/types";
-import type { LinkedKpiOptions } from "../lib/widgetData/kpi/types";
+import { validatePivotGroupPlan, type PivotGroupPlan } from "../lib/pivotGroupChange";
+import { type PivotGroupProofContext } from "../lib/tableExecution/pivotGroupProof";
+import { reservedPivotName, effectiveParams, handBackValue, nextGroupName, type ParamEdit } from "../lib/paramGroups";
+import { pruneDrawerState } from "./pivotDrawerStore";
+import { type LinkedChartSettings, type LinkedPresentation } from "../lib/widgetData/types";
+import { type LinkedKpiOptions } from "../lib/widgetData/kpi/types";
 import { decodeLinkedKpiOptions } from "../lib/widgetData/kpi/settings";
 import { canUseLinkedSource } from "../lib/widgetData/sources";
 import { remapWidgetReferences } from "../lib/widgetData/persistence";
 import { validateTableModel } from "../lib/tableExecution/validation";
-import type { TableDefinition, SelectionSpec } from "../lib/tableExecution/types";
+import { type TableDefinition, type SelectionSpec } from "../lib/tableExecution/types";
 import { create } from "zustand";
 import { parseQueryBinding } from "../lib/temporal/bindings";
 import { pinResolvedBackends } from "../lib/appsJson";
 import { BUILTIN_BACKEND_ID, BUILTIN_WIDGETS, LINKED_TABLE_ID, LINKED_CHART_ID, LINKED_METRIC_ID, isLinkedMetricCard, LOCAL_TABLE_ID } from "../lib/builtins";
-import {
-  clampDockRows,
-  DEFAULT_DOCK_ROWS,
-  deleteDashboard as deleteDashboardFile,
-  DOCK_LABEL,
-  DOCKS_ID,
-  isDocks,
-  loadDashboard,
-  loadDashboards,
-  makeDefaultDocks,
-  saveDashboard,
-} from "../lib/dashboardsFile";
+import { clampDockRows, DEFAULT_DOCK_ROWS, deleteDashboard as deleteDashboardFile, DOCK_LABEL, DOCKS_ID, isDocks, loadDashboard, loadDashboards, makeDefaultDocks, saveDashboard } from "../lib/dashboardsFile";
 import { withDockSeeThrough } from "../lib/dockSeeThrough";
 import { firstFreeSpot } from "../lib/dockLayout";
 import { IMPORT_MAX_DASHBOARDS } from "../lib/importLimits";
 import { deleteLocalFile } from "../lib/localFiles";
 import { logError, logInfo, logOnce } from "../lib/logger";
-import { effectiveParams, handBackValue, nextGroupName, type ParamEdit } from "../lib/paramGroups";
 import { fiscalChain } from "../lib/fiscalChain";
 import { isFiscalType, parseFyEndMonth, relabel } from "../lib/periods";
 import { bindableKeys, seedParams } from "../lib/params";
+import { PIP_GRAB_CHANNEL } from "../lib/youtubePlayback";
 import { cardSourceIdentity } from "../lib/cardSourceIdentity";
-import {PIP_GRAB_CHANNEL} from "../lib/youtubePlayback";
 import { withOptional } from "../lib/collections";
 import { canFeedGroup } from "../lib/symbolGroupSource";
-import type {
-  GroupSource,
-  ParamGroup,
-  CardView,
-  Dashboard,
-  DashboardCard,
-  DashboardTab,
-  PinEdge,
-  TableCardState,
-  WidgetDef,
-} from "../lib/types";
-import { PIN_EDGES } from "../lib/types";
+import { type GroupSource, type ParamGroup, type CardView, type Dashboard, type DashboardCard, type DashboardTab, type PinEdge, type TableCardState, type WidgetDef, PIN_EDGES } from "../lib/types";
 import { pluginWriteFits } from "../lib/plugins/limits";
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 export type TableCommitGuard = {
   expected: Pick<DashboardCard, 'table' | 'tableDefinition' | 'tableSelection'>;
@@ -103,6 +117,7 @@ type DashboardState = {
   commitDockEdit: () => Promise<void>;
   /** The rows `edge` reserves, clamped. */
   setDockRows: (edge: PinEdge, rows: number) => Promise<void>;
+  /** Settings ▸ Locked Widgets ▸ See-through where empty for `edge`; off removes it (lib/dockSeeThrough.ts). */
   setDockSeeThrough: (edge: PinEdge, on: boolean) => Promise<void>;
   /**
    * The docks sync's own write (R6): the server's copy, taken whole, at the
@@ -331,7 +346,6 @@ type DashboardState = {
 // v5.4.0: a fourth, `fiscalYearEnd` — the card's FY ends override (spec §1.5).
 // v5.5.1: a fifth, `hideTitleParams` — the Parameters popover's title-bar checkbox.
 type CardFieldPatch = {
-  video: import("../lib/youtubePlayback").YoutubePlayback;
   managedSource: import("../lib/types").ManagedSourceReference;
   queryBinding: import("../lib/temporal/bindings").QueryBinding;
   view: CardView;
@@ -344,6 +358,7 @@ type CardFieldPatch = {
   /** v5.5.1: the Parameters panel is docked open; `null` (closed) deletes it. */
   paramsOpen: boolean;
   statement: { collapsed?: string[] };
+  video: import("../lib/youtubePlayback").YoutubePlayback;
   calendar: Partial<import("../lib/types").CalendarCardState>;
   /** v8: the News card's feeds, highlights and tab order, replaced whole (not merged); `null` deletes it. */
   news: import("../lib/types").NewsCardState;
@@ -706,6 +721,23 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
     };
   };
 
+  /** Saved dashboards, Undo and editor snapshots all retain drawer ownership. */
+  function pruneDrawers(): void {
+    const state = get(), owners = new Map<string, Set<string>>();
+    const retain = (dashboard: Dashboard) => {
+      let cards = owners.get(dashboard.id);
+      if (!cards) { cards = new Set(); owners.set(dashboard.id, cards); }
+      for (const tab of dashboard.tabs) for (const card of tab.cards) cards.add(card.id);
+    };
+    for (const dashboard of [...state.dashboards, state.docks]) retain(dashboard);
+    if (state.dockEdit) retain(state.dockEdit.snapshot);
+    const pending = state.pendingCardRemoval;
+    if (pending && state.dashboards.some(d => d.id === pending.dashboardId && d.tabs.some(t => t.id === pending.tabId)))
+      owners.get(pending.dashboardId)!.add(pending.card.id);
+    pruneDrawerState(owners);
+  }
+
+
   /**
    * The stored-file half of a removal, and the only one there is: a
    * local-table card owns the copy the drop stored, and nothing else will
@@ -718,7 +750,9 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
    * points at it would break that card -- the whole store, every dashboard
    * and every tab, is scanned first.
    */
+
   async function deleteDiscardedFiles(discarded: DashboardCard[]): Promise<void> {
+    pruneDrawers();
     // The viewer window writes nothing, so it must not delete either -- the
     // cards are gone from ITS memory only, and the main window's still read
     // those files.
@@ -784,6 +818,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         previousId: null,
         activeTabId: first?.tabs[0]?.id ?? null,
       });
+      pruneDrawers();
     },
 
     syncDashboard: async (id) => {
@@ -792,6 +827,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         try {
           const fresh = await loadDashboard(id);
           set({ docks: fresh ? asDocks(fresh) : makeDefaultDocks() });
+          pruneDrawers();
         } catch (err) {
           await logError(`failed to sync the locked widgets: ${err}`);
         }
@@ -811,7 +847,10 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       // App already renders an empty state for an activeId that is gone, and
       // inventing a different dashboard to show would be worse than nothing.
       if (!fresh) {
-        set({ dashboards: dashboards.filter((d) => d.id !== id) });
+        const activeTabIds = { ...get().activeTabIds };
+        delete activeTabIds[id];
+        set({ dashboards: dashboards.filter((d) => d.id !== id), activeTabIds });
+        pruneDrawers();
         return;
       }
       // A tab can vanish with the change that arrived, so the held tab id is
@@ -826,6 +865,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         activeTabIds: { ...get().activeTabIds, [id]: nextTab },
         ...(id === get().activeId && !keepsTab ? { activeTabId: nextTab || null } : {}),
       });
+      pruneDrawers();
     },
 
     setActive: (id, opts) => {
@@ -1181,11 +1221,14 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       const nextTab = wasActive && nextActiveId !== null
         ? heldTab(remaining.find((d) => d.id === nextActiveId), get().activeTabIds[nextActiveId])
         : undefined;
+      const activeTabIds = { ...get().activeTabIds };
+      delete activeTabIds[id];
+      if (nextTab !== undefined) activeTabIds[nextActiveId!] = nextTab;
       set({
         dashboards: remaining,
         activeId: nextActiveId,
         activeTabId: wasActive ? (nextTab || null) : activeTabId,
-        ...(nextTab !== undefined ? { activeTabIds: { ...get().activeTabIds, [nextActiveId!]: nextTab } } : {}),
+        activeTabIds,
         // Its maximized card went with it.
         maximizedCardId: wasActive ? null : get().maximizedCardId,
       });
@@ -1267,7 +1310,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       const tab = dashboard?.tabs.find(t => t.id === tabId);
       const id = crypto.randomUUID();
       if (!dashboard || !tab || removing.has(dashboardId) || !canUseLinkedSource(dashboard, id, sourceWidgetId)) return null;
-      const widgetId = {chart: LINKED_CHART_ID, table: LINKED_TABLE_ID, metric: LINKED_METRIC_ID}[presentation];
+      const widgetId = { chart: LINKED_CHART_ID, table: LINKED_TABLE_ID, metric: LINKED_METRIC_ID }[presentation];
       const widget = BUILTIN_WIDGETS.find(w => w.id === widgetId)!;
       const card: DashboardCard = {
         id, widgetId, backendId: BUILTIN_BACKEND_ID, params: {},
@@ -1318,7 +1361,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         if (refuse("replaceLinkedSource")) return false;
         const dashboard = get().dashboards.find(d => d.id === dashboardId);
         const card = dashboard?.tabs.flatMap(t => t.cards).find(c => c.id === cardId);
-        if (!dashboard || removing.has(dashboard.id) || (!card || (!card.linkedSource && !isLinkedMetricCard(card))) || !canUseLinkedSource(dashboard, cardId, sourceWidgetId)) return false;
+        if (!dashboard || removing.has(dashboard.id) || !card || (!card.linkedSource && !isLinkedMetricCard(card)) || !canUseLinkedSource(dashboard, cardId, sourceWidgetId)) return false;
         const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => ({ ...c, linkedSource: { kind: 'widget', sourceWidgetId } }));
         const saved = await saveEdit(commit(dashboard), dashboard);
         set(state => ({ dashboards: state.dashboards.map(d => d.id === dashboard.id ? keepRevision(commit(d), saved) : d) }));
@@ -1339,10 +1382,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         ? firstFreeSpot(tab.cards.map((c) => c.layout), widget.gridData.w, widget.gridData.h, GRID_COLS, (dashboard.dockRows ?? DEFAULT_DOCK_ROWS)[edge])
         : { x: 0, y: nextY(tab.cards), w: widget.gridData.w, h: widget.gridData.h };
 
-      const seededParams={...seedParams(widget),...paramsOverride};
-      // A local Chrome capture requires an explicit authoring choice, never a backend default.
-      if(widget.type==='youtube'&&seededParams.channel===PIP_GRAB_CHANNEL&&paramsOverride?.channel!==PIP_GRAB_CHANNEL)seededParams.channel='bloomberg-tv';
       const cardId = crypto.randomUUID();
+      const seededParams = {...seedParams(widget), ...paramsOverride};
+      // A manifest is not permission to move another app's floating window.
+      // The reserved mode requires an explicit local source choice.
+      if (widget.type === "youtube" && seededParams.channel === PIP_GRAB_CHANNEL && paramsOverride?.channel !== PIP_GRAB_CHANNEL) {
+        seededParams.channel = "bloomberg-tv";
+      }
       const updated = await mutateDashboard(dashboardId, (d) => ({
         ...d,
         tabs: d.tabs.map((t) =>
@@ -1550,7 +1596,10 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
           ...t,
           cards: t.cards.map((c) => {
             const l = byId.get(c.id);
-            return l ? { ...c, layout: { x: l.x, y: l.y, w: l.w, h: l.h } } : c;
+            // RGL sends the full grid. Preserve identities for cards whose
+            // geometry did not change so memoized card boundaries can stop here.
+            if (!l || (c.layout.x === l.x && c.layout.y === l.y && c.layout.w === l.w && c.layout.h === l.h)) return c;
+            return { ...c, layout: { x: l.x, y: l.y, w: l.w, h: l.h } };
           }),
         })),
       }));
@@ -1700,11 +1749,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       // ordinary docks write's. The restore is a newer edit than anything the
       // edit wrote meanwhile, so it takes a new revision.
       await mutateDashboard(DOCKS_ID, () => edit.snapshot);
+      pruneDrawers();
     },
 
     commitDockEdit: async () => {
       if (!get().dockEdit) return;
       set({ dockEdit: null });
+      pruneDrawers();
     },
 
     setDockRows: async (edge, rows) => {
@@ -1727,7 +1778,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
     },
 
     setDockSeeThrough: async (edge, on) => {
-      await mutateDashboard(DOCKS_ID, d => withDockSeeThrough(d, edge, on));
+      await mutateDashboard(DOCKS_ID, (d) => withDockSeeThrough(d, edge, on));
     },
 
     importDocks: async (incoming) => {

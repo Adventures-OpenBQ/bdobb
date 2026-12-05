@@ -28,7 +28,7 @@ beforeEach(() => {
   __reset();
   __resetLoggerForTests();
   __resetJsonStoreForTests();
-  useDashboardStore.setState({ dashboards: [], activeId: null, previousId: null, activeTabId: null, maximizedCardId: null, viewer: false, pendingCardRemoval: null });
+  useDashboardStore.setState({ dashboards: [], activeId: null, previousId: null, activeTabId: null, maximizedCardId: null, viewer: false });
 });
 
 describe("patchCardField: plugin", () => {

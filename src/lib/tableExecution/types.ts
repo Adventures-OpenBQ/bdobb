@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { RuntimeParams, ParamMatch } from './runtimeParams';
-export type { RuntimeParams, RuntimeParam, ParamMatch } from './runtimeParams';
+export type { RuntimeParams, ParamMatch } from './runtimeParams';
 import type { Periodicity } from "../periodicity";
 import type { TableCardState, AggName } from "../types";
 import type { CloneSafeValue, DatasetColumn, DatasetRow, DatasetProvenance, DatasetCompleteness, DatasetFreshness, DatasetCellError, WidgetDataset } from "../widgetData/types";
@@ -77,7 +77,7 @@ export type ExecutionRequest = RequestEnvelope & (
   | ({ kind: "inspect" } & InspectionRequest)
   | { kind: "totals" }
   | { kind: "chartData"; fields: string[] }
-  | { kind: "presented"; transferId: string; ignoreSelection?: boolean }
+  | { kind: "presented"; transferId: string; ignoreSelection?: boolean; /** The input rows as received, not the presented result (Excel pivot export). */ source?: boolean }
   | { kind: "cancel"; targetRequestId: string }
   | { kind: "dispose" }
 );
@@ -97,12 +97,15 @@ export interface TableExecutor {
   totals(revision: Revision, signal: AbortSignal): Promise<TotalResult>;
   chartData(revision: Revision, fields: string[], signal: AbortSignal): Promise<ChartResult>;
   /** ignoreSelection: every row the table shows (Export), not the subset linked children receive. */
-  presented(revision: Revision, signal: AbortSignal, ignoreSelection?: boolean): AsyncIterable<SubsetBatch>;
+  /** `source` asks a managed provider for the input rows instead (feature `sourceExport`); other executors ignore it. */
+  presented(revision: Revision, signal: AbortSignal, ignoreSelection?: boolean, source?: boolean): AsyncIterable<SubsetBatch>;
   dispose(): void;
 }
 
 export interface LocalWorkerExecutor extends TableExecutor {
   inputSchema?(signal: AbortSignal): Promise<InputSchema>;
+  /** Input rows in received order with per-row derived columns; see sourceExport.ts. Local worker only. */
+  sourceRows?(revision: Revision, signal: AbortSignal): AsyncIterable<SubsetBatch>;
   identityWitness(revision: Revision, path: TableDefinition[], ids: string[], signal: AbortSignal): Promise<IdentityWitnessResult>;
   /** With yearEnds, statement rows are relabelled in the worker; resolves to the statement rows' reporters, if any. */
   importFile(name: string, bytes: Uint8Array, inputRevision: number, signal: AbortSignal, yearEnds?: Record<string, number | null>): Promise<string[] | undefined>;
@@ -117,7 +120,7 @@ export type SourceBinding =
 export type SessionOptions = { protocolVersion: number; widgetId: string; locale: string; signal?: AbortSignal };
 /** Matches the portable core wire counts; absence is never an exact empty result. */
 export type ProviderCount = { kind: 'exact' | 'estimated'; value: number } | { kind: 'unknown' | 'snapshotExpired' };
-export type ProviderFeature = 'grouping' | 'splits' | 'sourceFormulas' | 'aggregateFormulas' | 'memberScope' | 'runtimeParams' | 'checklists' | 'resultFilters' | 'statement' | 'preview' | 'bindFormula' | 'memberDomain' | 'columnProfile' | 'chart' | 'export';
+export type ProviderFeature = 'grouping' | 'splits' | 'sourceFormulas' | 'aggregateFormulas' | 'memberScope' | 'runtimeParams' | 'checklists' | 'resultFilters' | 'statement' | 'preview' | 'bindFormula' | 'memberDomain' | 'columnProfile' | 'chart' | 'export' | 'sourceExport';
 export type ProviderApplyRequirements = { counts: 'safeExact' };
 export type ProviderCapabilities = {
   readonly protocolVersions: readonly number[];

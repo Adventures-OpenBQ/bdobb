@@ -4,10 +4,10 @@
 /// <reference types="vitest" />
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
-import { buildSync } from "esbuild";
+import { buildSync, build as bundleModule } from "esbuild";
 import react from "@vitejs/plugin-react";
 import { configDefaults } from "vitest/config";
 import { ensurePivotWasm } from "./scripts/build-pivot-wasm.mjs";
@@ -30,8 +30,9 @@ function bundledChart(name: "day-charts" | "live-charts"): Plugin {
         jsx: "automatic", minify: true, define: { "process.env.NODE_ENV": '"production"' },
       });
       for (const file of Object.keys(result.metafile.inputs)) this.addWatchFile(file);
-      const entry = result.outputFiles.find(f => f.path.endsWith("/entry.js"))!;
-      const css = result.outputFiles.find(f => f.path.endsWith("/entry.css"));
+      const entry = result.outputFiles.find(f => win32.basename(f.path) === "entry.js");
+      if (!entry) throw new Error(`Missing entry.js in ${name} bundle`);
+      const css = result.outputFiles.find(f => win32.basename(f.path) === "entry.css");
       const manifestPath = here(`./plugins/${name}/plugin.json`);
       const framePath = here(`./plugins/${name}/frame.css`);
       this.addWatchFile(manifestPath);
@@ -55,6 +56,24 @@ function bundledChart(name: "day-charts" | "live-charts"): Plugin {
         return {entry,css};
       }`;
 
+    },
+  };
+}
+
+// Emit the FINOS guest as a single ESM source string. The host loads it into
+// its sandbox on demand, with no runtime imports or CDN resolution.
+function bundledVega(): Plugin {
+  const id = "virtual:bdobb-vega";
+  return {
+    name: "bdobb:bundled-vega",
+    resolveId(name) { if (name === id) return "\0" + id; },
+    async load(name) {
+      if (name !== "\0" + id) return;
+      const entry = here("./plugins/vega/render.mjs");
+      this.addWatchFile(entry);
+      const build = await bundleModule({entryPoints:[entry], bundle:true, write:false,
+        format:"esm", platform:"browser", target:"es2022", minify:true, legalComments:"eof"});
+      return "export default " + JSON.stringify(build.outputFiles[0].text);
     },
   };
 }
@@ -152,6 +171,7 @@ function pdfStandardFonts(): Plugin {
  * production bundle by construction. See scripts/browser.mjs.
  */
 const browserShims = {
+  "@tauri-apps/api/event": here("./src/browser-shim/event.ts"),
   "@tauri-apps/plugin-dialog": here("./src/browser-shim/dialog.ts"),
   "@tauri-apps/plugin-fs": here("./src/browser-shim/fs.ts"),
   "@tauri-apps/plugin-http": here("./src/browser-shim/http.ts"),
@@ -192,18 +212,15 @@ export default defineConfig(({ mode }) => ({
    * `global` exists, so 640 unit tests passed against an app that could not
    * boot. `pnpm smoke` is the gate that does catch it.
    */
-  define: { global: "globalThis" },
+  define: {
+    global: "globalThis",
+    // Expose only the target supplied by the Tauri CLI to the built client.
+    ...(process.env.TAURI_ENV_PLATFORM && {
+      "import.meta.env.TAURI_ENV_PLATFORM": JSON.stringify(process.env.TAURI_ENV_PLATFORM),
+    }),
+  },
 
-  // The recipe worker imports these CommonJS helpers outside the HTML crawl.
-  // Discovering them after a chart mounts changes shared optimized chunks and
-  // makes Vite reload the whole page, interrupting browser regression checks.
-  // Include them in the initial browser-mode scan; retain default discovery
-  // and leave native/dev/test modes and production bundling unchanged.
-  optimizeDeps: mode === "browser" ? {
-    include: ["plotly.js/src/traces/treemap/partition.js", "plotly.js/src/lib/angles.js"],
-  } : undefined,
-
-  plugins: [bundledChart("day-charts"), bundledChart("live-charts"), portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
+  plugins: [bundledChart("day-charts"), bundledChart("live-charts"), portablePivotWasm(), bundledVega(), react(), pdfStandardFonts(), buildDefaults(mode)],
   clearScreen: false,
   /**
    * A widget frame with a real `src` is granted `allow-same-origin` so it can
@@ -248,6 +265,9 @@ export default defineConfig(({ mode }) => ({
   },
   // The module table worker lazily loads the file parser as a separate chunk.
   worker: { format: "es" },
+  // The ETF and market-map workers import these CommonJS geometry helpers.
+  // Discover them before the first chart request to avoid reloading the page.
+  optimizeDeps: { include: ["plotly.js/src/lib/angles.js", "plotly.js/src/traces/treemap/partition.js"] },
   build: { target: "es2022", sourcemap: true },
   test: {
     globals: true,
@@ -262,6 +282,6 @@ export default defineConfig(({ mode }) => ({
     // transitive dependency in site-packages would be collected and IMPORTED
     // by a plain `pnpm test:run`. Measured -- a canary there did run.
     // web/**: Node's test runner owns the server/auth tests (pnpm test:web).
-    exclude: [...configDefaults.exclude, "e2e/**", ".reference-backend/**", ".superpowers/**", ".worktrees/**", ".codegraph/**", "web/**", "scripts/vendor-calendar-contract.test.mjs", "scripts/pivot-packaging.test.mjs", "scripts/plugin-shell.test.mjs", "scripts/matched-executors.test.mjs", "scripts/matched-executors-driver-utils.test.mjs"],
+    exclude: [...configDefaults.exclude, "e2e/**", "plugins/**", ".reference-backend/**", ".superpowers/**", ".worktrees/**", ".codegraph/**", "web/**", "scripts/vendor-calendar-contract.test.mjs", "scripts/pivot-packaging.test.mjs", "scripts/plugin-shell.test.mjs", "scripts/applymodel-profile/*.test.mjs", "scripts/matched-executors.test.mjs", "scripts/matched-executors-driver-utils.test.mjs"],
   },
 }));

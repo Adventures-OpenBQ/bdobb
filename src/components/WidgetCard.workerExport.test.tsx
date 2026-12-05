@@ -118,7 +118,47 @@ it('writes a date column as Excel date cells, not text (#28)', async () => {
   expect(sheet.C3).toMatchObject({ t: 'n', v: 200 });
 });
 
-/** The real worker's presented() batches, merged with `stamp` (what a TemporalDB source adds); `during` runs mid-stream. */
+it('offers the Excel pivot table only once the table has a report model', async () => {
+  const [source] = await setUp();
+  const { container } = render(<><TableExecutionRuntime /><WidgetCard card={source} onRemove={() => {}} /></>);
+  await waitFor(() => expect(container.querySelector('tbody')?.textContent).toContain('MSFT'));
+  fireEvent.click(screen.getByRole('button', { name: 'Card menu' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Export ▸' }));
+  const item = screen.getByRole('menuitem', { name: 'Excel pivot table' });
+  expect(item).toBeDisabled();
+  expect(item).toHaveAttribute('title', 'Turn on the report model to export an Excel pivot table');
+});
+
+it('exports the report model as a pivot workbook over the source rows in the order the file gave them', async () => {
+  const XLSX = await import('xlsx');
+  // MSFT first: the pivot sorts its groups, the Data sheet must not.
+  const file = await saveLocalFile(new File(['Company,Amount\nMSFT,200\nAAPL,100\nAAPL,\n'], 'practice.csv'));
+  const source = card({ id: 's', widgetId: 'local_table', backendId: 'builtin', title: 'practice.csv', params: { file } });
+  useDashboardStore.setState({ dashboards: [{ id: 'd', name: 'D', tabs: [{ id: 't', name: 'First', cards: [source] }] }], activeId: 'd', activeTabId: 't', viewer: false, pendingCardRemoval: null });
+  const analytical: TableModelV1 = { schemaVersion: 1, params: { promotePage: true, filters: [] }, enabled: true,
+    categories: [{ id: 'co', name: 'Company', sourceFieldId: 'Company', transform: 'native' }],
+    measures: [{ id: 'sum', sourceFieldId: 'Amount', aggregation: 'sum' }, { id: 'mid', sourceFieldId: 'Amount', aggregation: 'median' }], formulas: [],
+    layout: { rows: ['co'], columns: [], values: ['sum', 'mid'] }, checklists: [], resultFilters: [], subtotals: { grandTotal: true, groups: true } };
+  const { container } = render(<><TableExecutionRuntime /><WidgetCard card={source} onRemove={() => {}} /></>);
+  await waitFor(() => expect(container.querySelector('tbody')?.textContent).toContain('MSFT'));
+  await act(async () => { tableExecutionStore.updateDefinition('d', 's', { table: {}, search: '', analytical }, { kind: 'none' }); await tableExecutionStore.settled('d'); });
+  vi.mocked(save).mockResolvedValue('/pivot.xlsx');
+  fireEvent.click(screen.getByRole('button', { name: 'Card menu' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Export ▸' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Excel pivot table' }));
+  await waitFor(() => expect(__readBytes('/pivot.xlsx')).toBeDefined());
+  expect(vi.mocked(save).mock.calls[0][0]?.defaultPath).toMatch(/^practice\.csv pivot \d{4}-\d{2}-\d{2}\.xlsx$/);
+  // SheetJS reads the package back: a second parser agreeing it is a well-formed workbook.
+  const book = XLSX.read(__readBytes('/pivot.xlsx')!);
+  expect(book.SheetNames).toEqual(['Pivot', 'Data', 'Pivot formulas', 'Notes']);
+  expect(XLSX.utils.sheet_to_json(book.Sheets.Data, { header: 1, defval: null })).toEqual([['Company', 'Amount'], ['MSFT', 200], ['AAPL', 100], ['AAPL', null]]);
+  const pivot = new TextDecoder().decode(XLSX.CFB.find(XLSX.CFB.read(__readBytes('/pivot.xlsx')!, { type: 'array' }), '/xl/pivotTables/pivotTable1.xml')!.content as Uint8Array);
+  expect(pivot).toContain('<rowFields count="1"><field x="0"/></rowFields>');
+  expect(pivot).toContain('<dataField name="Amount — Total" fld="1" subtotal="sum"/>');
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
 function wrapPresented(stamp: object, during: () => void = () => {}) {
   const read = tableExecutionStore.readExecutor.bind(tableExecutionStore);
   return vi.spyOn(tableExecutionStore, 'readExecutor').mockImplementation((...args) => {
@@ -126,7 +166,6 @@ function wrapPresented(stamp: object, during: () => void = () => {}) {
     return executor && { ...executor, async *presented(...p: Parameters<TableExecutor['presented']>) { for await (const batch of executor.presented(...p)) { during(); yield { ...batch, ...stamp }; } } } as ReturnType<typeof read>;
   });
 }
-/** readView reporting a newer active revision once the export has started reading, as a refresh-interval card re-activating would. */
 function reactivateDuringExport() {
   let reactivated = false;
   const read = tableExecutionStore.readView.bind(tableExecutionStore);
@@ -140,8 +179,14 @@ function reactivateDuringExport() {
   });
   return { view, during: () => { reactivated = true; } };
 }
-
-// v11: a TemporalDB result's batches carry its receipt; the export writes it as provenance metadata.
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+afterEach(() => { cleanup(); tableExecutionStore.disposeDashboard('d'); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  __reset(); __resetJsonStoreForTests(); useWidgetRegistryStore.getState().seedBuiltins();
+  vi.stubGlobal('Worker', Boundary);
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  vi.mocked(save).mockReset();
+});
 it('exports a temporal receipt batch with its provenance and completeness in CSV and JSON', async () => {
   const [source] = await setUp();
   const provenance = { sourceWidgetId: 's', receipt: { temporal: { executionId: page.receipt.execution_id, queryId: page.receipt.query_id, queryRevision: 2, resultHash: page.receipt.result_hash } } };
@@ -159,7 +204,6 @@ it('exports a temporal receipt batch with its provenance and completeness in CSV
   } finally { spy.mockRestore(); }
 });
 
-// The v10 contract for an ordinary backend table: plain CSV, no TemporalDB columns.
 it('exports a plain backend table on the worker exactly as v10 did', async () => {
   const server = await startMockServer({ '/prices': [{ Company: 'AAPL', Amount: 100 }, { Company: 'MSFT', Amount: 200 }] });
   try {
@@ -171,7 +215,6 @@ it('exports a plain backend table on the worker exactly as v10 did', async () =>
   } finally { await server.close(); }
 });
 
-// The export is revision-bound (collectPresentedExport), so a card re-activating mid-export still writes the revision it read.
 it('still exports a plain worker table whose view re-activates mid-export', async () => {
   const [source] = await setUp();
   const { view, during } = reactivateDuringExport();
@@ -181,7 +224,6 @@ it('still exports a plain worker table whose view re-activates mid-export', asyn
   } finally { spy.mockRestore(); view.mockRestore(); }
 });
 
-// A TemporalDB result is scope-bound: a re-activation (e.g. scope eviction) mid-export refuses the stale result.
 it('refuses a temporal export whose view re-activates mid-export', async () => {
   const [source] = await setUp();
   const { container } = render(<><TableExecutionRuntime /><WidgetCard card={source} onRemove={() => {}} /></>);
@@ -196,4 +238,5 @@ it('refuses a temporal export whose view re-activates mid-export', async () => {
     await waitFor(() => expect(screen.getByText('Export failed: Table changed during export')).toBeDefined());
     expect(__read('/stale.csv')).toBeUndefined();
   } finally { spy.mockRestore(); view.mockRestore(); }
+});
 });

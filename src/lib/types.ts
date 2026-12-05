@@ -8,6 +8,7 @@ export type AuthLocation = "header" | "query" | "cookie";
 
 import type { CalendarBinding, Policy } from "./calendars/contracts";
 import type { LinkedChartSettings, LinkedSource } from "./widgetData/types";
+import type { LinkedKpiOptions } from "./widgetData/kpi/types";
 
 export type BackendConfig = {
   id: string;
@@ -191,7 +192,8 @@ export type ColumnFormatterFn =
   | "percent"
   | "normalized"
   | "normalizedPercent"
-  | "dateToYear";
+  | "dateToYear"
+  | "currency";
 
 /**
  * One entry of `data.table.columnsDefs`. Every field is optional except
@@ -213,6 +215,10 @@ export type ColumnSpec = {
   formatterFn?: ColumnFormatterFn;
   decimalPlaces?: number;
   abbreviate?: boolean;
+  /** ISO 4217 code for a `currency` column; absent falls back to the Default currency setting. */
+  currency?: string;
+  /** Static column-group headers (outermost first); set by the AG translator, never by the reference manifest. */
+  groupPath?: string[];
   prefix?: string;
   suffix?: string;
   pinned?: "left" | "right";
@@ -220,6 +226,7 @@ export type ColumnSpec = {
    * Which edge this column's content sits against; absent leaves the table's
    * own default. Declared for a range bar's flanking low/high columns: the low
    * right-aligned and the high left-aligned put both numbers against the bar.
+   * Also set by the AG translator for numeric columns.
    */
   align?: "left" | "right" | "center";
   hide?: boolean;
@@ -337,7 +344,14 @@ export type WidgetDef = {
    * src/lib/udf.ts), so nothing here goes through the generic fetch.
    */
   udfChart?: UdfChartSpec;
-  /** The raw `data` block, kept only when an installed plugin handles this widget's type; PluginRenderer reads it. */
+  /**
+   * The raw manifest `data` block, kept verbatim and opaque, ONLY for the two
+   * AG Grid types (AG_GRID_TYPES). The render-time translator (agGridToTable)
+   * reads its declared `bq-ag-grid` columnDefs/gridOptions; absent for every
+   * other widget, whose `data` sub-keys are parsed into the typed fields above.
+   */
+  agGridData?: Record<string, unknown>;
+  /** Raw `data` declarations for non-native types, retained before add-in installation. */
   pluginData?: Record<string, unknown>;
   /** Provider name(s). Consumed by the library badges in SP5. */
   source: string[];
@@ -648,7 +662,7 @@ export type DashboardCard = {
   queryBinding?: import("./temporal/bindings").QueryBinding;
   linkedSource?: LinkedSource;
   linkedChart?: LinkedChartSettings;
-  linkedMetric?: import('./widgetData/kpi/types').LinkedKpiOptions;
+  linkedMetric?: LinkedKpiOptions;
   id: string;
   widgetId: string;
   backendId: string;
@@ -698,8 +712,6 @@ export type DashboardCard = {
    * Saved with the card like `minimized`; not exported to apps.json.
    */
   hideTitleParams?: boolean;
-  /** A plugin-drawn card's own settings and module state, saved with the card. */
-  plugin?: { config?: Record<string, unknown>; state?: unknown };
   /**
    * v5.5.1 (user ruling 2026-09-30): is the card's Parameters panel docked
    * open? The title bar's ▸/▾ chevron (and the ⋯ menu's Parameters item)
@@ -719,7 +731,10 @@ export type DashboardCard = {
   pinned?: PinEdge;
   /** v8: a News card's feed list, highlight keywords and tab order. Absent until configured. */
   news?: NewsCardState;
+  /** V8 client video display/start preferences; never provider parameters. */
   video?: import("./youtubePlayback").YoutubePlayback;
+  /** A plugin-drawn card's own settings and module state, saved with the card. */
+  plugin?: { config?: Record<string, unknown>; state?: unknown };
   /** Set on a card that came from a dashboard server (workspaceDashboards.ts). Never in apps.json. */
   extensions?: { workspace?: CardWorkspaceState };
 };
@@ -778,7 +793,7 @@ export type DashboardTab = {
 
 export type ParamBinding = { groupId: string; paramName: string };
 
-/** A symbol group's table source (spec 2026-11-13 §1): the table card and the column whose tickers feed the group. */
+/** A symbol group table source, preserved from public main. */
 export type GroupSource = { sourceWidgetId: string; columnId: string };
 
 /** Declared at v3; created in-app from v5.1.0. */
@@ -790,10 +805,7 @@ export type ParamGroup = {
   /** Compatibility key, see paramGroupType. Defaults to paramName. */
   groupType: string;
   value: string;
-  /**
-   * Only on a `symbol` group: the table whose presented column writes `value` (spec 2026-11-13).
-   * Saved in bdobb's dashboard file, remapped on dashboard duplicate, never in apps.json.
-   */
+  /** Persisted table/column feed for a symbol group; not exported to apps.json. */
   source?: GroupSource;
 };
 
@@ -842,7 +854,7 @@ export type Dashboard = {
   hidden?: boolean;
   /** The docks only: the rows each edge's band reserves. */
   dockRows?: Record<PinEdge, number>;
-  /** Edges whose locked band lets empty space show the dashboard. */
+  /** The docks only: the edges whose band is see-through where empty (lib/dockSeeThrough.ts). Absent is off on both. */
   dockSeeThrough?: Partial<Record<PinEdge, true>>;
 };
 
@@ -853,6 +865,8 @@ export type Settings = {
   defaultTicker?: string;
   matchDashboardSymbol: boolean;
   maxDecimalPlaces: 0 | 1 | 2 | 3 | 4 | 5;
+  /** ISO 4217 code a currency column falls back to when it names none. */
+  defaultCurrency: string;
   minimizeButton: boolean;
   collapseWidgetControls: boolean;
   cornerDragHandles: boolean;

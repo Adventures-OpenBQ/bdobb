@@ -8,7 +8,7 @@ import type { StatementIntent, StatementTemplate } from '../../../lib/statementM
 import { statementOwnedIds } from '../../../lib/statementModel/types';
 import { displayedSections } from '../../../lib/statementModel/placement';
 import { availableLineIds } from '../../../lib/statementModel/availability';
-import { statementTemplate } from '../../../lib/statementModel/catalog';
+import { CURRENT_STATEMENT_TEMPLATE_VERSION, statementTemplate } from '../../../lib/statementModel/catalog';
 import { proposeStatement } from '../../../lib/statementModel/autoBind';
 import { statementSnapshot } from '../../../lib/statementModel/persistence';
 import { compileStatement } from '../../../lib/statementModel/compile';
@@ -148,7 +148,7 @@ function StatementDraft({raw,columns,readonly,contextKey,onPreview,onCommit,onCo
     </div>;})}
    </section>;})}
   </fieldset>
-  <details className="pivot-inspector-repair"><summary>Explicit template update</summary><p>Bundled catalog: 1.0.0. No newer bundled release is available. Paste a supplied validated snapshot to preview an explicit update.</p><label>Supplied template snapshot<textarea aria-label="Supplied template snapshot" readOnly={readonly||saving} value={snapshotText} onChange={e=>setSnapshotText(e.target.value)}/></label><button type="button" disabled={readonly||saving||pending} onClick={update}>Preview template update</button>
+  <details className="pivot-inspector-repair"><summary>Explicit template update</summary><p>Current bundled template version: {CURRENT_STATEMENT_TEMPLATE_VERSION}. This draft uses {draft.template.version}. Paste a supplied validated snapshot to preview an explicit update.</p><label>Supplied template snapshot<textarea aria-label="Supplied template snapshot" readOnly={readonly||saving} value={snapshotText} onChange={e=>setSnapshotText(e.target.value)}/></label><button type="button" disabled={readonly||saving||pending} onClick={update}>Preview template update</button>
    {changes.length?<section aria-label="Template changes" className="statement-update-changes"><p>Review the proposed snapshot. Apply Statement model saves it after a successful calculation.</p>{changes.map((change,index)=><div key={index}><strong>{change.label} · {change.field}</strong><div className="statement-update-comparison"><div><b>Before</b><pre>{JSON.stringify(change.before,null,2)??'Not set'}</pre></div><div><b>After</b><pre>{JSON.stringify(change.after,null,2)??'Not set'}</pre></div></div></div>)}</section>:null}
    {conflicts.length?<><p role="alert">Resolve every update conflict before calculation or adoption.</p><ul>{conflicts.map(c=><li key={c.id}>{c.id}: {c.reason}</li>)}</ul><label>Resolved update intent<textarea aria-label="Resolved update intent" readOnly={readonly} value={resolution} onChange={e=>setResolution(e.target.value)}/></label><button type="button" disabled={readonly||saving} onClick={()=>{try{const resolved=statementSnapshot(JSON.parse(resolution));if(JSON.stringify(resolved.template)!==JSON.stringify(draft.template))throw new Error('Keep the proposed template identity.');compileStatement(resolved,columns);edit(resolved);setConflicts([]);}catch(e){setError(message(e));}}}>Validate conflict resolution</button></>:null}
   </details>

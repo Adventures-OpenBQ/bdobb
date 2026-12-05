@@ -25,6 +25,7 @@ import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { promptSignIn } from "../runWorkspaceSync";
+import temporalDbMark from "../../assets/temporaldb-mark.svg";
 import { ConnectionsDialog } from "./ConnectionsDialog";
 
 const makeWidget = (id: string) =>
@@ -1019,6 +1020,6 @@ describe("ConnectionsDialog Workspace group", () => {
 it('uses the exact bundled TemporalDB mark by discovered service identity after renaming',()=>{
  useBackendsStore.setState({backends:[backend({id:'temporal',name:'My renamed service'}),backend({id:'pretender',name:'TemporalDB'})],services:{temporal:'TemporalDB',pretender:'generic'},statuses:{temporal:'online',pretender:'online'}});
  render(<ConnectionsDialog onClose={()=>{}}/>);
- const recognized=screen.getByRole('article',{name:/My renamed service/i});expect(recognized.querySelector('.bd-service-icon img')).toHaveAttribute('src',expect.stringContaining('temporaldb-mark.svg'));
+ const recognized=screen.getByRole('article',{name:/My renamed service/i});expect(recognized.querySelector('.bd-service-icon img')).toHaveAttribute('src',temporalDbMark);
  expect(screen.getByRole('article',{name:/TemporalDB/i}).querySelector('.bd-service-icon')).toHaveTextContent('DB');
 });

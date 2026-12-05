@@ -102,4 +102,18 @@ describe("importing an app that names old ids", () => {
     const { dashboards } = importApps([app], [widget("old", OLD), widget("odp", NEW)]);
     expect(dashboards[0].tabs[0].cards[0]).toMatchObject({ widgetId: OLD, backendId: "old" });
   });
+  it("keeps an old-id group away from a distinct new-id card when both ids are served", () => {
+    const mixed = { ...app, tabs: { t1: { ...app.tabs.t1, layout: [app.tabs.t1.layout[0], { ...app.tabs.t1.layout[0], i: NEW, x: 20 }] } } };
+    const { dashboards } = importApps([mixed], [widget("odp", OLD), widget("odp", NEW)]);
+    const cards = dashboards[0].tabs[0].cards;
+    expect(cards[0].bindings).toHaveLength(1);
+    expect(cards[1].bindings ?? []).toEqual([]);
+  });
+
+  it("retains the original group on an unresolved old-id card", () => {
+    const { dashboards } = importApps([app], []);
+    expect(dashboards[0].tabs[0].cards[0]).toMatchObject({ widgetId: OLD, backendId: UNRESOLVED_BACKEND_ID });
+    expect(dashboards[0].tabs[0].cards[0].bindings).toHaveLength(1);
+  });
+
 });

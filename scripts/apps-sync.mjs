@@ -38,6 +38,19 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SERVED = {
+  // Qualified V10 cumulative and fixture-example inventory.
+  "v10-live-price-views": true,
+  "v9-risk-exposure": false,
+  "v9-screening-income": false,
+  "v9-next-news-sentiment-calendar": false,
+  "v9-next-return-box-violin": false,
+  "v9-next-ownership-snapshot": false,
+  "v9-next-kpi-gauges": false,
+  "v9-next-etf-sunburst": false,
+  "v9-next-dual-axis-overlays": false,
+  "v9-next-estimate-revisions": false,
+  "v9-next-market-map": false,
+  "v4.0.0-fx-linked-surface": true,
   // Imports with its separate fixture connection; the stack does not serve those widget ids.
   "v9-chart-expansion": false,
   // Built-ins only.
@@ -85,6 +98,10 @@ const SERVED = {
 };
 
 const LOGO_PATH = "/openbq/bdobb-logo.svg";
+
+if (process.argv.length > 2) {
+  throw new Error("apps:sync takes no arguments. Set OPENBQ_DOCKER_DIR to select the output checkout.");
+}
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = join(ROOT, "docs", "examples");

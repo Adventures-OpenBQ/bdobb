@@ -102,12 +102,12 @@ function evaluate(ast: FormulaAst, row: DatasetRow, cells: Map<string, CellResul
 }
 
 /** Count producers deliberately publish strings for display; only their operator metadata authorizes normalization. */
-function countInput(row: DatasetRow, columns: readonly DatasetColumn[], definitionId: string) {
+function countInput(row: DatasetRow, columns: readonly DatasetColumn[], definitionId: string, columnIndex?: ReadonlyMap<string, DatasetColumn>) {
   return (ast: FormulaAst): CellResult | undefined => {
     if (ast.kind !== 'reference' || ast.target !== 'field') return undefined;
     const incoming = row.cellErrors && Object.hasOwn(row.cellErrors,ast.id) ? row.cellErrors[ast.id] : undefined;
     if (incoming) return {ok:false,error:{code:'blocked-dependency',message:incoming.message,definitionId,recordIds:[row.id],dependencyIds:[ast.id,...(incoming.dependencyIds??[])]}};
-    const column = columns.find(c => c.id === ast.id);
+    const column = columnIndex === undefined ? columns.find(c => c.id === ast.id) : columnIndex.get(ast.id);
     if (column?.aggregation !== 'count' && column?.aggregation !== 'uniqueCount') return undefined;
     if (!Object.hasOwn(row.values, ast.id)) return undefined;
     const value = row.values[ast.id];
@@ -123,6 +123,18 @@ export function evaluateSourceFormulas(rows: DatasetRow[], model: CompiledModel)
   const definitions = new Map(entries.map(entry => [entry.value!.id, entry]));
   const sources = new Map([...model.symbols.formulas.filter(f => f.scope === 'source'), ...entries.map(e => e.value!)].map(f => [f.id, f]));
   const allowed = new Set(model.graph.externalValidation === 'complete' ? model.graph.order.filter(id => !model.graph.blockedIds.includes(id)) : []);
+  // This plan belongs to this invocation only. Preserve Array.find's first
+  // column semantics while keeping schema/graph scans outside the row loop.
+  const hasRows = rows.length > 0;
+  const columnIndex = new Map<string, DatasetColumn>();
+  if (hasRows && sources.size) for (const column of model.columns) if (!columnIndex.has(column.id)) columnIndex.set(column.id, column);
+  const sourceChecks = hasRows ? [...sources.values()].map(({ id }) => ({
+    id, entry: definitions.get(id), diagnostics: model.graph.diagnostics.filter(d => d.definitionId === id), schemaCollision: columnIndex.has(id),
+  })) : [];
+  const sourceOrder = hasRows ? model.graph.order.flatMap(id => {
+    const value = definitions.get(id)?.value;
+    return value && allowed.has(id) ? [{ id, ast: value.ast }] : [];
+  }) : [];
   const formulaCells: EvaluatedRows['formulaCells'] = new Map();
   const sourceDependencies: EvaluatedRows['sourceDependencies'] = new Map();
   const errors: CategorizedRows['errors'] = new Map();
@@ -130,21 +142,18 @@ export function evaluateSourceFormulas(rows: DatasetRow[], model: CompiledModel)
     const row = { ...input, values: { ...input.values } };
     const cells = new Map<string, CellResult>(); formulaCells.set(row.id, cells);
     const dependencies = new Map<string, ReadonlySet<string>>(); sourceDependencies.set(row.id, dependencies);
-    for (const { id } of sources.values()) {
-      const entry = definitions.get(id);
-      const diagnostics = model.graph.diagnostics.filter(d => d.definitionId === id);
-      const collision = model.columns.some(c => c.id === id) || Object.hasOwn(input.values, id);
+    for (const { id, entry, diagnostics, schemaCollision } of sourceChecks) {
+      const collision = schemaCollision || Object.hasOwn(input.values, id);
       if (!entry || !allowed.has(id) || diagnostics.length || collision) {
         const error: ModelError = { code: model.graph.externalValidation !== 'complete' ? 'unvalidated-model' : collision ? 'ambiguous-reference' : diagnostics.some(d => d.code === 'cycle') ? 'cycle' : diagnostics[0]?.code === 'scope' ? 'scope' : 'blocked-dependency', message: diagnostics[0]?.message ?? 'Formula is not approved for source evaluation.', definitionId: id, recordIds: [row.id], dependencyIds: diagnostics.flatMap(d => d.dependencyIds ?? []) };
         cells.set(id, { ok: false, error });
       }
     }
-    for (const id of model.graph.order) {
-      const entry = definitions.get(id);
-      if (!entry || cells.has(id) || !allowed.has(id)) continue;
+    for (const { id, ast } of sourceOrder) {
+      if (cells.has(id)) continue;
       const inputs = new Set<string>(); dependencies.set(id, inputs);
-      const readCount = countInput(row, model.columns, id);
-      const result = evaluate(entry.value!.ast, row, cells, id, ast => {
+      const readCount = countInput(row, model.columns, id, columnIndex);
+      const result = evaluate(ast, row, cells, id, ast => {
         if (ast.kind === 'reference') {
           inputs.add(ast.id);
         }
@@ -214,6 +223,10 @@ function mergeMetadata(target: FormulaMetadata, source: FormulaMetadata): void {
 }
 /** Evaluate each aggregate definition afresh at this scope, with source cells already computed. */
 export function evaluateAggregateFormulas(scope: CalculationScope, pool: EligiblePool, model: CompiledModel): FormulaValues {
+  // Invocation-local schema indexes: first duplicate wins, as with Array.find.
+  // Build only when qualified rows need evaluation; never retain across invocations.
+  let inputColumnIndex: Map<string, DatasetColumn> | undefined;
+  let provenanceColumnIndex: Map<string, DatasetColumn> | undefined;
   const entries = new Map(model.graph.entries.filter(e => e.value?.scope === 'aggregate').map(e => [e.value!.id, e]));
   const headers = new Map([...model.symbols.formulas.filter(f => f.scope === 'aggregate'), ...[...entries.values()].map(e => e.value!)].map(f => [f.id, f]));
   const allowed = new Set(model.graph.externalValidation === 'complete' ? model.graph.order.filter(id => !model.graph.blockedIds.includes(id)) : []);
@@ -224,6 +237,9 @@ export function evaluateAggregateFormulas(scope: CalculationScope, pool: Eligibl
   const scopedMetadata = new Map<CalculationScope, Map<string, FormulaMetadata>>([[scope, metadata]]);
   const memo = new Map<CalculationScope, Map<string, CellResult>>();
   memo.set(scope, cells);
+  // Successful scalar values only, owned by this invocation and exact scope.
+  // Failures keep their consumer IDs; cache provenance never aliases its lists.
+  let measureMemo: Map<CalculationScope, Map<string, { value: unknown; metadata: FormulaMetadata }>> | undefined;
   const fail = (code: ModelError['code'], message: string, definitionId: string, at: CalculationScope, causes: ModelError[] = [], dependencies: string[] = []): CellResult => ({ ok: false, error: { code, message, definitionId,
     recordIds: [...new Set(causes.length ? causes.flatMap(e => e.recordIds ?? []) : [...at.sourceRecordIds])],
     ...(causes.length || dependencies.length ? { dependencyIds: [...new Set([...dependencies, ...causes.flatMap(e => e.dependencyIds ?? [])])] } : {}) } });
@@ -233,8 +249,16 @@ export function evaluateAggregateFormulas(scope: CalculationScope, pool: Eligibl
     if (qualification.length) return fail('blocked-dependency', qualification[0].message, id, at, qualification);
     const rows = scopedSourceRows(pool, at.sourceRecordIds);
     if (rows.length && (operator === 'first' || operator === 'last') && !at.temporalContext.dateFieldId) return fail('missing-input','Bind one report date explicitly for chronological aggregation.',id,at);
+    if (rows.length && !inputColumnIndex) {
+      inputColumnIndex = new Map();
+      for (const column of model.columns) if (!inputColumnIndex.has(column.id)) inputColumnIndex.set(column.id, column);
+      provenanceColumnIndex = new Map();
+      for (const column of pool.columns) if (!provenanceColumnIndex.has(column.id)) provenanceColumnIndex.set(column.id, column);
+    }
+    // Earlier inputs in this expression may already have contributed columns.
+    const sourceColumnIds = rows.length ? new Set(meta.sourceColumns.map(column => column.id)) : undefined;
     const source = rows.map(row => {
-      const readCount = countInput(row, model.columns, id);
+      const readCount = countInput(row, model.columns, id, inputColumnIndex);
       const result = evaluate(ast, row, pool.formulaCells.get(row.id) ?? new Map(), id, node => {
         if (node.kind === 'reference') {
           const inputs = new Set([node.id]);
@@ -245,8 +269,8 @@ export function evaluateAggregateFormulas(scope: CalculationScope, pool: Eligibl
             }
           }
           for (const input of inputs) {
-            const column = pool.columns.find(c => c.id === input);
-            if (column && !meta.sourceColumns.some(c => c.id === input)) meta.sourceColumns.push(column);
+            const column = provenanceColumnIndex!.get(input);
+            if (column && !sourceColumnIds!.has(input)) { meta.sourceColumns.push(column); sourceColumnIds!.add(input); }
           }
         }
         return readCount(node);
@@ -306,11 +330,11 @@ export function evaluateAggregateFormulas(scope: CalculationScope, pool: Eligibl
     }
     values.set(id, result); return result;
   };
-  const expression = (expressionAst: FormulaAst, at: CalculationScope, id: string, meta: FormulaMetadata): CellResult => {
+  const expression = (expressionAst: FormulaAst, at: CalculationScope, id: string, meta: FormulaMetadata, admitMeasures = true): CellResult => {
     const scoped = (ast: FormulaAst): CellResult | undefined => {
       if (ast.kind === 'member') {
         const resolved = resolveMemberScope(pool, at, ast.selectors, model.execution?.scopeMembers);
-        return resolved.ok ? expression(ast.value, resolved.scope, id, meta) : fail(resolved.errors[0].code, resolved.errors[0].message, id, at, resolved.errors);
+        return resolved.ok ? expression(ast.value, resolved.scope, id, meta, admitMeasures) : fail(resolved.errors[0].code, resolved.errors[0].message, id, at, resolved.errors);
       }
       if (ast.kind === 'call' && isAggregateFunction(ast.function)) return aggregateInput(ast.args[0], ast.function, at, id, meta);
       if (ast.kind !== 'reference') return undefined;
@@ -344,7 +368,24 @@ export function evaluateAggregateFormulas(scope: CalculationScope, pool: Eligibl
         return evaluateStatementLine(selected,records,policy.valueFieldId,{...policy,fiscalContext:model.fiscal,requestedPeriods:at.requestedFiscalScope?.periods,required:policy.required[key!]});
       }
       const target = model.columns.some(c => c.id === measure.sourceFieldId) ? 'field' : 'formula';
-      return aggregateInput({ kind: 'reference', target, id: measure.sourceFieldId }, measure.aggregation, at, id, meta);
+      const input: FormulaAst = { kind: 'reference', target, id: measure.sourceFieldId };
+      if (model.execution || !headers.size) return aggregateInput(input, measure.aggregation, at, id, meta);
+      const previous = measureMemo?.get(at)?.get(measure.id);
+      if (previous) { mergeMetadata(meta, previous.metadata); return success(previous.value); }
+      // A miss uses the original accumulator. Only an initially empty formula
+      // consumer can yield isolated measure provenance without another merge.
+      // The terminal measure loop can consume hits, but has no later consumers.
+      if (!admitMeasures || meta.sourceColumns.length || meta.scopes.length) return aggregateInput(input, measure.aggregation, at, id, meta);
+      const result = aggregateInput(input, measure.aggregation, at, id, meta);
+      if (result.ok) {
+        const value = result.value, kind = typeof value;
+        if (value === null || kind === 'undefined' || kind === 'string' || kind === 'number' || kind === 'boolean' || kind === 'bigint') {
+          let values = measureMemo?.get(at);
+          if (!values) { values = new Map(); (measureMemo ??= new Map()).set(at, values); }
+          values.set(measure.id, { value, metadata: { sourceColumns: [...meta.sourceColumns], scopes: [...meta.scopes], ...(meta.valueKind ? { valueKind: meta.valueKind } : {}) } });
+        }
+      }
+      return result;
     };
     const evaluated = evaluate(expressionAst, { id: '', values: {} }, new Map(), id, scoped);
     return evaluated.ok || evaluated.error.recordIds?.[0] !== '' ? evaluated : { ok: false, error: { ...evaluated.error, recordIds: [...at.sourceRecordIds] } };
@@ -367,7 +408,7 @@ export function evaluateAggregateFormulas(scope: CalculationScope, pool: Eligibl
     const cell = model.graph.externalValidation !== 'complete' ? fail('unvalidated-model', 'Measure bindings have not been validated.', measure.id, scope)
       // An unchosen aggregation is blank, not an error; formulas that reference it still fail.
       : diagnostic?.code === 'missing-aggregation' ? { ok: true as const, value: null }
-      : diagnostic ? fail(code,diagnostic.message,measure.id,scope,[],diagnostic.dependencyIds) : expression({kind: 'reference', target: 'measure', id: measure.id}, scope, measure.id, meta);
+      : diagnostic ? fail(code,diagnostic.message,measure.id,scope,[],diagnostic.dependencyIds) : expression({kind: 'reference', target: 'measure', id: measure.id}, scope, measure.id, meta, false);
     measureCells.set(measure.id, cell); measureMetadata.set(measure.id, meta);
   }
   return { cells, measureCells, measureMetadata, scopeErrors: errors, warnings: [...pool.warnings], formats, metadata, empty: !pool.rows.some(row => scope.sourceRecordIds.has(row.id)) };

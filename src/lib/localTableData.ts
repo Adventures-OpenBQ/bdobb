@@ -178,7 +178,8 @@ export function datasetFromRows(rows: Row[], widgetId: string, inputRevision: nu
   // is present as null on every row. defineProperty keeps "__proto__" an own key.
   for (const row of rows) for (const field of fields) if (!Object.hasOwn(row, field))
     Object.defineProperty(row, field, {value:null, enumerable:true, writable:true, configurable:true});
-  const declared = columns.filter(c => fields.includes(c.id)), named = new Set(declared.map(c => c.id));
+  const declared = sourceKind === 'backend' && rows.length === 0 ? columns : columns.filter(c => fields.includes(c.id));
+  const named = new Set(declared.map(c => c.id));
   const dataset: WidgetDataset = {
     rows: identifyRows(rows).map((row,index) => ({...row, ...(formats?.[index] && Object.keys(formats[index]).length ? {cellFormats:formats[index]} : {})})),
     columns: [...declared, ...fields.filter(id => !named.has(id)).map(id => ({ id, label: id }))],

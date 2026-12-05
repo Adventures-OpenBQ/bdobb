@@ -9,13 +9,14 @@ vi.mock("../../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => pl
 vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: vi.fn(), open: vi.fn() }));
 vi.mock("../../../lib/plugins/packages", () => ({
   installPackageFromFolder: vi.fn(),
+  installPackageFromZip: vi.fn(),
   listInstalledPlugins: vi.fn(),
   removePlugin: vi.fn(),
   refreshInstalledPlugins: vi.fn(),
 }));
 
 import { confirm, open } from "@tauri-apps/plugin-dialog";
-import { installPackageFromFolder, listInstalledPlugins, refreshInstalledPlugins, removePlugin } from "../../../lib/plugins/packages";
+import { installPackageFromFolder, installPackageFromZip, listInstalledPlugins, refreshInstalledPlugins, removePlugin } from "../../../lib/plugins/packages";
 import type { InstalledPlugin } from "../../../lib/plugins/manifest";
 import { PluginsSection } from "./PluginsSection";
 
@@ -45,7 +46,7 @@ describe("PluginsSection", () => {
     expect(screen.getByText("Plotly")).toBeTruthy();
     expect(screen.getByText("Handles: scatter, heatmap")).toBeTruthy();
     vi.mocked(listInstalledPlugins).mockResolvedValue([]);
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Plotly" }));
     expect(vi.mocked(confirm).mock.calls[0][0]).toMatch(/Plotly 1\.2\.0.*No dashboard is changed/);
     await waitFor(() => expect(removePlugin).toHaveBeenCalledWith("plotly", "1.2.0"));
     expect(refreshInstalledPlugins).toHaveBeenCalled();
@@ -55,7 +56,7 @@ describe("PluginsSection", () => {
   it("does not remove when the confirmation is declined", async () => {
     vi.mocked(confirm).mockResolvedValue(false);
     render(<PluginsSection />);
-    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Plotly" }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(removePlugin).not.toHaveBeenCalled();
   });
@@ -67,6 +68,14 @@ describe("PluginsSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "Install from folder…" }));
     await waitFor(() => expect(installPackageFromFolder).toHaveBeenCalledWith("/pkg"));
     expect(open).toHaveBeenCalledWith({ directory: true, recursive: true });
+    expect(refreshInstalledPlugins).toHaveBeenCalled();
+  });
+
+  it("installs the ZIP selected in Files and refreshes the registry", async () => {
+    vi.mocked(open).mockResolvedValue("/picked/chart.zip");
+    render(<PluginsSection />);
+    await userEvent.click(screen.getByRole("button", { name: "Install from file…" }));
+    await waitFor(() => expect(installPackageFromZip).toHaveBeenCalledWith("/picked/chart.zip"));
     expect(refreshInstalledPlugins).toHaveBeenCalled();
   });
 
@@ -112,7 +121,7 @@ describe("PluginsSection", () => {
   it("says plugins need the desktop app off-platform and touches nothing", () => {
     platform.on = false;
     render(<PluginsSection />);
-    expect(screen.getByText(/available on the desktop app/)).toBeTruthy();
+    expect(screen.getByText(/available in the desktop and iPad apps/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(listInstalledPlugins).not.toHaveBeenCalled();
   });

@@ -110,3 +110,16 @@ it('retains verified local income facts through its per-row fiscal display corre
   expect(corrected.rows[0].values.fiscal_year).toBe('FY2026');
   expect(corrected.provenance.metadata?.financialEvidence).toEqual(incomeEvidence);
 });
+
+it('keeps the declared holdings weight sort usable for an empty backend response', async () => {
+  const { tableRows, tableColumns } = await import('./tableColumns');
+  const { calculateView } = await import('./tableExecution/engine');
+  const spec = { columns: [{ field: 'symbol' }, { field: 'weight' }] };
+  const rows = tableRows([], spec)!;
+  const schema = tableColumns(rows, spec).map(c => ({ id: c.field, label: c.header }));
+  const dataset = datasetFromRows(rows, 'etf_holdings_tmx_obb', 1, 'backend', undefined, schema);
+  const definition = { search: '', table: { sorting: [{ id: 'weight', desc: true }] } };
+  expect(dataset.columns.map(c => c.id)).toEqual(['symbol', 'weight']);
+  expect(() => calculateView(dataset, definition, { kind: 'none' })).not.toThrow();
+  expect(tableColumns([{ symbol: 'SPY' }], spec).map(c => c.field)).toEqual(['symbol']);
+});

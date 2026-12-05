@@ -3,7 +3,7 @@
 
 import { isRecord } from "./isRecord";
 import { barTimeSeconds as isoSeconds } from "./marketTime";
-import {hasOhlc,type UdfBar} from "./udf";
+import { hasOhlc, type UdfBar } from "./udf";
 
 /**
  * The pure half of the Live Chart (`type: "live_chart"`, live-grid's widget):
@@ -167,7 +167,7 @@ export function foldTick(last: UdfBar | undefined, tick: Pick<Tick, "time" | "pr
   if (last !== undefined && !hasOhlc(last)) return null;
   if (last !== undefined && time < last.time) return null;
   if (last !== undefined && time < last.time + intervalS) {
-    return { ...last, high: Math.max(last.high, price), low: Math.min(last.low, price), close: price, volume: last.volume + size };
+    return { ...last, high: Math.max(last.high!, price), low: Math.min(last.low!, price), close: price, volume: last.volume + size };
   }
   const start = last === undefined ? Math.floor(time / intervalS) * intervalS : last.time + Math.floor((time - last.time) / intervalS) * intervalS;
   return { time: start, open: price, high: price, low: price, close: price, volume: size };

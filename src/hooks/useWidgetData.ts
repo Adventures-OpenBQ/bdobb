@@ -1,12 +1,11 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { acquisitionParams } from "../lib/widgetData/sources";
+import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
 import { fetchesData } from "../lib/builtins";
 import { peekWidgetCalendars } from "../lib/calendars/bundles";
-import {tableExecutionStore,type BackendRowsRequest} from "../stores/tableExecutionStore";
-import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
 import { fetchWidgetData, retryAfterSeconds, THEMED_TYPES } from "../lib/dataClient";
 import type { AnswerProvenance } from "../lib/dataClient";
 import { fetchStatementData } from "../lib/statementSource";
@@ -16,6 +15,8 @@ import { paramsKey, wireParams } from "../lib/params";
 import { dataBounds } from "../lib/dataBounds";
 import { isPeriodType, namesBounds } from "../lib/dateExpressions";
 import type { BackendConfig, Dashboard, DashboardCard, WidgetDef } from "../lib/types";
+import { isBackendTable } from "../lib/tableExecution/eligibility";
+import { tableExecutionStore, type BackendRequest, type RunQuestion } from "../stores/tableExecutionStore";
 import { useBackendsStore } from "../stores/backendsStore";
 import { useDashboardStore } from "../stores/dashboardStore";
 import { useSettingsStore } from "../stores/settingsStore";
@@ -75,33 +76,20 @@ export function refreshIntervalMs(
   return Math.min(autoRefreshMinutes * 60_000, MAX_TIMEOUT_MS);
 }
 
-/** The committed Run question, including the exact resolved wire and source bounds. */
-export type ArmedRequest = { params: Record<string, string>; fiscalYearEnd?: Record<string, number>;
-  progress?: { wire: string | null; held: boolean; bounds?: { min: Date; max: Date } } };
-type RunQuestion = ArmedRequest & { intent: string; sourceParams?: Record<string, string>; progress: NonNullable<ArmedRequest["progress"]> };
+/** An agent read uses the table owner's wire safeguards when a dashboard owns the source. */
+export type ArmedRequest = Pick<RunQuestion, "params" | "fiscalYearEnd"> & { progress?: RunQuestion["progress"] };
+/** Other Run-button widgets publish their request for the lifetime of the mount. */
 const armedRequests = new Map<string, ArmedRequest>();
-// Dashboard lifetime, not presentation lifetime: a source may move between visible and headless runners.
-const scopedRequests = new Map<string, { producer: string; question: RunQuestion }>();
-let watchingScopedRequests = false;
-const runScope = (dashboardId: string, cardId: string) => JSON.stringify([dashboardId, cardId]);
-function runProducer(card: DashboardCard, widget: WidgetDef | undefined, backend: BackendConfig | undefined) {
-  // A connection refresh re-asks the last Run; it must never adopt an un-run
-  // draft. backendQuestion separately retires rows and proof on auth/URL changes.
-  return JSON.stringify([card.backendId, card.widgetId, widget?.endpoint, widget?.dataKey, widget?.table, widget?.runButton,
-    backend?.id]);
-}
-export function armedRequestOf(card: DashboardCard | string, widget?: WidgetDef, backend?: BackendConfig, dashboardId?: string): ArmedRequest | undefined {
-  if (typeof card === "string") return armedRequests.get(card);
-  if (widget?.runButton !== true) return undefined;
-  if (dashboardId !== undefined && widget.type === "table" && !card.queryBinding && !card.linkedSource) {
-    const saved = scopedRequests.get(runScope(dashboardId, card.id));
-    return saved?.producer === runProducer(card, widget, backend) ? saved.question : undefined;
+export function armedRequestOf(card: DashboardCard, widget: WidgetDef, backend: BackendConfig | undefined, dashboardId?: string): ArmedRequest | undefined {
+  if (widget.runButton !== true) return undefined;
+  if (dashboardId !== undefined && isBackendTable(card)) {
+    return tableExecutionStore.readArmedBackendRequest(dashboardId, card, backend, widget);
   }
   return armedRequests.get(card.id);
 }
 
 /**
- * Ephemeral per-card state. Never persisted, never in a store.
+ * Backend tables keep their last Run in the dashboard runtime across tab handoffs.
  *
  * `runButton` is the widget manifest's own flag, passed straight through: with
  * it, the hook stops keying the fetch on the live params and keys it on the
@@ -116,7 +104,9 @@ export function useWidgetData(
   calendars?: TradingCalendars & { intent?: string },
   /** v5.4.0: the dashboard's exchange, carried into every wireParams this hook runs. */
   exchange?: string,
-  backendTableDashboard?: Dashboard,
+  backendTableDashboard?: Pick<Dashboard, "id" | "groups" | "groupsDisabled">,
+  /** Card headers may own their age tick separately; other embeddings retain it. */
+  timeUpdates = true,
 ) {
   // The explicit descriptor owns acquisition, even when imported card metadata
   // still names a backend widget. Derived cards only signal their runtime here.
@@ -154,28 +144,30 @@ export function useWidgetData(
   const resolved = useResolvedTheme();
   const themeKey = widget && THEMED_TYPES.has(widget.type) ? resolved : "";
 
-  const scopedKey = runButton && backendTableDashboard ? runScope(backendTableDashboard.id, card.id) : undefined;
-  const producer = runProducer(card, widget, backend);
-  const saved = scopedKey ? scopedRequests.get(scopedKey) : undefined;
-  const initialQuestion = saved?.producer === producer ? saved.question : undefined;
-  const [armed, setArmed] = useState<RunQuestion | undefined>(initialQuestion);
-  const [owner, setOwner] = useState({ scopedKey, producer });
+  const tableDashboardId = backendTableDashboard?.id;
+  const [completedRequest, setCompletedRequest] = useState<BackendRequest>();
   const [status, setStatus] = useState<Status>("unresolved");
-  const [publication, setPublication] = useState<{data: unknown; acquisition?: BackendAcquisition; request?:BackendRowsRequest}>({data:null});
-  const data = publication.data;
-  const setData = useCallback((value: unknown) => setPublication({data:value}), []);
+  const [{ data, acquisition }, setPayload] = useState<{ data: unknown; acquisition?: BackendAcquisition }>({ data: null });
   /** The bounds of the last answer to a request sent WITHOUT bounds. See `bounds`. */
-  const [heldBounds, setHeldBounds] = useState<{ min: Date; max: Date } | undefined>(initialQuestion?.progress.bounds);
+  const [heldBounds, setHeldBounds] = useState<{ min: Date; max: Date } | undefined>(undefined);
   // OBBject warnings from the last successful fetch (e.g. a truncated result).
   const [warnings, setWarnings] = useState<string[]>([]);
   // What the last successful answer said of its own sources and date (an answer envelope); undefined when it said nothing.
   const [provenance, setProvenance] = useState<AnswerProvenance | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
+  /**
+   * The provider's retry wait: Date.now() before which this card's AUTOMATIC
+   * triggers send nothing, set when a failed fetch's message ends with the
+   * provider's "Retry after N s." (see retryAfterSeconds) and cleared by the
+   * next answer or by the countdown below. Per card, deliberately: the
+   * provider holds the key for every caller, so each card only needs to know
+   * its own answer. Not in the fetch effect's dependencies -- the end of a
+   * wait must not be a trigger.
+   */
   const [retryNotBefore, setRetryNotBefore] = useState<number | null>(null);
-  const [retryIn, setRetryIn] = useState<number | undefined>();
-  const pressedRef = useRef(false);
-  const sentQuestionRef = useRef<string | null>(null);
+  /** Whole seconds left of that wait, for the Retry button; undefined when there is none. */
+  const [retryIn, setRetryIn] = useState<number | undefined>(undefined);
   /** Date.now() of the last successful fetch; null until there is one. */
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   /** The widget's staleTime has passed since fetchedAt. Always false without one. */
@@ -192,10 +184,13 @@ export function useWidgetData(
    * A once-a-minute tick, only so `stalePastInterval` and the "ago" text are
    * re-read while nothing else about the card changes. On the minute
    * boundary (useMinuteTick), so every card's "ago" moves at the same
-   * instant. Every card keeps it, auto-refreshing or not: the timer's
-   * "Last refresh … ago" tooltip is on all of them.
+   * instant. Local/linked tables with no completion time have no age to
+   * display. A clock renderer owns its own tick. Keep the existing tick for
+   * every other type: date expressions also depend on the current day.
    */
-  const minuteTick = useMinuteTick();
+  const noMinuteDisplay = linked || widget?.type === "local_table" ||
+    widget?.type === "linked_table" || widget?.type === "clock";
+  const minuteTick = useMinuteTick(timeUpdates && (completedAt !== null || !noMinuteDisplay));
   /**
    * runButton only: the params the fetch is keyed on. `null` means "nothing
    * armed yet", and the line below arms it on the first render where the
@@ -225,6 +220,7 @@ export function useWidgetData(
    */
   // v5.4.0 fix round 2: that release now re-arms the params and the map
   // together, so the rule above holds without the exception.
+  const [armed, setArmed] = useState<RunQuestion>();
   const armedParams = armed?.params ?? null;
   const armedFiscalYearEnd = armed?.fiscalYearEnd;
   /**
@@ -237,49 +233,31 @@ export function useWidgetData(
    */
   const intent = calendars?.intent ?? paramsKey(params);
   const armedIntent = armed?.intent;
+  const liveQuestion = useCallback((): RunQuestion => ({
+    params, fiscalYearEnd, intent, progress: { wire: null, held: false },
+    sourceParams: backendTableDashboard ? acquisitionParams(card, backendTableDashboard) : undefined,
+  }), [params, fiscalYearEnd, intent, card, backendTableDashboard]);
   const armRequest = useCallback(() => {
-    const question: RunQuestion = { params, fiscalYearEnd, intent, sourceParams: backendTableDashboard ? acquisitionParams(card, backendTableDashboard) : undefined, progress: { wire: null, held: false } };
-    if (scopedKey) {
-      const current = scopedRequests.get(scopedKey);
-      if (current?.producer === producer && armed && current.question !== armed) return;
-      scopedRequests.set(scopedKey, { producer, question });
-    }
-    setArmed(question);
-  }, [params, fiscalYearEnd, intent, scopedKey, producer, card, backendTableDashboard, armed]);
+    const next = liveQuestion();
+    if (tableDashboardId && armed && !tableExecutionStore.replaceArmedBackendRequest(tableDashboardId, card.id, armed, next)) return;
+    setArmed(next);
+  }, [liveQuestion, armed, tableDashboardId, card.id]);
   useEffect(() => {
-    if (!scopedKey || watchingScopedRequests) return;
-    watchingScopedRequests = true;
-    // Runtime-wide subscription survives presentation unmounts; removal retires the question.
-    useDashboardStore.subscribe((state, previous) => {
-      if (state.dashboards === previous.dashboards) return;
-      for (const key of scopedRequests.keys()) {
-        const [dashboardId, cardId] = JSON.parse(key) as [string, string];
-        if (!state.dashboards.some(dashboard => dashboard.id === dashboardId && dashboard.tabs.some(tab => tab.cards.some(card => card.id === cardId)))) scopedRequests.delete(key);
-      }
-    });
-  }, [scopedKey]);
-  if (owner.scopedKey !== scopedKey || owner.producer !== producer || scopedKey && initialQuestion && armed !== initialQuestion) {
-    setOwner({ scopedKey, producer });
-    setArmed(initialQuestion);
-    setHeldBounds(initialQuestion?.progress.bounds);
-  }
-  useEffect(() => {
-    if (!runButton || scopedKey !== undefined || armedParams === null) return;
-    const entry: ArmedRequest = { params: armedParams, fiscalYearEnd: armedFiscalYearEnd, progress: armed?.progress };
+    if (!runButton || tableDashboardId !== undefined || armedParams === null) return;
+    const entry: ArmedRequest = { params: armedParams, fiscalYearEnd: armedFiscalYearEnd };
     armedRequests.set(card.id, entry);
-    // Only its own entry: a second mount of the same card (a linked table's
-    // off-tab source runner) may have armed since.
+    // A newer mount may already have replaced this entry.
     return () => {
       if (armedRequests.get(card.id) === entry) armedRequests.delete(card.id);
     };
-  }, [runButton, scopedKey, card.id, armedParams, armedFiscalYearEnd, armed]);
+  }, [runButton, tableDashboardId, card.id, armedParams, armedFiscalYearEnd]);
   /**
    * runButton only: the WIRE values the last fetch sent, as a fingerprint,
    * and whether a refresh trigger found them moved. An expression (`T`, a
    * `bd` offset) re-resolves on every trigger; when the resolution differs
    * from what was armed, the card goes stale and sends nothing until Run
    * (spec §5) — the extension of v5.2.0's "never send an un-run request" to
-   * requests the clock, not the user, would have changed. A ref, not state:
+   * requests the clock, not the user, would have changed. Shared with the committed question:
    * it is written inside the fetch effect and must not re-run it.
    *
    * It is recorded from exactly what the effect sends — the armed params, the
@@ -316,7 +294,6 @@ export function useWidgetData(
   const calendarsPending = calendars?.pending === true;
   const calendarsKey = calendars?.key ?? "";
   const calendarTrigger = runButton ? "" : calendarsKey;
-  /** runButton only: a real trigger found a consulted year pending and sent nothing yet. */
   const [released, setReleased] = useState(0);
   // Adjusting state during render, deliberately: React discards this pass and
   // re-renders with the value set BEFORE committing, so the fetch effect below
@@ -325,12 +302,24 @@ export function useWidgetData(
   // with the old closure — issue one request against them first, which is
   // exactly the request a run button exists to prevent. Until then the effect
   // returns early on `!widget` and nothing has been requested at all.
-  if (runButton && armedParams === null && widget) {
+  if (runButton && !backendTableDashboard && armedParams === null && widget) {
     armRequest();
   }
 
+  /**
+   * A press, as opposed to a trigger nobody asked for. Every trigger bumps the
+   * same `attempt` (or another of the fetch effect's dependencies), so the
+   * effect cannot tell a Retry from an interval tick by what re-ran it; `retry`
+   * and `run` say so here before they bump. A ref, not state: it is read and
+   * cleared inside the fetch effect and must not re-run it. It is cleared where
+   * the retry wait is checked rather than at the top of the effect, so a press
+   * the calendar hold parked is still a press when the hold releases it.
+   */
+  const pressedRef = useRef(false);
+  /** Private request configuration and parameters for the last GET this card sent. */
+  const sentQuestionRef = useRef<string | null>(null);
+
   const retry = useCallback(() => {
-    pressedRef.current = true;
     // An unresolved widget cannot be fixed by re-running the same fetch —
     // there is no fetch to re-run. Kick a discovery sweep so a backend the
     // user just brought back online has a chance to populate the registry;
@@ -342,6 +331,7 @@ export function useWidgetData(
     }
     // A bound card's calendar refusal stands for a minute; Retry asks the provider again (ruling R10a).
     calendarRetry?.();
+    pressedRef.current = true;
     setAttempt((n) => n + 1);
   }, [linked, widget, calendarRetry]);
 
@@ -389,18 +379,6 @@ export function useWidgetData(
     isPeriodType(widget?.params.find((p) => p.paramName === key)?.type) && namesBounds(value));
   const bounds = wantsBounds ? heldBounds : undefined;
   const boundsKey = bounds ? `${bounds.min.getTime()}|${bounds.max.getTime()}` : "";
-  const backendRequest = useRef<BackendRowsRequest | undefined>(undefined);
-  // A new authenticated question must retire linked proof before paint, even while this card retains its old body.
-  const backendQuestion=widget?.type==='table'&&!linked&&!card.queryBinding?JSON.stringify([
-    card.id,card.backendId,widget.id,widget.endpoint,widget.dataKey,widget.table,
-    backend?.id,backend?.baseUrl,backend?.authLocation,backend?.headerName,backend?.headerValue,
-    key,fiscalKey,calendarTrigger,exchange,boundsKey,
-  ]):undefined;
-  useLayoutEffect(()=>{
-    backendRequest.current=backendQuestion===undefined?undefined:tableExecutionStore.observeBackendQuestion(card.id,backendQuestion, backendTableDashboard?.id,
-      backendTableDashboard ? [card.widgetId, card.backendId, runButton ? armed?.sourceParams : acquisitionParams(card, backendTableDashboard)] : undefined);
-  },[card,backendQuestion,backendTableDashboard,runButton,armed?.sourceParams]);
-
 
   /**
    * Are there parameter edits the card has not run? Compared through
@@ -433,13 +411,13 @@ export function useWidgetData(
    * nothing: only Run adopts a new resolution.
    */
   const run = useCallback(() => {
-    pressedRef.current = true;
     if (stale) {
       // Forget the armed wire so the next effect run records what Run sends,
       // and bump `attempt` too: when only the CLOCK moved, the params key is
       // unchanged and nothing else would make the effect re-run.
       setWireStale(false);
       armRequest();
+      pressedRef.current = true;
       setAttempt((n) => n + 1);
       return;
     }
@@ -474,7 +452,8 @@ export function useWidgetData(
   useEffect(() => {
     if (linked) {
       setStatus("ready");
-      setData(null);
+      setPayload({ data: null });
+      setProvenance(undefined);
       setError(undefined);
       return;
     }
@@ -498,15 +477,39 @@ export function useWidgetData(
     // Settings notice. See fetchesData.
     if (!fetchesData(widget)) {
       setStatus("ready");
-      setData(null);
+      setPayload({ data: null });
+      setProvenance(undefined);
       setError(undefined);
       return;
     }
 
+    // Capture the owner in this fetch closure. A later render can see the previous
+    // payload while its new parameters are waiting to send or complete.
+    if (backendTableDashboard) {
+      const committed = tableExecutionStore.observeBackendProducer(backendTableDashboard.id, card, backend, widget,
+        runButton ? liveQuestion : undefined);
+      // Switch to this producer's committed question before any validation,
+      // calendar hold or GET can use this mount's editable parameters.
+      if (committed !== armed) {
+        setArmed(committed);
+        lastKeyRef.current = paramsKey(committed?.params ?? params);
+        setCompletedRequest(undefined);
+        setPayload({ data: null });
+        setProvenance(undefined);
+        setHeldBounds(committed?.progress.bounds);
+        setWireStale(false);
+        return;
+      }
+    }
+    const beginRequest = () => backendTableDashboard
+      ? tableExecutionStore.beginBackendRequest(backendTableDashboard.id, card, backendTableDashboard, runButton ? armed?.sourceParams : undefined)
+      : undefined;
     const missing = missingRequiredParams(widget, fetchParams);
     if (missing.length > 0) {
+      setCompletedRequest(beginRequest());
       setStatus("incomplete");
-      setData(null);
+      setPayload({ data: null });
+      setProvenance(undefined);
       setError(`Enter ${missing.join(", ")} to load this widget.`);
       return;
     }
@@ -525,7 +528,8 @@ export function useWidgetData(
     // question's rows up under the new parameters for the whole round trip.
     if (lastKeyRef.current !== key) {
       lastKeyRef.current = key;
-      setData(null);
+      setPayload({ data: null });
+      setProvenance(undefined);
       setHeldBounds(undefined);
       // `bounds` is still the cleared rows' -- this render computed it before
       // the clear. Sending now would ask the new question with the old data's
@@ -545,11 +549,11 @@ export function useWidgetData(
     // or, with a run button, when the release effect below bumps `released`.
     if (calendarsPending) {
       setStatus("loading");
-      if (runButton) armed!.progress.held = true;
+      if (runButton && armed) armed.progress.held = true;
       return;
     }
-    // A successor can mount after a held fiscal lookup landed. The release effect
-    // must adopt that intent's landed map before any request resolves a wire.
+    // A successor may mount after the fiscal/calendar lookup landed. Release
+    // its held intent below before resolving any provisional wire parameters.
     if (runButton && armed?.progress.held) return;
 
     // Review I2: after an un-run edit a card's bundle calendars are the EDIT's (useBundleCalendars reads the live
@@ -565,27 +569,23 @@ export function useWidgetData(
     // run. The comparison is on the WIRE values — what wireParams would put on
     // the query string right now — so a `T` that crossed midnight and a
     // calendar that just landed are both caught, and a literal never is.
-    if (runButton) {
+    if (runButton && armed) {
       const live = paramsKey(
         wireParams(widget, fetchParams, { fiscalYearEnd: fetchFiscal, calendars: sendMap, exchange, bounds }),
       );
-      if (armed!.progress.wire !== null && armed!.progress.wire !== live) {
+      if (armed.progress.wire !== null && armed.progress.wire !== live) {
         setWireStale(true);
-        // v5.4.0 final-review fix: a HELD trigger released here (a ⌘R held on
-        // a pending lookup after a dropped hold left the " dropped" sentinel,
-        // or a clock move while a lookup was pending) arrives with the hold's
-        // "loading" still set, and nothing is sent — so leave it, exactly as
-        // the drop does. Only from "loading": a ready or error card whose wire
-        // moved keeps what it shows, as it always has.
-        if (status === "loading") settleUnsent();
+        // A held trigger or a fresh mount has no completed outcome of its own.
+        // Show the Run prompt when there are no rows to retain.
+        if (status === "loading" || status === "unresolved") settleUnsent();
         return;
       }
-      armed!.progress.wire = live;
-      armed!.progress.bounds = bounds;
+      armed.progress.wire = live;
+      armed.progress.bounds = bounds;
     }
 
-    let cancelled = false;
     const controller = new AbortController();
+    const { signal } = controller;
     /** The one timer this card ever has in flight. */
     let timer: ReturnType<typeof setTimeout> | null = null;
     /** Date.now() of the last COMPLETED request; 0 while the first is in flight. */
@@ -626,21 +626,18 @@ export function useWidgetData(
     // TIMER path can never have two requests for one card in flight: the next
     // one is not scheduled until the last has landed.
     //
-    // The guarantee is deliberately that narrow. A manual Refresh, a ⌘R
-    // refresh-all, or a change to the resolved interval re-runs the effect
-    // immediately, and an older request may still be in flight when it does.
-    // Cleanup aborts queued and active transport and also marks the result
-    // cancelled, so noncooperative transports cannot replace the new answer.
+    // Manual Refresh, refresh-all, or a change to the resolved interval
+    // re-runs the effect immediately, cancelling the previous acquisition.
     function armAfterCompletion() {
       completedAt = Date.now();
-      if (!cancelled) setCompletedAt(completedAt);
+      if (!signal.aborted) setCompletedAt(completedAt);
       if (document.hidden) return;
       if (cron) armCron(cron);
       else if (intervalMs !== undefined) arm(intervalMs);
     }
 
     function onVisibilityChange() {
-      if (cancelled || (intervalMs === undefined && cron === null)) return;
+      if (signal.aborted || (intervalMs === undefined && cron === null)) return;
       if (document.hidden) {
         clearTimer();
         return;
@@ -662,19 +659,47 @@ export function useWidgetData(
     }
 
     function stop() {
-      cancelled = true;
       controller.abort();
       clearTimer();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     }
+
     document.addEventListener("visibilitychange", onVisibilityChange);
-    // The refusal belongs to the authenticated question, kept private here.
+
+    // The provider's retry wait. The last answer said "Retry after N s." and
+    // that has not passed, so a trigger nobody pressed -- the interval or cron
+    // timer, the visibility catch-up, a refresh-all, a theme flip -- sends
+    // nothing: the provider would only refuse it again. A press (Retry, Run,
+    // the header's Refresh) and a new question (a parameter edit) still send;
+    // a press costs nothing upstream, because the provider answers a held key
+    // without calling EODHD.
+    //
+    // It does not return bare. The card keeps the error it shows, but the
+    // timer that brought us here is spent, so the next automatic trigger is
+    // re-armed exactly as a completed request would arm it -- and `completedAt`
+    // moves, so the visibility catch-up measures from this skip rather than
+    // firing again for the interval that elapsed before it. The wait ending is
+    // not itself a trigger (see `retryNotBefore`).
+    // A replaced backend/credential or widget endpoint owns a different refusal.
+    // This private comparison stays inside the hook; it is never persisted or published.
     const question = JSON.stringify([backend, widget.endpoint, widget.dataKey, key, fiscalKey]);
     const pressed = pressedRef.current;
     pressedRef.current = false;
-    if (retryNotBefore !== null && Date.now() < retryNotBefore && !pressed &&
-        sentQuestionRef.current === question && status === "error" &&
-        error !== undefined && retryAfterSeconds(error) !== undefined) {
+    //
+    // Only while the card still SHOWS that refusal. The branches above set a
+    // state of their own -- the calendar hold's "loading", "Backend is
+    // offline" -- without ending the wait, and skipping from one of those
+    // would freeze it: a spinner with nothing in flight, or an offline notice
+    // for a backend that is back.
+    if (
+      retryNotBefore !== null &&
+      Date.now() < retryNotBefore &&
+      !pressed &&
+      sentQuestionRef.current === question &&
+      status === "error" &&
+      error !== undefined &&
+      retryAfterSeconds(error) !== undefined
+    ) {
       completedAt = Date.now();
       if (!document.hidden) {
         if (cron) armCron(cron);
@@ -683,12 +708,17 @@ export function useWidgetData(
       return stop;
     }
     sentQuestionRef.current = question;
+    // A held automatic trigger owns no GET and must not supersede the table's
+    // completed request ticket or its acquisition evidence.
+    const request = beginRequest();
+
     setStatus("loading");
 
     void (async () => {
       if (!backend) {
-        if (cancelled) return;
+        if (signal.aborted) return;
         setStatus("error");
+        setCompletedRequest(request);
         setError("Backend not configured");
         // Deliberately NOT armed: no request was ever issued, and a card
         // naming a backend that does not exist cannot be fixed by asking
@@ -698,9 +728,8 @@ export function useWidgetData(
       }
 
       try {
-        const request=backendRequest.current;
         let received: string[] = [];
-        let acquisition: BackendAcquisition | undefined;
+        let completedAcquisition: BackendAcquisition | undefined;
         let origins: AnswerProvenance | undefined;
         // A statement card naming several symbols may need one request each (statementSource.ts); anything else is the one request.
         const result = await fetchStatementData(fetchWidgetData, backend, widget, fetchParams, {
@@ -709,23 +738,27 @@ export function useWidgetData(
           calendars: sendMap,
           exchange,
           bounds,
-        }, controller.signal, (w) => { received = w; }, next => { acquisition = next; }, undefined, (said) => { origins = said; });
-        if (cancelled) return;
+        }, signal, (w) => { received = w; }, (context) => { completedAcquisition = context; },
+          request ? (url, headers) => tableExecutionStore.identifyBackendRequest(request, url, headers, widget.dataKey) : undefined,
+          (said) => { origins = said; });
+        if (signal.aborted) return;
+        setCompletedRequest(request);
         setWarnings(received);
         setProvenance(origins);
-        setPublication({data:result, acquisition, request});
+        setPayload({ data: result, acquisition: completedAcquisition });
         if (wantsBounds && bounds === undefined) {
           const nextBounds = dataBounds(result);
           if (armed) armed.progress.bounds = nextBounds;
           setHeldBounds(nextBounds);
         }
-        setFetchedAt(Date.now());
+        setFetchedAt(completedAcquisition?.retrievedAt ?? Date.now());
         setError(undefined);
         setStatus("ready");
         setRetryNotBefore(null);
         armAfterCompletion();
       } catch (err) {
-        if (cancelled) return;
+        if (signal.aborted) return;
+        setCompletedRequest(request);
         const message = err instanceof Error ? err.message : String(err);
         setError(message);
         setWarnings([]);
@@ -752,7 +785,7 @@ export function useWidgetData(
     // timer, refreshEpoch, retry) refetches what was last run, never an
     // un-run edit. Nothing in this list changed to make that true. Since
     // v5.3.0 each of those triggers also re-resolves the armed params, and a
-    // resolution that moved (see `armedWireRef`) marks the card stale and
+    // resolution that moved (see `armed.progress.wire`) marks the card stale and
     // sends nothing — what was last run is the WIRE values, not just the
     // stored ones.
     //
@@ -774,6 +807,9 @@ export function useWidgetData(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     linked,
+    tableDashboardId,
+    armed,
+    runButton,
     widget,
     backend,
     backendStatus,
@@ -791,58 +827,19 @@ export function useWidgetData(
     themeKey,
   ]);
 
-  // runButton: release a send a real trigger held while a consulted year was
-  // pending, once it is not — landed or failed. Declared after the fetch
-  // effect, so a trigger that sent in the same flush has already cleared
-  // `heldRef` and this sends nothing twice.
-  //
-  // v5.4.0 (spec §1.3): WidgetCard folds a pending fiscal lookup into the same
-  // hold, and until the lookup lands the map it passes is the PROVISIONAL one
-  // (December). Whatever armed the held send — the first arm, or Run — armed
-  // that provisional map, and a calendar never had this problem only because
-  // calendars are read live (`calendarMap`), never armed. So the release
-  // re-arms the map from the live one first: the send a trigger held goes
-  // out under the year end that landed. Only while the armed params still
-  // ARE the live params, though — the live map is computed for the live
-  // params, so after an un-run edit it belongs to the edit, and pairing it
-  // with the armed params is the very mismatch `armedFiscalYearEnd` exists
-  // to prevent. Then nothing is released: the card stays stale and sends
-  // nothing until Run, as it would for any other un-run edit.
-  //
-  // v5.4.0 fix round 2: the premise above is wrong for a grouped quarter or
-  // fiscal_year. effectiveParams relabels a group's value under the map, so
-  // the lookup landing moves the live params with no edit at all; comparing
-  // them dropped the very send the hold existed to release, and the card
-  // hung on "Loading…" until Run. What is compared now is the INTENT the
-  // send was armed under (see `armedIntent`): the params before any relabel
-  // plus the FY ends override, a card field no params check sees. Only for
-  // a send ARMED and never sent (`armedWireRef` null: the first arm or Run);
-  // a held ⌘R, ↻ or interval tick is released as before and meets its own
-  // armed-wire check.
-  //   Unchanged: the live params and map ARE the armed intent under the
-  //   landed year end — re-arm both together and release once.
-  //   Changed: an un-run edit or override. Nothing is sent. The card is
-  //   marked stale (`wireStale`, which only Run clears, so an override that
-  //   happens to leave the map equal still shows it) and leaves "loading",
-  //   since nothing is in flight: the payload it holds, else the ask for Run.
+  // A first arm or Run can be waiting on a provisional fiscal map. Only a
+  // matching pre-relabel intent may adopt the landed params and fiscal map.
+  // A refresh of an already-sent question instead compares its original wire.
+  // On handoff the pending lookup may already have landed before this mount.
   useEffect(() => {
     if (!runButton || !armed?.progress.held || calendarsPending) return;
     armed.progress.held = false;
     if (armed.progress.wire === null) {
       if (armedIntent !== intent) {
-        if (armed) armed.progress.held = false;
         setWireStale(true);
-        // v5.4.0 fix round 3: leaving the ref null let any OTHER trigger
-        // (⌘R, ↻, a backendStatus change, a theme flip — none of them Run)
-        // run the fetch effect's armed-wire check at `armed!.progress.wire
-        // !== null` above, find it null, and quietly arm-and-send the
-        // params still armed under the provisional (December) map — the
-        // very send this branch just dropped. paramsKey (src/lib/params.ts)
-        // always returns a JSON.stringify object, so this sentinel can never
-        // equal a live wire fingerprint: every such trigger now takes the
-        // "wire moved" path instead and sends nothing. Run already nulls the
-        // ref itself (`run`, above) before re-arming, so Run is unaffected.
-        armed!.progress.wire = " dropped";
+        // paramsKey always returns a JSON object, so this cannot match any
+        // refresh. Only an explicit Run starts a question with a clear wire.
+        armed.progress.wire = " dropped";
         settleUnsent();
         return;
       }
@@ -893,6 +890,9 @@ export function useWidgetData(
   // the interval every other card uses. Returning the value already computed
   // above is what makes a second, drifting call site impossible.
   //
+  // `retryIn` is the seconds left of the provider's retry wait, for the Retry
+  // button's countdown; undefined when this card is not waiting.
+  //
   // Read on every render (the minute tick forces one): stale means the
   // widget has an interval and more than that has passed since the answer.
   void minuteTick;
@@ -901,8 +901,8 @@ export function useWidgetData(
   return {
     status,
     data,
-    acquisition: publication.acquisition,
-    backendRequest: status==='ready'?publication.request:backendRequest.current,
+    completedRequest,
+    acquisition: status === "error" ? undefined : acquisition,
     error,
     warnings,
     provenance,

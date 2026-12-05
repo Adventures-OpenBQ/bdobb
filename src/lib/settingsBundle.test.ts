@@ -191,6 +191,18 @@ test("an empty folders member reviews as clearing the tree", () => {
   expect(plan.folderReview).toBe("Folders: clear the folder tree");
 });
 
+test("defaultCurrency round-trips; a bad code is rejected", () => {
+  const text = exportBundle({ ...CURRENT, defaultCurrency: "GBP" }, makeEmptyFolders());
+  const ok = planSettingsImport(text, bytes(text), CURRENT);
+  expect(ok.ok).toBe(true);
+  if (ok.ok) expect(ok.patch.defaultCurrency).toBe("GBP");
+
+  const bad = JSON.stringify({ kind: "bdobb-settings", version: 1, settings: { defaultCurrency: "nope" } });
+  const plan = planSettingsImport(bad, bytes(bad), CURRENT);
+  if (plan.ok) expect(plan.patch).not.toHaveProperty("defaultCurrency");
+  else expect(plan.refusal).toContain("defaultCurrency");
+});
+
 test("an unparseable file is refused", () => {
   expect(planSettingsImport("{not json", 9, CURRENT)).toEqual({ ok: false, refusal: "That file is not JSON." });
 });

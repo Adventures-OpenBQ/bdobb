@@ -70,3 +70,10 @@ for measured limits, exact source pairing and the unqualified Docker image statu
 ## Documentation copyright and permitted use
 
 Copyright © 2026 SecretoftheUniverse.com LLC. The original reference and help materials identified in [DOCUMENTATION_TERMS.md](DOCUMENTATION_TERMS.md) are licensed separately from the software. Reading and personal or internal operational use are permitted; republication and use to reconstruct a product are restricted, subject to applicable law and existing license rights. The full terms are available offline in Quick Help’s Getting started and the Reference Manual’s home page. These terms do not change AGPL-3.0-only software rights, third-party licenses, or previously granted permissions.
+
+
+## Qualified V10 features on main
+
+Main remains the V11 development line and includes V10’s cumulative examples, currency settings, native Excel pivot export, AG Grid translation, Day/Live add-ins and3D camera fixes. Main’s Temporal and table-fed symbol groups are retained. Maps and Vega are add-in renderers; build/install the release-appropriate Maps package from `plugins/maps` through Settings → Plugins.
+
+`libre-bdobb` contains the latest-source Libre1.4.5 compatibility recipe, including linked FY/FQ report selection, typed fiscal controls, request-time Libre date tokens and dark-theme filing text. It is an optional separately built backend; changing main does not upgrade an existing local Libre container.

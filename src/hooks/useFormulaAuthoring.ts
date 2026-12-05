@@ -4,20 +4,28 @@ import {useMemo,useRef} from 'react';
 import {tableExecutionStore} from '../stores/tableExecutionStore';
 import {useDashboardStore} from '../stores/dashboardStore';
 import type {ModelEdit} from '../stores/tableCommitCoordinator';
+import type {DashboardCard} from '../lib/types';
 import type {FormulaDef,TableModelV1} from '../lib/tableModel/types';
-import type {FormulaBindResult,FormulaDraft,MemberDomainResult,ScopedFormulaBinding} from '../lib/tableExecution/types';
+import type {FormulaBindResult,FormulaDraft,MemberDomainResult,ScopedFormulaBinding,Revision,TableDefinition} from '../lib/tableExecution/types';
 import {validateTableModel} from '../lib/tableModel/validation';
 import {categoryAuthoringRecipe} from '../lib/tableModel/categoryAuthoringRecipe';
 export type FormulaAuthoring={contextKey:string;bind(draft:FormulaDraft,bindings:ScopedFormulaBinding[],signal:AbortSignal):Promise<FormulaBindResult>;members(categoryId:string,offset:number,search:string,signal:AbortSignal):Promise<MemberDomainResult>;commit(formula:FormulaDef|undefined,original:FormulaDef|undefined,contextKey:string):Promise<boolean>};
 const executorIds=new WeakMap<object,number>();let nextId=0;
 function executorId(value:object|undefined){if(!value)return 0;let id=executorIds.get(value);if(!id){id=++nextId;executorIds.set(value,id);}return id;}
+function authorityFor(viewer:boolean,card:DashboardCard|undefined,executor:object|undefined,input:number,sourceRevision:Revision|undefined){return JSON.stringify([viewer,card&&[card.widgetId,card.backendId,card.params,card.linkedSource,card.view, ...(card.managedSource ? [card.managedSource] : [])],executorId(executor),input,sourceRevision]);}
+function keyFor(authority:string,requested:Revision,definition:TableDefinition){return JSON.stringify([authority,requested,definition]);}
 const equal=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 /** Only binding-relevant intent; unrelated layout edits are composed by the durable lane. */
 const symbols=(model:Readonly<TableModelV1>)=>[model.categories,model.measures,model.formulas];
 export function useFormulaAuthoring(dashboardId:string,widgetId:string,onEditModel:(edit:ModelEdit)=>Promise<boolean>):FormulaAuthoring|undefined {
- const read=()=>{const view=tableExecutionStore.readView(dashboardId,widgetId),executor=tableExecutionStore.readExecutor(dashboardId,widgetId),state=useDashboardStore.getState();const card=state.dashboards.find(d=>d.id===dashboardId)?.tabs.flatMap(t=>t.cards).find(c=>c.id===widgetId);const authority=JSON.stringify([state.viewer,card&&[card.widgetId,card.backendId,card.params,card.linkedSource,card.view, ...(card.managedSource ? [card.managedSource] : [])],executorId(executor),view.requested.input,view.sourceRevision]);return {view,executor,viewer:state.viewer,authority,key:JSON.stringify([authority,view.requested,view.definition])};};
+ const capture=()=>{const view=tableExecutionStore.readView(dashboardId,widgetId),executor=tableExecutionStore.readExecutor(dashboardId,widgetId),state=useDashboardStore.getState();const card=state.dashboards.find(d=>d.id===dashboardId)?.tabs.flatMap(t=>t.cards).find(c=>c.id===widgetId);return {view,executor,viewer:state.viewer,card};};
+ // Operation guards always capture and serialize afresh, independently of render memos.
+ const read=()=>{const {view,executor,viewer,card}=capture();const authority=authorityFor(viewer,card,executor,view.requested.input,view.sourceRevision);return {view,executor,viewer,authority,key:keyFor(authority,view.requested,view.definition)};};
  const commitRef=useRef(onEditModel);commitRef.current=onEditModel;
- const initial=read();
+ const {view:observedView,executor:observedExecutor,viewer:observedViewer,card:observedCard}=capture();
+ const renderAuthority=useMemo(()=>authorityFor(observedViewer,observedCard,observedExecutor,observedView.requested.input,observedView.sourceRevision),[observedViewer,observedCard,observedExecutor,observedView.requested.input,observedView.sourceRevision]);
+ const renderKey=useMemo(()=>keyFor(renderAuthority,observedView.requested,observedView.definition),[renderAuthority,observedView.requested,observedView.definition]);
+ const initial={view:observedView,executor:observedExecutor,viewer:observedViewer,authority:renderAuthority,key:renderKey};
  return useMemo(()=>{
   const authoredModel=validateTableModel(initial.view.definition.analytical).model;
   if(!authoredModel||!initial.executor?.bindFormula||!initial.executor.memberDomain||!initial.view.definition.analytical)return undefined;

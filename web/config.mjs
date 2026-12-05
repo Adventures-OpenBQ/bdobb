@@ -75,8 +75,10 @@ export function readConfig(env = process.env) {
   if (env.PREVIEW_MCP !== undefined && !["true", "false"].includes(env.PREVIEW_MCP)) throw new Error("PREVIEW_MCP: true or false");
   const mcp = env.PREVIEW_MCP === "true";
   if (mcp && !backend) throw new Error("PREVIEW_MCP requires BACKEND_GATEWAY_ORIGIN");
+  const apiTimeoutMs = Number(env.API_TIMEOUT_MS ?? 170000);
+  if (!Number.isInteger(apiTimeoutMs) || apiTimeoutMs < 1000 || apiTimeoutMs > 170000) throw new Error("API_TIMEOUT_MS: expected 1000–170000 milliseconds");
   return {
-    temporalDB, rita, mcp, tableRelayToken, ssrmRoutes, tableTimeoutMs, ssrmTimeoutMs,
+    temporalDB, rita, mcp, apiTimeoutMs, tableRelayToken, ssrmRoutes, tableTimeoutMs, ssrmTimeoutMs,
     origin: origin(env.APP_ORIGIN, "APP_ORIGIN"), allowedIds: new Set(ids), feeds, backend, token,
     secret: env.AUTH_SECRET, githubId: env.AUTH_GITHUB_ID, githubSecret: env.AUTH_GITHUB_SECRET,
     epoch: env.SESSION_EPOCH,

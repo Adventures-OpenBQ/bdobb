@@ -1,9 +1,13 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { openParameters, checkChartMeasures } from './fixtures/chart-recipes';
-import { test, expect } from '@playwright/test';
-import { seedCards, read } from './fixtures';
+import { checkChartMeasures } from "./fixtures/chart-recipes";
+import { test, expect } from "@playwright/test";
+import { seedCards, read } from "./fixtures";
+
+
+
+
 const file = '00000000-0000-0000-0000-000000000099.csv';
 const source = { id: 'root', widgetId: 'local_table', backendId: 'builtin', params: { file }, layout: { x: 0, y: 0, w: 40, h: 20 } };
 const csv = { [`files/${file}`]: 'region,team,revenue,date\nA,Alpha,10,2026-01-01\nA,Beta,20,2026-01-02\nB,Beta,90,2026-01-03\n' };
@@ -15,7 +19,9 @@ test('ordinary text counts reach actual worker linked chart as numeric measures'
   await root.getByRole('button', { name: 'Card menu' }).click();
   await page.getByRole('menuitem', { name: 'Create linked chart', exact: true }).click();
   const chart = page.locator('.linked-chart-renderer');
-  const parameters = await openParameters(page.locator('.widget-card').filter({ has: chart }));
+  const chartCard = page.locator('.widget-card').filter({ has: chart });
+  await chartCard.getByRole('button', { name: 'Show parameters', exact: true }).click();
+  const parameters = chartCard.getByRole('region', { name: 'Parameters', exact: true });
   await parameters.getByLabel('Category', { exact: true }).selectOption({ label: 'region' });
   await checkChartMeasures(page, parameters, ['team — Count', 'team — Unique Count']);
   await expect(chart.locator('.js-plotly-plot')).toHaveCount(1);

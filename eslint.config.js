@@ -31,6 +31,8 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      // Locally built extension bundles retain generated upstream vendor code.
+      "plugins/*/dist/**",
       "server/table-ingest/dist/**",
       // Vercel build output: prebuilt function bundle, not source.
       ".vercel/**",
@@ -44,6 +46,8 @@ export default tseslint.config(
       "crates/*/target/**",
       ".pivot-tools/**",
       "src/lib/tableExecution/rust/generated/**",
+      // Vendored FINOS shell.js: byte-for-byte upstream, cannot be edited.
+      "src-tauri/plugin-shell/**",
       ".reference-backend/**",
       ".superpowers/**",
       // Other branches checked out as git worktrees live INSIDE this
@@ -67,6 +71,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ["scripts/applymodel-profile/**/*.ts"],
+    // Recovered profiling glue deliberately observes untyped experimental worker globals.
+    // Runtime application sources retain the normal no-explicit-any gate.
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     languageOptions: { globals: { ...globals.browser } },
     plugins: { "react-hooks": reactHooks },
@@ -82,7 +92,7 @@ export default tseslint.config(
   {
     files: ["scripts/**/*.{js,mjs}", "e2e/**/*.ts", "*.config.{js,ts}",
       // The Vercel web function and the reference-demo deploy scripts run on Node.
-      "web/**/*.mjs", "deploy/**/*.mjs", "server/**/*.ts"],
+      "web/**/*.mjs", "deploy/**/*.mjs", "server/**/*.ts", "plugins/*/build.mjs", "plugins/*/*-build.mjs"],
     languageOptions: { globals: { ...globals.node } },
   },
 );

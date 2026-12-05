@@ -229,8 +229,9 @@ describe("mergeUpload", () => {
       bdobb: { schemaVersion: 1, profile: "v3", settings: expect.objectContaining({ defaultTicker: "AAPL", autoRefreshMinutes: 5, railWidth: 48 }) },
     });
     const native = (merged.extensions as { bdobb: { settings: Record<string, unknown> } }).bdobb.settings;
-    // Eleven v3 keys plus v4's widgetGap and this line's numberShortcutTarget.
-    expect(Object.keys(native)).toHaveLength(13);
+    // Eleven v3 keys plus v4's widgetGap and this line's numberShortcutTarget and defaultCurrency.
+    expect(Object.keys(native)).toHaveLength(14);
+    expect(native.defaultCurrency).toBe(local.defaultCurrency);
     expect(native.widgetGap).toBe(local.widgetGap);
     expect(native.numberShortcutTarget).toBe(local.numberShortcutTarget);
     // workspaceOrder names this machine's workspace ids, so it never travels.

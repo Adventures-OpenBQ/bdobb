@@ -99,6 +99,24 @@ describe("fetchStatementData", () => {
     expect(new Set(out.map((r) => r.symbol))).toEqual(new Set(["AAPL", "WMT"]));
   });
 
+  it.each(["empty", "refused"])("does not attribute merged fallback rows to the discarded %s list answer", async (whole) => {
+    const discarded = { sources: [{ name: "Discarded list response" }], asOf: "2026-01-01" };
+    const fetchOne = vi.fn(async (_b, _w, params, _ctx, _signal, _warnings, _acquisition, _request, onProvenance) => {
+      if (params.symbol.includes(",")) {
+        if (whole === "refused") throw new Error("one symbol at a time");
+        onProvenance?.(discarded);
+        return [];
+      }
+      onProvenance?.({ sources: [{ name: params.symbol }], asOf: "2026-12-01" });
+      return annual(params.symbol);
+    }) as unknown as FetchOne;
+    const provenance = vi.fn();
+    const rows = await fetchStatementData(fetchOne, backend, statement(), { symbol: "AAPL,WMT", period: "annual" }, undefined, undefined, undefined, undefined, undefined, provenance) as Row[];
+    expect(new Set(rows.map((row) => row.symbol))).toEqual(new Set(["AAPL", "WMT"]));
+    // One answer's attribution cannot describe rows merged from independent answers.
+    expect(provenance).toHaveBeenLastCalledWith(undefined);
+  });
+
   it("names a symbol that fails in the notices and still returns the rest", async () => {
     const { fetchOne } = oneSymbolBackend({ AAPL: annual("AAPL"), WMT: annual("WMT") });
     const warnings = vi.fn();

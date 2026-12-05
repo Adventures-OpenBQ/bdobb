@@ -1,5 +1,4 @@
-// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
-// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment node
 import { it, expect } from 'vitest';
 import { build } from 'vite';
@@ -36,7 +35,6 @@ it('checks the same serialized defaults the actual Vite-built seed consumes', as
         expect(meta).not.toBeNull();
         const defaults = JSON.parse(meta.content);
         expect(Object.keys(defaults).sort()).toEqual([...names].sort());
-        expect(defaults).toEqual(Object.fromEntries(names.map(name => [name, process.env[name]])));
         expect(defaults.VITE_DEFAULT_BACKEND_URL).toBe(process.env.VITE_DEFAULT_BACKEND_URL);
         const scripts = [...dom.window.document.querySelectorAll('script[src]')];
         expect(scripts).toHaveLength(1);

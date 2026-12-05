@@ -21,10 +21,11 @@ export function msToNextMinute(now = Date.now()): number {
  * them. Scheduling to the boundary also means the digits flip at the same
  * instant the real minute does, instead of up to an interval late.
  */
-export function useMinuteTick(): Date {
+export function useMinuteTick(enabled = true): Date {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
+    if (!enabled) return;
     let timer: ReturnType<typeof setTimeout>;
 
     const schedule = () => {
@@ -37,7 +38,7 @@ export function useMinuteTick(): Date {
 
     schedule();
     return () => clearTimeout(timer);
-  }, []);
+  }, [enabled]);
 
   return now;
 }

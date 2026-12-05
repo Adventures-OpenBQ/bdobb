@@ -97,6 +97,12 @@ it will simply sit there with a red dot until you edit it. The seed only
 happens when the file is absent, so deleting the entry does not bring it
 back.
 
+A fresh public install starts with no saved connections. Choose **Add** to
+connect your backend; the dialog offers `Local` at `http://localhost:6900` as
+a starting point. For the openbq-docker stack, replace that URL with your
+Tailscale Serve address. Existing connection files, including an empty list,
+are preserved.
+
 ## Libre Terminal as a backend
 
 [Libre Terminal](https://github.com/samlazs/libre-terminal) is a local research

@@ -1,10 +1,10 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import {PivotGroupUndo} from './components/PivotGroupUndo';
+import { PivotGroupUndo } from "./components/PivotGroupUndo";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import type { HelpSet } from "./help/index";
+import { type HelpSet } from "./help/index";
 import { CardRemovalUndo } from "./components/CardRemovalUndo";
 import { DashboardGrid } from "./components/DashboardGrid";
 import { DockBand, DockEditor } from "./components/DockBand";
@@ -25,7 +25,7 @@ import { useWindowMenuPins } from "./hooks/useWindowMenuPins";
 import { useLongPressContextMenu } from "./hooks/useLongPressContextMenu";
 import { useResolvedTheme } from "./hooks/useResolvedTheme";
 import { parseMcpServers, privateNetworkWarning } from "./lib/agent/importedMcp";
-import type { App as AppManifest } from "./lib/appsJson";
+import { type App as AppManifest } from "./lib/appsJson";
 import { decideAppsImport } from "./components/runAppsImport";
 import { bootstrap, viewerIdFromLocation } from "./lib/bootstrap";
 import { onDashboardChanged } from "./lib/dashboardSync";
@@ -38,10 +38,55 @@ import { firstDashboardInReadingOrder, focusDashboardInWorkspace } from "./lib/w
 import { useAgentDiscovery } from "./stores/agentDiscoveryStore";
 import { useChatStore } from "./stores/chatStore";
 import { heldTab, useDashboardStore } from "./stores/dashboardStore";
+import { useBackendsStore } from "./stores/backendsStore";
 import { saveImportedMcpServers } from "./stores/importMcpServers";
 import { selectEffective, useSettingsStore } from "./stores/settingsStore";
 import { useWorkspacesStore } from "./stores/workspacesStore";
 import { WorkspaceGrid } from "./components/WorkspaceGrid";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /** Stable identity, so the shortcut hook's ref never churns. */
 const NOOP = () => {};
@@ -340,7 +385,7 @@ export default function App() {
     // A failed MCP-server save is logged there and must neither leave the
     // dialog up nor escape as an unhandled rejection (final review M3).
     const { added, local } = await saveImportedMcpServers(
-      parseMcpServers(app.mcp_servers, app.name),
+      parseMcpServers(app.mcp_servers, app.name, useBackendsStore.getState().backends.find((b) => b.id === backendId)?.baseUrl),
       { kind: "backend", backendId },
       "The dashboard was created but its MCP servers could not be saved.",
     );
@@ -576,6 +621,11 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
     ) : null;
+  // Installed plugins, desktop only: the web build has no plugin folder. A failure costs the plugins, never startup.
+  useEffect(() => {
+    if (isPluginHostPlatform())
+      void refreshInstalledPlugins().catch((err: unknown) => logError(`failed to load installed plugins: ${err}`));
+  }, []);
 
   // Read-only by construction, not by permission checks scattered through the
   // tree: the rail, the library and the dialogs are simply not rendered, and

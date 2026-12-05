@@ -1188,6 +1188,7 @@ body {
 .widget-table.pivot th:first-child { z-index: 3; }
 .widget-table.pivot td:not(.pivot-label) { text-align: right; }
 /* A section row is one full-width button: the whole row toggles. */
+.widget-table.statement-model { min-width: 100%; }
 .widget-table .pivot-section td { padding: 0; }
 .pivot-section button {
   width: 100%;
@@ -1627,13 +1628,15 @@ body {
 .card-dock {
   position: relative;
   z-index: 3;
+  background: var(--bg);
+}
+.card-dock, .card-dock-space {
   flex: 0 1 auto;
   min-height: 0;
   max-height: 40%;
-  background: var(--bg);
 }
-.card-dock-top { border-bottom: 1px solid var(--border); }
-.card-dock-bottom { border-top: 1px solid var(--border); }
+.card-dock-top, .card-dock-space-top { border-bottom: 1px solid var(--border); }
+.card-dock-bottom, .card-dock-space-bottom { border-top: 1px solid var(--border); }
 .card-dock > .widget-card { height: 100%; }
 /* Two corner grips on the band's INNER edge, straddling the border line so
    they add no height. touch-action: none lets a finger drag them (pointer
@@ -1692,10 +1695,10 @@ body {
    the bands' mount-once guarantee, is untouched. No background, no border
    line. Each rule names .dock-band-float, so an ordinary band is unchanged. */
 .dashboard-area:has(> .dashboard-scroll):has(> .dock-band-float) > .dashboard-scroll { order: 1; }
-.dashboard-area:has(> .dashboard-scroll):has(> .dock-band-float) > .card-dock-bottom { order: 1; }
+.dashboard-area:has(> .dashboard-scroll):has(> .dock-band-float) > :is(.card-dock-bottom, .card-dock-space-bottom) { order: 1; }
 .dashboard-area:has(> .dashboard-scroll):has(> .dock-band-float) > .dock-band-bottom { order: 1; }
 .dashboard-area:has(> .dashboard-scroll) > .dock-band-top.dock-band-float { order: 1; margin-bottom: calc(-1 * var(--dock-room-top, 0px)); }
-.dashboard-area:has(> .dashboard-scroll):has(> .dock-band-bottom.dock-band-float) > .card-dock-bottom { order: 2; }
+.dashboard-area:has(> .dashboard-scroll):has(> .dock-band-bottom.dock-band-float) > :is(.card-dock-bottom, .card-dock-space-bottom) { order: 2; }
 .dashboard-area:has(> .dashboard-scroll) > .dock-band-bottom.dock-band-float { margin-top: calc(-1 * var(--dock-room-bottom, 0px)); }
 .dashboard-area:has(> .dashboard-scroll) > .dock-band.dock-band-float { background: none; border: 0; }
 /* The room: the region pads each floating end by that band's height, so its
@@ -1821,7 +1824,7 @@ body {
 .card-chips:has(> .video-row-zero):not(.card-chips-hidden) { display: flex; align-items: center; gap: 4px; }
 .card-chips:has(> .video-row-zero) > .card-params { flex: 0 0 auto; min-width: 0; }
 .video-row-zero { display: inline-flex; align-items: center; flex: 0 0 auto; }
-.card-chips-overflowing { padding-bottom: 16px; }
+.card-chips-overflowing { padding-bottom: 4px; }
 /* Collapsed controls (see .card-controls-collapsed below) hide the chips too
    -- a card collapsed to just its icon cluster showing its parameters anyway
    would defeat the whole point of collapsing. */
@@ -2107,6 +2110,11 @@ body {
 
 .param-field input,
 .param-field select { padding: 2px 6px; border-radius: 3px; max-width: 160px; }
+/* Keep an empty native date distinct from the editor's current-date placeholder. */
+.param-date { position: relative; display: inline-grid; }
+.param-date-unset { position: absolute; left: 6px; align-self: center; pointer-events: none; }
+.param-date:not(:focus-within) input[aria-describedby] { opacity: 0; }
+.param-date:focus-within .param-date-unset { visibility: hidden; }
 .param-field input[type="checkbox"] { max-width: none; }
 .param-field select[multiple] { max-height: 64px; }
 
@@ -2505,6 +2513,23 @@ body {
 .iframe-hint button { padding: 2px 6px; color: var(--text); }
 
 .chart-plot { width: 100%; height: 100%; }
+/* Plotly scales its 3D camera to the scene height. A tall, narrow plot
+   crops a wide mesh at both sides after a tablet orientation change. */
+.chart-mesh-viewport { width: 100%; height: 100%; container: mesh-viewport / size; position: relative; display: grid; align-items: center; grid-template-rows: minmax(0, 1fr); }
+.chart-mesh-viewport > .chart-plot { height: min(100%, 75cqw); }
+/* The WebGL axis title can rotate out of view. Keep its name readable
+   below the bounded plot in portrait, independent of the camera angle. */
+.chart-mesh-axis-title { display: none; }
+@container mesh-viewport (aspect-ratio <= 1) {
+  .chart-mesh-axis-title {
+    display: block;
+    position: absolute;
+    inset: calc(50% + 37.5cqw) 0 auto;
+    text-align: center;
+    font-size: var(--font-size-12);
+    pointer-events: none;
+  }
+}
 .chart-scroll-viewport, .news-calendar-width-probe { width: 100%; overflow-y: auto; }
 .chart-scroll-viewport { height: 100%; }
 .chart-scroll-viewport--measured { scrollbar-gutter: stable; }
@@ -4050,3 +4075,22 @@ body {
 .video-playback-actions button { font-size: 11px; padding: 2px 6px; }
 .video-playback-config { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .video-playback-config label { display: inline-flex; gap: 4px; align-items: center; }
+
+/* Keep native panning on the entire strip. Only the painted indicator is slim. */
+@supports selector(::-webkit-scrollbar) {
+  :is(.card-chips, .tab-bar-tabs, .tab-bar-groups) { scrollbar-width: auto; }
+  :is(.card-chips, .tab-bar-tabs, .tab-bar-groups)::-webkit-scrollbar { height: 3px; }
+  :is(.card-chips, .tab-bar-tabs, .tab-bar-groups)::-webkit-scrollbar-thumb {
+    background: var(--text-muted);
+    border-radius: 3px;
+  }
+}
+@media (any-pointer: coarse) {
+  .left-rail .rail-item,
+  .tab-bar :is(button, [role="tab"]),
+  .widget-card .card-header :is(button, input:not([type="hidden"]), select) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .tab-bar-tabs, .tab-bar-groups, .card-chips:not(:empty) { min-height: 44px; }
+}

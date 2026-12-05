@@ -3,26 +3,26 @@
 
 import {activeRuntimeKeys} from '../lib/tableExecution/runtimeParams';
 import {useWidgetRegistryStore} from '../stores/widgetRegistryStore';
-import {useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useDashboardStore} from '../stores/dashboardStore';
-import {tableExecutionStore} from '../stores/tableExecutionStore';
+import {useTableView} from '../hooks/useTableView';
+import {useTableParameters} from '../hooks/useTableParameters';
 import {useTableMetadata} from '../hooks/useTableMetadata';
 import {validateTableModel} from '../lib/tableModel/validation';
 import {categoryRecipe} from '../lib/tableModel/categories';
 import type {InspectionRequest} from '../lib/tableExecution/types';
-export function LinkedGroupInspector({dashboardId,widgetId,paramKey}:{dashboardId:string;widgetId:string;paramKey:string}){
+export function LinkedGroupInspector({dashboardId,widgetId,paramKey,active=true}:{dashboardId:string;widgetId:string;paramKey:string;active?:boolean}){
  const dashboard=useDashboardStore(s=>s.dashboards.find(d=>d.id===dashboardId));const card=dashboard?.tabs.flatMap(t=>t.cards).find(c=>c.id===widgetId);const binding=card?.bindings?.find(b=>b.paramName===paramKey);const group=dashboard?.groups?.find(g=>g.id===binding?.groupId);
- const view=useSyncExternalStore(tableExecutionStore.subscribe,()=>tableExecutionStore.readView(dashboardId,widgetId));
- const candidates=useSyncExternalStore(tableExecutionStore.subscribe,()=>tableExecutionStore.readGroupCandidates(dashboardId,widgetId));
- const runtime=useSyncExternalStore(tableExecutionStore.subscribe,()=>tableExecutionStore.readRuntimeParams(dashboardId,widgetId));
- const model=validateTableModel(view.definition.analytical).model;const category=model?.categories.find(c=>c.id===activeRuntimeKeys(model).get(paramKey));const evidence=candidates.find(c=>c.key===paramKey)?.entry;
+ const view=useTableView(dashboardId,widgetId);
+ const {runtime,candidates}=useTableParameters(dashboardId,widgetId);
+ const category=useMemo(()=>{const model=validateTableModel(view.definition.analytical).model;const categoryId=model&&activeRuntimeKeys(model).get(paramKey);return model?.categories.find(c=>c.id===categoryId);},[view.definition.analytical,paramKey]);const evidence=candidates.find(c=>c.key===paramKey)?.entry;
  const widgets=useWidgetRegistryStore(state=>state.widgets);const staticOptions:string[]=[];let endpoint=false;for(const member of dashboard?.tabs.flatMap(t=>t.cards)??[]){for(const bound of member.bindings??[]){if(bound.groupId!==binding?.groupId||bound.paramName.startsWith('pivot:'))continue;const param=widgets.find(w=>w.id===member.widgetId)?.params?.find(p=>p.paramName===bound.paramName);if(param?.optionsEndpoint)endpoint=true;for(const option of param?.options??[]){if(staticOptions.length>=100)break;staticOptions.push(option.label||option.value);}}}
  const identity=JSON.stringify([paramKey,binding,group?.value,evidence,view.active,view.stale,category&&categoryRecipe(category)]);const [cursor,setCursor]=useState({identity,offset:0,history:[] as number[]});const offset=cursor.identity===identity?cursor.offset:0;const history=cursor.identity===identity?cursor.history:[];
- const metadata=useTableMetadata(dashboardId,widgetId,view.active);const requestText=category&&evidence?JSON.stringify({collection:'groupDomain',paramKey,categoryId:category.id,categoryRecipe:categoryRecipe(category),groupEvidence:{groupId:evidence.groupId,transportValue:evidence.transportValue},offset,limit:100}):undefined;
+ const metadata=useTableMetadata(dashboardId,widgetId,active?view.active:undefined);const requestText=category&&evidence?JSON.stringify({collection:'groupDomain',paramKey,categoryId:category.id,categoryRecipe:categoryRecipe(category),groupEvidence:{groupId:evidence.groupId,transportValue:evidence.transportValue},offset,limit:100}):undefined;
  const request=useMemo<InspectionRequest|undefined>(()=>requestText?JSON.parse(requestText):undefined,[requestText]);
  const {requestInspection}=metadata;
- useEffect(()=>{if(request&&!view.stale)requestInspection(request);},[identity,request,requestInspection,view.stale]);
+ useEffect(()=>{if(active&&request&&!view.stale)requestInspection(request);},[active,identity,request,requestInspection,view.stale]);
  const page=!view.stale&&metadata.inspection?.collection==='groupDomain'&&metadata.inspection.paramKey===paramKey&&metadata.inspection.offset===offset&&metadata.inspection.groupEvidence?.transportValue===evidence?.transportValue&&metadata.inspection.groupEvidence?.groupId===evidence?.groupId?metadata.inspection:undefined;
  if(!binding)return null;
  const refusal=dashboard?.groupsDisabled?'Grouping is disabled':!group?'Group is unavailable':!category?'Page or filter is not active, promoted, or available':!evidence?'Group is incompatible, unpromoted, or exceeds its transport budget':undefined;
@@ -38,4 +38,4 @@ export function GroupInspectionButton({dashboardId,widgetId,paramKey}:{dashboard
  if(!binding)return null;
  return <><button className="param-reset" ref={trigger} type="button" aria-expanded={open} aria-label={`Inspect group ${group?.name??'unavailable'}`} onClick={()=>{const r=trigger.current!.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(r.left,window.innerWidth-256)),top:Math.max(8,Math.min(r.bottom+4,window.innerHeight-328))});setOpen(!open);}}>Group</button>{open?createPortal(<div ref={popup} className="param-pop" role="dialog" aria-label="Linked group inspection" style={position}><div className="row"><strong>Linked group</strong><button type="button" aria-label="Close group inspection" onClick={()=>{setOpen(false);trigger.current?.focus();}}>×</button></div><div className="opts"><LinkedGroupInspector dashboardId={dashboardId} widgetId={widgetId} paramKey={paramKey}/></div></div>,document.body):null}</>;
 }
-export function LinkedGroupsInspection({dashboardId,widgetId}:{dashboardId:string;widgetId:string}){const dashboard=useDashboardStore(s=>s.dashboards.find(d=>d.id===dashboardId));const bindings=dashboard?.tabs.flatMap(t=>t.cards).find(c=>c.id===widgetId)?.bindings?.filter(b=>b.paramName.startsWith('pivot:'))??[];return <div aria-label="Linked groups">{bindings.length>64?<p>Showing the first 64 linked bindings; remaining bindings omitted.</p>:null}{bindings.length?bindings.slice(0,64).map(b=><LinkedGroupInspector key={`${b.paramName}:${b.groupId}`} dashboardId={dashboardId} widgetId={widgetId} paramKey={b.paramName}/>):<p>No linked pivot groups.</p>}</div>;}
+export function LinkedGroupsInspection({dashboardId,widgetId,active=true}:{dashboardId:string;widgetId:string;active?:boolean}){const dashboard=useDashboardStore(s=>s.dashboards.find(d=>d.id===dashboardId));const bindings=dashboard?.tabs.flatMap(t=>t.cards).find(c=>c.id===widgetId)?.bindings?.filter(b=>b.paramName.startsWith('pivot:'))??[];return <div aria-label="Linked groups">{bindings.length>64?<p>Showing the first 64 linked bindings; remaining bindings omitted.</p>:null}{bindings.length?bindings.slice(0,64).map(b=><LinkedGroupInspector key={`${b.paramName}:${b.groupId}`} dashboardId={dashboardId} widgetId={widgetId} paramKey={b.paramName} active={active}/>):<p>No linked pivot groups.</p>}</div>;}

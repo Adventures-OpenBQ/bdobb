@@ -1,0 +1,31 @@
+"""Offline checks for the Views quote-board metadata adapter."""
+import copy
+import unittest
+
+from watchlist import adapt_views_widgets
+
+
+class QuoteBoardTests(unittest.TestCase):
+    def test_quote_boards_preserve_legacy_render_and_declare_standard_display(self):
+        cols = [{"field": "spark", "renderFn": "sparkline"}, {"field": "_user"}]
+        widget = {"type": "table", "description": "Attribution", "data": {"table": {"columnsDefs": cols}}}
+        catalog = {name: widget for name in ("x_watchlist", "x_board", "unrelated")}
+        original = copy.deepcopy(catalog)
+        adapted = adapt_views_widgets(catalog)
+        for name in ("x_watchlist", "x_board"):
+            columns = adapted[name]["data"]["table"]["columnsDefs"]
+            self.assertEqual(columns, [dict(cols[0], sparkline={"type": "line"}), cols[1],
+                                       {"field": "_fmt", "headerName": "Row formatting", "hide": True}])
+            self.assertEqual(adapted[name]["description"], "Attribution")
+        self.assertEqual(adapted["unrelated"], widget)
+        self.assertEqual(catalog, original)
+        self.assertEqual(adapt_views_widgets(adapted), adapted)
+
+    def test_keeps_explicit_metadata_and_unrecognized_shapes(self):
+        fields = [{"field": "spark", "renderFn": "sparkline", "sparkline": {"type": "area"}},
+                  {"field": "_fmt", "hide": False}]
+        for widget in [None, {}, {"type": "table", "data": []}, {"type": "table", "data": {"table": []}},
+                       {"type": "table", "data": {"table": {"columnsDefs": fields}}},
+                       {"type": "table", "data": {"table": {"columnsDefs": [{"field": "spark"}]}}}]:
+            catalog = {"x_board": widget}
+            self.assertEqual(adapt_views_widgets(catalog), catalog)

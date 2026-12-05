@@ -24,6 +24,8 @@ import { temporalRoute, temporalStatus } from "./temporal-policy.mjs";
 import { bootstrap } from "./bootstrap.mjs";
 import { STATE_WRITER, STATE_SEQUENCE, stateWriteVersion } from "../src/lib/stateWriteProtocol.mjs";
 
+// Full feed lists include inline icons; browser requests and articles stay 64 KiB.
+const MAX_NEWS_REPLY = 2 * 1024 * 1024;
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
@@ -457,9 +459,12 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
       const path = upstreamPath(url, cfg);
       if (path) {
         if (!cfg.backend) return reply(res, 503, "Backend ingress is not configured.");
+        const disconnected = new AbortController();
+        res.once("close", () => disconnected.abort());
+        const deadline = path.startsWith("/api/") ? cfg.apiTimeoutMs ?? 170000 : /^\/grid\/(day_charts|closed_session)\?/.test(path) ? 25000 : 12000;
         const response = await fetchUpstream(cfg.backend + path, {
           headers: gatewayHeaders(cfg),
-          redirect: "error", signal: AbortSignal.timeout(/^\/grid\/(day_charts|closed_session)\?/.test(path) ? 25000 : 12000),
+          redirect: "error", signal: AbortSignal.any([AbortSignal.timeout(deadline), disconnected.signal]),
         });
         // Never relay backend authentication challenges, redirects, cookies, or error bodies.
         if (!response.ok) {
@@ -576,12 +581,17 @@ export function createPreviewServer({ config: supplied, assets = resolve("dist/w
           // upgrade only from its own origin); never a browser credential.
           upstream = connectUpstream(target.toString(), {
             headers: { Authorization: `Bearer ${cfg.token}`, Origin: cfg.backend },
-            followRedirects: false, handshakeTimeout: 10000, maxPayload: 65536,
+            followRedirects: false, handshakeTimeout: 10000, maxPayload: MAX_NEWS_REPLY,
             perMessageDeflate: false,
           });
         } catch { return close(); }
         upstream.on("message", (message, isBinary) => {
-          if (isBinary || client.readyState !== WebSocket.OPEN || client.bufferedAmount > 262144) return close();
+          if (isBinary || message.length > MAX_NEWS_REPLY || client.readyState !== WebSocket.OPEN || client.bufferedAmount > MAX_NEWS_REPLY) return close();
+          if (message.length > 65536 || client.bufferedAmount > 262144) {
+            let reply;
+            try { reply = JSON.parse(message.toString()); } catch { return close(); }
+            if (!reply || Object.keys(reply).join() !== "feeds") return close();
+          }
           client.send(message, { binary: false });
         });
         upstream.on("error", close);

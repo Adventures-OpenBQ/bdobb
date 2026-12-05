@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from "vitest";
-import { abbreviation, cellFormat, decimalPlacesExample, formatCell, isIsoDate } from "./format";
+import { abbreviation, cellFormat, currFormat, decimalPlacesExample, formatCell, isIsoDate, isValidCurrency } from "./format";
 
 describe("formatCell", () => {
   it("renders null and undefined as an em dash", () => {
@@ -275,5 +275,42 @@ describe("abbreviation", () => {
     expect(abbreviation(-109_417_000_000, 2)).toEqual({ size: 1e9, suffix: "B" });
     expect(abbreviation(2.02, 2)).toEqual({ size: 1, suffix: "" });
     expect(abbreviation(999.996, 2)).toEqual({ size: 1e3, suffix: "K" });
+  });
+});
+
+describe("currency formatting", () => {
+  it("currFormat uses the ISO code's symbol and decimals", () => {
+    expect(currFormat(1234.5, "USD", "en-US")).toBe("$1,234.50");
+    expect(currFormat(1234.5, "JPY", "en-US")).toBe("¥1,235"); // zero-decimal currency
+  });
+  it("currFormat with an explicit decimalPlaces overrides the currency default", () => {
+    expect(currFormat(1234.5, "JPY", "en-US", 2)).toBe("¥1,234.50");
+  });
+  it("currFormat with an invalid code formats as a plain number", () => {
+    expect(currFormat(1234.5, "usd?", "en-US")).toBe("1,234.5");
+    expect(currFormat(1234.5, undefined, "en-US")).toBe("1,234.5");
+  });
+  it("isValidCurrency accepts only 3-letter codes Intl knows", () => {
+    expect(isValidCurrency("USD")).toBe(true);
+    expect(isValidCurrency("usd")).toBe(true);
+    expect(isValidCurrency("US")).toBe(false);
+    expect(isValidCurrency("USD?")).toBe(false);
+    expect(isValidCurrency(840)).toBe(false);
+    expect(isValidCurrency(undefined)).toBe(false);
+  });
+  it("formatCell currency uses the column code, else the default", () => {
+    expect(formatCell(1000, "amt", 2, "en-US", { formatterFn: "currency", currency: "EUR" })).toBe("€1,000.00");
+    expect(formatCell(1000, "amt", 2, "en-US", { formatterFn: "currency" }, "GBP")).toBe("£1,000.00");
+  });
+  it("formatCell currency stringifies a non-number without fabricating one", () => {
+    expect(formatCell("n/a", "amt", 2, "en-US", { formatterFn: "currency", currency: "USD" })).toBe("n/a");
+  });
+  it("cellFormat carries a column's currency", () => {
+    expect(cellFormat({ field: "a", formatterFn: "currency", currency: "EUR" }, undefined)).toEqual({
+      formatterFn: "currency",
+      decimalPlaces: undefined,
+      currency: "EUR",
+    });
+
   });
 });

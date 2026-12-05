@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import {parseQueryBinding} from '../temporal/bindings';
-import { LOCAL_TABLE_ID, SSRM_TYPES, isLinkedMetricCard } from '../builtins';
+import { LOCAL_TABLE_ID, SSRM_TYPES, isLinkedMetricCard, isTableType } from '../builtins';
 import { tableRows } from '../tableColumns';
 import type { DashboardCard } from '../types';
 import { useWidgetRegistryStore } from '../../stores/widgetRegistryStore';
@@ -17,7 +17,7 @@ export function isBackendTable(card: DashboardCard): boolean {
   // lookup that throws leaves this card off the worker, and the card's own
   // render meets the same throw inside its boundary.
   try {
-    return useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.type === 'table';
+    return isTableType(useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.type);
   } catch {
     return false;
   }

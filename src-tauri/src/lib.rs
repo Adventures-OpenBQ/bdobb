@@ -157,13 +157,31 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_http::init());
+
+    // The MCP bridge: debug builds with the `mcp-bridge` feature only, bound to
+    // loopback (the plugin's own default is every interface).
+    #[cfg(all(debug_assertions, feature = "mcp-bridge"))]
+    let builder = builder.plugin(
+        tauri_plugin_mcp_bridge::Builder::new()
+            .bind_address("127.0.0.1")
+            .build(),
+    );
+
+    let builder = builder
         .invoke_handler(tauri::generate_handler![
-            video_wrapper::video_wrapper_port, set_window_pin, save_panel::save_workspace_panel,
-            youtube_pip::youtube_pip_open, youtube_pip::youtube_pip_close, youtube_pip::youtube_pip_is_open,
-            picture_in_picture::picture_in_picture_fit, picture_in_picture::picture_in_picture_park,
-            picture_in_picture::picture_in_picture_release, picture_in_picture::picture_in_picture_set_muted,
-            picture_in_picture::picture_in_picture_mute_state, picture_in_picture::picture_in_picture_captured_audio,
+            video_wrapper::video_wrapper_port,
+            youtube_pip::youtube_pip_open,
+            youtube_pip::youtube_pip_close,
+            youtube_pip::youtube_pip_is_open,
+            set_window_pin,
+            save_panel::save_workspace_panel,
+            picture_in_picture::picture_in_picture_fit,
+            picture_in_picture::picture_in_picture_park,
+            picture_in_picture::picture_in_picture_release,
+            picture_in_picture::picture_in_picture_set_muted,
+            picture_in_picture::picture_in_picture_mute_state,
+            picture_in_picture::picture_in_picture_captured_audio,
             picture_in_picture::picture_in_picture_open_settings,
         ])
         .setup(|app| {
@@ -232,15 +250,18 @@ pub fn run() {
     builder
         .build(tauri::generate_context!())
         .expect("error while running BDOBB")
-        .run(|app,event| {
-            if let tauri::RunEvent::WindowEvent {label,event,..}=&event {
+        .run(|app, event| {
+            if let tauri::RunEvent::WindowEvent {label, event, ..} = &event {
                 match event {
-                    tauri::WindowEvent::Destroyed if label=="main"=>youtube_pip::close_all(app),
-                    tauri::WindowEvent::CloseRequested {..}=>youtube_pip::user_close_requested(app,label),
-                    _=>{}
+                    tauri::WindowEvent::Destroyed if label == "main" => youtube_pip::close_all(app),
+                    tauri::WindowEvent::CloseRequested {..} => youtube_pip::user_close_requested(app, label),
+                    _ => {}
                 }
             }
-            if let tauri::RunEvent::Exit=event { picture_in_picture::release_all(); }
+            // Quit hands Chrome's floating player back (picture_in_picture, spec Flow 4).
+            if let tauri::RunEvent::Exit = event {
+                picture_in_picture::release_all();
+            }
         });
 }
 

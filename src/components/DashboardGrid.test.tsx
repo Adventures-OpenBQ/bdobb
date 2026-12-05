@@ -612,14 +612,16 @@ describe("pinned cards (v8)", () => {
 });
 
 describe("DashboardGrid backend table source on another tab", () => {
-  it("a linked table on tab A resolves from its backend source on tab B without visiting it, with one request", async () => {
+  it.each(["table", "aggrid-table"])("a linked table resolves from an off-tab %s source with one request", async (type) => {
     vi.stubGlobal("Worker", Boundary);
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-    const s = await startMockServer({ "/prices": [{ region: "A", revenue: 10 }, { region: "B", revenue: 20 }] });
+    const rows = [{ region: "A", revenue: 10 }, { region: "B", revenue: 20 }];
+    const payload = type === "aggrid-table" ? { columnDefs: [{ field: "region" }, { field: "revenue" }], rowData: rows } : rows;
+    const s = await startMockServer({ "/prices": payload });
     try {
       useBackendsStore.setState({ backends: [backend({ baseUrl: s.url })], statuses: { b1: "online" } });
       useWidgetRegistryStore.getState().seedBuiltins();
-      useWidgetRegistryStore.setState((st) => ({ widgets: [...st.widgets, makeWidget({ id: "prices", type: "table", endpoint: "prices" })] }));
+      useWidgetRegistryStore.setState((st) => ({ widgets: [...st.widgets, makeWidget({ id: "prices", type, endpoint: "prices" })] }));
       const source = makeCard({ id: "src", widgetId: "prices" });
       const child = makeCard({ id: "child", widgetId: "linked_table", backendId: "builtin", linkedSource: { kind: "widget", sourceWidgetId: "src" } });
       useDashboardStore.setState({
@@ -629,6 +631,9 @@ describe("DashboardGrid backend table source on another tab", () => {
       });
       render(<><TableExecutionRuntime /><DashboardGrid onOpenLibrary={() => {}} /></>);
       await waitFor(() => expect(tableExecutionStore.readView("d1", "child").status).toBe("ready"));
+      const view = tableExecutionStore.readView("d1", "child");
+      const actual = await tableExecutionStore.readExecutor("d1", "child")!.chartData(view.active!, ["region", "revenue"], new AbortController().signal);
+      expect(actual.rows.map(row => row.values)).toEqual(rows);
       expect(s.requests.filter((r) => r.path === "/prices")).toHaveLength(1);
       // Visiting tab B mounts the real card, which fetches; the headless runner
       // has stood down, so that is one more request, not two.

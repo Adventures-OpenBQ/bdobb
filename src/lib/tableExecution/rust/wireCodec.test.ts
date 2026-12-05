@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeWire, encodeWire, assertProtocolVersion, type WireValue } from './wireCodec';
 import { encodeOracleValue } from './oracle';
+import { validateExecutionResponse } from '../validation';
 
 describe('portable wire codec', () => {
  it('preserves omission, missing, null, bigint and ordinary __proto__ fields', () => {
@@ -75,4 +76,15 @@ it('keeps strict descriptor and graph checks around scalar-looking cells', () =>
  for(const value of [-0,NaN,Infinity,-Infinity,undefined,null,true,1n])expect(()=>decodeWire({tag:'f64',value} as WireValue)).toThrow();
  expect(decodeWire(Object.assign(Object.create(null),{tag:'string',value:'😀'}))).toBe('😀');
  expect(decodeWire(Object.freeze({tag:'f64',value:2}))).toBe(2);
+});
+
+it('carries currency on column and row formats through the wire codec and validation',()=>{
+ const revision={widgetId:'a',input:1,model:2,output:3};
+ const format={formatterFn:'currency',currency:'EUR'};
+ const response={completeness:{kind:'complete',acquiredRowCount:1,totalRowCount:1,totalRowCountKind:'exact',warnings:[]},diagnostics:[],kind:'previewDefinition',requestId:'r',revision,total:1,
+  columns:[{id:'v',label:'V',dtype:'number',format}],rows:[{id:'x',values:{v:5},cellFormats:{v:format}}]};
+ const decoded=decodeWire(encodeWire(response)) as typeof response;
+ expect(decoded.columns[0].format).toEqual(format);
+ expect(decoded.rows[0].cellFormats.v).toEqual(format);
+ expect(validateExecutionResponse(decoded,revision,'r')).toEqual(response);
 });

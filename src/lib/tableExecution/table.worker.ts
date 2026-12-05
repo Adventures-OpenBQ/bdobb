@@ -11,7 +11,8 @@ import { identityWitness } from './identityWitness';
 import {prefixSortDiagnostics} from './analyticalSortReuse';
 import {sortReuseDefinition} from './sortReusePolicy';
 import { calculateView } from './engine';
-import { createResultStore, type ResultStore } from './resultStore';
+import { createResultStore, createWorkerOwnedResultStore, type ResultStore } from './resultStore';
+import { sourceBatches } from './sourceExport';
 import { ExecutionProtocolError, validateExecutionRequest } from './validation';
 import type { ExecutionRequest, ExecutionResponse, ResultContext, SubsetBatch } from './types';
 
@@ -92,8 +93,13 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
           const view = calculateView(input, request.definition, request.selection, request.reconcileMissing, request.previousSelectionNamespace, request.provenAbsentIds, request.runtimeParams,captureBudget);
           const fresh=(input.freshness.diagnostics??[]).map(message=>({code:'INPUT',message,severity:'warning' as const}));
           view.diagnostics=[...fresh,...view.diagnostics];prefixSortDiagnostics(view,fresh);
-          context = { completeness: view.completeness, diagnostics: view.diagnostics };
-          store = createResultStore(view, request.revision);
+          const analytical = request.definition.analytical;
+          const transferView = analytical !== null && typeof analytical === 'object'
+            && Object.getOwnPropertyDescriptor(analytical, 'schemaVersion')?.value === 1;
+          const metadata = { completeness: view.completeness, diagnostics: view.diagnostics };
+          // Direct handler error envelopes must not alias the exclusively owned view.
+          context = transferView ? structuredClone(metadata) : metadata;
+          store = transferView ? createWorkerOwnedResultStore(view, request.revision) : createResultStore(view, request.revision);
           send(store.ready(request.requestId, request.revision)); break;
         }
         case 'cancel': acquisition++; for (const [id, transfer] of transfers) if (transfer.request.requestId === request.targetRequestId) transfers.delete(id); break;
@@ -119,7 +125,7 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
             case 'chartData': send(store.chartData(request.requestId, request.revision, request.fields)); break;
             case 'presented':
               if (transfers.size >= 32) throw new ExecutionProtocolError('INVALID_REQUEST', 'Too many transfers');
-              transfers.set(request.transferId, { request, iterator: store.presented(request.requestId, request.revision, request.transferId, undefined, request.ignoreSelection)[Symbol.iterator](), sequence: 0 });
+              transfers.set(request.transferId, { request, iterator: (request.source ? sourceBatches(input!, store.ready(request.requestId, request.revision).inspection.definition, envelope(), request.transferId) : store.presented(request.requestId, request.revision, request.transferId, undefined, request.ignoreSelection))[Symbol.iterator](), sequence: 0 });
               emitNext(request.transferId, 0); break;
           }
         }

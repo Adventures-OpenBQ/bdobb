@@ -13,6 +13,9 @@ vi.mock("../saveTextFile", () => ({ saveBinaryFile }));
 vi.mock("../logger", () => ({ logError }));
 vi.mock("./packages", async (actual) => ({ ...(await actual<object>()), loadAsset }));
 
+vi.mock("../dataClient", () => ({ fetchWidgetPath: vi.fn() }));
+import { fetchWidgetPath } from "../dataClient";
+import type { BackendConfig } from "../types";
 import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
 import { BundleIntegrityError } from "./packages";
 import { MAX_EXPORT_BYTES } from "./protocol";
@@ -21,7 +24,7 @@ import type { InstalledPlugin } from "./manifest";
 const plugin = { id: "plotly", version: "1.0.0", name: "Plotly" } as unknown as InstalledPlugin;
 const ALL = ["core:ui:notify", "core:ui:open-link", "core:clipboard:write", "core:download:save"];
 let clock = 0;
-let notify: ReturnType<typeof vi.fn>;
+let notify: ReturnType<typeof vi.fn<CommandContext["notify"]>>;
 let ctx: CommandContext;
 const make = (permissions: string[]): CommandContext => ({
   plugin,
@@ -33,12 +36,28 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   clock = 0;
-  notify = vi.fn();
+  notify = vi.fn<CommandContext["notify"]>();
   ctx = make(ALL);
   for (const f of [confirm, openUrl, saveBinaryFile, loadAsset, logError]) f.mockReset();
   confirm.mockResolvedValue(true);
   openUrl.mockResolvedValue(undefined);
   saveBinaryFile.mockResolvedValue(true);
+});
+
+test("map resources need their own permission and return only metadata plus a buffer", async () => {
+  const bytes = new Uint8Array([1, 2, 3]).buffer;
+  const mapResource = vi.fn().mockResolvedValue({ contentType: "image/png", attribution: "Synthetic", bytes });
+  Object.assign(ctx, { mapResource });
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).rejects.toMatchObject({ code: "not_granted" });
+  expect(mapResource).not.toHaveBeenCalled();
+  ctx.permissions = [...ctx.permissions, "core:map:resource"];
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).resolves.toEqual({ value: { contentType: "image/png", attribution: "Synthetic", size: 3 }, buffers: [bytes] });
+  expect(mapResource).toHaveBeenCalledExactlyOnceWith({ id: "r" });
+});
+
+test("a granted map permission without a card resource client stays unavailable", async () => {
+  ctx.permissions = ["core:map:resource"];
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).rejects.toMatchObject({ code: "unavailable" });
 });
 
 describe("brief", () => {
@@ -61,9 +80,10 @@ describe("brief", () => {
   test("an unknown command rejects with unavailable", async () => {
     await expect(dispatchCommand(ctx, "core:proxy:call", {})).rejects.toMatchObject({ code: "unavailable" });
   });
-  test("capabilities lists exactly the five implemented commands", () => {
+  test("capabilities lists implemented commands", () => {
     const every = [...ALL, "core:proxy:call", "core:backend:call", "core:data:query", "core:presets", "core:dashboard:add-widget"];
     expect(capabilitiesTrait(every)).toEqual([
+      "core:backend:call",
       "core:clipboard:write",
       "core:default",
       "core:download:save",
@@ -73,7 +93,29 @@ describe("brief", () => {
   });
 });
 
+describe("chart data reads", () => {
+  test("uses the card backend and accepts only supported parameters and routes", async () => {
+    const backend = { id: "charts" } as BackendConfig;
+    const allowed = { ...ctx, permissions: ["core:backend:call"], backend };
+    vi.mocked(fetchWidgetPath).mockResolvedValue({ bars: [] });
+    const msg = { path: "series", params: { symbol: "MSFT" } };
+    await expect(dispatchCommand(allowed, "core:backend:call", msg)).resolves.toEqual({ value: { bars: [] } });
+    expect(fetchWidgetPath).toHaveBeenCalledWith(backend, "series", { symbol: "MSFT" });
+    await expect(dispatchCommand(ctx, "core:backend:call", msg)).rejects.toMatchObject({ code: "not_granted" });
+    await expect(dispatchCommand(allowed, "core:backend:call", { path: "/other" })).rejects.toMatchObject({ code: "out_of_scope" });
+    await expect(dispatchCommand(allowed, "core:backend:call", { ...msg, params: { other: "1" } })).rejects.toMatchObject({ code: "invalid_args" });
+    expect(fetchWidgetPath).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("capabilities", () => {
+  test("a widget requesting a stream still gets its polling capability on this host", async () => {
+    ctx.permissions = ["core:backend:call", "core:backend:stream", "stream:chart-stream", "stream:study-series"];
+    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:backend:call", "core:default"]);
+    for (const verb of ["open", "send", "close"])
+      await expect(dispatchCommand(ctx, `core:backend:stream:${verb}`, {})).rejects.toMatchObject({ code: "unavailable" });
+  });
+
   test("keeps the widget's non-command permissions and always has core:default", () => {
     expect(capabilitiesTrait(["core:params:write", "core:ui:notify"])).toEqual(["core:default", "core:params:write", "core:ui:notify"]);
   });
@@ -220,4 +262,18 @@ describe("cleanFilename", () => {
     expect(cleanFilename("")).toBe("download");
     expect(cleanFilename(undefined)).toBe("download");
   });
+});
+
+test("tile cancellation is permission-gated and scoped to this card client",async()=>{
+ const cancelMapResource=vi.fn().mockReturnValue(true);Object.assign(ctx,{cancelMapResource});
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1'})).rejects.toMatchObject({code:'not_granted'});
+ ctx.permissions=['core:map:resource'];
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1'})).resolves.toEqual({value:{canceled:true}});
+ expect(cancelMapResource).toHaveBeenCalledWith('tile-1');
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1',url:'foreign'})).rejects.toMatchObject({code:'invalid_args'});
+});
+test("request IDs are host bookkeeping, not part of a map declaration lookup",async()=>{
+ const mapResource=vi.fn().mockResolvedValue({contentType:'image/png',attribution:'',bytes:new ArrayBuffer(1)});Object.assign(ctx,{mapResource});ctx.permissions=['core:map:resource'];
+ await dispatchCommand(ctx,'core:map:resource',{id:'r',requestId:'tile-1'});
+ expect(mapResource).toHaveBeenCalledWith({id:'r'},'tile-1');
 });

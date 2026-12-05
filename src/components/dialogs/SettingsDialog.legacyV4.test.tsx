@@ -112,9 +112,7 @@ function connectKeyMaint() {
 }
 
 describe("shell and tabs", () => {
-  // REVIEW (v8 Part C, C2): "four" became "five": Settings ▸ Locked Widgets
-  // sits before Logs; the counts and lists below gain it and nothing else.
-  it("opens as a real modal dialog with the five app tabs, General selected by default", async () => {
+  it("opens as a real modal dialog with the six app tabs, General selected by default", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
     await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(6));
 

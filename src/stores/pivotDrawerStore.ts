@@ -58,3 +58,15 @@ export function clearDrawerDashboard(dashboardId: string): void {
     if (value.state !== INITIAL_DRAWER_STATE || !value.dismissOnOutside) emit(dashboardId, widgetId);
   }
 }
+
+/** Prune only authoritative owner loss; callers include Undo and editor snapshots. */
+export function pruneDrawerState(owners: ReadonlyMap<string, ReadonlySet<string>>): void {
+  for (const [dashboardId, entries] of dashboards) {
+    for (const [widgetId, value] of entries) {
+      if (owners.get(dashboardId)?.has(widgetId)) continue;
+      entries.delete(widgetId);
+      if (value.state !== INITIAL_DRAWER_STATE || !value.dismissOnOutside) emit(dashboardId, widgetId);
+    }
+    if (!entries.size) dashboards.delete(dashboardId);
+  }
+}

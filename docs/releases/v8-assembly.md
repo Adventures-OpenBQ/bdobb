@@ -71,7 +71,7 @@ R3 and R6 need Adventures-OpenBQ/openbq-docker changes (checked at main f3bf3d4,
 
 ## Rulings (user, 2026-10-11, second round)
 
-- R3a: the web News relay comes from a **gateway ported into Adventures-OpenBQ/openbq-docker as an opt-in `web` compose profile**: the donor funnel-gateway (openbb-docker v8.0.3 775354f) and rss-ticker (`<registry>/rss-feedhandler:8.0.0`), a public Funnel port 8443 and `GATEWAY_TOKEN`. The user approved the two images, the Node toolchain and the public port. Routes: `/news`, `/api`, `/state` only; **no `/ai`** (Rita).
+- R3a: the web News relay comes from a **gateway ported into Adventures-OpenBQ/openbq-docker as an opt-in `web` compose profile**: the donor funnel-gateway (openbb-docker v8.0.3 775354f) and rss-ticker (`ghcr.io/artcashin/rss-feedhandler:8.0.0`), a public Funnel port 8443 and `GATEWAY_TOKEN`. The user approved the two images, the Node toolchain and the public port. Routes: `/news`, `/api`, `/state` only; **no `/ai`** (Rita).
 - R3b: the vendored policy header names **openbq-docker**. The client's `web/security.test.mjs` header regex follows it, and provenance cites openbb-docker v8.0.3.
 - R6a: the docks revision is the **client's last docks edit time (epoch ms)**. The server refuses an older revision with 409, and the client then takes the server copy.
 - R6b: **DELETE of the docks is revision-checked** too (409 when the server copy is newer).

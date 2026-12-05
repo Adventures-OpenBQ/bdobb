@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "../lib/types";
+import type { LinkedPresentation } from "../lib/widgetData/types";
 import type { TableModelV1 } from "../lib/tableModel/types";
 import { __resetJsonStoreForTests } from "../lib/jsonStore";
 import { collectPivotGroupProof } from "../lib/tableExecution/pivotGroupProof";
@@ -118,7 +119,7 @@ const memRevision = () => store().dashboards.find((d) => d.id === "d1")?.revisio
 const diskRevision = () => (JSON.parse(__read("dashboards/d1.json") ?? "{}") as Dashboard).revision ?? 0;
 
 const addLocalTable = (file = "data.csv") => store().addCardTo("d1", "t1", widget({ id: "local_table", backendId: "builtin" }), { file });
-const addLinked = async (presentation: "table" | "chart" | "metric") =>
+const addLinked = async (presentation: LinkedPresentation) =>
   store().addLinkedCard({ dashboardId: "d1", tabId: "t1", sourceWidgetId: (await addLocalTable())!, presentation });
 
 const key = (v: string) => JSON.stringify(["string", v]);
@@ -179,7 +180,9 @@ const STEPS: Record<(typeof MUTATING)[number], Step> = {
   },
   commitLinkedMetricSettings: {
     setup: () => addLinked("metric"),
-    run: id => store().commitLinkedMetricSettings("d1", id as string, { version: 1, metric: "price", valueField: "revenue", observation: { mode: "latest" }, view: "card" }, () => true),
+    run: (id) => store().commitLinkedMetricSettings("d1", id as string, {
+      version: 1, metric: "pe_ratio", valueField: "pe_ratio", observation: { mode: "latest" }, view: "card",
+    }, () => true),
   },
   replaceLinkedSource: {
     setup: async () => ({ id: await addLinked("table"), second: await addLocalTable("second.csv") }),
@@ -306,4 +309,47 @@ describe("dashboard revision (bdobb#41)", () => {
     expect(docksDisk()).toBe(docksRevision());
     expect(memRevision()).toBe(5);
   });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/v10 feature regressions", () => {
+beforeEach(async () => {
+  __reset();
+  __resetJsonStoreForTests();
+  useDashboardStore.setState({ dashboards: [], activeId: null, activeTabId: null, previousId: null, maximizedCardId: null, viewer: false, pendingCardRemoval: null });
+});
+afterEach(async () => {
+  releasePivot?.();
+  releasePivot = undefined;
+  await Promise.resolve();
+  runtime.disposeDashboard("d1");
+  vi.unstubAllGlobals();
+});
+describe("dashboard revision (bdobb#41)", () => {
+
+
+
+
+
+
+
+
+  it("setDockRows and a cancel that restores move the docks revision, in memory and on disk, and leave d1 alone", async () => {
+    useDashboardStore.setState({ dashboards: [seed()], activeId: "d1", activeTabId: "t1", dockEdit: null });
+    const docksRevision = () => store().docks.revision ?? 0;
+    const docksDisk = () => (JSON.parse(__read("dashboards/docks.json") ?? "{}") as Dashboard).revision ?? 0;
+    let before = docksRevision();
+    await store().setDockRows("top", 4);
+    expect(docksRevision()).toBeGreaterThan(before);
+    expect(docksDisk()).toBe(docksRevision());
+    store().beginDockEdit("top");
+    await store().setDockRows("top", 5);
+    before = docksRevision();
+    await store().cancelDockEdit();
+    expect(docksRevision()).toBeGreaterThan(before);
+    expect(docksDisk()).toBe(docksRevision());
+    expect(memRevision()).toBe(5);
+  });
+});
 });

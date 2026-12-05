@@ -25,6 +25,49 @@ function setup(card=root,initialViewer=false,dataset=input){
  store.syncDashboard(dashboard(card));store.ensureTable('d','root');
  return {store,workers,requests,acquire,persist,setViewer(value:boolean){viewer=value;listeners.forEach(fn=>fn());}};
 }
+it('retains equal immutable group candidate snapshots across sync and presentation edits', async () => {
+ const bound={...root,bindings:[{paramName:key,groupId:'g'}]};const s=setup(bound);
+ const grouped=(value:string)=>({...dashboard(bound),groups:[{id:'g',name:'Region',paramName:'region',groupType:'region',value}]});
+ s.store.syncDashboard(grouped('A'));await s.store.settled('d');
+ const initial=s.store.readGroupCandidates('d','root');
+ s.store.syncDashboard({...grouped('A'),name:'Renamed'});
+ expect(s.store.readGroupCandidates('d','root')).toBe(initial);
+ const view=s.store.readView('d','root');
+ s.store.updateDefinition('d','root',{...view.definition,table:{widths:{revenue:240}}},view.selection);
+ expect(s.store.readGroupCandidates('d','root')).toBe(initial);
+ s.store.syncDashboard(grouped('B'));await s.store.settled('d');
+ expect(s.store.readGroupCandidates('d','root')).not.toBe(initial);
+ expect(s.store.readGroupCandidates('d','root')[0].entry.transportValue).toBe('B');
+ expect(Object.isFrozen(initial)).toBe(true);s.store.disposeDashboard('d');
+});
+it('delivers masked group baselines without a new view and Reset uses the newest baseline', async () => {
+ const bound={...root,bindings:[{paramName:key,groupId:'g'}]};const s=setup(bound,true);
+ const grouped=(value:string)=>({...dashboard(bound),groups:[{id:'g',name:'Region',paramName:'region',groupType:'region',value}]});
+ s.store.syncDashboard(grouped('A'));await s.store.settled('d');
+ s.store.setViewerParam('d','root',key,null);await s.store.settled('d');
+ const before=s.store.readView('d','root'),listener=vi.fn();
+ const stop=s.store.subscribeParameters('d','root',listener);
+ s.store.syncDashboard(grouped('B'));await s.store.settled('d');
+ expect(s.store.readView('d','root')).toBe(before);expect(listener).toHaveBeenCalledTimes(1);
+ expect(s.store.readGroupCandidates('d','root')[0].entry.transportValue).toBe('B');
+ s.store.resetViewerParams('d','root',key);await s.store.settled('d');
+ const current=s.store.readView('d','root');
+ const rows=await s.store.readExecutor('d','root')!.rows(current.active!,{groupPath:[],offset:0,limit:5},new AbortController().signal);
+ expect(rows.rows.length).toBeGreaterThan(0);expect(rows.rows.every(row=>row.values.region==='B')).toBe(true);
+ expect(s.acquire).toHaveBeenCalledTimes(1);stop();s.store.disposeDashboard('d');
+});
+it('isolates parameter notifications and releases only the matching subscription', async () => {
+ const s=setup(root,true);await s.store.settled('d');
+ const first=vi.fn(),second=vi.fn(),other=vi.fn();
+ const stop=s.store.subscribeParameters('d','root',first),stopSecond=s.store.subscribeParameters('d','root',second),stopOther=s.store.subscribeParameters('other','root',other);
+ s.store.syncDashboard(dashboard());expect(first).not.toHaveBeenCalled();
+ s.store.setViewerParam('d','root',key,[B]);await s.store.settled('d');
+ expect(first).toHaveBeenCalledTimes(1);expect(second).toHaveBeenCalledTimes(1);expect(other).not.toHaveBeenCalled();
+ stop();stop();first.mockClear();second.mockClear();
+ s.setViewer(false);await s.store.settled('d');
+ expect(first).not.toHaveBeenCalled();expect(second).toHaveBeenCalledTimes(1);
+ stopSecond();stopOther();s.store.disposeDashboard('d');
+});
 it('true viewer overlay changes only model/output, resets on owner transition and never persists transient selection',async()=>{
  const s=setup();await s.store.settled('d');const before=s.store.readView('d','root');
  expect(()=>s.store.setViewerParam('d','root',key,[B])).toThrow(/viewer/i);
@@ -43,6 +86,23 @@ it('empty and reset retain baseline, and demotion/source changes prune session e
  s.store.resetViewerParams('d','root');await s.store.settled('d');expect(s.store.readRuntimeParams('d','root')).toEqual({});
  s.store.setViewerParam('d','root',key,[B]);await s.store.settled('d');const demoted=structuredClone(root.tableDefinition!);(demoted.analytical as TableModelV1).params.filters=[];s.store.updateDefinition('d','root',demoted,root.tableSelection!,true);await s.store.settled('d');expect(s.store.readRuntimeParams('d','root')).toEqual({});
  s.store.syncDashboard(dashboard());await s.store.settled('d');s.store.setViewerParam('d','root',key,null);await s.store.settled('d');s.store.syncDashboard(dashboard({...root,params:{file:'other'}}));await s.store.settled('d');expect(s.store.readRuntimeParams('d','root')).toEqual({});expect(s.acquire).toHaveBeenCalledTimes(2);
+});
+it.each([null, []] as (string[] | null)[])('All/None entries are not empty override maps and still prune on recipe replacement (%j)', async memberKeys => {
+ const s=setup(root,true);
+ try {
+  await s.store.settled('d');s.store.setViewerParam('d','root',key,memberKeys);await s.store.settled('d');
+  const intention=s.store.readRuntimeParams('d','root');
+  expect(intention).toEqual({[key]:{source:'viewer',memberKeys}});
+  const renamed=structuredClone(root.tableDefinition!);
+  (renamed.analytical as TableModelV1).categories[0].name='Renamed';
+  s.store.updateDefinition('d','root',renamed,root.tableSelection!);await s.store.settled('d');
+  expect(s.store.readRuntimeParams('d','root')).toBe(intention);
+  const replaced=structuredClone(renamed);
+  (replaced.analytical as TableModelV1).categories[0].sourceFieldId='team';
+  s.store.updateDefinition('d','root',replaced,root.tableSelection!);await s.store.settled('d');
+  expect(s.store.readRuntimeParams('d','root')).toEqual({});
+  expect(s.acquire).toHaveBeenCalledTimes(1);
+ } finally {s.store.disposeDashboard('d');}
 });
 it('superseded overlay and old row/total/facet/selection callbacks cannot activate after newer session revision',async()=>{
  const s=setup({...root,tableSelection:{kind:'none'}});await s.store.settled('d');s.setViewer(true);
@@ -122,4 +182,46 @@ it('selected store executor retains complete chart/export reads and preview does
  }finally{store.disposeDashboard('d');vi.unstubAllGlobals();}
 });
 
+});
+
+// Group baselines stay current even when the viewer overrides their effect.
+describe.each(['typescript', 'rust'] as const)('%s effective group invalidation', engine => {
+ it.each([null, []] as (string[] | null)[])('retains masked baseline without applying for viewer %j', async memberKeys => {
+  const requests: ExecutionRequest[] = [];
+  class Boundary {
+   onmessage: ((event: MessageEvent) => void) | null = null;
+   handler = providerHandler(engine, data => this.onmessage?.({data} as MessageEvent));
+   postMessage(request: ExecutionRequest) { requests.push(request); void this.handler(request); }
+   terminate() {}
+  }
+  const acquire = vi.fn(async () => ({kind: 'dataset' as const, dataset: structuredClone(input)}));
+  const store = createTableExecutionStore({
+   executor: id => createTableProvider(id, engine, {workerFactory: () => new Boundary() as unknown as Worker}),
+   source: () => ({acquire}), viewerAuthority: {isViewer: () => true, subscribe: () => () => {}},
+  });
+  const m: TableModelV1 = {schemaVersion:1,enabled:false,params:{promotePage:false,filters:[{id:'p',categoryId:'cat',label:'Region',multiSelect:true}]},categories:[{id:'cat',name:'Region',sourceFieldId:'region',transform:'native'}],measures:[],formulas:[],layout:{rows:[],columns:[],values:[]},checklists:[],resultFilters:[],subtotals:{grandTotal:false,groups:false}};
+  const c: DashboardCard = {id:'root',widgetId:'local_table',backendId:'builtin',params:{file:'fixture'},layout:{x:0,y:0,w:1,h:1},tableDefinition:{table:{},search:'',analytical:m},bindings:[{groupId:'g',paramName:'pivot:filter:cat'}]};
+  const d = (value: string): Dashboard => ({id:'d',name:'D',tabs:[{id:'t',name:'T',cards:[c]}],groups:[{id:'g',name:'Region',paramName:'region',groupType:'region',value}]} as Dashboard);
+  try {
+   store.syncDashboard(d('A')); store.ensureTable('d','root'); await store.settled('d');
+   store.setViewerParam('d','root','pivot:filter:cat',memberKeys); await store.settled('d');
+   const before = store.readView('d','root'), count = requests.length;
+   store.syncDashboard(d('B')); await store.settled('d');
+   expect(requests.slice(count).filter(r => r.kind === 'applyModel')).toHaveLength(0);
+   expect(store.readView('d','root')).toBe(before);
+   expect(store.readGroupCandidates('d','root')[0].entry.transportValue).toBe('B');
+   store.resetViewerParams('d','root'); await store.settled('d');
+   expect(store.readView('d','root').ready?.topLevelCount).toBe(1);
+   store.setViewerParam('d','root','pivot:filter:cat',memberKeys); await store.settled('d');
+   const diagnosticStart = requests.length;
+   store.syncDashboard(d(Array(1025).fill('B').join(','))); await store.settled('d');
+   expect(requests.slice(diagnosticStart).filter(r => r.kind === 'applyModel')).toHaveLength(1);
+   expect(store.readView('d','root').ready?.diagnostics.some(d => d.code === 'PIVOT_GROUP_REFUSED')).toBe(true);
+   const recoveryStart = requests.length;
+   store.syncDashboard(d('A')); await store.settled('d');
+   expect(requests.slice(recoveryStart).filter(r => r.kind === 'applyModel')).toHaveLength(1);
+   expect(store.readView('d','root').ready?.diagnostics.some(d => d.code === 'PIVOT_GROUP_REFUSED')).toBe(false);
+   expect(acquire).toHaveBeenCalledTimes(1);
+  } finally { store.disposeDashboard('d'); }
+ });
 });

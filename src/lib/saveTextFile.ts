@@ -72,6 +72,17 @@ export async function saveTextFile(
 
 /** The same dance for bytes: the chart's PNG snapshot. */
 export async function saveBinaryFile(name: string, filterName: string, bytes: Uint8Array, extension: string): Promise<boolean> {
-  return saveThrough(name, [{ name: filterName, extensions: [extension] }],
+  const written = await saveThrough(name, [{ name: filterName, extensions: [extension] }],
     (path, options) => writeFile(path, bytes, options));
+  if (written && import.meta.env.MODE === "browser") {
+    const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  return written;
 }

@@ -26,7 +26,7 @@ export function useCardRequest(
   card: DashboardCard,
   widget: WidgetDef | undefined,
   backend: BackendConfig | undefined,
-  dashboard: Dashboard | undefined,
+  dashboard: Pick<Dashboard, "id" | "groups" | "groupsDisabled" | "exchange"> | undefined,
 ) {
   /**
    * Memoised because useWidgetData's effect lists this object among its
@@ -48,13 +48,11 @@ export function useCardRequest(
    *    and refetch this card against the live backend — whenever ANY other
    *    card moved, toggled its view, or was removed.
    *
-   * 2. updateLayouts additionally rebuilds EVERY card object on any single
-   *    drag or resize, because its caller hands it react-grid-layout's full
-   *    layout array — so every card takes the `{ ...c, layout: {...} }`
-   *    branch, not just the one that moved. That spread preserves
-   *    card.params and card.bindings by reference, but not `card` itself.
-   *    Depending on `card` here would re-run this memo — and refetch every
-   *    card on the dashboard — on every drag or resize of any single card.
+   * 2. A layout edit still replaces the moved card object, while preserving
+   *    its params and bindings. Depending on the whole card would re-resolve
+   *    its request merely because its window moved. Imports and other callers
+   *    may also replace equivalent card objects. Keep the request tied to its
+   *    actual parameter fields rather than object identity.
    *
    * Do not widen this back to [card, dashboard, widget].
    */
