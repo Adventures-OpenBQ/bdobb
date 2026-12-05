@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "id": "bdobb-maps",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "name": "Maps",
   "description": "MapLibre maps from existing map widget payloads, with local assets and declared host resource reads.",
   "publisher": {"name": "SecretoftheUniverse.com LLC"},
@@ -10,7 +10,7 @@
   "contributes": {"widgets": [{
     "id": "map", "name": "Map", "category": "Maps",
     "handles": [{"type": "map"}, {"type": "imf-portwatch-map"}],
-    "permissions": ["core:data:read", "core:map:resource", "core:params:write"],
+    "permissions": ["core:data:read", "core:map:resource", "core:params:write", "core:state:write"],
     "model": {"traits": {
       "data": {"bind":"data", "access":"read"},
       "widgetData": {"bind":"widgetData", "access":"read"},
