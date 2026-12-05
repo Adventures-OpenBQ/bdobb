@@ -1,3 +1,5 @@
+# Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+# SPDX-License-Identifier: AGPL-3.0-only
 """Preserve Libre's request-time New York/weekday-only relative date contract."""
 from datetime import datetime, timezone
 import unittest

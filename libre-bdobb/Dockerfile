@@ -36,7 +36,7 @@ WORKDIR /opt/libre-terminal
 RUN --mount=type=secret,id=extra_ca,required=false,uid=10001 \
     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; \
     python scripts/launcher.py install \
-    && mkdir -p local /home/libre/.openbb_platform
+    && mkdir -p local ~libre/.openbb_platform
 
 # Refuse different upstream source rather than overwrite newer changes.
 # Build-only overlay files do not persist in the resulting image.

@@ -1,47 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": [
-    "scripts/*.mjs",
-    "plugins/*/entry.tsx",
-    "web/entry.mjs",
-    "deploy/reference-demo/vercel/build.mjs",
-    "deploy/table-service/*.mjs",
-    "e2e/**/*.{ts,tsx,mjs}",
-    "src/browser-shim/dialog.ts",
-    "src/browser-shim/fs.ts",
-    "docs/releases/validation/v9/next-charts/reproduce/etf-2-native-fill-comparison.mjs",
-    "docs/releases/validation/v9/next-charts/reproduce/etf-2-native-worker-probe.mjs",
-    "docs/releases/validation/v9/next-charts/reproduce/etf-2-rounded-midpoint-probe.mjs",
-    "docs/releases/validation/v9/next-charts/reproduce/market-map-2-renderer.mjs",
-    "docs/releases/validation/v9/next-charts/reproduce/overlay-2-native-probe.mjs",
-    "docs/releases/validation/v9/next-charts/reproduce/overlay-2-renderer.mjs",
-    "docs/releases/validation/v9/next-charts/reproduce/revision-2-renderer.mjs",
-    "playwright.*.config.ts",
-    "scripts/pivot-qualification/**/*.{ts,mjs}",
-    "scripts/sort-reuse-benchmark/*.mjs",
-    "scripts/applymodel-profile/**/*.{ts,mjs}",
-    "src-tauri/src/video_player.js"
-  ],
-  "paths": {
-    "/src/*": ["./src/*"]
-  },
-  "ignore": [
-    "LICENSES/**",
-    "src-tauri/plugin-shell/shell.js",
-    "scripts/*.d.mts",
-    "src/lib/reportModelActivation.ts"
-  ],
-  "ignoreBinaries": [
-    "openssl"
-  ],
-  "ignoreDependencies": [
-    "@blocknote/core",
-    "audit-store-owned",
-    "audit-reconcile",
-    "profile-artifact",
-    "stock-artifact",
-    "before-artifact"
-  ],
   "ignoreExportsUsedInFile": true,
   "rules": {
     "exports": "warn",
@@ -71,13 +29,19 @@
         "docs/releases/validation/v9/next-charts/reproduce/market-map-2-renderer.mjs",
         "docs/releases/validation/v9/next-charts/reproduce/overlay-2-native-probe.mjs",
         "docs/releases/validation/v9/next-charts/reproduce/overlay-2-renderer.mjs",
-        "docs/releases/validation/v9/next-charts/reproduce/revision-2-renderer.mjs"
+        "docs/releases/validation/v9/next-charts/reproduce/revision-2-renderer.mjs",
+        "plugins/*/entry.tsx",
+        "src/browser-shim/path.ts",
+        "src/browser-shim/window.ts",
+        "web/config.d.mts",
+        "web/server.d.mts"
       ],
       "ignore": [
         "LICENSES/**",
         "scripts/*.d.mts",
         "src/lib/reportModelActivation.ts",
-        "src-tauri/plugin-shell/**"
+        "src-tauri/plugin-shell/**",
+        "src-tauri/plugin-shell/shell.js"
       ],
       "ignoreBinaries": [
         "openssl"
@@ -89,7 +53,12 @@
         "profile-artifact",
         "stock-artifact",
         "before-artifact"
-      ]
+      ],
+      "paths": {
+        "/src/*": [
+          "./src/*"
+        ]
+      }
     },
     "plugins/maps": {
       "entry": [
@@ -101,10 +70,5 @@
         "us-atlas"
       ]
     }
-  },
-  "paths": {
-    "/src/*": [
-      "./src/*"
-    ]
   }
 }

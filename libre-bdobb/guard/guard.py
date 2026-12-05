@@ -1,3 +1,5 @@
+# Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+# SPDX-License-Identifier: AGPL-3.0-only
 """libre-bdobb guard: lets BDOBB reach a Libre Terminal that only answers its own local page.
 
 Libre Terminal refuses any request whose Host is not this computer or whose Origin is not its

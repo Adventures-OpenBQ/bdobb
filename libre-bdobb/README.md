@@ -65,9 +65,9 @@ Copy `.env.example` to `.env`.
   `X-Libre-Token` and the same value. Widgets that BDOBB shows in a frame cannot carry the header
   and will not load while a token is set.
 - **Other devices, over Tailscale.** Copy `ts.env.example` to `ts.env` and add an auth key. Set
-  `LIBRE_GUARD_EXTRA_HOSTS` to this node's tailnet name (for example `libre.your-tailnet.ts.net`),
+  `LIBRE_GUARD_EXTRA_HOSTS` to this node's tailnet name (for example `libre.YOUR-TAILNET.ts.net`),
   then `docker compose --profile tailnet up -d`. The Connections become
-  `https://libre.your-tailnet.ts.net` (data) and `https://libre.your-tailnet.ts.net:8443` (views).
+  `https://libre.YOUR-TAILNET.ts.net` (data) and `https://LIBRE_PUBLIC_HOST:8443` (views).
   Tailscale's proxy passes the caller's `Host` and `Origin` through untouched, which is why the
   guard has to know the tailnet name.
 
@@ -128,7 +128,7 @@ symbol and report selection through OpenBB parameter updates and displays the fi
 as readable text with its source link. The original Libre JSON endpoint at
 `/x/earnings_release` continues to serve its frame envelope. For HTTPS proxies or a different
 public address, set `LIBRE_PUBLIC_VIEWS_URL` to the client-facing Views base URL, for example
-`https://libre.your-tailnet.ts.net:8443`. Normal guard rules for framed widgets still apply.
+`https://LIBRE_PUBLIC_HOST:8443`. Normal guard rules for framed widgets still apply.
 
 ## Known limits
 

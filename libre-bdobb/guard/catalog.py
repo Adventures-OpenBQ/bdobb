@@ -1,3 +1,5 @@
+# Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+# SPDX-License-Identifier: AGPL-3.0-only
 """Adapt the pinned Libre service's public catalogs to BDOBB's apps import format."""
 import json
 import re

@@ -24,7 +24,7 @@ services:
       - "127.0.0.1:${LIBRE_VIEWS_PORT:-7950}:7950"
     volumes:
       - libre-local:/opt/libre-terminal/local
-      - libre-openbb:/home/libre/.openbb_platform
+      - libre-openbb:/home/libre/.openbb_platform # Fixed image UID 10001 home, not a host path. scrub-allow
       - type: bind
         source: ${LIBRE_API_KEYS_FILE:-./api_keys.example.env}
         target: /run/libre/api_keys.env
