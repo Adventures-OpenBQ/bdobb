@@ -5,7 +5,8 @@ import * as appsJson from "./appsJson";
 import { card } from "../test/fixtures";
 import type { Dashboard, TableCardState } from "./types";
 import { importApps, planAppsImport } from "./appsJson";
-import { encodeV3CardExtension } from "./appsExtensionsV3";
+import { decodeV3CardExtension, encodeV3CardExtension, unwrapExtension } from "./appsExtensionsV3";
+import { MAX_STATE_BYTES } from "./plugins/limits";
 import { saveDashboard, loadDashboards } from "./dashboardsFile";
 import { __reset, __list } from "../test/memfs";
 import { __resetJsonStoreForTests } from "./jsonStore";
@@ -231,5 +232,34 @@ describe("a synced card", () => {
   it("encodes its BDOBB state although it carries server state in extensions", () => {
     const synced = card({ title: "Mine", extensions: { workspace: { widget: { id: "w1" }, layout: {}, params: {} } } });
     expect(encodeV3CardExtension(synced, "$")).toEqual({ ok: true, value: { schemaVersion: 1, profile: "v3", title: "Mine" } });
+  });
+});
+
+it("round-trips the open parameter card through compatible export", () => {
+  const input = importApps(wire(), []).dashboards[0];
+  input.tabs[0].cards[0].paramsOpen = true;
+  const result = appsJson.exportCompatibleApp(input);
+  expect(result.ok).toBe(true);
+  if (!result.ok) return;
+  expect(importApps([result.value], []).dashboards[0].tabs[0].cards[0].paramsOpen).toBe(true);
+});
+
+// FINOS plugin host: a plugin card's config and module state travel in the v3 card extension, like the table state.
+describe("v3 plugin card state", () => {
+  it("carries a plugin card's config and state through encode and decode", () => {
+    const c = card({ id: "fig", plugin: { config: { mode: "b" }, state: { zoom: [1, 2] } } });
+    const enc = encodeV3CardExtension(c, "$");
+    expect(enc.ok).toBe(true);
+    const native = enc.ok ? enc.value : undefined;
+    expect(native).toMatchObject({ plugin: { config: { mode: "b" }, state: { zoom: [1, 2] } } });
+    const back = unwrapExtension(decodeV3CardExtension(native, "$"));
+    expect(back?.plugin).toEqual({ config: { mode: "b" }, state: { zoom: [1, 2] } });
+  });
+
+  it("refuses an oversized or malformed plugin overlay on decode", () => {
+    const bad: unknown[] = [{ state: "x".repeat(MAX_STATE_BYTES) }, { config: "x" }, { other: 1 }, "x"];
+    for (const plugin of bad) {
+      expect(decodeV3CardExtension({ schemaVersion: 1, profile: "v3", plugin }, "$").ok).toBe(false);
+    }
   });
 });

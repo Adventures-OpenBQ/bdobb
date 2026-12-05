@@ -90,6 +90,8 @@ struct Transfer {
     sequence: u64,
     offset: usize,
     ignore_selection: bool,
+    /// Set for a source transfer: computed once, because period members depend on every row.
+    source: Option<(Vec<DatasetColumn>, Vec<DatasetRow>)>,
 }
 pub struct Session {
     locale: String,

@@ -134,7 +134,7 @@ function connectKeyMaint() {
 describe("SettingsDialog", () => {
   it("opens as a real modal dialog, and refuses the native close request", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
 
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     expect(dialog.tagName).toBe("DIALOG");
@@ -160,7 +160,7 @@ describe("SettingsDialog", () => {
     try {
       trigger.focus();
       const { unmount } = render(<SettingsDialog onClose={vi.fn()} />);
-      await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+      await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
       // A real showModal() moves focus into the dialog; jsdom's stand-in
       // (src/test/setup.ts) only sets the open attribute, so do it here —
       // otherwise focus never leaves the trigger and the test proves nothing.
@@ -177,15 +177,15 @@ describe("SettingsDialog", () => {
 
   it("renders the four app tabs on the shell, in order, with no Locked Widgets tab", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     expect(screen.getByRole("dialog", { name: "Settings" })).toHaveClass("bd-dialog-backdrop");
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(tabs).toEqual(["General", "Widget", "Layout", "Logs"]);
+    expect(tabs).toEqual(["General", "Widget", "Layout", "Plugins", "Logs"]);
   });
 
   it("offers System alongside Light and Dark", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     expect(screen.getAllByRole("radio", { name: /^(Light|Dark)$/ })).toHaveLength(2);
     expect(screen.getByRole("radio", { name: "System" })).toBeInTheDocument();
   });
@@ -199,7 +199,7 @@ describe("SettingsDialog", () => {
       settings: { ...DEFAULT_SETTINGS, theme: "light", fontSize: "large" },
     });
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Large" })).toBeChecked();
   });
@@ -212,7 +212,7 @@ describe("SettingsDialog", () => {
 
   it("reflects the quick add toolbar's default-on state", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await openTab("Layout");
     expect(screen.getByRole("switch", { name: "Quick add toolbar" })).toBeChecked();
   });
@@ -221,7 +221,7 @@ describe("SettingsDialog", () => {
   // rail badges were carried, but not the control that changes it.
   it("lets Layout point Option-number shortcuts at workspaces", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await openTab("Layout");
     expect(screen.getByText("Option-number shortcuts")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Dashboards" })).toBeChecked();
@@ -232,7 +232,7 @@ describe("SettingsDialog", () => {
   it("shows the current maxDecimalPlaces as the selected option", async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, maxDecimalPlaces: 4 } });
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await openTab("Widget");
     expect(screen.getByLabelText("Maximum decimal places")).toHaveValue("4");
   });
@@ -241,7 +241,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(realSave);
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     expect(useSettingsStore.getState().draft?.patch).toEqual({ theme: "light" });
     expect(save).not.toHaveBeenCalled();
@@ -257,7 +257,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(realSave);
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={onClose} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -271,7 +271,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(() => new Promise<void>((resolve) => { resolveSave = resolve; }));
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={onClose} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     const done = screen.getByRole("button", { name: "Done" });
     await userEvent.click(done);
@@ -286,7 +286,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(() => new Promise<void>((resolve) => { resolveSave = resolve; }));
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={onClose} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     fireEvent.keyDown(document, { key: "Escape" });
@@ -300,7 +300,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(realSave);
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={onClose} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalled();
@@ -313,7 +313,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(realSave);
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={onClose} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();
@@ -324,7 +324,7 @@ describe("SettingsDialog", () => {
   it("Escape discards the draft and closes", async () => {
     const onClose = vi.fn();
     render(<SettingsDialog onClose={onClose} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
@@ -342,7 +342,7 @@ describe("SettingsDialog", () => {
         <SettingsDialog onClose={settingsClose} />
       </>,
     );
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     rerender(
       <>
@@ -361,7 +361,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(realSave);
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" }, save });
     render(<SettingsDialog onClose={onClose} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     // Something else changes theme underneath the open dialog.
     useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, theme: "light" } });
@@ -379,7 +379,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn().mockRejectedValue(new Error("disk full"));
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={onClose} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(await screen.findByText(/could not save: disk full/i)).toBeInTheDocument();
@@ -391,7 +391,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(realSave);
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     const ticker = screen.getByRole("textbox", { name: /default widget ticker/i });
     await userEvent.clear(ticker);
     await userEvent.type(ticker, "  aapl  ");
@@ -406,7 +406,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(realSave);
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     const ticker = screen.getByRole("textbox", { name: /default widget ticker/i });
     await userEvent.clear(ticker);
     await userEvent.type(ticker, "   ");
@@ -418,7 +418,7 @@ describe("SettingsDialog", () => {
     const save = vi.fn(realSave);
     useSettingsStore.setState({ save });
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     const ticker = screen.getByRole("textbox", { name: /default widget ticker/i });
     await userEvent.type(ticker, "aapl");
     await openTab("Widget");
@@ -431,9 +431,9 @@ describe("SettingsDialog", () => {
   it("renders a key-maint backend's Keys tab between Layout and Logs; its panel loads only when selected", async () => {
     connectKeyMaint();
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(6));
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Widget", "Layout", "Provider API Keys", "Logs",
+      "General", "Widget", "Layout", "Provider API Keys", "Plugins", "Logs",
     ]);
     expect(screen.queryByTestId("keys-panel-stub")).not.toBeInTheDocument();
 
@@ -444,7 +444,7 @@ describe("SettingsDialog", () => {
   it("keeps KeysPanel mounted across a tab round trip, hiding rather than unmounting it", async () => {
     connectKeyMaint();
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(6));
     await openTab("Provider API Keys");
     expect(screen.getByTestId("keys-panel-stub")).toBeVisible();
     expect(keysPanelMounts.count).toBe(1);
@@ -462,7 +462,7 @@ describe("SettingsDialog", () => {
   it("the footer note on Provider keys leads with its own permission-gated submit action", async () => {
     connectKeyMaint();
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(6));
     expect(
       screen.getByText(
         "Import and Export include preferences only, never provider keys. Done applies pending preferences; Cancel discards them.",
@@ -479,7 +479,7 @@ describe("SettingsDialog", () => {
 
   it("stages General tab's font size, auto-refresh and match-dashboard-symbol controls into the draft", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     await userEvent.click(screen.getByRole("radio", { name: "Large" }));
     await userEvent.selectOptions(screen.getByLabelText("Auto-refresh"), "5");
@@ -494,7 +494,7 @@ describe("SettingsDialog", () => {
 
   it("stages Widget tab controls into the draft", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await openTab("Widget");
     await userEvent.selectOptions(screen.getByLabelText("Maximum decimal places"), decimalPlacesExample(0));
     await userEvent.click(screen.getByRole("switch", { name: "Minimize button on header" }));
@@ -508,7 +508,7 @@ describe("SettingsDialog", () => {
 
   it("stages Layout tab switches and the RangeRow slider into the draft, with the widget-spacing control", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await openTab("Layout");
     await userEvent.click(screen.getByRole("switch", { name: "Corner drag handles" }));
     await userEvent.click(screen.getByRole("switch", { name: "Quick add toolbar" }));
@@ -647,9 +647,9 @@ describe("SettingsDialog", () => {
 
   it("selects General by default, rendering only its panel", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
-    for (const name of ["Widget", "Layout", "Logs"]) {
+    for (const name of ["Widget", "Layout", "Plugins", "Logs"]) {
       expect(screen.getByRole("tab", { name })).toHaveAttribute("aria-selected", "false");
     }
   });
@@ -672,7 +672,7 @@ describe("Export… and Import…", () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" }, save: realSave });
     saveMock.mockResolvedValue("/tmp/bdobb-settings.json");
     render(<SettingsDialog onClose={() => {}} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     await userEvent.click(await screen.findByRole("button", { name: "Export…" }));
     expect(JSON.parse(__read("/tmp/bdobb-settings.json") ?? "{}").settings.theme).toBe("light");
@@ -926,13 +926,13 @@ describe("service sections", () => {
     });
     render(<SettingsDialog onClose={vi.fn()} />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Widget", "Layout", "Archive", "RSS ticker", "Charts", "Logs",
+      "General", "Widget", "Layout", "Archive", "RSS ticker", "Charts", "Plugins", "Logs",
     ]);
   });
 
   it("has no Keys tab when no backend runs key-maint", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["General", "Widget", "Layout", "Logs"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["General", "Widget", "Layout", "Plugins", "Logs"]);
     expect(screen.queryByTestId("keys-panel-stub")).not.toBeInTheDocument();
   });
 
@@ -944,7 +944,7 @@ describe("service sections", () => {
     });
     render(<SettingsDialog onClose={vi.fn()} />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Widget", "Layout", "Provider API Keys", "Logs",
+      "General", "Widget", "Layout", "Provider API Keys", "Plugins", "Logs",
     ]);
   });
 
@@ -960,7 +960,7 @@ describe("service sections", () => {
     });
     render(<SettingsDialog onClose={vi.fn()} />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Widget", "Layout", "Provider API Keys (Laptop)", "Provider API Keys (NAS)", "Logs",
+      "General", "Widget", "Layout", "Provider API Keys (Laptop)", "Provider API Keys (NAS)", "Plugins", "Logs",
     ]);
   });
 

@@ -29,12 +29,14 @@ import { rowChartAxes, rowsOf } from "../lib/chartShapes";
 import { dataUpdateText } from "../lib/cron";
 import { authHeaders, buildIframeWidgetUrl } from "../lib/dataClient";
 import { originOf } from "../lib/iframeProtocol";
-import { exportFilename, collectPresentedExport, rowsForExport, toCsv, toJson, toJsonRows, toXlsx } from "../lib/export";
+import { exportFilename, collectPresentedExport, collectSourceExport, rowsForExport, toCsv, toJson, toJsonRows, toXlsx } from "../lib/export";
+import { toPivotXlsx } from "../lib/pivotWorkbook";
+import { validateTableModel } from "../lib/tableModel/validation";
 import { logError, logOnce } from "../lib/logger";
 import { clampLogName } from "../lib/logNames";
 import { markdownFileRefusal } from "../lib/markdownNote";
 import { bodyParams, paramsKey, visibleParams, wireParams } from "../lib/params";
-import { splitParamEdit, type ParamEdit } from "../lib/paramGroups";
+import { effectiveParams, splitParamEdit, type ParamEdit } from "../lib/paramGroups";
 import { parseFyEndMonth } from "../lib/periods";
 import { relativeTime } from "../lib/relativeTime";
 import { FISCAL_AS_REPORTED } from "../lib/statementFiscal";
@@ -54,6 +56,8 @@ import { ParamControls } from "./ParamControls";
 import { MenuPanel } from "./RowContextMenu";
 import { WidgetFormPanel } from "./WidgetFormPanel";
 import { WidgetTabs } from "./WidgetTabs";
+import type { MeshCameraMemory } from "../lib/meshCamera";
+import { imfPortWatchMap } from "../lib/imfPortWatchMap";
 import { ChartRenderer } from "./renderers/ChartRenderer";
 import { ClockRenderer } from "./renderers/ClockRenderer";
 import { ErrorState } from "./renderers/ErrorState";
@@ -75,12 +79,17 @@ import { YouTubeRenderer } from "./renderers/YouTubeRenderer";
 import { NewsfeedRenderer } from "./renderers/NewsfeedRenderer";
 import { LiveGridRenderer } from "./renderers/LiveGridRenderer";
 import { OmniRenderer } from "./renderers/OmniRenderer";
+import { bundledVega } from "../lib/plugins/bundledVega";
+import { isTauri } from "@tauri-apps/api/core";
 import { vegaLiteToPlotly } from "../lib/vegaLite";
 import { highchartsToPlotly } from "../lib/highcharts";
 import { RssRenderer } from "./renderers/RssRenderer";
 import { TradingViewRenderer } from "./renderers/TradingViewRenderer";
 import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
+import { PluginRenderer } from "./renderers/PluginRenderer";
+import { resolvePluginType, usePluginRegistryStore } from "../lib/plugins/registry";
+import { pluginExportEntries, runPluginExport, usePluginHandles, type PluginExportOption } from "../lib/plugins/exports";
 import { RawRequestView } from "./renderers/RawRequestView";
 import {
   TableRenderer,
@@ -127,6 +136,7 @@ const DOCUMENT_TYPES = new Set(["pdf", "multi_file_viewer"]);
 /** The three export items. The key doubles as the file extension. */
 type ExportKind = "csv" | "json" | "xlsx";
 const EXPORT_LABELS: Record<ExportKind, string> = { csv: "CSV", json: "JSON", xlsx: "Excel" };
+const PIVOT_EXPORT_OFF_TITLE = "Turn on the report model to export an Excel pivot table";
 
 /** Open file…'s dialog filter, shared with the file-size refusal below it. */
 const MARKDOWN_FILTER = { name: "Markdown", extensions: ["md", "markdown", "txt"] };
@@ -162,6 +172,8 @@ const WAITS_FOR_WIDGET = new Set<string>(["iframe", "note", "markdown_editor", "
 
 export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, viewer = false }: Props) {
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
+  // Re-render when plugins finish loading at startup: the body's resolvePluginType reads the registry directly.
+  usePluginRegistryStore((s) => s.vizHandlers);
   // ParamControls fetches this card's optionsEndpoint param options, so it
   // needs the BackendConfig the card is bound to. useWidgetData resolves the
   // same one internally for its own fetch; this is the only other place the
@@ -173,6 +185,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     s.backends.find((b) => b.id === (widget?.backendId ?? card.backendId)),
   );
   const dashboard = useDashboardStore((s) => explicitDashboardId !== undefined ? s.dashboards.find(d => d.id === explicitDashboardId) : s.dashboards.find(d => d.tabs.some(t => t.cards.some(c => c.id === card.id))) ?? s.dashboards.find(d => d.id === s.activeId));
+  const meshCamera = useMemo(() => ({
+    owner: JSON.stringify([dashboard?.id, card.id, card.widgetId, backend?.id]),
+    current: null as MeshCameraMemory["current"],
+  }), [dashboard?.id, card.id, card.widgetId, backend?.id]);
   const dashboardId = dashboard?.id ?? "";
   const executionView = useSyncExternalStore(tableExecutionStore.subscribe, () => tableExecutionStore.readView(dashboardId, card.id));
   const allBackends = useBackendsStore((s) => s.backends);
@@ -236,6 +252,18 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * Escape/outside-press dismissal.
    */
   const [exportSubOpen, setExportSubOpen] = useState(false);
+  // A plugin card's running frame (none until its module loads) and the export options it offers, asked each time Export ▸ opens.
+  const pluginLive = usePluginHandles((s) => s.live[card.id]);
+  const [pluginOptions, setPluginOptions] = useState<PluginExportOption[]>([]);
+  useEffect(() => {
+    setPluginOptions([]);
+    if (!exportSubOpen || !pluginLive) return;
+    let live = true;
+    void pluginExportEntries(pluginLive.handle, resolvePluginType(widget?.type)?.widget.permissions ?? [], pluginLive.exports).then((options) => live && setPluginOptions(options));
+    return () => {
+      live = false;
+    };
+  }, [exportSubOpen, pluginLive, widget?.type]);
   const [columnsSubOpen, setColumnsSubOpen] = useState(false);
   /** Copy to ▸: which dashboard/tab list is expanded. Same in-place-section
    * contract as exportSubOpen/columnsSubOpen above. */
@@ -431,7 +459,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const forms = widget ? bodyParams(widget, "form") : [];
   const hasControls = widget ? visibleParams(widget).length > 0 : false;
   const hasChartParameters = !viewer && Boolean(card.linkedChart && card.linkedSource);
-  const hasParameters = hasControls || hasChartParameters;
+  const portWatch = useMemo(() => imfPortWatchMap(widget?.id, data), [widget?.id, data]);
+  const hasPluginSettings = !!resolvePluginType(widget?.type)?.widget.settings;
+  const hasParameters = hasControls || hasChartParameters || hasPluginSettings;
   // Does the ◷ do anything on this card? Yes when the hook has a request to
   // repeat (fetchesData), or when the renderer takes `refreshKey` and does
   // its own reload. Otherwise -- a framed page, a note, the clock, the keys
@@ -551,6 +581,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // worker holds the rows it presents: runExport reads those instead (D-018).
   // Not in the Statement view: that exports the Statement it presents.
   const workerExport = workerTable && dashboard !== undefined && !isStatement;
+  // The pivot item needs the source rows: a local worker table holds them, and a
+  // managed table offers them only when its server can page them out.
+  // Read when the submenu opens, which is when the answer is shown.
+  const pivotExport = exportSubOpen && workerExport && (!managedTable || tableExecutionStore.readExecutor(dashboard.id, card.id)?.sourceRows)
+    ? { enabled: validateTableModel(tableExecutionStore.readView(dashboard.id, card.id).definition.analytical).model?.enabled === true }
+    : undefined;
   // The manifest's `exportable: false` takes Export ▸ away and nothing else:
   // Rename, Maximize and Columns stay, as hasMenu does not read canExport.
   const canExport =
@@ -623,6 +659,25 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const apply = (edit: ParamEdit) => applyCardParams(card.id, edit).catch(logFail("apply params"));
   /** A note card's one param. */
   const setText = (text: string) => apply({ cardParams: { ...card.params, text }, groupEdits: [] });
+
+  async function applyPluginParams(changes: Record<string, string>) {
+    if (!widget) return;
+    // Read current state for every selection: two writes can precede React's
+    // next render, including a group change immediately followed by a reversal.
+    // Guest messages can arrive from an unfocused workspace pane.
+    // Keep this edit scoped to the card owner, while reading fresh group values.
+    const active = useDashboardStore.getState().dashboards.find(d => d.id === dashboardId);
+    if (!active) return;
+    const target = active.tabs.flatMap((t) => t.cards).find((c) => c.id === card.id);
+    if (!target) return;
+    const declared = new Set(widget.params.map((p) => p.paramName));
+    const effective = effectiveParams(target, active.groups, widget, active.groupsDisabled, fiscalYearEnd);
+    const accepted = Object.fromEntries(Object.entries(changes).filter(
+      ([name, value]) => declared.has(name) && typeof value === "string" && effective[name] !== value,
+    ));
+    if (!Object.keys(accepted).length) return;
+    await apply(splitParamEdit(accepted, target, active.groups, widget, active.groupsDisabled, fiscalYearEnd));
+  }
 
   /**
    * A cellOnClick cell was clicked: assign its value to the named parameter.
@@ -852,8 +907,15 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * writers. Named for the card's title (the dropped file's name), with no
    * params: a local card's only param is the stored copy's id.
    */
-  async function runExport(kind: ExportKind) {
+  async function runExport(kind: ExportKind | PluginExportOption) {
     const name = widget?.name ?? card.widgetId;
+    if (typeof kind === "object") {
+      setExportOpen(false);
+      setExportNotice(null);
+      const handle = pluginLive?.handle;
+      if (handle) await runPluginExport(handle, kind, name, query, setExportNotice);
+      return;
+    }
     // The widget's name and the error, never a row, a cell or a param
     // value: a payload can carry anything the backend holds.
     // The name is the WIDGET's, which came from whatever backend the user
@@ -893,6 +955,34 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       } else {
         await writeFile(path, await toXlsx(table.rows, table.columns, table.dates, table.labels));
       }
+    });
+  }
+
+  /**
+   * The report model as a workbook whose first sheet is a native Excel
+   * PivotTable over the source rows (src/lib/pivotWorkbook.ts). Beside the
+   * Excel item, not in place of it: that one writes the table as presented.
+   */
+  async function runPivotExport() {
+    const name = widget?.name ?? card.widgetId;
+    await menuAction("Export", `widget ${clampLogName(name)} pivot export`, async () => {
+      const view = tableExecutionStore.readView(dashboard!.id, card.id);
+      const executor = tableExecutionStore.readExecutor(dashboard!.id, card.id);
+      const model = validateTableModel(view.definition.analytical).model;
+      if (!executor || !view.active || !["ready", "empty"].includes(view.status)) throw new Error("the table is not ready");
+      if (!model?.enabled) throw new Error("the table has no report model to export as a pivot");
+      const path = await save({
+        defaultPath: exportFilename(`${card.title ?? widget?.name ?? card.widgetId} pivot`, backendTable ? query : {}, "xlsx"),
+        filters: [{ name: EXPORT_LABELS.xlsx, extensions: ["xlsx"] }],
+      });
+      // null is the user cancelling. Not a failure, and nothing to write.
+      if (path === null) return;
+      const source = await collectSourceExport(executor, view.active, new AbortController().signal);
+      await writeFile(path, await toPivotXlsx({
+        ...source, model,
+        filtered: (view.definition.table.columnFilters?.length ?? 0) > 0 || view.definition.search !== "",
+        warnings: view.ready?.modelWarnings?.map((w) => w.message),
+      }));
     });
   }
 
@@ -1235,8 +1325,15 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // Raw is returned BEFORE type dispatch, which is why a widget type that
     // must suppress the raw view has to do so explicitly (SP5's keys widget).
     if (view === "raw") return <RawJsonView data={data} />;
+    if (portWatch && widget && (view === "chart" || widget.type === "chart" && !view)) {
+      if ("message" in portWatch) return <p className="empty-state">{portWatch.message}</p>;
+      const maps = resolvePluginType("imf-portwatch-map");
+      return maps ? <PluginRenderer widget={widget} data={portWatch} card={card} resolved={maps} params={params} onApplyParams={applyPluginParams} />
+        : <p className="empty-state">Install the Maps add-in with PortWatch support to open this chart.</p>;
+    }
     if (view === "chart") return <ChartRenderer
         data={tableRows(data, tableSpec) ?? data}
+        meshCamera={meshCamera}
         uirevision={paramsKey(query)}
         columns={tableSpec?.columns}
         chartType={widget?.chartView?.chartType}
@@ -1304,6 +1401,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       case "chart":
         return <ChartRenderer
         data={data}
+        meshCamera={meshCamera}
         uirevision={paramsKey(query)}
         columns={widget?.table?.columns}
         chartType={widget?.chartView?.chartType}
@@ -1320,8 +1418,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         return <NewsfeedRenderer data={data} />;
       case "chart-vegalite":
       case "chart-highcharts": {
-        // Translated to Plotly rather than given a Vega renderer; an
-        // unmappable spec falls back to the raw view (see vegaLite.ts).
+        if (type === "chart-vegalite" && isTauri()) {
+          return <PluginRenderer widget={widget!} data={data} card={card} resolved={bundledVega} params={params} onApplyParams={applyPluginParams} />;
+        }
         const figure = (type === "chart-vegalite" ? vegaLiteToPlotly : highchartsToPlotly)(data, chartTheme);
         return figure ? (
           <ChartRenderer data={figure} uirevision={paramsKey(query)} />
@@ -1332,9 +1431,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       // "iframe", "note" and "clock" are handled by the early returns above,
       // before any of the fetch-status/raw/chart gates — none reaches this switch.
       // An unexpected shape or an unrecognised type lands here — never a
-      // blank card.
-      default:
+      // blank card. An installed plugin draws a type no case above claims
+      // (resolvePluginType never answers for RENDERED_TYPES).
+      default: {
+        const plugin = resolvePluginType(type);
+        if (plugin) return <PluginRenderer widget={widget!} data={data} card={card} resolved={plugin} backend={backend} params={params} onApplyParams={applyPluginParams} settingsHost={paramsOpen && !minimized ? paramsHost : null} />;
         return <RawJsonView data={data} />;
+      }
     }
   }
 
@@ -1802,6 +1905,22 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                                 </button>
                               );
                             })}
+                            {pivotExport ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                disabled={!pivotExport.enabled}
+                                title={pivotExport.enabled ? undefined : PIVOT_EXPORT_OFF_TITLE}
+                                onClick={() => void runPivotExport()}
+                              >
+                                {"Excel pivot table"}
+                              </button>
+                            ) : null}
+                            {pluginOptions.map((option) => (
+                              <button key={`plugin:${option.id}`} type="button" role="menuitem" onClick={() => void runExport(option)}>
+                                {option.label}
+                              </button>
+                            ))}
                           </div>
                         ) : null}
                       </>
@@ -1871,7 +1990,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             .card-params-panel). A child of <header>, after .card-controls,
             on a line of its own under the bar (the header wraps). Docked,
             not floating, since v5.5.1 -- see paramsOpen. */}
-        {paramsOpen && !minimized && (hasControls && controlProps || hasChartParameters) ? (
+        {paramsOpen && !minimized && (hasControls && controlProps || hasChartParameters || hasPluginSettings) ? (
           <div className="card-params-panel" role="region" aria-label="Parameters" ref={setParamsHost}>
             {hasControls && controlProps ? <>
             <ParamControls

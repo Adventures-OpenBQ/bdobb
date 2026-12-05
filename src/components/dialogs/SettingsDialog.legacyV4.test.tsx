@@ -112,9 +112,9 @@ function connectKeyMaint() {
 }
 
 describe("shell and tabs", () => {
-  it("opens as a real modal dialog with the four app tabs, General selected by default", async () => {
+  it("opens as a real modal dialog with the five app tabs, General selected by default", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
 
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     expect(dialog.tagName).toBe("DIALOG");
@@ -123,18 +123,18 @@ describe("shell and tabs", () => {
     expect(dialog).toHaveAttribute("open");
 
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(tabs).toEqual(["General", "Widget", "Layout", "Logs"]);
+    expect(tabs).toEqual(["General", "Widget", "Layout", "Plugins", "Logs"]);
     expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
-    for (const name of ["Widget", "Layout", "Logs"]) {
+    for (const name of ["Widget", "Layout", "Plugins", "Logs"]) {
       expect(screen.getByRole("tab", { name })).toHaveAttribute("aria-selected", "false");
     }
   });
 
   it("gives only the selected tab a 0 tabIndex (roving tabindex)", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("tabIndex", "0");
-    for (const name of ["Widget", "Layout", "Logs"]) {
+    for (const name of ["Widget", "Layout", "Plugins", "Logs"]) {
       expect(screen.getByRole("tab", { name })).toHaveAttribute("tabIndex", "-1");
     }
   });
@@ -157,7 +157,7 @@ describe("shell and tabs", () => {
 
   it("renders exactly one tabpanel, named for the selected tab", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
     expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
     expect(screen.getByRole("tabpanel")).toHaveAccessibleName("General");
 
@@ -647,7 +647,7 @@ describe("Provider keys", () => {
     connectKeyMaint();
     render(<SettingsDialog onClose={vi.fn()} />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Widget", "Layout", "Provider API Keys", "Logs",
+      "General", "Widget", "Layout", "Provider API Keys", "Plugins", "Logs",
     ]);
     expect(screen.queryByTestId("keys-panel-stub")).not.toBeInTheDocument();
 
@@ -900,13 +900,13 @@ describe("service sections", () => {
     });
     render(<SettingsDialog onClose={vi.fn()} />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Widget", "Layout", "Archive", "RSS ticker", "Charts", "Logs",
+      "General", "Widget", "Layout", "Archive", "RSS ticker", "Charts", "Plugins", "Logs",
     ]);
   });
 
   it("has no Keys tab when no backend runs key-maint", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["General", "Widget", "Layout", "Logs"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["General", "Widget", "Layout", "Plugins", "Logs"]);
     expect(screen.queryByTestId("keys-panel-stub")).not.toBeInTheDocument();
   });
 
@@ -920,7 +920,7 @@ describe("service sections", () => {
     });
     render(<SettingsDialog onClose={vi.fn()} />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Widget", "Layout", "Provider API Keys", "Logs",
+      "General", "Widget", "Layout", "Provider API Keys", "Plugins", "Logs",
     ]);
   });
 
@@ -936,7 +936,7 @@ describe("service sections", () => {
     });
     render(<SettingsDialog onClose={vi.fn()} />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Widget", "Layout", "Provider API Keys (Laptop)", "Provider API Keys (NAS)", "Logs",
+      "General", "Widget", "Layout", "Provider API Keys (Laptop)", "Provider API Keys (NAS)", "Plugins", "Logs",
     ]);
   });
 

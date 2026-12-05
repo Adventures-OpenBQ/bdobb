@@ -338,6 +338,8 @@ export type WidgetDef = {
    * other widget, whose `data` sub-keys are parsed into the typed fields above.
    */
   agGridData?: Record<string, unknown>;
+  /** Raw `data` declarations for non-native types, retained before add-in installation. */
+  pluginData?: Record<string, unknown>;
   /** Provider name(s). Consumed by the library badges in SP5. */
   source: string[];
   /** An http(s) image the Widget Library previews on hover or focus. Any other scheme is dropped. */
@@ -665,6 +667,8 @@ export type DashboardCard = {
   paramsOpen?: boolean;
   calendar?: CalendarCardState;
   statement?: { collapsed?: string[] };
+  /** A plugin-drawn card's own settings and module state, saved with the card. */
+  plugin?: { config?: Record<string, unknown>; state?: unknown };
   /** Set on a card that came from a dashboard server (workspaceDashboards.ts). Never in apps.json. */
   extensions?: { workspace?: CardWorkspaceState };
 };

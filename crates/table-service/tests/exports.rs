@@ -505,3 +505,25 @@ async fn export_delete_succeeds_while_principal_compute_admission_is_full() {
     drop(release);
     assert_eq!(pending.await.unwrap().0, 200);
 }
+#[tokio::test]
+async fn source_export_returns_input_rows_not_the_presented_result() {
+    let h = Harness::new(ServiceLimits::default());
+    let source = h.upload(b"x,y\n2,a\n3,b\n").await;
+    let opened = h.open(&source, "en-US", 1).await;
+    let mut hidden = apply(1);
+    hidden["definition"]["definition"]["table"]["hidden"] = json!(["x"]);
+    let (_, active) = h.command(&opened, hidden, None).await;
+    let (s, first) = h
+        .command(
+            &active,
+            request("presented", 1, json!({"transferId":"source","source":true})),
+            None,
+        )
+        .await;
+    assert_eq!(s, 200, "{first}");
+    let response = &wire(&first)["response"];
+    assert_eq!(response["columns"].as_array().unwrap().len(), 2);
+    assert_eq!(response["rows"][0]["values"]["x"]["value"], 2.0);
+    assert_eq!(response["rows"][1]["values"]["x"]["value"], 3.0);
+    assert_eq!(response["final"], true);
+}

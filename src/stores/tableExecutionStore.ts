@@ -209,6 +209,8 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       },
       dispose,
     };
+    // An older server has no source export: without the method the card offers no pivot item.
+    if (session.capabilities.features.includes('sourceExport')) executor.sourceRows = (revision, signal) => executor.presented(revision, signal, false, true);
     node.managedOwners ??= new Map();
     node.managedOwners.set(executor, { dispose, retire: () => { retired = true; if (leases === 0) dispose(); } });
     return executor;

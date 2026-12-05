@@ -3,6 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FRAME_SANDBOX, pluginFrameSrc } from "./plugins/frame";
 
 /**
  * The packaged app's Content-Security-Policy, and the dev server's — which are
@@ -20,7 +21,8 @@ import { describe, expect, it } from "vitest";
  *   - img-src https: http:: AppsDialog resolves each app's img_dark/img_light
  *     against its own backend's base URL -- the same argument as connect-src.
  *
- * `frame-src https: http:` keeps iframe widgets working; `frame-ancestors
+ * `frame-src https: http: bdobb-plugin://localhost` keeps iframe widgets and
+ * the app-owned native extension shell working; `frame-ancestors
  * 'none'` keeps the app document itself unframeable, which is what stops a
  * widget frame holding `allow-same-origin` from navigating onto the app's own
  * origin and reading the parent.
@@ -52,7 +54,7 @@ const packagedCsp = {
   "img-src": "'self' data: blob: https: http:",
   "font-src": "'self' data:",
   "connect-src": "'self' ipc: http://ipc.localhost https: http: wss: ws:",
-  "frame-src": "https: http:",
+  "frame-src": "https: http: bdobb-plugin://localhost",
   "frame-ancestors": "'none'",
   "object-src": "'none'",
   "worker-src": "'self' blob:",
@@ -67,6 +69,14 @@ describe("the packaged app's CSP", () => {
 
   it("is the full policy, directive for directive", () => {
     expect(conf.app?.security?.csp).toEqual(packagedCsp);
+  });
+
+  it("admits the app-owned native extension shell while keeping its sandbox opaque", () => {
+    const csp = conf.app?.security?.csp as Record<string, string>;
+    const frame = new URL(pluginFrameSrc());
+    expect(csp["frame-src"].split(/\s+/)).toContain(`${frame.protocol}//${frame.host}`);
+    expect(csp["frame-src"].split(/\s+/)).not.toContain("*");
+    expect(FRAME_SANDBOX).toBe("allow-scripts");
   });
 
   // Named individually so a failure says WHICH half of the pairing moved.
@@ -129,7 +139,7 @@ describe("the packaged app's CSP", () => {
  * `tauri build` is part of this version's verification rather than optional.
  *
  * These two assertions exist so neither side can quietly drift toward the
- * other: nobody may "make them consistent" by widening tauri.conf.json or by
+ * other: do not "make them consistent" by broadly widening tauri.conf.json or by
  * tightening the dev header.
  */
 describe("the dev server's CSP", () => {

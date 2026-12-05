@@ -8,6 +8,7 @@ import { isRangeType } from "./dateExpressions";
 import { asRecord, isRecord } from "./isRecord";
 import { logOnce } from "./logger";
 import { parseFyEndMonth } from "./periods";
+import { RENDERED_TYPES } from "./widgetTypes";
 import { safeUrl } from "./safeUrl";
 import { AGG_NAMES, BUCKETS, HINT_STATUSES, UDF_COLOR_KEYS } from "./types";
 import type {
@@ -595,6 +596,7 @@ export function normalizeWidgets(
     }
 
     const data = asRecord(w.data);
+    const type = str(w.type, "table");
     const { params, dropped, wrongShape, shadowed } = toParams(w.params);
     if (wrongShape) issues.push({ id, reason: "params is not an array; all params dropped" });
     else if (dropped > 0) issues.push({ id, reason: `${dropped} malformed params dropped` });
@@ -617,7 +619,7 @@ export function normalizeWidgets(
       backendId,
       name: str(w.name, id),
       description: str(w.description, ""),
-      type: str(w.type, "table"),
+      type,
       provider: typeof w.provider === "string" ? w.provider : undefined,
       protocolVersion: typeof w.protocolVersion === "number" ? w.protocolVersion : undefined,
       ssrm: toSsrmCapabilities(w.ssrm),
@@ -637,6 +639,7 @@ export function normalizeWidgets(
       // translator; every other widget has its `data` parsed above and drops
       // the rest (mirrors the udfChart gate).
       agGridData: AG_GRID_TYPES.has(str(w.type, "table")) ? data : undefined,
+      pluginData: data && !RENDERED_TYPES.has(type) ? data : undefined,
       source: toStringArray(w.source),
       // safeUrl is the app's http/https boundary; anything else is dropped.
       imgUrl: typeof w.imgUrl === "string" ? (safeUrl(w.imgUrl) ?? undefined) : undefined,

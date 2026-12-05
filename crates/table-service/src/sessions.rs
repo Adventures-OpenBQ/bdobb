@@ -759,7 +759,10 @@ impl SessionManager {
             );
         }
         let session = self.owned(owner, path)?;
-        if matches!(q.operation, Operation::Presented { .. }) {
+        if matches!(
+            q.operation,
+            Operation::Presented { .. } | Operation::Source { .. }
+        ) {
             return self.start_export(owner, command, &cancel).map(|(_, r)| r);
         }
         if matches!(q.operation, Operation::ApplyModel { .. }) {
@@ -1152,7 +1155,7 @@ fn empty_completeness() -> pivot_core::contract::Completeness {
     serde_json::from_value(json!({"kind":"unknown","warnings":[]})).unwrap()
 }
 pub fn capabilities() -> Value {
-    json!({"protocolVersions":[1],"definitionVersions":[1,2],"aggregations":["sum","min","max","mean","median","count","uniqueCount","first","last"],"formulaFunctions":["sum","min","max","mean","median","count","uniqueCount","first","last","IF","LN","SQRT"],"fiscal":true,"inspection":true,"selection":true,"identityWitness":true,"remoteAcquisition":true,"linkedDerivation":true,"safeExactCountAdmission":true,"features":["grouping","splits","sourceFormulas","aggregateFormulas","memberScope","runtimeParams","checklists","resultFilters","statement","preview","bindFormula","memberDomain","chart","export"]})
+    json!({"protocolVersions":[1],"definitionVersions":[1,2],"aggregations":["sum","min","max","mean","median","count","uniqueCount","first","last"],"formulaFunctions":["sum","min","max","mean","median","count","uniqueCount","first","last","IF","LN","SQRT"],"fiscal":true,"inspection":true,"selection":true,"identityWitness":true,"remoteAcquisition":true,"linkedDerivation":true,"safeExactCountAdmission":true,"features":["grouping","splits","sourceFormulas","aggregateFormulas","memberScope","runtimeParams","checklists","resultFilters","statement","preview","bindFormula","memberDomain","chart","export","sourceExport"]})
 }
 
 impl SessionManager {
@@ -1173,11 +1176,12 @@ impl SessionManager {
     ) -> Result<(String, Reply), ServiceError> {
         let identity = command.identity();
         let q = decode_command(&command)?;
-        let (transfer, ignore) = match q.operation {
+        let (transfer, ignore, source) = match q.operation {
             Operation::Presented {
                 transfer_id,
                 ignore_selection,
-            } => (transfer_id, ignore_selection),
+            } => (transfer_id, ignore_selection, false),
+            Operation::Source { transfer_id } => (transfer_id, false, true),
             _ => return Err(invalid("export requires presented request")),
         };
         if command.refresh.is_some() || transfer.is_empty() || transfer.len() > 256 {
@@ -1230,7 +1234,7 @@ impl SessionManager {
             cleaned: Default::default(),
             state: Default::default(),
         });
-        let wire=json!({"protocolVersion":1,"sessionId":1,"request":{"kind":"presented","requestId":e.native_id,"revision":e.published.revision,"transferId":e.native_id,"ignoreSelection":ignore}}).to_string();
+        let wire=json!({"protocolVersion":1,"sessionId":1,"request":{"kind":"presented","requestId":e.native_id,"revision":e.published.revision,"transferId":e.native_id,"ignoreSelection":ignore,"source":source}}).to_string();
         let result = {
             let mut native = e.published.native.lock().map_err(|_| gone())?;
             cancel.check()?;
