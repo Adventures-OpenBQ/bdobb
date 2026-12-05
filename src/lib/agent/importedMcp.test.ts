@@ -25,6 +25,20 @@ describe("parseMcpServers", () => {
     ]);
   });
 
+  it("resolves the Yahoo app's local API endpoint only for its configured private Tailscale origin", () => {
+    const url = "http://127.0.0.1:6900/api/v1/yfinance/mcp";
+    const entry = { name: "OpenBB Yahoo Finance", description: "", url };
+    const origin = "https://api." + ["example", "ts", "net"].join(".");
+    const parse = (base?: string, server = entry) => parseMcpServers([server], "Yahoo Finance", base)[0];
+    expect(parse(origin + "/")).toMatchObject({ url: origin + "/api/v1/yfinance/mcp", authType: "token" });
+    for (const base of [undefined, "invalid", origin + ":10000/api", origin + "/api", origin.replace("https:", "http:"), "https://example.com"]) {
+      expect(parse(base)).toMatchObject({ url, authType: "oauth" });
+    }
+    expect(parseMcpServers([entry], "Another app", origin)[0].url).toBe(url);
+    expect(parseMcpServers([{ ...entry, authType: "oauth" }], "Yahoo Finance", origin)[0].url).toBe(url);
+    expect(parse(origin, { ...entry, url: url + "/other" }).url).toBe(url + "/other");
+  });
+
   it("skips entries without a string name/description or an http(s) url, and a non-list", () => {
     expect(
       parseMcpServers(
