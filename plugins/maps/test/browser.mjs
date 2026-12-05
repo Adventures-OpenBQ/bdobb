@@ -1,5 +1,5 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only
-/* global window, document, getComputedStyle */
+/* global window, document, Image, structuredClone */
 import console from "node:console";
 import process from "node:process";
 import {Buffer} from "node:buffer";
