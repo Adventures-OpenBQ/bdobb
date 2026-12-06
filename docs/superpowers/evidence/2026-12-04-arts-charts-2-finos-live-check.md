@@ -895,3 +895,109 @@ Shots are in `shots-recheck-2/`.
 **L5: PASS.** Changing the interval inside the chart from 1d to 5min makes FINOS's Interval box read `5m` within 8 s. The chart shows "5m @ 19:55", and both still show 5m after a reload. Over the whole run (L1–L5) the console has zero `invalid_args` and zero `out_of_scope`. Shots: `L5-1-5min.png`, `L5-2-after-reload.png`.
 
 **L6: NOT MEASURED.** I found no save-to-server control on the card. A search of the card's buttons and labels for save, chart id, load or share found nothing. A search of the widget source labels found only "Save layout as a macro" and the favourites. The brief allowed skipping L6 unless it was cheap, so I did not go further.
+
+## Overnight run 1 (2026-12-06): data fixes at widget df87809
+
+# Overnight FINOS live check 1, 2026-12-06
+
+Heads: WIDGET df87809, STACK 5274d552, FINOS 688a52df.
+- The widget package was built at 01:23:41 EST, after the df87809 commit (01:17:59), from a clean tree.
+- STACK's vendored copies of the six changed widget source files are identical to WIDGET's.
+- plugin_check: "ok", digest `sha256-LB01xvBU4_TVfEQWY3Q9-JTI_ps2BWD6O6M4nNgoXsk`, which was pinned, approved, enabled and granted.
+- FINOS ran on a fresh database, and every item used a new dashboard with a new card.
+- It is Sunday, so BTC-USD was used for live items and AAPL for history-only items.
+- Card times are EST; the server's times are UTC.
+- "Server" below means the arts-charts `/series` GET answer, queried with curl on the loopback port.
+
+Shots are in `shots-overnight-1/`. Nothing needed approval.
+
+## N1, today's 1d bar: PASS (no double count)
+
+A fresh BTC-USD 1d card was opened at 06:51Z and left open about 11 min. Then I stopped arts-charts for 40 s and started it again; the card was live again about 20 s after the start.
+
+The card's open, high and low match history and the server. The close updated at every sample. Volume below is read from the card's volume axis tag (10M resolution).
+
+| Moment (UTC) | Card O / H / L | Card volume | Server today O / H / L, volume |
+|---|---|---|---|
+| 06:51 open | 43,019.67 / 44,387.29 / 42,935.33 | 67.34B | 43,019.67 / 44,387.29 / 42,935.33, 67,339,649,024 |
+| 07:01 (+10 min) | same | 67.39B | same, 67,339,649,024 |
+| 07:02 before outage | same | 67.39B | same, 67,339,649,024 |
+| 07:02:52 during outage | same; SMA and RSI read "—" | 67.34B | (server down) |
+| 07:03:33 after recovery | same | 66.51B | same, 66,503,786,496 |
+| 07:05:33 recovery +2 min | same | 66.51B | same, 66,503,786,496 |
+
+- The card's volume grew by about 50M while streaming. After recovery it equals the server's figure, not the server's figure plus the roughly 50M streamed, so the old double count is gone.
+- **Server-side change:** the server's own figure for today dropped by about 836M (-1.2%) across the arts-charts restart, and the card followed it.
+- **Missing day:** the server's BTC-USD 1d history has no 2026-12-05 bar (Dec 4 is followed by Dec 6), and the card has none either.
+
+Shots: `N1-00-open.png` through `N1-08-recovery-plus-2min.png`.
+
+## N2, volume units: FAIL (step at the seam remains)
+
+The units now match, both shown as compact quote-currency figures (M/B, no unit label). But the size still steps at the seam, because history volume is mostly zero with sparse large bars, while live volume is small and steady. The server answer shows the same split: its cache says `live_volume: venue`.
+
+**1m card** (opened 06:34Z):
+- Last 5 history bars (06:26–06:30Z): 0, 41.1M, 561.3M, 0, 0. Mean 120M, median 0.
+- First 5 live bars (06:31–06:35Z): 3.92M, 2.64M, 2.58M, 2.42M, 7.66M. Mean 3.8M.
+- The card's own readings agree (for example 01:31 EST 3.9M and 01:33 EST 2.6M).
+- The volume pane's scale is 10B, so live bars are barely visible.
+- Shot: `N2-1m-after-12min.png`.
+
+**5m card** (opened 06:34Z):
+- Last 5 history bars (06:10–06:30Z): 1.35B, 934M, 228M, 602M, 271M. Mean 677M.
+- First live bars (06:35–06:55Z): 19.7M, 23.6M, about 23M, 21.9M, 20.2M. Mean about 21M.
+- That is roughly a 30x step.
+- Shots: `N2-5m-opened.png`, `N2-5m-after-32min.png`.
+
+**AAPL 1d** (history only): the server's daily volumes are shares (Dec 1–4: 38.5M, 30.8M, 33.5M, 34.4M), the same scale as in earlier runs.
+
+**Intermittent gap:**
+- One of three reloads of the 5m card (07:08Z, five minutes after the outage) drew history only up to 19:30 EST Dec 5, then the live 02:05 bar. That is about 6.5 h of today's bars missing.
+- The server's answer for the same window at 07:09Z had all 86 of today's bars and no gaps.
+- Two later reloads were complete.
+- I viewed the shot of the gap, but a later reload overwrote it, so it is not kept.
+
+## N3, history on first load: PASS
+
+I loaded a BTC-USD 5m card 9 times by page reload.
+- History (SMA(20) numeric on a 5m bar) showed on 9 of 9 loads, at about 2.0 s each, with no reload needed.
+- The note "History unavailable, retrying" never appeared.
+- Each load sent 6 POST /series requests through FINOS's API-source proxy:
+  - `op=series` twice, with identical arguments (BTC-USD 5m, 2026-12-01..2026-12-06, about 275 KB each);
+  - `op=ta_snapshot` twice (windows from 2026-12-01 and from 2026-11-27);
+  - `op=ta_registry` once;
+  - `op=symbol_meta` once.
+- Shots: `N3-setup.png`, `N3-load-1.png` through `N3-load-9.png`.
+
+## N4, monthly footer: PASS
+
+On a fresh AAPL card:
+- 1d footer: "1d", no "session:" corner, and no "Extended" anywhere.
+- 1w footer: "1w", no "session:".
+- 1M footer: "1mo", no "session:". The bars are monthly: 12 candles, Jan–Dec 2026, with the Dec bar partial (Dec 1–5, volume 170.71M).
+- 5m footer: "5min · Extended" and "session: extended hours" are present.
+- The header legend on the monthly card reads "1M @ Dec 1", not "1mo".
+
+Shots: `N4-AAPL-1d.png`, `N4-AAPL-1w.png`, `N4-AAPL-1M.png`, `N4-AAPL-5m.png`.
+
+## N5, regression: PASS (with one defect found)
+
+- A default AAPL 1d card draws price, volume and RSI. Shot: `N5-0-default-AAPL-1d.png`.
+- Changing the interval inside the chart from 1d to 5min: FINOS's Interval box reads `5m` after 8 s and after a reload. Shot: `N5-1-5min-after-reload.png`.
+- With `AAPL,MSFT`, Performance with defaults draws two lines on panel 1's left percent scale (P1·L): -2.40 and -8.43. The candles are unflattened on the right scale. Shot: `N5-2-Performance-applied.png`.
+- The console had zero `invalid_args` and zero `out_of_scope` all run. Its only errors are the WebSocket refusals during the planned outage, plus FINOS's CSP canary probes.
+- **Defect found:** once the interval has been changed inside the chart, an edit of FINOS's own Interval box no longer reaches the chart. I typed `1d` and the box reverted to `5m` within 3 s; the chart stayed on 5m. The cause is likely that the card's saved state wins over the param (`client/src/components/renderers/ArtsChartsRenderer.tsx:562`, `const interval = state.interval ?? params.interval ?? "1m"`). Before an in-chart change, Interval box edits work (N4). Shot: `N5-3-param-box-interval-1d.png`.
+
+## Other observations
+
+- On the AAPL 1d card the newest bar is dated Sat Dec 5 (O=H=L=C 345.10, Vol 1). The server's AAPL 1d history ends Fri Dec 4.
+- The BTC-USD intraday cards show "session: extended hours" in the corner, as the AAPL 5m card does.
+- The server's 5m `/series` with no start date (a one-year window) returns no bars, with cache error "HTTP 400" from the upstream provider. The card asks for a short window and is not affected.
+
+## Teardown
+
+- Both stacks are down with their volumes removed.
+- The five images and the build folders are removed.
+- STACK is clean at 5274d552 and the FINOS clone at 688a52df.
+- WIDGET's branch moved to 706c3ecf during the run (another session) and its tree is clean. This run's package and the vendored copy are from df87809.
+- The Funnel still points at port 18091.
