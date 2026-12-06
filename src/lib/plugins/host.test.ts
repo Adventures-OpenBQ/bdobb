@@ -162,6 +162,28 @@ describe("handshake", () => {
     expect(s.opts.onError).not.toHaveBeenCalled();
   });
 
+  // ON-10 fix round 1: each re-handshake costs the host a port and a module copy, so a frame that keeps saying ready
+  // is bounded by the violation limit (3 in 10 s ends it), like any other misbehaviour; an occasional reload is not.
+  test("a frame that keeps reloading is ended by the violation limit; an occasional reload is not", () => {
+    const s = setup();
+    s.start();
+    s.ready();
+    s.ready();
+    expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(3);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    s.ready();
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", expect.any(String));
+    expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(3);
+    const calm = setup();
+    calm.start();
+    for (let i = 0; i < 4; i++) {
+      vi.advanceTimersByTime(10_001);
+      calm.ready();
+    }
+    expect(calm.frameWindow.postMessage).toHaveBeenCalledTimes(5);
+    expect(calm.opts.onError).not.toHaveBeenCalled();
+  });
+
   test("a module larger than 1 MiB is delivered in load without a violation", () => {
     const module = new ArrayBuffer(MAX_GUEST_MESSAGE_BYTES * 3);
     const s = setup({ module });

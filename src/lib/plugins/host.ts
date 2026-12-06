@@ -308,7 +308,12 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
   // securitypolicyviolation the frame's eval probe raises here) are never read.
   function onWindowMessage(event: MessageEvent) {
     if (event.source !== frameWindow || (event.data as { type?: unknown } | null)?.type !== SHELL_READY) return;
-    if (port) restart();
+    if (port) {
+      // Each re-handshake costs a port and a module copy: a frame that keeps reloading is ended like any misbehaviour.
+      violation("the frame reloaded too often");
+      if (ended) return;
+      restart();
+    }
     const channel = new MessageChannel();
     port = channel.port1;
     port.onmessage = onPortMessage;
