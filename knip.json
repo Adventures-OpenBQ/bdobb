@@ -19,7 +19,6 @@
         "scripts/pivot-qualification/**/*.{ts,mjs}",
         "scripts/sort-reuse-benchmark/*.mjs",
         "scripts/applymodel-profile/**/*.{ts,mjs}",
-        "plugins/vega/render.mjs",
         "src-tauri/src/video_player.js",
         "src/browser-shim/dialog.ts",
         "src/browser-shim/fs.ts",
@@ -59,16 +58,6 @@
           "./src/*"
         ]
       }
-    },
-    "plugins/maps": {
-      "entry": [
-        "src/render.ts",
-        "test/*.test.ts"
-      ],
-      "ignoreDependencies": [
-        "sane-topojson",
-        "us-atlas"
-      ]
     }
   }
 }

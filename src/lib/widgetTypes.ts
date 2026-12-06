@@ -48,3 +48,12 @@ export const RENDERED_TYPES: ReadonlySet<string> = new Set([
  * enlargement of the set of widgets shown as raw JSON.
  */
 export const KNOWN_UNRENDERED_TYPES: ReadonlySet<string> = new Set<string>();
+
+/**
+ * Native types an installed add-in may claim. The app still knows them (they stay in RENDERED_TYPES, so the
+ * reference conformance check counts them as drawn), but where the add-in host runs, the add-in that claims
+ * one draws it; without that add-in the card asks for it. chart-vegalite: the Vega add-in from charting-plugins;
+ * the web edition, which has no add-in host, keeps its Plotly conversion. live_chart: the KLineChart add-in;
+ * the web edition keeps Lightweight Charts.
+ */
+export const DELEGATED_TYPES: ReadonlySet<string> = new Set(["chart-vegalite", "live_chart"]);
