@@ -6,18 +6,43 @@ import { nextPaint } from "./liveChartPaint";
 import type { UdfBar } from "./udf";
 import { FRAME_SANDBOX, pluginFrameSrc } from "./plugins/frame";
 import { startPluginHost } from "./plugins/host";
+import type { ResolvedPluginWidget } from "./plugins/manifest";
+import { loadBundle } from "./plugins/packages";
 import { CommandError } from "./plugins/protocol";
 
 let cached: Promise<{entry: string; css: string}> | undefined;
 
-export async function mountLiveChart(el: HTMLElement, options: Parameters<typeof mountCandleChart>[1],
-  symbol: string, signal: AbortSignal, onRuntimeError: () => void): Promise<CandleChartHandle> {
-  if (!isTauri()) return mountCandleChart(el, options);
+/** The bundled Live Charts package (Lightweight Charts), as the module bytes and styles the host loads. */
+async function bundledPackage(): Promise<{module: ArrayBuffer; styles: string[]}> {
   cached ??= import("virtual:bdobb-live-charts").then(m => m.load()).catch(error => {
     cached = undefined;
     throw error;
   });
   const bundle = await cached;
+  return {module: new TextEncoder().encode(bundle.entry).buffer, styles: [bundle.css]};
+}
+
+/**
+ * An installed add-in that draws the Live Chart (the KLineChart add-in), from
+ * its integrity-checked files. loadBundle keeps one verified bundle per
+ * version, and the host transfers the module, so the frame gets a copy.
+ */
+async function addInPackage(addIn: ResolvedPluginWidget): Promise<{module: ArrayBuffer; styles: string[]}> {
+  const bundle = await loadBundle(addIn.plugin);
+  return {module: bundle.entry.slice(0), styles: bundle.styles};
+}
+
+/**
+ * The Live Chart in the native app draws in a sandboxed frame, from the
+ * bundled Live Charts package or, given `addIn`, from that installed add-in
+ * (v10 KLineChart add-in staging, 2026-12-06). Both packages take the same
+ * traits and paint changes. Browser mode has no plugin host: it draws with
+ * Lightweight Charts directly, and the caller never passes an add-in there.
+ */
+export async function mountLiveChart(el: HTMLElement, options: Parameters<typeof mountCandleChart>[1],
+  symbol: string, signal: AbortSignal, onRuntimeError: () => void, addIn?: ResolvedPluginWidget): Promise<CandleChartHandle> {
+  if (!isTauri()) return mountCandleChart(el, options);
+  const bundle = addIn ? await addInPackage(addIn) : await bundledPackage();
   signal.throwIfAborted();
   const frame = document.createElement("iframe");
   frame.title = symbol + " Live Chart";
@@ -60,7 +85,7 @@ export async function mountLiveChart(el: HTMLElement, options: Parameters<typeof
     const deadline = setTimeout(() => { dispose(); reject(new Error("Live Chart package did not start")); }, 35000);
     signal.addEventListener("abort", abort, {once:true});
     const host = startPluginHost(frame.contentWindow!, {
-      module: new TextEncoder().encode(bundle.entry).buffer, styles:[bundle.css],
+      module: bundle.module, styles: bundle.styles,
       initialTraits: {symbol,options,theme:options.theme}, writable:[], permissions:[],
       async onInvoke() { throw new CommandError("not_granted", "Live Charts has no command permissions"); },
       onWrite() { return {}; }, onLog() {}, onCsp() {},

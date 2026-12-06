@@ -21,7 +21,7 @@ import {
   WIDGET_GAP_MAX,
   WIDGET_GAP_MIN,
 } from "./settingsFile";
-import type { Settings } from "./types";
+import { LIVE_CHART_ENGINES, type Settings } from "./types";
 
 /** The name the export offers and the import's file filter names. */
 export const BUNDLE_FILENAME = "bdobb-settings.json";
@@ -72,6 +72,10 @@ export const BUNDLE_SETTINGS_KEYS = [
   // -- unlike dashboardOrder/workspaceOrder it names no machine-local id, so it
   // is carried in the bundle exactly like theme and fontSize.
   "numberShortcutTarget",
+  // v10 KLineChart add-in staging: a portable preference like the one above.
+  // It names no machine-local id; a machine without the add-in shows the card's
+  // install note rather than a wrong chart.
+  "liveChartEngine",
   // v6.1.1's two, from the Workspace agent and MCP parity work: the user's
   // per-agent answers to agents.json features, and the per-server list of MCP
   // tools they switched off. Both are real settings a restore has to bring
@@ -196,6 +200,7 @@ const LABELS: Record<string, string> = {
   railWidth: "Collapsed rail width",
   widgetGap: "Dashboard widget spacing",
   numberShortcutTarget: "Option-number shortcuts",
+  liveChartEngine: "Live Chart engine",
   ritaUrl: "Rita URL",
   ritaHoverDelayMs: "Rita hover delay",
   ritaMaxFunctionRounds: "Rita tool-round limit",
@@ -265,6 +270,10 @@ function validateField(key: string, raw: unknown): FieldResult {
       return raw === "dashboards" || raw === "workspaces"
         ? { ok: true, value: raw }
         : { ok: false, refusal: "numberShortcutTarget must be dashboards or workspaces." };
+    case "liveChartEngine":
+      return (LIVE_CHART_ENGINES as readonly unknown[]).includes(raw)
+        ? { ok: true, value: raw }
+        : { ok: false, refusal: "liveChartEngine must be lightweight-charts or klinecharts." };
     case "ritaUrl":
       // "" is Rita off, and is how the field ships -- so it is a value, not a
       // missing one. Anything else must survive safeUrl, the same gate the

@@ -10,12 +10,14 @@ import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { foldTick, intervalSeconds, rowTick, seriesBars, mergeLegacySeed, volumeStep, type VolumeCounter } from "../../lib/liveChart";
 import { logOnce } from "../../lib/logger";
 import { mountLiveChart } from "../../lib/mountLiveChart";
-import { TRADINGVIEW_CREDIT_LABEL, TRADINGVIEW_CREDIT_URL, type CandleChartHandle } from "../../lib/lwChart";
+import { KLINE_MISSING_MESSAGE, useLiveChartEngine } from "../../lib/liveChartEngine";
+import { LiveChartCredit } from "./LiveChartCredit";
+import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
+import type { CandleChartHandle } from "../../lib/lwChart";
 import type { BackendConfig, WidgetDef } from "../../lib/types";
 import type { UdfBar } from "../../lib/udf";
 import { ErrorState } from "./ErrorState";
 import { frameRows } from "./LiveGridRenderer";
-import { openCredit } from "./TradingViewRenderer";
 
 /**
  * live-grid's Live Chart (`type: "live_chart"`, V10-P4): candles and volume
@@ -47,7 +49,12 @@ import { openCredit } from "./TradingViewRenderer";
  */
 export function LiveChartRenderer(props: LiveChartProps) {
   const scope = useBackendScope(props.backend);
-  return props.widget.chartStreamV1 ? <ChartStreamRenderer key={scope} {...props} /> : <LegacyLiveChartRenderer key={scope} {...props} />;
+  // Settings ▸ Layout ▸ Live Chart engine. Without the chosen add-in nothing is
+  // fetched or streamed: there is nothing to draw it with (as Maps cards).
+  const engine = useLiveChartEngine();
+  if (engine.missing) return <p className="empty-state">{KLINE_MISSING_MESSAGE}</p>;
+  const key = `${scope}|${engine.key}`;
+  return props.widget.chartStreamV1 ? <ChartStreamRenderer key={key} {...props} addIn={engine.addIn} /> : <LegacyLiveChartRenderer key={key} {...props} addIn={engine.addIn} />;
 }
 
 type LiveChartProps = {widget: WidgetDef; backend: BackendConfig; params: Record<string,string>; refreshKey?: number; onLive?: (at:number)=>void; onStatus?: (status:SocketStatus)=>void};
@@ -59,6 +66,7 @@ function LegacyLiveChartRenderer({
   refreshKey = 0,
   onLive,
   onStatus,
+  addIn,
 }: {
   widget: WidgetDef;
   backend: BackendConfig;
@@ -66,6 +74,8 @@ function LegacyLiveChartRenderer({
   refreshKey?: number;
   onLive?: (at: number) => void;
   onStatus?: (status: SocketStatus) => void;
+  /** The installed add-in that draws the chart (KLineChart); absent means Lightweight Charts. */
+  addIn?: ResolvedPluginWidget;
 }) {
   const theme = useResolvedTheme();
   const symbols = (params.symbol ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
@@ -178,7 +188,7 @@ function LegacyLiveChartRenderer({
     let handle: CandleChartHandle | null = null;
     const controller = new AbortController();
     mountLiveChart(plotEl, { theme: themeRef.current, colors: {}, showVolume: true, barSeconds: bucket },
-      plotEl.dataset.symbol!, controller.signal, () => setLoadFailed(true)).then(
+      plotEl.dataset.symbol!, controller.signal, () => setLoadFailed(true), addIn).then(
       (h) => {
         if (disposed) {
           h.dispose();
@@ -202,7 +212,8 @@ function LegacyLiveChartRenderer({
     };
     // An interval change blanks the bars, which unmounts the plot, so a new
     // bucket always arrives with a new plotEl; listing it costs nothing.
-  }, [plotEl, bucket]);
+    // addIn is fixed for this mount: an engine change remounts this renderer.
+  }, [plotEl, bucket, addIn]);
 
   // The seed is the only full redraw; every tick after it is updateBar.
   useEffect(() => {
@@ -297,9 +308,7 @@ function LegacyLiveChartRenderer({
     <div className="tv-chart" data-status={status}>
       {note !== "" ? <p className="live-chart-note">{note}</p> : null}
       <div className="tv-chart-plot" ref={setPlotEl} data-symbol={symbol} data-testid="live-chart-plot" />
-      <a className="tv-credit" href={TRADINGVIEW_CREDIT_URL} onClick={openCredit}>
-        {TRADINGVIEW_CREDIT_LABEL}
-      </a>
+      <LiveChartCredit addIn={addIn} />
     </div>
   );
 }

@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 1,
+  "id": "bdobb-kline-charts",
+  "version": "0.1.0",
+  "name": "KLineChart Live Chart",
+  "description": "Draws the Live Chart's candles and volume with KLineChart when Settings choose it.",
+  "publisher": {"name": "SecretoftheUniverse.com LLC"},
+  "host": {"api": 1, "afm": "0.11"},
+  "entry": {"module": "entry.js", "styles": ["entry.css"]},
+  "contributes": {"widgets": [{
+    "id": "live_chart_kline", "name": "Live Chart (KLineChart)", "category": "Charts",
+    "description": "Live candles and volume drawn with KLineChart.",
+    "handles": [{"type": "kline-live-chart"}],
+    "permissions": [],
+    "model": {"traits": {
+      "symbol": {"bind": "param:symbol", "access": "read"},
+      "options": {"bind": "config", "access": "read"},
+      "theme": {"bind": "theme", "access": "read"},
+      "paint": {"bind": "data", "access": "read"}
+    }},
+    "grid": {"w": 20, "h": 12, "minW": 6, "minH": 6}
+  }]}
+}

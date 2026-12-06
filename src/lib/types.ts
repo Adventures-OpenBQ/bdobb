@@ -936,4 +936,14 @@ export type Settings = {
   shareTargets: ShareTarget[];
   workspaceOrder?: string[];
   numberShortcutTarget: "dashboards" | "workspaces";
+  /**
+   * Which engine draws the Live Chart (live_chart). "klinecharts" needs the
+   * KLineChart add-in (plugins/kline-charts) installed in the native app;
+   * without it the card says so. Browser mode has no plugin host and keeps
+   * Lightweight Charts. v10 KLineChart add-in staging, 2026-12-06.
+   */
+  liveChartEngine: LiveChartEngine;
 };
+
+export const LIVE_CHART_ENGINES = ["lightweight-charts", "klinecharts"] as const;
+export type LiveChartEngine = (typeof LIVE_CHART_ENGINES)[number];

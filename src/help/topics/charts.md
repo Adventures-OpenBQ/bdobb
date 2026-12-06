@@ -115,6 +115,13 @@ after reconnecting, and requests a fresh snapshot when a gap cannot be recovered
 Quiet-market status changes do not add trades or volume. Refresh requests a new
 snapshot. This view currently displays candles for the first symbol.
 
+**Settings → Layout → Live Chart engine** can draw Live Chart cards with
+KLineChart instead, in the native app, once its add-in is installed from
+**Plugins**. Candles, the volume pane, the theme and the wheel behave as above,
+and the credit line reads *Rendered by KLineChart*. Two differences: wicks are
+one pixel wide, and a fresh set of bars returns the view to the newest bar
+while keeping the zoom. Without the add-in the card says how to install it.
+
 ## Zoom, pan and reset
 
 There is no chart toolbar — the mode bar is off.

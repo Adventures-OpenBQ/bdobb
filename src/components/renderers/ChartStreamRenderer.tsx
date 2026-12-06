@@ -9,12 +9,15 @@ import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import type { SocketStatus } from '../../hooks/useReconnectingSocket';
 import type { BackendConfig, WidgetDef } from '../../lib/types';
 import { mountLiveChart } from "../../lib/mountLiveChart";
-import { type CandleChartHandle, TRADINGVIEW_CREDIT_LABEL, TRADINGVIEW_CREDIT_URL } from '../../lib/lwChart';
+import type { CandleChartHandle } from '../../lib/lwChart';
+import type { ResolvedPluginWidget } from '../../lib/plugins/manifest';
+import { LiveChartCredit } from './LiveChartCredit';
 import { intervalSeconds } from '../../lib/liveChart';
-import { openCredit } from './TradingViewRenderer';
 import { ErrorState } from './ErrorState';
 
-export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,onStatus}: {widget:WidgetDef;backend:BackendConfig;params:Record<string,string>;refreshKey?:number;onLive?:(at:number)=>void;onStatus?:(status:SocketStatus)=>void}) {
+export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,onStatus,addIn}: {widget:WidgetDef;backend:BackendConfig;params:Record<string,string>;refreshKey?:number;onLive?:(at:number)=>void;onStatus?:(status:SocketStatus)=>void;
+  /** The installed add-in that draws the chart (KLineChart); absent means Lightweight Charts. KLineChart draws one-pixel wicks. */
+  addIn?:ResolvedPluginWidget}) {
   const theme = useResolvedTheme();
   const symbol = (params.symbol ?? '').split(',')[0].trim().toUpperCase();
   const interval = params.interval || '1m';
@@ -43,11 +46,11 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
     let disposed=false;
     let handle:CandleChartHandle|undefined;
     const controller = new AbortController();
-    void mountLiveChart(element,{theme:themeRef.current,colors:{},showVolume:true,wickWidth:2,barSeconds:intervalSeconds(interval)},symbol,controller.signal,()=>setError("chart library failed to load")).then(h=>{
+    void mountLiveChart(element,{theme:themeRef.current,colors:{},showVolume:true,wickWidth:2,barSeconds:intervalSeconds(interval)},symbol,controller.signal,()=>setError("chart library failed to load"),addIn).then(h=>{
       if (disposed) {h.dispose();return;} handle=h;mounted.current=h;setChart(h);
     }).catch(()=>{if(!disposed)setError('chart library failed to load');});
     return ()=>{disposed=true;mounted.current=null;controller.abort();handle?.dispose();setChart(null);};
-  },[element,interval,symbol]);
+  },[element,interval,symbol,addIn]);
   useEffect(()=>{
     if (!chart || chart !== mounted.current) return;
     // setData is the supported historical redraw: replacements may revise ANY retained bucket.
@@ -64,6 +67,6 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
     <div className="tv-chart-plot" ref={setElement} data-testid="live-chart-plot" />
     {closed.mode==='checking'?<p className="live-chart-note" role="status">Loading latest trading session…</p>:closed.mode==='closed'?<p className="live-chart-note" role="status">{symbol} · {closed.date} · {closed.stale?'Last confirmed closed session':'Market closed'} · EODHD historical session · {bars.length} candles{closed.partial?' · partial history':''}{closed.error?` · ${closed.error}`:''}</p>:closed.mode==='error'?<p className="live-chart-note" role="status">{closed.error}</p>:null}
     {closed.mode==='stream' && closed.bars.length>0?<p className="live-chart-note" role="status">{symbol} · {closed.date} UTC · {closed.source?.replace('eodhd','EODHD').replace('kdb ticks','recorded ticks').replace('coinbase','Coinbase backfill').split('+').join(' + ')} + live · {bars.length} candles{closed.partial?' · partial history':''}{closed.stale?' · history refresh unavailable':''}</p>:null}
-    <a className="tv-credit" href={TRADINGVIEW_CREDIT_URL} onClick={openCredit}>{TRADINGVIEW_CREDIT_LABEL}</a>
+    <LiveChartCredit addIn={addIn} />
   </div>;
 }

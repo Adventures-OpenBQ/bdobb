@@ -21,6 +21,17 @@ chart they draw carries the visible credit *Rendered by TradingView*, linked to
 <https://www.tradingview.com/lightweight-charts/>, as that library's licence
 asks. The app does not offer a way to hide it.
 
+## KLineChart (add-in)
+
+When **Settings → Layout → Live Chart engine** is set to KLineChart, Live Chart
+cards are drawn by the **KLineChart add-in** instead, with **KLineChart**,
+Copyright (c) 2019 lihu, <https://klinecharts.com/>, licensed under the Apache
+License 2.0. KLineChart contains code derived from Lightweight Charts, so its
+notice also carries TradingView's copyright. The add-in is installed separately
+from **Plugins** and is not part of the app's own notices: its
+`THIRD_PARTY_NOTICES.txt` travels inside the add-in. Charts it draws carry the
+credit *Rendered by KLineChart*.
+
 ## "Pivot" by Matt Garbarino
 
 The icon on a table card's **Pivot** button is **"Pivot" by Matt Garbarino,

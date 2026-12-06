@@ -10,7 +10,7 @@ import { isRecord } from "./isRecord";
 import { ABSENT, loadJson, saveJson } from "./jsonStore";
 import { safeUrl } from "./safeUrl";
 import { isShareTarget } from "./shareTargets";
-import type { Settings } from "./types";
+import { LIVE_CHART_ENGINES, type Settings } from "./types";
 
 const PATH = "settings.json";
 
@@ -102,6 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mcpSeenProxiedTools: {},
   shareTargets: [],
   numberShortcutTarget: "dashboards",
+  liveChartEngine: "lightweight-charts",
 };
 
 /**
@@ -223,6 +224,9 @@ export function withDefaults(loaded: Partial<Settings>): Settings {
       merged.numberShortcutTarget === "dashboards" || merged.numberShortcutTarget === "workspaces"
         ? merged.numberShortcutTarget
         : DEFAULT_SETTINGS.numberShortcutTarget,
+    liveChartEngine: (LIVE_CHART_ENGINES as readonly unknown[]).includes(merged.liveChartEngine)
+      ? merged.liveChartEngine!
+      : DEFAULT_SETTINGS.liveChartEngine,
     maxDecimalPlaces: (VALID_MAX_DECIMALS as readonly number[]).includes(
       merged.maxDecimalPlaces as number,
     )

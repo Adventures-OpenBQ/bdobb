@@ -392,3 +392,16 @@ test("settings storage describes this machine: never exported, ignored on import
     expect(plan.warnings).toContain("Ignored unknown fields: settingsStorage.");
   }
 });
+
+test("the Live Chart engine travels in the bundle, and an unknown engine is refused", () => {
+  const text = exportBundle({ ...CURRENT, liveChartEngine: "klinecharts" }, FOLDERS);
+  const plan = planSettingsImport(text, bytes(text), CURRENT);
+  expect(plan.ok).toBe(true);
+  if (!plan.ok) return;
+  expect(plan.patch.liveChartEngine).toBe("klinecharts");
+  expect(plan.review).toContain("Live Chart engine: lightweight-charts → klinecharts");
+  const bad = JSON.stringify({ kind: BUNDLE_KIND, version: BUNDLE_VERSION, settings: { liveChartEngine: "plotly" } });
+  const refused = planSettingsImport(bad, bytes(bad), CURRENT);
+  expect(refused).toMatchObject({ ok: false });
+  if (!refused.ok) expect(refused.refusal).toContain("liveChartEngine must be lightweight-charts or klinecharts.");
+});

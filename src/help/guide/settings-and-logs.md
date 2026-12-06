@@ -32,6 +32,7 @@ The dialog's header also carries **Export…** and **Import…**, which write an
 - **Collapsed rail width** — a slider from 24 to 120 pixels, default 48, with a live readout. It previews across every window, viewer windows included, the moment you let go — not while you drag — but isn't written to disk until **Done**.
 - **Dashboard widget spacing** — a slider from 1 to 25 pixels, 10 by default. Same preview-then-**Done** rule as the rail width above; it controls only the gap between cards, and the grid's outer inset stays put.
 - **Option-number shortcuts** — **Dashboards** (the default) or **Workspaces**: whether `⌥1`–`⌥9` select dashboards or workspaces, never both. The rail's `⌥` badges follow. See [[workspaces|Workspaces and Saved Layouts]].
+- **Live Chart engine** — **Lightweight Charts** (the default) or **KLineChart**: which library draws Live Chart cards. KLineChart is an add-in you install from **Plugins**; until it is installed, a Live Chart card says so and draws nothing. The web edition always uses Lightweight Charts. The choice travels in a settings export, not with Workspace sync. See [[charts|Charts]].
 
 ## Service sections
 
