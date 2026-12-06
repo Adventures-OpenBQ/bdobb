@@ -171,6 +171,8 @@ used with its author's blessing. See [NOTICE](NOTICE). The
 image fetches it from its own repository at build time and runs its own installer and launcher.
 
 
+The installer removes Tornado 6.6.1’s public HTTPS test key after checking its exact wheel digest. Running Tornado’s own HTTPS test helpers requires the fixture from the original wheel.
+
 ## Fiscal and relative date compatibility
 
 The recipe defaults to Libre v1.5.0 plus explicit reviewed compatibility repairs. Fiscal selection lives in the BDOBB guard. Libre retains its own issuer model, discovery, health checks, and dated report endpoints. The optional LIBRE_BDOBB_YAHOO_HISTORY=1 guard setting enables the labelled daily-chart fallback. No additional Python dependencies are needed.
