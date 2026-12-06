@@ -22,6 +22,10 @@ vi.mock("xlsx", () => ({
   write: () => new Uint8Array([0x50, 0x4b, 0x03, 0x04]).buffer,
 }));
 
+// Whether the add-in host runs here (desktop/iOS). Off by default, as on the web; the Vega tests switch it on.
+const hostPlatform = vi.hoisted(() => ({ on: false }));
+vi.mock("../lib/plugins/platform", () => ({ isPluginHostPlatform: () => hostPlatform.on }));
+
 const useWidgetData = vi.fn();
 vi.mock("../hooks/useWidgetData", () => ({
   // The third argument is forwarded so a test can assert WHAT the card told
@@ -304,6 +308,7 @@ beforeEach(() => {
   postForm.mockResolvedValue(undefined);
   useWidgetData.mockReturnValue({ status: "ready", data: [], retry: vi.fn() });
   Object.assign(cellClick, CELL_CLICK_DEFAULT);
+  hostPlatform.on = false;
 });
 
 describe("WidgetCard", () => {
@@ -5038,5 +5043,39 @@ describe("WidgetCard plugin parameter groups", () => {
     await userEvent.click(screen.getByRole("button", { name: "Select and clear map point" }));
     await waitFor(() => expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(2));
     expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("AAPL");
+  });
+});
+
+describe("WidgetCard Vega-Lite (a delegated type)", () => {
+  const spec = { data: { values: [{ a: "x", b: 1 }] }, mark: "bar", encoding: { x: { field: "a", type: "nominal" }, y: { field: "b", type: "quantitative" } } };
+  beforeEach(() => {
+    register({ type: "chart-vegalite", params: [] });
+    useWidgetData.mockReturnValue({ status: "ready", data: spec, retry: vi.fn() });
+  });
+  afterEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([]);
+  });
+  it("where the add-in host runs, the installed Vega add-in draws it", async () => {
+    hostPlatform.on = true;
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([{
+      id: "bdobb-vega", version: "1.0.0", name: "Vega", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+      widgets: [{ id: "vega", name: "Vega", description: "", params: [], handles: [{ type: "chart-vegalite" }], permissions: ["core:data:read"], grid: { w: 20, h: 12 } }],
+    }]);
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByTestId("map-effective-params")).toBeInTheDocument();
+  });
+  it("where the add-in host runs without Vega installed, the card asks for it", () => {
+    hostPlatform.on = true;
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByText(/Install the Vega add-in/)).toBeInTheDocument();
+    expect(screen.queryByTestId("map-effective-params")).toBeNull();
+  });
+  it("without the add-in host (web, Android) the Plotly conversion draws it", () => {
+    const { container } = render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.queryByText(/Install the Vega add-in/)).toBeNull();
+    expect(screen.queryByTestId("map-effective-params")).toBeNull();
+    expect(container.querySelector(".chart-plot, .raw-json")).not.toBeNull();
   });
 });

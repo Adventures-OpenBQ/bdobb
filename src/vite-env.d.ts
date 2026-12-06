@@ -10,4 +10,3 @@ interface ImportMetaEnv {
   readonly VITE_DEFAULT_BACKEND_AUTH?: string;
 }
 
-declare module "virtual:bdobb-vega" { const source: string; export default source; }
