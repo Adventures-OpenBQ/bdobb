@@ -324,6 +324,17 @@ describe("fetchWidgetData over real HTTP", () => {
     expect(await fetchWidgetData(b, widget({ dataKey: "results" }), {})).toEqual([{ close: 1 }]);
   });
 
+  // As upstream's first paint: a widget declared `method: "POST"` is fetched by POST with the params in the query.
+  it("POSTs a widget declared POST, with an empty JSON body and the params in the query", async () => {
+    server = await startMockServer({ "/equity/price": { results: [{ close: 2 }] } });
+    const b = { ...backend, baseUrl: server.url };
+    expect(await fetchWidgetData(b, widget({ dataKey: "results", method: "POST" }), { symbol: "AAPL" })).toEqual([{ close: 2 }]);
+    const sent = server.requests.at(-1)!;
+    expect(sent.method).toBe("POST");
+    expect(JSON.parse(sent.body)).toEqual({});
+    expect(new URLSearchParams(sent.search).get("symbol")).toBe("AAPL");
+  });
+
   it("loads missing legacy overnight bundles alongside Rita's existing per-year calendars", async () => {
     clearCalendarBundles();
     server = await startMockServer({

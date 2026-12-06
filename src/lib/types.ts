@@ -308,6 +308,8 @@ export type WidgetDef = {
   category: string;
   subCategory: string;
   endpoint: string;
+  /** Other declared methods keep the default GET behavior. */
+  method?: "POST";
   /** A live_grid widget's WebSocket path; absent means "not a live grid". */
   wsEndpoint?: string;
   /** Explicit backend capability; legacy quote folding stays separate. */

@@ -1214,6 +1214,12 @@ describe("live_grid manifest fields", () => {
   });
 });
 
+it("keeps method only when it is exactly POST", () => {
+  const method = (value: unknown) => normalizeWidgets({ w: { type: "arts-charts", endpoint: "series", method: value } }, "b1").widgets[0].method;
+  expect(method("POST")).toBe("POST");
+  for (const other of [undefined, "GET", "post", true]) expect(method(other)).toBeUndefined();
+});
+
 describe("columnsDefs aggregation hint (openbq-eodhd's per-column x-widget_config)", () => {
   // v9 (donor a385fdef, 16d3ead3): the provider's per-column aggregation hint
   // survives the widgets.json boundary onto ColumnSpec.aggregation, where

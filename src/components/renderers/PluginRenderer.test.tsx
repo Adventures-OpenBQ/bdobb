@@ -306,6 +306,39 @@ describe("PluginRenderer", () => {
     expect(sent("dispose")).toEqual([]);
   });
 
+  // MS-1b: FINOS writes a multiSelect param as an array; BDOBB stores lists as a comma string.
+  describe("params writes", () => {
+    const pw: ResolvedPluginWidget = {
+      ...resolved,
+      widget: {
+        ...resolved.widget,
+        permissions: [...resolved.widget.permissions, "core:params:write"],
+        model: { traits: { params: { bind: "params", access: "readwrite" } } },
+      },
+    };
+    const listed = { id: "w", type: "plotly", params: [{ paramName: "symbol", type: "text", multiSelect: true }, { paramName: "interval", type: "text" }] } as unknown as WidgetDef;
+    async function running(onParamEdit: (changes: Record<string, string>) => void) {
+      await render(<PluginRenderer widget={listed} data={[1]} card={card} resolved={pw} params={{ symbol: "AAPL", interval: "1d" }} onApplyParams={async (changes) => onParamEdit(changes)} />);
+      ready();
+      send(HELLO);
+      send({ t: "loaded", exports: [] });
+    }
+
+    test("an array of strings for a multiSelect param is applied joined with commas", async () => {
+      const edit = vi.fn();
+      await running(edit);
+      send({ t: "write", traits: { params: { symbol: ["AAPL", "MSFT"], interval: "1d" } } });
+      expect(edit).toHaveBeenCalledWith({ symbol: "AAPL,MSFT", interval: "1d" });
+    });
+
+    test("an array for a param that is not multiSelect is refused, as every non-string value is", async () => {
+      const edit = vi.fn();
+      await running(edit);
+      send({ t: "write", traits: { params: { symbol: "AAPL", interval: ["1d", "1w"] } } });
+      expect(edit).not.toHaveBeenCalled();
+    });
+  });
+
   describe("config/state writes", () => {
     const rw: ResolvedPluginWidget = {
       ...resolved,

@@ -747,7 +747,9 @@ export async function fetchWidgetData(
   const headers = authHeaders(backend);
   onRequest?.(requestUrl, headers);
   let response: ResponseHead | undefined;
-  const payload = await request("GET", requestUrl, headers, undefined, {
+  // A widget declared POST is fetched as upstream fetches it: POST, params in the query, an empty JSON body.
+  const post = widget.method === "POST";
+  const payload = await request(post ? "POST" : "GET", requestUrl, headers, post ? {} : undefined, {
     signal, onResponse: head => { response = head; },
   });
   signal?.throwIfAborted();

@@ -45,8 +45,9 @@ const IMPLEMENTED: Record<string, string> = {
 const UNIMPLEMENTED = ["core:dashboard:add-widget", "core:proxy:call", "core:data:query", "core:presets", "core:backend:stream"];
 
 /** The `capabilities` trait: the widget's permissions plus core:default, without commands this host cannot run. */
-export function capabilitiesTrait(permissions: readonly string[]): string[] {
-  return [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p) && !p.startsWith("stream:")).sort();
+export function capabilitiesTrait(permissions: readonly string[], boundParams: readonly string[] = []): string[] {
+  const granted = [...new Set(["core:default", ...permissions])].filter((p) => !UNIMPLEMENTED.includes(p) && !p.startsWith("stream:"));
+  return [...new Set([...granted, ...boundParams.map((param) => `bound:${param}`)])].sort();
 }
 
 /** Token bucket (upstream RateLimiter); `now` is injectable for tests. */

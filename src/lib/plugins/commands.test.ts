@@ -277,3 +277,7 @@ test("request IDs are host bookkeeping, not part of a map declaration lookup",as
  await dispatchCommand(ctx,'core:map:resource',{id:'r',requestId:'tile-1'});
  expect(mapResource).toHaveBeenCalledWith({id:'r'},'tile-1');
 });
+
+test("capabilities include group-linked parameter names", () => {
+  expect(capabilitiesTrait(["core:params:write"], ["symbol"])).toEqual(["bound:symbol", "core:default", "core:params:write"]);
+});

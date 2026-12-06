@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -398,4 +399,8 @@ describe("IframeRenderer widget messages", () => {
 
     expect(onParamsUpdate).not.toHaveBeenCalled();
   });
+});
+
+it("keeps the shared card iframe off the inline text baseline", () => {
+  expect(readFileSync("src/styles.css", "utf8")).toMatch(/\.widget-frame\s*\{[^}]*display:\s*block/);
 });
