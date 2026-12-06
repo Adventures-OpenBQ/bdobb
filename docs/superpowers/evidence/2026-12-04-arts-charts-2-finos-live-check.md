@@ -1130,3 +1130,71 @@ Teardown is done:
 At the end of the run all three repos were clean, but other sessions had moved their HEADs: WIDGET to 630f648, STACK to b0f3fb99 and HOST to f3518d94. None of those commits were tested.
 
 Controller note: the three widget commits named above as untested (2eabba3, dc14d64, 630f648) are batch ON-5 of the same overnight work. They are packaged but have had no live run.
+
+
+# Overnight run 3: outage re-check (2026-12-06, 11:30–12:05 UTC)
+
+Heads: WIDGET 630f648, STACK b0f3fb99, FINOS 688a52df. HOST f3518d94 was not used, since this run is FINOS only.
+
+All three were built from `git archive` of those exact shas:
+- The widget package was built from the archive with `pnpm build:plugin`.
+- plugin_check passed with digest `sha256-DR6Iw52rPdAMzCUk2T8_Wc-7NyuAXo-tferlDgWxTyg`, which was pinned, approved, enabled and granted.
+- FINOS ran on fresh volumes, and each item used a new dashboard and card.
+
+Shots are in `shots-overnight-3/` and raw files in `overnight-run-3-raw/`. The raw folder holds the card's `series` bodies (`R1-series-*`, `R2-series-*`) and the R2 console log.
+
+Result: none of D2–D7 changed with the 2eabba3, dc14d64 and 630f648 batch.
+
+## Verdicts
+
+- **D2: FAIL.** R1 used a BTC-USD 1m card, live for 5 min, then scrolled back; the chart server was stopped for 90 s.
+  - At t−5 s the readings were SMA(20) 45,074.31 and RSI(14) 56.56.
+  - At t+20 s and t+80 s both read "—", the SMA line was gone and the RSI pane was empty.
+  - The candles, the header bar (06:52) and the right edge held.
+  - Both studies were back 30 s after recovery (SMA 45,089.44, RSI 49.95).
+  - Shots: `R1-t-5s`, `R1-t+20s`, `R1-t+80s`.
+- **D3: FAIL.**
+  - Requests from the stop on: `series` 502 and `ta_snapshot` 502 at 11:52:40, the moment of the stop, then `ta_snapshot` 503 at 11:53:40. That is **zero `series` reads after the 11:54:10 restart**, through to +175 s.
+  - "History unavailable, retrying: the data connection could not be reached" was **absent during the outage**. It **appeared after recovery** and was still showing at +30, +90 and +175 s, while the card read Live and drew live bars.
+  - The log line "cleared by +0 s" is a sampling artefact: the note had not appeared yet at the first sample.
+- **D4: FAIL.**
+  - The time-axis strip md5 was 9f4c… when scrolled back at t−5 s, 3bbd… during the outage and 98b2… after recovery, unchanged from +30 s to +175 s.
+  - Before the stop, the bars start a third of the way in, with empty space to the left: "Dec 2026" sits at x≈403 and the right edge is about Dec 4 16:00.
+  - During the outage the view is the same apart from a small shift, because the RSI pane emptied.
+  - After recovery the view is re-zoomed: Dec 1 is at the left edge ("Dec 2026" at x≈118), the margin is gone and the bar spacing changed.
+  - The view did not jump to the live edge.
+  - Shots: `R1-t-5s`, `R1-t+80s`, `R1-recovery+90s`.
+- **D5: FAIL.** R2: the card was mounted while the chart server was down (page reload), and the server was started 20 s later. At +15, +30, +60, +90 and +120 s the card looked the same:
+  - RSI was drawn **inside the price pane**, on a 0–400 price scale, so the candles were flattened into the top band.
+  - Volume sat in its own pane with a **second time axis**, making two in total.
+  - Chips present: Candlestick (P1·R) and Volume (P2·R) only, with no SMA or RSI chip, and the card read "2 series". The SMA line was drawn anyway.
+  - Read order after the reload:
+    - At 11:58:03–04, everything failed: `series` 502 twice, `ta_snapshot` 502 and 503, `ta_registry` 502, `symbol_meta` 502.
+    - After the 11:58:23 start, the only read was `series` at 11:58:34, which returned 200.
+    - **`ta_registry` was never asked again**, and there was no `ta_snapshot` for 120 s.
+  - The console logs "ta_registry unavailable from Art's Charts: the data connection could not be reached" once, at 11:58:04.529 (`R2-console.log`).
+  - The likely cause is the registry read failing at mount with no retry, so the studies are placed without the registry. That is inferred from this request order, not instrumented.
+- **D6: FAIL.** The "History unavailable" note was sampled every 2 s for the 20 s outage and was empty every time. The card showed only "Disconnected" with empty readings (`R2-1-outage-20s`).
+- **D7: FAIL.** R3 used the layout editor:
+  - Before the move it lists P1 Price (Candlestick, SMA(20)), P2 Volume, P3 RSI(14).
+  - After dragging P1 below P3, it lists P1 Volume, P2 RSI(14), P3 Price (Candlestick, SMA(20)), and the chips read P1·R Volume, P2·R RSI(14), P3·R Candlestick and SMA(20).
+  - The price is still drawn at the **top**, with volume and RSI below it.
+  - After a reload the editor list and the chips are identical, and the price is still drawn at the top.
+  - Shots: `R3-1-editor-after-drag`, `R3-2-applied`, `R3-3-after-reload`, `R3-4-editor-after-reload`.
+
+## Not measured
+
+- The cause of D5 is inferred from the read order and console. The widget was not instrumented.
+- No duplicate or gap check this time; run 2 showed none.
+- D1 (STACK `symbol_meta`) was not re-checked, though AAPL cards still showed the Saturday Dec 5 stub.
+- Browser mode was out of scope.
+
+## Teardown
+
+Teardown is done:
+- Zero finoscheck containers, volumes and images remain.
+- The stack, FINOS and widget exports and the build output are deleted.
+- The Funnel still points at 18091.
+- A scan of the outputs found zero secrets and zero IP addresses.
+
+At the end of the run all three repos were clean. Other sessions had moved WIDGET to affa445 and HOST to 3db5494c; neither was tested. STACK was still at b0f3fb99.
