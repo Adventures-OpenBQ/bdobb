@@ -85,14 +85,16 @@ class CatalogTest(unittest.TestCase):
         query = "?symbol=AAPL&report=2026-07-30"
         self.docs["/widgets.json"] = {"x_earnings_release": {"type": "iframe", "endpoint": "/x/earnings_release"}}
         self.docs["/x/earnings_release" + query] = original
-        self.docs["/x/workspace_earnings_release" + query] = {"content": "Quarterly results", "url": source, "label": "Q3 FY2026 · Filed 2026-07-30"}
+        from unittest.mock import patch
+        with_selection = patch.object(guard.fiscal_reports, "select_report", return_value=("2026-07-30", "Q3 FY2026 · Filed 2026-07-30"))
+        self.addCleanup(with_selection.stop)
+        with_selection.start()
         self.docs["/api/v1/sec/edgar_document_markdown?" + urlencode({"url": source})] = {"content": "Quarterly results"}
         options = [{"value": "", "label": "Latest report"}, {"value": "2026-07-30", "label": "Earlier report"}]
         self.docs["/widgets.json"]["x_earnings_release"]["params"] = [
             {"paramName": "report", "type": "endpoint", "optionsEndpoint": "/x/earnings_reports"}]
         self.docs["/x/earnings_reports?symbol=AAPL"] = {"results": options}
-        relative = [{"value": "FY0", "label": "Current fiscal year"}, {"value": "FQ-1", "label": "Previous fiscal quarter"}]
-        self.docs["/x/workspace_earnings_reports?symbol=AAPL"] = options[:1] + relative + options[1:]
+        # Only the pristine Libre reports endpoint is available.
         widget = json.loads(self.get(1, "/widgets.json")[1])["x_earnings_release"]
         picker = widget["params"][0]["optionsEndpoint"]
         choices=json.loads(self.get(1, picker + "?symbol=AAPL")[1])
@@ -108,12 +110,16 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(json.loads(self.get(1, page + "/document" + query)[1])["content"], "Quarterly results")
         self.assertEqual(json.loads(self.get(1, "/x/earnings_release" + query)[1]), original)
         self.docs["/x/earnings_release" + query] = {"sources": []}
-        del self.docs["/x/workspace_earnings_release" + query]
+
         self.assertEqual(self.get(1, page + "/document" + query)[0].status, 404)
 
     def test_unreported_fiscal_selection_keeps_the_verified_empty_period_message(self):
+        self.docs['/x/earnings_reports?symbol=AAPL']={'results':[]}
         message='No verified earnings release for AAPL covering FY2027.'
-        self.docs['/x/workspace_earnings_release?symbol=AAPL&report=FY0']=(404,{'detail':message})
+        from unittest.mock import patch
+        selection = patch.object(guard.fiscal_reports, 'select_report', side_effect=guard.fiscal_reports.ReportUnavailable(message))
+        self.addCleanup(selection.stop)
+        selection.start()
         response,body=self.get(1,'/openbb/earnings-release/document?symbol=AAPL&report=FY0')
         self.assertEqual(response.status,404)
         self.assertEqual(json.loads(body),{'detail':message})
@@ -121,7 +127,7 @@ class CatalogTest(unittest.TestCase):
     def test_shared_scorecard_picker_offers_the_same_fiscal_choices(self):
         self.docs['/widgets.json']={'x_earnings':{'type':'markdown','endpoint':'/x/earnings','params':[{'paramName':'report','type':'endpoint','optionsEndpoint':'/x/earnings_reports'}]}}
         result=json.loads(self.get(1,'/widgets.json')[1])['x_earnings']
-        self.assertEqual(result['endpoint'],'/x/earnings')
+        self.assertEqual(result['endpoint'],'/openbb/earnings-release/scorecard')
         self.assertEqual(result['params'][0]['optionsEndpoint'],'/openbb/earnings-release/reports')
 
     def test_absolute_upstream_release_endpoint_is_rebound_to_public_guard(self):
@@ -129,6 +135,20 @@ class CatalogTest(unittest.TestCase):
         result=json.loads(self.get(1,'/widgets.json')[1])['x_earnings_release']
         self.assertEqual(result['endpoint'],f'http://127.0.0.1:{self.servers[1].server_port}/openbb/earnings-release')
         self.assertEqual(result['params'][0]['optionsEndpoint'],'/openbb/earnings-release/reports')
+
+    def test_native_catalog_and_dated_scorecard_survive_adapter_discovery(self):
+        upstream = {"x_earnings": {"type": "markdown", "endpoint": "/x/earnings",
+                    "params": [{"paramName":"report","optionsEndpoint":"/x/earnings_reports"}]}}
+        self.docs["/widgets.json?client=libre"] = self.docs["/widgets.json"] = upstream
+        self.docs["/x/earnings_reports?symbol=AAPL"]={"results":[{"value":"2026-04-30"}]}
+        native = "/x/earnings?symbol=AAPL&report=2026-04-30"
+        self.docs[native] = {"content":"April report", "sources":[]}
+        self.assertEqual(json.loads(self.get(1, "/widgets.json?client=libre")[1]), upstream)
+        endpoint = json.loads(self.get(1, "/widgets.json")[1])["x_earnings"]["endpoint"]
+        from unittest.mock import patch
+        with patch.object(guard.fiscal_reports, "select_report", return_value=("2026-04-30","Q2 FY2026")):
+            self.assertEqual(json.loads(self.get(1, endpoint+"?symbol=AAPL&report=FQ-1")[1]), self.docs[native])
+        self.assertIn(native,self.requested)
 
     def test_relative_dates_and_combined_quarters_cross_the_real_guard(self):
         from datetime import datetime

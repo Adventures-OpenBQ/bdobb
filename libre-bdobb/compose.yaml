@@ -6,9 +6,10 @@ services:
       context: .
       args:
         PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
-    image: libre-bdobb:1.4.5-fiscal1
+    image: libre-bdobb:1.5.0-adapter1
     restart: unless-stopped
     environment:
+      LIBRE_BDOBB_YAHOO_HISTORY: ${LIBRE_BDOBB_YAHOO_HISTORY:-0}
       # Extra host names BDOBB will use to reach this service (your tailnet name), comma-separated.
       LIBRE_GUARD_HOSTS: localhost,127.0.0.1,libre${LIBRE_GUARD_EXTRA_HOSTS:+,${LIBRE_GUARD_EXTRA_HOSTS}}
       # Origins the guard admits. Add http://localhost:1420 to use a BDOBB dev build (pnpm tauri dev).

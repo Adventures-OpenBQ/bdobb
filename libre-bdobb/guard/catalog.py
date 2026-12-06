@@ -126,6 +126,18 @@ def provider_apps(apps, widgets):
     return apps
 
 
+REPAIRED_PROVIDER_HOLDS = {
+    "finra_equity_securities_finra_obb": "Broken upstream: FINRA lookup not readable. Normally in Screeners & Movers > Lookup & Reference.",
+    "fixedincome_government_treasury_prices_us_treasury_obb": "Broken upstream: TreasuryDirect blocks the request (HTTP 403); Canadian prices still available via the source switcher. Normally in Rates & Curves > United States.",
+    "sec_sic_search_sec_obb": "Broken upstream: SEC changed the columns of its SIC code list. Normally in Screeners & Movers > Lookup & Reference.",
+    "usda_farm_household_income_and_characteristics_usda_obb": "Broken upstream: USDA labels the latest year '2025P', which the reader cannot parse. Normally in Agriculture & Food > USDA Data Library.",
+    "usda_livestock_and_meat_domestic_data_usda_obb": "Broken upstream: USDA renamed the file inside its archive. Normally in Agriculture & Food > USDA Data Library.",
+    "usda_livestock_and_meat_international_trade_data_usda_obb": "Broken upstream: USDA returns no rows for any table right now. Normally in Agriculture & Food > USDA Data Library.",
+    "usda_publication_documents_custom_obb": "Broken upstream: USDA ERS publication list returns no documents for any series (probed twice, 2026-11-23). Normally in Agriculture & Food > Supply & Demand.",
+    "usda_vegetables_and_pulses_usda_obb": "Broken upstream: USDA renamed the file inside its archive. Normally in Agriculture & Food > USDA Data Library."
+}
+
+
 class Layouts:
     def __init__(self, bundle):
         self.apps = []
@@ -146,6 +158,8 @@ class Layouts:
                               "tabs": tabs, "groups": groups})
 
     def _card(self, dashboard_id, tab_id, item):
+        if item.get("manual") and item["manual"] == REPAIRED_PROVIDER_HOLDS.get(item["widgetId"]):
+            item = {k: v for k, v in item.items() if k != "manual"}
         gate = json.dumps([dashboard_id, tab_id, item["uid"], item["widgetId"]], separators=(",", ":"))
         params = {k: v if isinstance(v, str) else json.dumps(v, separators=(",", ":"))
                   for k, v in item.get("params", {}).items()}
@@ -194,6 +208,17 @@ def data_widgets(widgets, manual_widgets):
                 param.update(type=kind, fiscalYearEnd=month, show=True)
                 # Preserve None: the backend's latest-published default is not
                 # equivalent to the current fiscal period.
+    # These provider models require a ticker even though the shared route allows omission.
+    for widget_id in (
+        "yfinance_funds_performance_yfinance_obb",
+        "yfinance_funds_ratings_yfinance_obb",
+        "yfinance_funds_risk_yfinance_obb",
+        "yfinance_ownership_mutual_fund_yfinance_obb",
+        "equity_estimates_price_target_yfinance_obb",
+    ):
+        for param in widgets.get(widget_id, {}).get("params", []):
+            if param.get("paramName") == "symbol":
+                param.update(optional=False, show=True)
     for widget_id in SYMBOL_REQUIRED | manual_widgets:
         if not isinstance(widgets.get(widget_id), dict):
             continue
@@ -220,6 +245,8 @@ def data_widgets(widgets, manual_widgets):
         ]
         names = {p.get("paramName") for p in psd["params"] if isinstance(p, dict)}
         psd["params"].extend(p for p in controls if p["paramName"] not in names)
+    from ny_fed_routes import repair_ny_endpoints
+    repair_ny_endpoints(widgets)
     return widgets
 
 

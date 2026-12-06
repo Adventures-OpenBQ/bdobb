@@ -1,13 +1,12 @@
 # syntax=docker/dockerfile:1
 # Libre Terminal (https://github.com/samlazs/libre-terminal, AGPL-3.0-or-later) installed from a pinned
-# commit by its own installer, plus the libre-bdobb guard and reviewed, hash-bound
-# fiscal-report source overlays. See overlays/manifest.json and NOTICE.
+# commit by its own installer. Adapter source and licensing are documented in NOTICE.
 ARG PYTHON_IMAGE=python:3.12-slim
 FROM ${PYTHON_IMAGE}
 
-# v1.4.5. Change both together and review source overlays when repinning.
-ARG LIBRE_VERSION=v1.4.5
-ARG LIBRE_COMMIT=cd8dd265d5a1b31eb0801c66bc91ddab8ad4d496
+# v1.5.0. Change both together and review adapter contracts when repinning.
+ARG LIBRE_VERSION=v1.5.0
+ARG LIBRE_COMMIT=e1efc34ca0a0683f4306125c0c91eec47a499348
 ARG UV_VERSION=0.11.32
 
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -38,25 +37,43 @@ RUN --mount=type=secret,id=extra_ca,required=false,uid=10001 \
     python scripts/launcher.py install \
     && mkdir -p local ~libre/.openbb_platform
 
-# Refuse different upstream source rather than overwrite newer changes.
-# Build-only overlay files do not persist in the resulting image.
-RUN --mount=type=bind,source=overlays,target=/opt/libre-overlays,readonly \
-    --mount=type=bind,source=apply_overlays.py,target=/opt/apply_overlays.py,readonly \
-    python /opt/apply_overlays.py /opt/libre-terminal /opt/libre-overlays "${LIBRE_COMMIT}"
-
+# Fiscal mapping imports the pinned, unmodified issuer model from the guard process.
+COPY --chown=10001:10001 guard/health.py guard/fiscal_reports.py guard/ecb_reference_rates.py guard/cboe_table_metadata.py guard/ny_fed_routes.py /opt/guard/
 COPY --chown=10001:10001 guard/watchlist.py /opt/guard/watchlist.py
 COPY --chown=10001:10001 guard/catalog.py /opt/guard/catalog.py
 COPY --chown=10001:10001 guard/earnings.html /opt/guard/earnings.html
 COPY --chown=10001:10001 guard/guard.py /opt/guard/guard.py
 COPY --chown=10001:10001 --chmod=755 entrypoint.sh /opt/guard/entrypoint.sh
 
+USER root
+ENV MALLOC_ARENA_MAX=2
+# Retained provider repairs have installed-preimage checks. No Fed wheel or
+# Multpl replacement is installed; both come from the pinned Libre installer.
+RUN --mount=type=bind,source=repairs,target=/build/repairs,readonly \
+    set -eu; py=/opt/libre-terminal/.venv-v5/bin/python; \
+    for name in providers finra sec; do "$py" "/build/repairs/$name/apply.py"; done; \
+    cd "$("$py" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"; \
+    sha256sum -c /build/repairs/imf/original.sha256; \
+    cp -R /build/repairs/imf/overlay/. .; \
+    sha256sum -c /build/repairs/imf/overlay.sha256; \
+    "$py" /build/repairs/core/apply.py; \
+    "$py" /build/repairs/fallbacks-supplement/install.py; \
+    "$py" /build/repairs/standalone-charts/apply.py; \
+    "$py" /build/repairs/usda-current/install.py; \
+    "$py" /build/repairs/cboe-index-choice/install.py; \
+    mkdir -p /usr/local/share/libre-bdobb/notices; \
+    cd /build/repairs; \
+    find . -type f \( -name NOTICE -o -name LICENSE -o -path '*/licenses/*' \) \
+        -exec cp --parents '{}' /usr/local/share/libre-bdobb/notices/ \;
+USER libre
+
 LABEL org.opencontainers.image.title="libre-bdobb" \
       org.opencontainers.image.description="Libre Terminal as a BDOBB backend" \
       libre-terminal.version="${LIBRE_VERSION}" libre-terminal.commit="${LIBRE_COMMIT}" \
-      libre-bdobb.compatibility="fiscal-dates-1"
+      libre-bdobb.compatibility="native-contracts-1"
 
 # 7900: OpenBB data backend (widgets.json, apps.json, /api/v1).  7950: Libre Terminal's computed views (/x).
 EXPOSE 7900 7950
 HEALTHCHECK --interval=30s --timeout=10s --start-period=300s --retries=5 \
-    CMD ["python", "-c", "import urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/widgets.json', timeout=8).read() for p in (7900, 7950)]"]
+    CMD ["python", "/opt/guard/health.py"]
 ENTRYPOINT ["/opt/guard/entrypoint.sh"]

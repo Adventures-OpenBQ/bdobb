@@ -1,0 +1,10 @@
+OpenBB IMF Port Watch chart overlay for Libre Terminal 1.4.5
+OpenBB Platform, copyright (c) 2021–2026 OpenBB Inc.
+Chart changes copyright 2026 SecretoftheUniverse.com LLC.
+Licensed under the Apache License, Version 2.0. See LICENSE.
+Modified files: openbb_imf/imf_views.py and openbb_imf/views/port_watch_charts.py.
+Source: openbq-docker V10, revision 9cb89f3f307dc4a574c079430f030e5470d82be6,
+provider-fixes/openbb_imf. Commits 22f1acd and 2db44f2 adapt serialized
+coordinates, preserve port names and IDs, and preserve populated Sankey spacing.
+This Libre overlay additionally aligns default marker sizes with surviving
+row indices after excluding events without valid coordinates.

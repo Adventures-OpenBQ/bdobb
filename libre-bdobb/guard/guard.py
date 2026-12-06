@@ -11,11 +11,10 @@ Standard library only. Configuration is by environment variable; see README.md.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
 import hmac
 import http.client
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -24,12 +23,15 @@ import select
 import socket
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
+from threading import BoundedSemaphore, Thread
 
+import fiscal_reports
 import catalog
 from watchlist import adapt_views_widgets
+import ecb_reference_rates as ecb_rates
 
 EARNINGS_PAGE = "/openbb/earnings-release"
+REPORT_SLOTS = BoundedSemaphore(4)
 EARNINGS_HTML = Path(__file__).with_name("earnings.html").read_bytes()
 
 DESKTOP_ORIGINS = "tauri://localhost,http://tauri.localhost"
@@ -51,12 +53,12 @@ EIA_PORTAL = "https://www.eia.gov/international/data/"
 HISTORY_ROUTES = {"/api/v1/equity/price/historical", "/api/v1/etf/historical"}
 
 
-def yahoo_history_route(path, body, today):
+def yahoo_history_route(path, body):
     """Retry only a refused single-symbol Cboe daily chart. Keep explicitly requested dates."""
     url = urlsplit(path)
     params = parse_qs(url.query)
     if (url.path not in HISTORY_ROUTES or params.get("provider") != ["cboe"]
-            or params.get("chart") != ["true"] or params.get("interval", ["1d"]) != ["1d"]
+            or params.get("chart", ["false"]) not in (["true"], ["false"]) or params.get("interval", ["1d"]) != ["1d"]
             or len(params.get("symbol", [])) != 1 or "," in params["symbol"][0]
             or set(params) - {"provider", "symbol", "start_date", "end_date", "interval", "chart", "theme", "use_cache"}):
         return None
@@ -70,8 +72,27 @@ def yahoo_history_route(path, body, today):
     params.pop("use_cache", None)
     params["provider"] = ["yfinance"]
     params.setdefault("start_date", ["1950-01-01"])
-    params.setdefault("end_date", [(today - timedelta(days=1)).isoformat()])
+    # With no end specified, Yahoo supplies the latest available bar.
     return "/api/v1/equity/price/historical?" + urlencode(params, doseq=True)
+
+
+def label_yahoo_table(data):
+    """Keep Yahoo's numeric daily prices and volume; label every alternate-source row."""
+    if not isinstance(data, dict) or data.get("provider") != "yfinance":
+        return None
+    rows = data.get("results")
+    if not isinstance(rows, list) or not rows:
+        return None
+    values = ("open", "high", "low", "close", "volume")
+    labelled = []
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("date"), str):
+            return None
+        if any(type(row.get(k)) not in (int, float) or not math.isfinite(row[k]) for k in values):
+            return None
+        labelled.append({"alternate_source": "Yahoo Finance", "date": row["date"],
+                         **{k: row[k] for k in values}})
+    return dict(data, results=labelled)
 
 
 def label_yahoo_history(data):
@@ -145,6 +166,7 @@ class Config:
         self.token = env.get("LIBRE_GUARD_TOKEN", "").strip()
         # Off unless asked for: see framed() for what turning it on admits.
         self.frames = env.get("LIBRE_GUARD_FRAMES", "").strip().lower() in {"1", "true", "yes", "on"}
+        self.yahoo_history = env.get("LIBRE_BDOBB_YAHOO_HISTORY", "") == "1"
         self.timeout = float(env.get("LIBRE_GUARD_TIMEOUT", "120"))
         self.upstream_host = env.get("LIBRE_GUARD_UPSTREAM_HOST", "127.0.0.1")
         self.public_views = env.get("LIBRE_PUBLIC_VIEWS_URL", "").rstrip("/")
@@ -219,28 +241,14 @@ def handler_for(config: Config, target_port: int):
             if self.command != "HEAD":
                 self.wfile.write(body)
 
-        def _json_get(self, port, route, headers, fiscal_errors=False):
+        def _json_get(self, port, route, headers):
             conn = http.client.HTTPConnection(config.upstream_host, port, timeout=config.timeout)
             try:
                 conn.request("GET", route, headers=headers)
                 result = conn.getresponse()
                 data = result.read()
                 if result.status != 200:
-                    error = CatalogUnavailable(result.status)
-                    if fiscal_errors and result.status == 404:
-                        try:
-                            detail = json.loads(data).get("detail")
-                        except (ValueError, AttributeError):
-                            detail = None
-                        # Only the paired model's verified missing-period messages
-                        # are exposed; unrelated transport/provider errors retain
-                        # the guard's existing generic response.
-                        if isinstance(detail, str) and detail.startswith((
-                                "No verified earnings release for ",
-                                "Cannot establish the current fiscal quarter for ",
-                                "Cannot verify the fiscal period of ", "No release for ")):
-                            error.fiscal_detail = detail[:1000]
-                    raise error
+                    raise CatalogUnavailable(result.status)
                 return json.loads(data)
             finally:
                 conn.close()
@@ -251,11 +259,11 @@ def handler_for(config: Config, target_port: int):
             if not query.get("symbol"):
                 return self._reply(400, "Choose a company symbol.")
             try:
+                route = "/x/earnings_reports?" + urlencode({"symbol": query["symbol"]})
+                reports = self._json_get(config.views_port, route, {}).get("results")
+                if not isinstance(reports, list):
+                    return self._reply(502, "Libre did not return a report list.")
                 if path.endswith("/reports"):
-                    route = "/x/workspace_earnings_reports?" + urlencode({"symbol": query["symbol"]})
-                    reports = self._json_get(config.views_port, route, {})
-                    if not isinstance(reports, list):
-                        return self._reply(502, "Libre did not return a report list.")
                     relative = [
                         {"value": "FY0", "label": "FY0 · Latest release this fiscal year"},
                         {"value": "FY-1", "label": "FY-1 · Latest release previous fiscal year"},
@@ -267,19 +275,26 @@ def handler_for(config: Config, target_port: int):
                     dated = [p for p in reports if p.get("value") not in tokens]
                     reports = dated[:1] + relative + dated[1:]
                     return self._earnings_response("application/json", json.dumps(reports).encode())
-                # Paired upstream repair resolves fiscal expressions to verified
-                # published report IDs, labels the fiscal period and filing date,
-                # and returns 404 instead of silently selecting another report.
-                document = self._json_get(config.views_port, "/x/workspace_earnings_release?" + urlencode(query), {}, fiscal_errors=True)
-                url = document.get("url")
-                if not re.fullmatch(r"https://www[.]sec[.]gov/Archives/edgar/data/[0-9]+/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+", str(url or "")):
+                date, label = fiscal_reports.select_report(query["symbol"], query.get("report"), reports)
+                query["report"] = date
+                if path.endswith("/scorecard"):
+                    score = self._json_get(config.views_port, "/x/earnings?" + urlencode(query), {})
+                    return self._earnings_response("application/json", json.dumps(score).encode())
+                release = self._json_get(config.views_port, "/x/earnings_release?" + urlencode(query), {})
+                url = next((s.get("url") for s in release.get("sources", []) if re.fullmatch(
+                    r"https://www[.]sec[.]gov/Archives/edgar/data/[0-9]+/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+",
+                    str(s.get("url") or ""))), None)
+                if not url:
                     return self._reply(404, "No SEC earnings release is available for this selection.")
-                text = document.get("content")
+                document = self._json_get(config.data_port, "/api/v1/sec/edgar_document_markdown?" + urlencode({"url":url}), {})
+                text = document.get("results", document).get("content")
                 if not isinstance(text, str) or not text.strip():
                     return self._reply(404, "The SEC release has no readable document text.")
-                data = json.dumps({"content": text, "url": url, "label": document.get("label")}).encode()
+                data = json.dumps({"content": text, "url": url, "label": label}).encode()
+            except fiscal_reports.ReportUnavailable as exc:
+                return self._reply(404, str(exc))
             except CatalogUnavailable as exc:
-                return self._reply(exc.status, getattr(exc, "fiscal_detail", "Libre could not retrieve this earnings release."))
+                return self._reply(exc.status, "Libre could not retrieve this earnings release.")
             except (OSError, http.client.HTTPException, ValueError, AttributeError, TypeError):
                 return self._reply(502, "Libre did not return a readable earnings release.")
             self._earnings_response("application/json", data)
@@ -322,6 +337,9 @@ def handler_for(config: Config, target_port: int):
                                     if (param.get("paramName") == "report" and urlsplit(param.get("optionsEndpoint", "")).path
                                             in {"/x/earnings_reports", "/x/workspace_earnings_reports"}):
                                         param["optionsEndpoint"] = EARNINGS_PAGE + "/reports"
+                        score = document.get("x_earnings") if isinstance(document, dict) else None
+                        if isinstance(score, dict) and urlsplit(score.get("endpoint", "")).path == "/x/earnings":
+                            score["endpoint"] = EARNINGS_PAGE + "/scorecard"
                         earnings = document.get("x_earnings_release") if isinstance(document, dict) else None
                         if (isinstance(earnings, dict) and earnings.get("type") == "iframe"
                                 and urlsplit(earnings.get("endpoint", "")).path == "/x/earnings_release"):
@@ -333,6 +351,10 @@ def handler_for(config: Config, target_port: int):
                         except FileNotFoundError:
                             manual = set()  # OpenBB can be ready before Libre generates its layouts.
                         document = catalog.data_widgets(document, manual)
+                        ecb_rates.bind_widget(document)
+                        if config.yahoo_history:
+                            from cboe_table_metadata import add_alternate_source_column
+                            add_alternate_source_column(document)
                 data = json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode()
             except CatalogUnavailable as error:
                 return self._reply(error.status, "Libre did not serve this catalog.")
@@ -364,16 +386,34 @@ def handler_for(config: Config, target_port: int):
                 del headers["Authorization"]          # the guard's own token is not the upstream's business
             headers["Host"] = f"127.0.0.1:{target_port}"
             path = self.path.partition("?")[0]
+            if target_port == config.data_port and path == ecb_rates.WIDGET_ROUTE and self.command in {"GET", "HEAD"}:
+                if parse_qs(urlsplit(self.path).query, keep_blank_values=True) not in ({}, {"provider": ["ecb"]}):
+                    return self._reply(400, "This widget accepts only ECB reference rates.")
+                try:
+                    document = self._json_get(target_port, ecb_rates.PROVIDER_ROUTE + "?provider=ecb",
+                                              {"Host": headers["Host"], "Accept-Encoding": "identity"})
+                    data = json.dumps(ecb_rates.widget_rows(document)).encode()
+                except CatalogUnavailable as error:
+                    return self._reply(error.status, "ECB reference rates are unavailable.")
+                except (OSError, http.client.HTTPException, ValueError, TypeError):
+                    return self._reply(502, "Libre did not return readable ECB reference rates.")
+                return self._earnings_response("application/json", data)
             if target_port == config.views_port and self.command in {"GET", "HEAD"}:
                 if path == EARNINGS_PAGE:
                     return self._earnings_response("text/html", EARNINGS_HTML)
-                if path in {EARNINGS_PAGE + "/document", EARNINGS_PAGE + "/reports"}:
-                    return self._earnings_data(path)
+                if path in {EARNINGS_PAGE + "/document", EARNINGS_PAGE + "/reports", EARNINGS_PAGE + "/scorecard"}:
+                    if not REPORT_SLOTS.acquire(blocking=False):
+                        return self._reply(429, "Earnings reports are busy. Retry shortly.")
+                    try:
+                        return self._earnings_data(path)
+                    finally:
+                        REPORT_SLOTS.release()
             eia_view = target_port == config.data_port and path == EIA_INTERNATIONAL and self.command == "GET"
             if eia_view:
                 headers = {k: v for k, v in headers.items() if k.lower() != "accept-encoding"}
                 headers["Accept-Encoding"] = "identity"
-            if self.command in {"GET", "HEAD"} and path in {"/apps.json", "/widgets.json"}:
+            native_catalog = target_port == config.views_port and parse_qs(urlsplit(self.path).query).get("client") == ["libre"]
+            if self.command in {"GET", "HEAD"} and path in {"/apps.json", "/widgets.json"} and not native_catalog:
                 # A translated document has its own bytes and length, even for HEAD.
                 headers = {k: v for k, v in headers.items()
                            if k.lower() not in {"accept-encoding", "range"} and not k.lower().startswith("if-")}
@@ -397,12 +437,14 @@ def handler_for(config: Config, target_port: int):
                 return self._reply(502, f"Libre Terminal did not answer: {type(error).__name__}.")
             finally:
                 upstream.close()
-            if (self.command == "GET" and target_port == config.data_port and path in HISTORY_ROUTES
+            if (config.yahoo_history and self.command == "GET" and target_port == config.data_port and path in HISTORY_ROUTES
                     and response.status in {400, 403, 500, 502}):
-                route = yahoo_history_route(upstream_path, data, datetime.now(ZoneInfo("America/New_York")).date())
+                route = yahoo_history_route(upstream_path, data)
                 if route:
                     try:
-                        alternative = label_yahoo_history(self._json_get(target_port, route, {"Host": headers["Host"]}))
+                        alternate = self._json_get(target_port, route, {"Host": headers["Host"]})
+                        chart = parse_qs(urlsplit(route).query).get("chart") == ["true"]
+                        alternative = label_yahoo_history(alternate) if chart else label_yahoo_table(alternate)
                     except (CatalogUnavailable, OSError, http.client.HTTPException, ValueError):
                         alternative = None
                     if alternative:

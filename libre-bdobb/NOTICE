@@ -7,11 +7,9 @@ Libre Terminal
   Copyright (C) 2026 The project contributors
   Licensed under the GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later).
 
-The Docker build fetches upstream source at pinned v1.4.5 and uses its own installer.
-The overlays directory includes three reviewed Libre source files derived from that release
-and upstream pull request #7. Their AGPL-3.0-or-later terms and contributor copyright
-continue to apply. The manifest records exact upstream and modified source digests;
-repinning requires review. An image built from
+The Docker build fetches upstream source at pinned v1.5.0 and uses its own installer.
+The guard fiscal-report helper derives from the Libre earnings work for pull request #7.
+Its AGPL-3.0-or-later terms and contributor copyright continue to apply. An image built from
 this recipe therefore contains Libre Terminal and its dependencies (including the OpenBB Platform
 packages it installs) under their own licences; if you distribute such an image, or offer it to
 others over a network, those licences apply to you. See Libre Terminal's LICENSE and NOTICE.
@@ -19,6 +17,6 @@ others over a network, those licences apply to you. See Libre Terminal's LICENSE
 Libre Terminal is an independent project. It is not affiliated with OpenBB, and this recipe is not
 an official part of Libre Terminal.
 
-Upstream baseline: cd8dd265d5a1b31eb0801c66bc91ddab8ad4d496 (v1.4.5)
+Upstream baseline: e1efc34ca0a0683f4306125c0c91eec47a499348 (v1.5.0)
 Fiscal repair: https://github.com/samlazs/libre-terminal/pull/7
 Local report choices: FY0, FY-1, FQ0, FQ-1 and FQ-4.

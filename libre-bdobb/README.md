@@ -116,10 +116,9 @@ chart axis and series selection, and exact visible-column subsets belong to Libr
 BDOBB opens the selected widget and uses its own controls and renderer. The optional views
 adapter also describes line sparklines and hides row-formatting metadata on Libre’s two quote boards.
 
-The downstream adapter translates the public output of the pinned Libre release. It is independent
-of Libre’s Python server and browser code. The image includes upstream components subject to their
+The downstream adapter translates the public output of the pinned Libre release. The fiscal adapter reads the pinned issuer model from its own process. The image includes upstream components subject to their
 original licenses. Preserve their copyright notices and account for applicable corresponding-source
-obligations when distributing or offering the image. [Upstream release source](https://github.com/samlazs/libre-terminal/tree/cd8dd265d5a1b31eb0801c66bc91ddab8ad4d496) · [Notices](NOTICE)
+obligations when distributing or offering the image. [Upstream release source](https://github.com/samlazs/libre-terminal/tree/e1efc34ca0a0683f4306125c0c91eec47a499348) · [Notices](NOTICE)
 
 ### Earnings Release on the Company dashboard
 
@@ -155,7 +154,7 @@ because Libre Terminal accepts only `127.0.0.1` and `localhost` as its host.
 
 ## Updating Libre Terminal
 
-This recipe pins 1.2.0. Its statement responses for the 36 requests (four companies, two providers)
+The earlier 1.2.0 recipe’s statement responses for the 36 requests (four companies, two providers)
 BDOBB records were the same as those of 1.0.0.
 
 The build is pinned to one commit. To move, change `LIBRE_VERSION` and `LIBRE_COMMIT` together in
@@ -168,13 +167,13 @@ cd guard && python -m unittest
 ## Credit
 
 All market-data functionality here is [Libre Terminal](https://github.com/samlazs/libre-terminal),
-used with its author's blessing. See [NOTICE](NOTICE). This recipe copies none of its code: the
+used with its author's blessing. See [NOTICE](NOTICE). The
 image fetches it from its own repository at build time and runs its own installer and launcher.
 
 
 ## Fiscal and relative date compatibility
 
-The recipe defaults to Libre v1.4.5 plus explicit reviewed compatibility repairs. Three source overlays provide the fiscal-report Workspace handlers; the manifest requires exact upstream hashes and retains AGPL terms. A new upstream commit fails the build until overlays are reviewed. No additional Python dependencies are needed.
+The recipe defaults to Libre v1.5.0 plus explicit reviewed compatibility repairs. Fiscal selection lives in the BDOBB guard. Libre retains its own issuer model, discovery, health checks, and dated report endpoints. The optional LIBRE_BDOBB_YAHOO_HISTORY=1 guard setting enables the labelled daily-chart fallback. No additional Python dependencies are needed.
 
 - Treasury Fiscal Year uses September year end and accepts BDOBB FY0/FY-1. Empty keeps the source's latest-published default.
 - SEC NPORT Quarter uses calendar quarters. A combined 2026-Q3 becomes year=2026 and quarter=3, superseding a legacy year. Saved numeric-quarter/year requests still work.

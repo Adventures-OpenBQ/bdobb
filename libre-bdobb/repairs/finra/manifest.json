@@ -1,0 +1,22 @@
+{
+  "openbb_finra/models/equity_info.py": {
+    "before": "3f35b9e47c89e50fbec82022e88613660d399f96479a87ac17ea4bf506a008dd",
+    "after": "5daa01e4ae323eaf3873bf8855bc16748ff36026abdfd95ad0dad00dd7ef1f16"
+  },
+  "openbb_finra/models/equity_search.py": {
+    "before": "18e3329a564b06a0a7665a1d72796cd31c11bc64553314031235044989293f82",
+    "after": "7a358f46102f87255ddf792ae644c7988f1a8fa2a5a23d520ad6de8ee06303f9"
+  },
+  "openbb_finra/utils/bundled_equity.py": {
+    "before": null,
+    "after": "e87e85fe2b39fbae92ea2d10a041f71095b46b70d0807222d93e2e6322928573"
+  },
+  "openbb_finra/utils/client.py": {
+    "before": "bac754d70f7f8ba246e8984b694d591e699c0f01656aa7ead231c26533df1175",
+    "after": "c1075cad2711c78ed9c521b878edc1c174b4ad46a8b7e30f9e7f1d29ebaab750"
+  },
+  "openbb_finra/utils/directory.py": {
+    "before": "b844ffde7991b902d57c506db52f67ae71bc112e92e4f52b577785753cb2097b",
+    "after": "6796f44ccf578985144d07d1750ac245c1484b8f08fde692a0952d5818389f09"
+  }
+}

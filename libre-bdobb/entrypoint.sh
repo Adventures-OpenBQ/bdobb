@@ -17,4 +17,4 @@ if [ -s /run/libre/api_keys.env ]; then
 fi
 
 .venv-v5/bin/python scripts/launcher.py start --no-browser --no-wait
-exec python /opt/guard/guard.py
+PYTHONPATH=/opt/libre-terminal/terminal exec .venv-v5/bin/python /opt/guard/guard.py
