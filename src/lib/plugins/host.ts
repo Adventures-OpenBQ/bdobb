@@ -72,6 +72,7 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
   let pendingCommands = 0;
   let nextExport = 1;
   let loadTimer: ReturnType<typeof setTimeout> | undefined;
+  let helloTimer: ReturnType<typeof setTimeout> | undefined;
   let pingTimer: ReturnType<typeof setInterval> | undefined;
 
   const post = (message: unknown, transfer: Transferable[] = []) => port?.postMessage(message, transfer);
@@ -120,6 +121,7 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     port.close();
     port = null;
     if (loadTimer) cancel(loadTimer);
+    if (helloTimer) cancel(helloTimer);
     if (pingTimer) clearInterval(pingTimer);
     loadSent = false;
     running = false;
@@ -128,6 +130,13 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     for (const { settle } of pendingExports.values())
       settle({ ok: false, error: { name: "unavailable", message: "the widget reloaded" } });
     pendingExports.clear();
+  }
+
+  // The load deadline starts at hello, so a document that took the port and never said hello -- a first load or a
+  // reload -- was never timed out (ON-12, ON-10 review m8). Every handover, and a host reload, waits this long.
+  function awaitHello(phase: string, message: string) {
+    if (helloTimer) cancel(helloTimer);
+    helloTimer = after(timeouts.initialize + GRACE_MS, () => end(phase, message));
   }
 
   function end(phase: string, message: string) {
@@ -154,6 +163,7 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
 
   function onHello(message: Extract<GuestMessage, { t: "hello" }>) {
     if (loadSent) return;
+    if (helloTimer) cancel(helloTimer);
     const failed = message.canary.filter((c) => !c.ok).map((c) => (c.detail ? `${c.name}: ${c.detail}` : c.name));
     let readable = false;
     try {
@@ -318,6 +328,7 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     port = channel.port1;
     port.onmessage = onPortMessage;
     frameWindow.postMessage({ type: SHELL_PORT }, "*", [channel.port2]);
+    awaitHello("load", "The plugin did not start in time");
     if (scheme) post({ t: "scheme", mode: scheme });
   }
 

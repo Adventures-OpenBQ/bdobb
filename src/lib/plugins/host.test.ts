@@ -184,6 +184,30 @@ describe("handshake", () => {
     expect(calm.opts.onError).not.toHaveBeenCalled();
   });
 
+  // ON-12 (ON-10 review m8): the load deadline started only at hello, so a document that took the port and never
+  // said hello -- a first load or a reload -- was never timed out. Every handover now has a hello deadline.
+  test.each([["a first load", false], ["a reloaded document", true]])("%s that never says hello is ended", (_name, reloaded) => {
+    const s = setup();
+    if (reloaded) s.start();
+    s.ready();
+    vi.advanceTimersByTime(LOAD_TIMEOUTS_MS.initialize + 2000 - 1);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(s.opts.onError).toHaveBeenCalledWith("load", "The plugin did not start in time");
+    expect(s.sent("dispose")).toHaveLength(1);
+  });
+
+  test("a hello within the deadline clears it", () => {
+    const s = setup();
+    s.ready();
+    vi.advanceTimersByTime(LOAD_TIMEOUTS_MS.initialize);
+    s.send(HELLO);
+    s.send({ t: "loaded", exports: [] });
+    s.pong();
+    vi.advanceTimersByTime(60_000);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+
   test("a module larger than 1 MiB is delivered in load without a violation", () => {
     const module = new ArrayBuffer(MAX_GUEST_MESSAGE_BYTES * 3);
     const s = setup({ module });
