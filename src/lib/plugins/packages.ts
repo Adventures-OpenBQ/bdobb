@@ -93,16 +93,28 @@ export async function installPackageFromZipBytes(bytes: Uint8Array, source: stri
   return installTree(unpackPlugin(bytes), source);
 }
 
-/** Browser startup: fetch the server's plugin ZIP (session cookie only), install it, fill the registry. A failure costs the plugin, never startup. */
-export async function installBundledPlugin(url: string, fetchFn: typeof fetch = fetch): Promise<void> {
-  try {
-    const res = await fetchFn(url);
-    if (!res.ok) throw new Error(`${url} answered ${res.status}`);
-    await installPackageFromZipBytes(new Uint8Array(await res.arrayBuffer()), "arts-charts.zip");
-    await refreshInstalledPlugins();
-  } catch (err) {
-    void logError(`failed to install the bundled plugin: ${err}`);
+const bundled = new Map<string, Promise<void>>();
+
+/**
+ * Browser startup: fetch the server's plugin ZIP (session cookie only), install it, fill the registry. A failure
+ * costs the plugin, never startup. Once per URL per page load: a replayed effect (StrictMode) shares the first run.
+ */
+export function installBundledPlugin(url: string, fetchFn: typeof fetch = fetch): Promise<void> {
+  let run = bundled.get(url);
+  if (!run) {
+    run = (async () => {
+      try {
+        const res = await fetchFn(url);
+        if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+        await installPackageFromZipBytes(new Uint8Array(await res.arrayBuffer()), "arts-charts.zip");
+        await refreshInstalledPlugins();
+      } catch (err) {
+        void logError(`failed to install the bundled plugin: ${err}`);
+      }
+    })();
+    bundled.set(url, run);
   }
+  return run;
 }
 
 async function installTree(tree: Map<string, Uint8Array<ArrayBuffer>>, source: string): Promise<InstalledPlugin> {
