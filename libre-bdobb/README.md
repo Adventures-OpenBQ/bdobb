@@ -184,3 +184,13 @@ The recipe defaults to Libre v1.5.0 plus explicit reviewed compatibility repairs
 - Earnings document text uses Canvas/CanvasText in light and dark mode.
 
 Build and qualify the new image before changing an existing service. The regression walk keeps original examples, source/metadata hashes, date contracts, HTTP results and signed-native receipts separate.
+
+### EODHD snapshots on the BDOBB quote card
+
+To use EODHD for the original **Cboe Market Data → Options → Quote** table,
+mount an authorized EODHD API token as a read-only backend secret and set
+`LIBRE_EODHD_QUOTE_SECRET_FILE` to its in-container path. The guard uses the
+EODHD delayed US stock/ETF snapshot. The table displays the source, the
+documented 15–20 minute feed delay, and the provider timestamp in UTC. Outside
+market hours the last available observation can be older. This setting applies
+only to that quote widget. An unavailable EODHD quote reports an error.

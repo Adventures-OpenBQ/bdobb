@@ -42,7 +42,7 @@ RUN --mount=type=secret,id=extra_ca,required=false,uid=10001 \
     && mkdir -p local ~libre/.openbb_platform
 
 # Fiscal mapping imports the pinned, unmodified issuer model from the guard process.
-COPY --chown=10001:10001 guard/health.py guard/fiscal_reports.py guard/ecb_reference_rates.py guard/cboe_table_metadata.py guard/ny_fed_routes.py /opt/guard/
+COPY --chown=10001:10001 guard/health.py guard/eodhd_quote.py guard/fiscal_reports.py guard/ecb_reference_rates.py guard/cboe_table_metadata.py guard/ny_fed_routes.py /opt/guard/
 COPY --chown=10001:10001 guard/watchlist.py /opt/guard/watchlist.py
 COPY --chown=10001:10001 guard/catalog.py /opt/guard/catalog.py
 COPY --chown=10001:10001 guard/earnings.html /opt/guard/earnings.html
