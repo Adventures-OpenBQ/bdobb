@@ -1633,3 +1633,98 @@ Teardown status: complete.
   - All three repos and the FINOS ref clone are clean at the run heads (WIDGET 5463950, STACK e19ccd41, HOST 351ed1da, FINOS 688a52df).
   - Funnel :18091 count 1.
   - The secrets and IP scan of this report and `overnight-run-7-raw/` found nothing.
+
+
+# Overnight live run 8 (short, FINOS only): daily-bar anchor and Custom-range fixes
+
+Run on Sunday Dec 6 2026, about 13:20 to 13:45 EST.
+
+Heads under test, exported with `git archive`:
+- WIDGET dc04b22
+- STACK 6ad15f6d
+- FINOS 688a52df
+- HOST 8bbf1e3d was not needed and not built.
+
+Plugin digest: `sha256-NOb04DVGROqD29BioCeMj_ewxO_dX1yupaeVQjFlqlo`, pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`.
+
+Every build exited 0: the widget, the kdb, live-grid and arts-charts images, FINOS web and init, and plugin_check. The stack came up healthy (openbq-api `(healthy)`, the rest up).
+
+Shots are in `shots-overnight-8/` and raw output in `overnight-run-8-raw/`. Each item ran on a new dashboard and card.
+
+**Result: the anchor fix and two of the three daily Custom-range cases pass.** Two things fail:
+- A same-day Custom range on 1d shows two bars, not one.
+- A Performance line rebased on the newest bar draws as a lone point, with no value tags on the scale.
+
+## Q1: `AAPL,MSFT` Performance anchored at `session_open`: the anchor fix PASSES, tag values FAIL
+
+Run on Sunday. session_open is Fri Dec 4 09:30.
+
+| Interval | Base bar | $ymbol (AAPL) | list:2 (MSFT) | Bar before the base |
+|---|---|---|---|---|
+| 1d | Fri Dec 4 | 0.00 | 0.00 | Dec 3: "—" |
+| 1w | week of Nov 30 | 0.00 | 0.00 | Nov 23: "—" |
+| 1M | Dec 1 | 0.00 | 0.00 | Nov 2: "—" |
+| 5m | unchanged from run 7 | −1.37 at Dec 4 19:55 | −2.17 | before the open: "—" |
+
+**Anchor fix: PASS.** Both lines are non-empty in the legend and rebase on the bar that contains the anchor. In run 7 the 1d line was empty.
+
+On 5m, AAPL reads −1.37, identical to run 7. The scan found 63 bars with a value, against 48 in run 7; this run's scan used a finer 3 px step (run 7 used 4 px), so that count is not a regression.
+
+**Tag values: FAIL.** On 1d, 1w and 1M the base is the newest bar, so each line is a single point. All the chart draws is a dash a few pixels wide at Dec 4 (shot `Q-1-1d-session_open`). The left scale has no value tags and reads "0.0% / 0.0% / 0.0% / −0.0%". The two values can only be read from the legend (0.00 and 0.00). The legend does work as designed: it shows the value at the newest bar.
+
+## Q2: anchor on a holiday (Thanksgiving 2026-11-26), 1d: PASS
+
+- **Base bar:** Fri Nov 27 (0.00 / 0.00), the next trading day. Wed Nov 25 shows "—".
+- **Line length:** 6 bars, from Nov 27 to Dec 4. At Dec 4, AAPL reads −3.53 and MSFT −8.69.
+
+## Q3: Custom range on AAPL 1d: (a), (b) and 5m PASS, (c) FAIL
+
+The first and last visible bars were found by sweeping the crosshair across the plot.
+
+| Case | Range | Result |
+|---|---|---|
+| (a) end mid-day on a past Wednesday, later bars loaded | 2026-11-16 to 2026-12-02T12:00-05:00 | **PASS.** Last visible bar is Wed Dec 2 (12 bars from Nov 16; no Thu Dec 3) |
+| (b) start Wednesday 14:00 | 2026-11-25T14:00-05:00 to 2026-12-04 | **PASS.** First visible bar is Wed Nov 25 (7 bars, to Dec 4) |
+| (c) start and end on the same day | 2026-12-02T10:00 to 15:00 -05:00 | **FAIL.** Two full bars are drawn, Tue Dec 1 and Wed Dec 2, though the footer reads "1d · 2026-12-02 to 2026-12-02" (shot `Q3-1d-c-same-day`) |
+| 5m Custom range | 2026-12-03 10:00 to 12:00 | **PASS.** 25 bars from 10:00 to 12:00, footer "5min · 2026-12-03 to 2026-12-03" |
+
+In (c) the snapped range is a single bar, and the chart seems to need a span wider than one bar to draw it. The preset 1D chip on 1d shows the same two-bar pattern (see Q4).
+
+## Q4: quick regression: PASS
+
+- **Default AAPL 1d:**
+  - Name "Apple Inc.", logo 200×200 `data:` URI.
+  - symbol_meta: exchange XNYS, calendar years 2025 to 2027, no URLs.
+  - Last bars Dec 4, Dec 3, Dec 2 and Dec 1, with no weekend stub.
+- **BTC-USD 1m live:** 341 candle frames in 75 s, and the newest bar moved from 13:40 to 13:41.
+- **Preset ranges on 1d:**
+
+  | Chip | Visible bars |
+  |---|---|
+  | 1D | 2 (Dec 3 to Dec 4) |
+  | 5D | 4 (Dec 1 to Dec 4) |
+  | 1m | 19 (Nov 9 to Dec 4) |
+
+  The presets weren't part of this round of fixes. The 1D chip showing two bars matches Q3(c).
+- **Console:** 0 invalid_args and 0 out_of_scope (38 lines).
+
+## Findings
+
+1. **FAIL, Q3(c):** on 1d, a Custom range whose start and end fall in the same day draws that day and the day before.
+2. **FAIL, Q1 tags:** a Performance line rebased on the newest bar of a 1d, 1w or 1M chart draws as a lone dash with no value tags on the scale. The two values are visible only in the legend.
+
+## Not measured
+
+Nothing.
+
+## Teardown: complete
+
+- `down -v --remove-orphans` run for the stack and FINOS.
+- The `:finoscheck` and `finoscheck-workspace-*:local` images were removed (5 untagged).
+- The stack, FINOS and widget exports and the widget logs were deleted.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - The repos are clean. Their HEADs had moved to this run's heads (WIDGET dc04b22, STACK 6ad15f6d, HOST 8bbf1e3d); the FINOS ref clone is at 688a52df.
+  - Funnel :18091 count 1.
+  - The secrets and IP scan of this report and `overnight-run-8-raw/` found nothing.
