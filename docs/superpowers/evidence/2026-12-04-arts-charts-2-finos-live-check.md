@@ -2077,3 +2077,108 @@ Teardown status: complete.
   - All three repos and the FINOS ref clone are clean (WIDGET 62cd580, STACK 30e303a3, HOST cb27e7b5, FINOS 688a52df).
   - Funnel :18091 entry count 1.
   - The secrets and IP scan of this report and `overnight-run-11-raw/` found nothing.
+
+
+# Overnight live run 12: blank-card regression fix (FINOS)
+
+Run on **Sunday Dec 6 2026**, about 22:20 to 23:15 EST. That is a weekend; the last AAPL session was Fri Dec 4.
+
+Heads under test, exported with `git archive`:
+- WIDGET 41b3e4d
+- STACK 88f79b92
+- FINOS 688a52df
+- HOST 8f4e97db was not needed: run 11 had no browser-mode pass.
+
+Plugin digest: `sha256-GL-3HcG6-DgWn5OD67NN1h4zvZ9ihojC5XHVC6yiTWw`, pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`. All builds exited 0, and the stack came up healthy. The FINOS setup, ports and method are the same as run 11, with page captures only.
+
+Shots are in `shots-overnight-12/` and raw output in `overnight-run-12-raw/` (`h1`…`h5-ui.out`, `FINOS-console.log`). Each item ran on a new dashboard and card.
+
+**New in this run's harness:** uncaught exceptions from every page and frame are logged as `UNCAUGHT` lines. Playwright's `weberror` event catches them; run 11's console hook did not.
+
+**Result: the blank-card regression is fixed.** No card went blank, and "Value is null" did not occur on any interval or symbol change. One uncaught "Value is null" with a different stack appeared once while adding a Performance series; the card kept drawing (item 5).
+
+## 1. In-chart interval change: PASS
+
+- **Check:** "drawn" means the legend names a bar, the price pane's canvases have candle pixels, and the frame has text. It was sampled every 5 s for 30 s after each change.
+
+| Trial (new AAPL 1d card each time) | 1d → 5m (in-chart) | 5m → 1d (in-chart) |
+|---|---|---|
+| 1 | box 5m; drawn at every sample, ends on `5m @ 19:55` | box 1d; drawn at every sample, ends on `1d @ Dec 4` |
+| 2 | same | same |
+| 3 | same | same |
+
+- **Symbol change from the 1D chip view:** host box AAPL → MSFT. Drawn at every sample from +5 s to +30 s, ending on MSFT `1d @ Dec 4`.
+- **Console:** no `UNCAUGHT` line and no "Value is null" during item 1 (run 11: blank 3 of 3).
+
+## 2. Card mounted during an outage: PASS
+
+- **First attempt:** with the chart server stopped, a fresh browser session's widget menu lists only Iframe and Navigation Bar (shot `err-h2.png`), because FINOS builds its widget list from the server.
+  - This is FINOS behaviour, not a widget defect.
+  - That attempt stopped before restarting the server, so I restarted it by name and reran items 2 to 5.
+  - The rerun loaded the menu once before stopping the server, as run 11 did.
+- **Mounted with the server stopped:** no bars, and the note "History unavailable, retrying: the data connection could not be reached". The footer had no dated line and no garbage (shot `H2-0-mounted-in-outage`).
+- **After the server restarted:**
+  - Blank, with the note, at +5 and +10 s.
+  - **Drawn from +15 s** on, at every 5 s sample through +150 s, which is more than 60 s after recovery.
+  - At the end: `1d @ Dec 4`, footer `1d · 2025-12-08 to 2026-12-04` (shots `H2-1-recovery+30s`, `H2-2-recovery+90s`, `H2-3-recovery+150s`).
+  - Run 11: blank about 20 s after recovery.
+
+## 3. Footer follows the view: PASS; swap question (m1) answered below
+
+| Step | Bars on screen (crosshair sweep) | Footer |
+|---|---|---|
+| AAPL 1d default | 250, 2025-12-08 to 2026-12-04 | `1d · 2025-12-08 to 2026-12-04` |
+| Drag toward the past | first slot "Dec 4" (empty, left of the first bar), last Jul 23 | `1d · 2025-12-08 to 2026-07-24` |
+| Wheel zoom in | … to May 12 | `1d · 2025-12-08 to 2026-05-12` |
+| Wheel zoom out | … to Oct 14 | `1d · 2025-12-08 to 2026-10-14` |
+| Axis reset | 192, Mar 4 to Dec 4 | `1d · 2026-03-04 to 2026-12-04` |
+| Panned and zoomed | Dec 30 to Jul 9 by sweep | `1d · 2025-12-29 to 2026-07-10` |
+
+- The one-day differences at the edges are partly clipped candles at the left and right plot edges (visible in `H3-1-before-swap`). The footer counts them; my sweep, which starts just inside the plot, does not.
+- After a drag past the first loaded bar, the footer names the first real bar (Dec 8), not the empty slot.
+- **m1 (data swap without moving the view):** a symbol change (AAPL → MSFT, same interval) on a panned and zoomed view **reset the view** to the default 250 bars. The footer read `1d · 2025-12-08 to 2026-12-04` at +3 s and +15 s, matching the reset view. So the footer was not stale, but a symbol change is not a way to swap data without moving the view; staleness in that case was not observable this way. Report only.
+
+## 4. 1D chip and the fixed edge: PASS
+
+- **1D from the default view:** 1 bar, Dec 4. A drag toward the future did not move it (edge fixed).
+- **Drag past the last bar first, then 1D:** the drag left 156 bars ending Dec 4, with empty space past the last bar (shot `H4-0-empty-space`). 1D then showed **1 bar, Dec 4**. Two drags toward the future changed nothing.
+- **5D frees the edge:**
+  - 4 bars, Dec 1–4.
+  - Drags toward the future went past the last bar: about 550 px, then about 606 px empty past Dec 4 (shot `H4-2-5D-past-last-bar`).
+- **1M frees the edge:** 20 bars, Nov 6–Dec 4. A drag toward the future left about 527 px empty past Dec 4.
+- **1D again:** back to 1 bar, Dec 4, fixed. A drag toward the future did nothing.
+
+## 5. Quick regression: PASS, with one non-fatal uncaught error
+
+- **Default card:** drawn, status "Live". symbol_meta: name "Apple Inc.", XNYS, calendar years 2025 to 2027, 0 URLs. Logo 200×200 and 300×120.
+- **Re-stack by drag:** Price, Volume, RSI became Volume, RSI, Price. The panes are drawn in that order, with tags in each pane, and the chart redrew correctly (shot `H5-1-restacked`).
+- **Performance anchors on 1d (`AAPL,MSFT`):** each draws two lines.
+  - T-3m: +9.38 and −8.90.
+  - 2026-11-26: −3.53 and −8.69.
+  - session_open: 0.00 and 0.00 (single-point anchor; the overlap is unchanged from runs 9 to 11).
+- **Uncaught error, once,** while adding the Performance series on the T-3m card. The card kept drawing (shot `H5-perf-T-3m`), and the other two anchors raised nothing. Verbatim:
+  ```
+  [h5 23:06:43] UNCAUGHT Error: Value is null |     at vt (blob:null/…:12396:25) |     at Jw.lw (blob:null/…:16943:100) |     at K2.width (blob:null/…:17476:34) |     at blob:null/…:24935:47 |     at Array.map (<anonymous>) |     at blob:null/…:24932:26 |     at blob:null/…:24954:24
+  ```
+  This stack differs from run 11's (`getVisibleRange` through the time-range notification). It is a library assertion reached through a width computation. Seen once and not reproduced.
+- **Browser-mode pass:** not applicable, as run 11 had none.
+- **Console:** 0 invalid_args and 0 out_of_scope (119 lines). 1 `UNCAUGHT` line in total, the one above. Every mount also logs the sandbox's expected CSP blocks of `ws-canary.invalid`.
+
+## Not measured
+
+- **Data swap without a view move (m1):** a symbol change resets the view, so I had no way to swap data while keeping the view.
+- **Whether the item-5 uncaught error is repeatable:** it occurred once in three Performance adds.
+
+## Teardown
+
+Teardown status: complete, by name only.
+- Ran `down -v --remove-orphans` for the two compose projects I created (`finoscheck` and `finoscheck-finos`). That removed their containers, networks and volumes.
+- Removed the six images I built, each by name: `openbq-{arts-charts,live-grid,funnel-gateway,kdb-secured}:finoscheck` and `finoscheck-workspace-{api,web}:local`.
+- **No prune command of any kind was run.**
+- Deleted the stack, FINOS and widget exports and the widget logs under the BUILD folder.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes, networks and images.
+  - Other sessions' containers untouched (5 still running).
+  - All four repos are clean at the run heads.
+  - Funnel :18091 entry count 1; Tailscale was not reconfigured.
+  - The secrets and IP scan of this report and `overnight-run-12-raw/` found nothing.
