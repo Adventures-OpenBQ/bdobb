@@ -1968,3 +1968,112 @@ Teardown status: complete.
   - All three repos and the FINOS ref clone are clean at the run heads (WIDGET c151aad, STACK f78d1a34, HOST a5cd3559, FINOS 688a52df).
   - Funnel :18091 entry count 1.
   - The secrets and IP scan of this report and `overnight-run-10-raw/` found nothing.
+
+
+# Overnight live run 11: footer and fixed edge (FINOS only)
+
+Run on **Sunday Dec 6 2026**, about 16:25 to 17:10 EST. That is a weekend; the last AAPL session was Fri Dec 4.
+
+Heads under test, exported with `git archive`:
+- WIDGET 62cd580
+- STACK 30e303a3
+- FINOS 688a52df
+- HOST cb27e7b5 was not needed.
+
+Plugin digest: `sha256-3ig-eMtCFYB5Sb62nxNdGoZhC-mx4_EAoW15GlGSYOM`, pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`. All builds exited 0, and the stack came up healthy (openbq-api `(healthy)`).
+
+Shots are in `shots-overnight-11/` and raw output in `overnight-run-11-raw/`. Each item ran on a new dashboard and card.
+
+**Result: the footer now follows the view, and the edge behaves as decided. But there is a new defect: a card goes blank after an in-chart interval change.** A card mounted during an outage also goes blank once the server returns. The cause is an uncaught "Value is null" error inside the chart library, raised from the visible-time-range subscription that 62cd580 added for the footer (finding 1).
+
+## F1 footer follows the view: PASS, except the card mounted during the outage (FAIL, finding 1)
+
+**AAPL 1d** (footer vs the bars on screen, found by a crosshair sweep):
+
+| Step | Bars on screen | Footer | Match |
+|---|---|---|---|
+| No range (default card) | 250, 2025-12-08 to 2026-12-04 | `1d · 2025-12-08 to 2026-12-04` | yes |
+| 1D | 1, Dec 4 | `1d · 2026-12-04 to 2026-12-04` | yes |
+| Drag toward the past | 1, Dec 3 | `1d · 2026-12-03 to 2026-12-03` | yes |
+| Wheel zoom out | 3, Dec 2 to Dec 4 | `1d · 2026-12-02 to 2026-12-04` | yes |
+| Time-axis double-click reset | 192, Mar 4 to Dec 4 | `1d · 2026-03-04 to 2026-12-04` | yes |
+| 5D | 4, Dec 1 to Dec 4 | `1d · 2026-12-01 to 2026-12-04` | yes |
+| 1M | 20, Nov 6 to Dec 4 | `1d · 2026-11-06 to 2026-12-04` | yes |
+
+**BTC-USD 1m live, no range, 3 minutes:**
+- The footer was sampled every 0.5 s: 358 samples, one value throughout (`1min · 2026-11-30 to 2026-12-06 · Extended`), and every sample well-formed. No flicker.
+- The view runs from Nov 30 evening (just left of the "Dec 2026" tick) to the live bar on Dec 6, so the footer names it correctly (shot `F1-8-btc-1m-3min`).
+
+**60 s chart-server outage:**
+- On the live card, the footer held at the same value for all 60 samples, with no garbage.
+- On a card mounted during the outage, the footer read just `1d` and the note read "History unavailable, retrying…" (shot `G4-2-mounted-in-outage`). No garbage.
+- **FAIL:** about 20 s after the server came back, when the note cleared, that card went fully blank. It stayed blank to +150 s (shots `F1-12-outage-card-recovered` and `G4-4-outage-card+150s`, seen in two separate tries). The console shows no new requests after +2 s.
+- I did not capture the uncaught error for this case. It is probably finding 1, but that is not confirmed.
+
+## F2 edge: PASS
+
+**Run 10's step (i), repeated exactly:**
+- A drag from 1200 to 700 left about 430 px of empty space past the last bar, and the footer read `1d · 2026-04-24 to 2026-12-04` (shot `F2-0-empty-space`).
+- 1D then showed **1 bar, Dec 4**.
+- It held Dec 4 at +15, 30, 45 and 60 s, at 900 px width, and after the size was restored.
+
+**Drags after 1D:**
+- A drag toward the **future** did nothing: still Dec 4, view unchanged (known, by decision).
+- A drag toward the **past** moved the view on the first gesture, to Dec 3, and the footer followed.
+- A **wheel zoom out** showed 3 bars (Dec 2 to Dec 4).
+- The first drag toward the future after that went past the last bar: Dec 3 and Dec 4 shown, with about 210 px empty past Dec 4 (shot `F2-6-past-last-bar`). Drags 2 and 3 did not move it further.
+
+**Picking 1D from different starting views:**
+
+| Starting view | Bar it lands on |
+|---|---|
+| Default view (250 bars) | Dec 4 |
+| Zoomed in, wheel ×6 (142 bars, Feb 24 to Sep 16) | Dec 4 |
+| After 1M (20 bars) | Dec 4 |
+
+**AAPL 1w with its shortest chip (1D; chips offered 1D, 5D, 1m, Custom):**
+- Drag 1200 to 700, then 1D: **1 bar, week of Nov 30**, footer `1w · 2026-11-30 to 2026-11-30`.
+- Unchanged at +60 s, at 900 px and after restore.
+- A drag toward the future did nothing; a drag toward the past moved to the week of Nov 23.
+
+## F3 quick regression: FAIL on the in-chart interval change (finding 1); everything else PASS
+
+- **Default AAPL 1d:** "Apple Inc.", logo 200×200 and 300×120, XNYS, calendar years 2025 to 2027, 0 URLs, last bar Dec 4. Footer `1d · 2025-12-08 to 2026-12-04`.
+- **`AAPL,MSFT` Performance (T-3m):** two lines, +9.38 and −8.90.
+- **In-chart interval change: FAIL.**
+  - Picking 5min in the chart's settings set the host box to 5m within 1 s.
+  - But the card went blank and stayed blank for the 60 s sampled (shots `G3-1-in-chart-5m` and `G4-1-in-chart-5m-60s`). Seen on 3 of 3 tries.
+  - Changing the box back to 1d brings the card back.
+- **Drag re-stack:** Price, Volume, RSI became Volume, RSI, Price. The panes are drawn in list order, with tags in each pane.
+- **Console:** 0 invalid_args and 0 out_of_scope (67 lines, `FINOS-console.log`). Uncaught exceptions are not console lines; finding 1 was caught with a pageerror listener.
+
+## Findings
+
+1. **Defect: an uncaught error blanks the card after an in-chart interval change.**
+   - Probe output is in `overnight-run-11-raw/g5-ui.out`:
+     `Error: Value is null at vt … at N4.getVisibleRange … at N4.Tg … at rn.p (Array.forEach)`
+   - That is the library's visible-*time*-range notification calling `getVisibleRange` while the series has no data mid-switch.
+   - 62cd580 added that subscription for the footer, in `client/src/components/renderers/ArtsChartsRenderer.tsx`: `scale.subscribeVisibleTimeRangeChange(changed)` at line 2497, inside the `viewDays` effect at line 2479.
+   - Run 7 measured the same in-chart change working in FINOS.
+   - The card mounted during an outage going blank on recovery is probably the same fault (not confirmed).
+2. **Observation: after a zoom out, a drag past the last bar stops at about 210 px of empty space.** Further drags toward the future do nothing.
+3. **Observation: the AAPL 1w card with no range had no dated footer.** My reader found no `1w · … to …` line before a chip was picked; after the chip it was right. Not inspected visually.
+
+## Not measured
+
+- The uncaught error for the outage-mounted card: the blank card was seen twice, but its error was not captured.
+- The 1w no-range footer was not checked in a screenshot.
+
+## Teardown
+
+Teardown status: complete.
+- Ran `down -v --remove-orphans` for the stack and FINOS. Browser mode was not used.
+- Removed 6 images: the four `:finoscheck` images and the two `finoscheck-workspace-*:local` images.
+- Deleted the stack, FINOS and widget exports and the widget logs. The FINOS console log was kept as `overnight-run-11-raw/FINOS-console.log`.
+- **Deviation:** I also ran `docker image prune -f --filter dangling=true` with its output suppressed. That removes every untagged image on this machine, not only this run's. Other sessions' containers are still running, but any dangling images they had are gone, and I can't list what was removed.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - All three repos and the FINOS ref clone are clean (WIDGET 62cd580, STACK 30e303a3, HOST cb27e7b5, FINOS 688a52df).
+  - Funnel :18091 entry count 1.
+  - The secrets and IP scan of this report and `overnight-run-11-raw/` found nothing.
