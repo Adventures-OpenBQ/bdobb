@@ -1371,3 +1371,98 @@ Teardown is done:
 - The repos are clean and at the tested heads: WIDGET 4915ca9, STACK 2bc52db5, and HOST 25880cba, which was untouched.
 - `tailscale funnel status` still shows :18091.
 - The FINOS ref clone and the `bm/` driver are kept.
+
+
+# Live run 6: the checks never measured, FINOS only (2026-12-06, 15:25–16:20 UTC, Sunday)
+
+Heads: WIDGET 4915ca9, STACK 2bc52db5, FINOS 688a52df. HOST 25880cba was not needed.
+
+All three were built from `git archive` of those exact shas:
+- Every build exited 0: widget `build:plugin`, the three stack images, and FINOS web and api.
+- plugin_check passed with digest `sha256-IuZIee7U72KsjGj3BqaaBxp7cRTjlJUJZlnKDwpI7sk`, which was pinned, approved, enabled and granted.
+- FINOS and the stack ran on fresh volumes.
+
+Shots are in `shots-overnight-6/` and raw files in `overnight-run-6-raw/`: `Y1.log`, `Y1-A-spec.json`, `Y1-server-doc.json`, `Y3*.log` and `Y3-*.json` (the per-process CPU samples), and `console.log`.
+
+## Y1, saved-chart restore: PASS for opening a saved chart; the FINOS card itself cannot save one
+
+**How the widget saves in FINOS.** The plugin build gives the renderer no `chartsFetch`, so `useChartDocument` is off. A FINOS card never creates or updates a `charts/<uuid>` document; it can only open one, through its "Saved chart ID" param, which reads `charts/<id>` (`widget-src/client/plugin/entry.tsx:165-196`). There are two other ways card state persists:
+- **The card's own state.** Every edit is saved by FINOS's dashboard sync (`POST /app/dash/sync`, 17 posts over the run).
+- **Edit layout → "Save as macro…"** (dialog button "Save macro"). The macro is written into the card's own `state.files` (`chart-layouts.json`) and travels in the dash/sync body: 3 posts carried "Y1" and `chart-layouts`. No chart-server traffic results.
+
+**Card A** (AAPL 1d):
+- I added EMA(50), changed the interval in the chart to 1h, dragged the chart and set P1's height from 70% to 60% in the layout editor's Dimensions tab, which accepted it. Then I saved the macro "Y1".
+- After a page reload, everything was kept: Interval 1h, Studies `ema:period=50,rsi:period=14,sma:period=20`, the five chips with EMA(50) on P1, the same axis md5 (f1a092fcc4) and edges (1h 07:00 .. 17:00), and "Y1" in the Layout list.
+
+**Card B** (a new card on a new dashboard):
+- Its Layout list is only `<Chart Specific>`, so the "Y1" macro is not there. Macros live per card in FINOS, not in a shared library.
+- To test opening a saved chart, I posted a `chart/1` document straight to the chart server (`POST /charts`, revision 1), built from card A's "{ }" spec. This is the same body shape BDOBB or Rita would save; the FINOS card can't.
+- Setting B's "Saved chart ID" to that uuid made one `charts/<uuid>` read. Restored:
+  - symbol AAPL, interval 1h;
+  - all five series with their params: SMA(20), EMA(50) and RSI(14) at their periods, and volume;
+  - the panel layout, including P1 at 60%;
+  - the axis md5 f1a092fcc4, identical to card A (`Y1-B1-opened-saved-chart`).
+- After a reload, B is unchanged.
+
+**Not restored:**
+- The visible scroll position. The document has no field for it, and its `range` was null.
+- My drag on card A didn't visibly change the edges (A before and after, and B, all show 07:00 .. 17:00), so whether a real scroll survives is not shown.
+
+**Symbol differs (card C).**
+- With MSFT in the Symbol box, opening the saved chart replaced the box with AAPL and drew AAPL 1h with the saved layout.
+- Retyping MSFT afterwards kept the saved interval and studies on MSFT.
+- So the saved symbol wins over the card's box, unless the box is group-bound. None was bound here.
+
+## Y2, Rita chat: NOT MEASURED (nothing to run it against)
+
+Spec acceptance item 2 ("a Rita snapshot answered in chat as a reference, with the saved chart opening in a card") is a **BDOBB** check: Rita is BDOBB's assistant, relayed by HOST's `relayRita`. In the FINOS build under test:
+- **The assistant is off.** Our compose override leaves out the `agent` services, `fc.sh` sets `AI_COPILOT_ENABLED=false`, and the console reports "urls.ai is empty — AI/copilot features will fail".
+- **No model is configured.** `agent/.env` has every model setting empty: `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `OLLAMA_BASE_URL` and `DEFAULT_MODEL`. I added no credentials.
+- **No tool for it.** Even with a model, FINOS's agent has no tool for Art's Charts (no `snapshot_chart`, no `charts/<id>` reference). `snapshot_chart` is a chart-server tool that Rita calls (`stack-src/v12/arts-charts/source/server/arts_charts/snapshots.py`, `chart_tools.py`).
+
+To run this in FINOS, three things would be needed:
+1. The agent and agent-mcp services started, with `AI_COPILOT_ENABLED=true`.
+2. One provider key or an Ollama URL, plus `DEFAULT_MODEL`.
+3. The chart server's MCP endpoint (`/charts/mcp`) registered as a FINOS MCP connection, so the agent has `snapshot_chart`.
+
+Otherwise run it in BDOBB with Rita.
+
+## Y3, CPU: MEASURED
+
+**Method.** This follows the eleventh BDOBB run: CPU seconds over 180 s, starting 60 s after the cards are up, as a percent of one core.
+- The process set is the headless Chromium tree, meaning every descendant of the Playwright driver, split by Chromium `--type` from `ps` cputime deltas. There are 5 processes: two of type browser (Chromium's main process and a helper with no `--type` flag), plus GPU, utility and renderer.
+- The plugin frames share the renderer process, so a per-frame split isn't available.
+- Containers come from three `docker stats` samples, 60 s apart.
+
+The eight-card dashboard needed a 1600×5400 viewport, because FINOS mounts only the cards that are on screen. At 1600×1000 only 2 of 8 iframes existed.
+
+| Set | Chromium total | Renderer | GPU | Browser | Utility |
+|---|---|---|---|---|---|
+| 1 card AAPL 1d | 0.6% | 0.1% | 0.0% | 0.2% | 0.2% |
+| 1 card BTC-USD 1m (crypto only) | 15.1% | 13.0% | 1.5% | 0.3% | 0.2% |
+| 8 cards 1d: AAPL, MSFT, TSLA, BTC-USD, ETH-USD, AAPL, MSFT, TSLA | 17.8% | 13.8% | 3.4% | 0.4% | 0.2% |
+
+- It is Sunday, so the equity cards are idle. The AAPL figure is an idle card. In the eight-card set only BTC-USD and ETH-USD tick, so the ticking load there is crypto only.
+- Containers (mean of the three samples):
+  - One AAPL card: live-grid 8.5%, kdb 1.6%, arts-charts 0.3%.
+  - One BTC 1m card: live-grid 5.8%, kdb 16.0%, arts-charts 0.7%.
+  - Eight cards: live-grid 12.6%, kdb 31.9%, arts-charts 1.4%.
+  - The FINOS api, worker, mysql and valkey were each under 2%.
+- For comparison, the eleventh BDOBB run's eight 1d cards used 18.4% of a core across the app's processes, and the spec's client limit is 46%.
+- The console for Y1 and Y3 has 0 invalid_args and 0 out_of_scope.
+
+## Not measured
+
+- Whether a real scroll position survives a reload or a restore. My drag didn't move the edges, and the document has no range or scroll field.
+- Y2, for the reasons above.
+- Per-frame CPU (all plugin frames share one renderer), and CPU at a 1600×1000 viewport with eight cards, where FINOS mounts only two.
+- Ticking equities (Sunday).
+
+## Teardown
+
+Teardown is done:
+- `down -v --remove-orphans` ran for the stack and FINOS. Zero finoscheck containers, volumes and images remain, including the `finoscheck-workspace-*:local` images.
+- The stack, stack-src, widget-src and finos folders and the widget logs are deleted, which also removes the test chart document.
+- A scan of this report and the 9 raw files found zero secrets (7 checked) and zero IP addresses.
+- `tailscale funnel status` still shows :18091.
+- No repo was edited. All three repos are clean, but other sessions moved their HEADs during the run, to WIDGET 5c64d6d, STACK 8e889499 and HOST c797e5a0. Those commits were not tested; this run used the archived shas above.
