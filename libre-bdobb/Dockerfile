@@ -34,9 +34,11 @@ WORKDIR /opt/libre-terminal
 # The upstream installer: creates .venv-v5 from config/requirements-v5.lock.txt and builds OpenBB.
 RUN --mount=type=secret,id=extra_ca,required=false,uid=10001 \
     --mount=type=bind,source=remove_tornado_test_key.py,target=/tmp/remove_tornado_test_key.py,readonly \
+    --mount=type=bind,source=filter_user_agent_records.py,target=/tmp/filter_user_agent_records.py,readonly \
     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; \
     python scripts/launcher.py install \
     && .venv-v5/bin/python /tmp/remove_tornado_test_key.py \
+    && .venv-v5/bin/python /tmp/filter_user_agent_records.py \
     && mkdir -p local ~libre/.openbb_platform
 
 # Fiscal mapping imports the pinned, unmodified issuer model from the guard process.

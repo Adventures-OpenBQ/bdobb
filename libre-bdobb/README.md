@@ -171,7 +171,7 @@ used with its author's blessing. See [NOTICE](NOTICE). The
 image fetches it from its own repository at build time and runs its own installer and launcher.
 
 
-The installer removes Tornado 6.6.1’s public HTTPS test key after checking its exact wheel digest. Running Tornado’s own HTTPS test helpers requires the fixture from the original wheel.
+The installer removes Tornado 6.6.1’s public HTTPS test key after checking its exact wheel digest. Running Tornado’s own HTTPS test helpers requires the fixture from the original wheel. The same install step removes two scraped user-agent records containing a private-host URL or a token-like value. The remaining 326,131 records retain their original bytes and order.
 
 ## Fiscal and relative date compatibility
 
