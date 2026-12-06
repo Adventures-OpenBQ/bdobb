@@ -1825,3 +1825,146 @@ Nothing. The narrow-card test forced the iframe width in the host page, and the 
   - The repos are clean. Their HEADs are at this run's heads (WIDGET 9aa4357, STACK a2bb5124, HOST 60ef2aef); the FINOS ref clone is at 688a52df.
   - Funnel :18091 count 1.
   - The secrets and IP scan of this report and `overnight-run-9-raw/` found nothing.
+
+
+# Overnight live run 10: preset chips, FINOS and BDOBB browser mode
+
+Run on **Sunday Dec 6 2026**, about 15:15 to 16:10 EST. That is a weekend, and the last session was Fri Dec 4.
+
+Heads under test, exported with `git archive`:
+- WIDGET c151aad
+- STACK f78d1a34
+- HOST a5cd3559
+- FINOS 688a52df
+
+Plugin digest: `sha256-PI0B55eMTMpXA2ojChsHz8zjQ-AB3qtM1bn-ZwaKo9U`. All builds exited 0, including the host web build. The stack came up healthy (openbq-api `(healthy)`) and the browser-mode gateway reported `(healthy)`.
+
+Shots are in `shots-overnight-10/` and raw output in `overnight-run-10-raw/`. Each item ran on a new dashboard and card.
+
+**Result: every chip shows the right bars, and 1D keeps the last session's bar (Dec 4) when picked after dragging empty space past the last bar.** Three things fall short:
+1. The footer goes stale after you pan or zoom.
+2. Three of three drags failed to pan past the last bar in the 1D view.
+3. Switching interval doesn't leave the 1D view.
+
+## Expected bars (by the rule)
+
+| Card | 1D | 5D | 1M |
+|---|---|---|---|
+| AAPL 1d | Dec 4 only (the Dec 5–6 window is empty, so the last session) | Dec 1–4, 4 bars | Nov 6–Dec 4, 20 bars |
+| BTC-USD 1d | Dec 5–6, 2 bars | Dec 1–6, 6 bars | Nov 6–Dec 6, 31 bars |
+
+## Part A: FINOS
+
+### C1 AAPL 1d chips: PASS for chips and hold; FAIL for footer after pan/zoom; the known minor is worse than expected
+
+| Step | Bars shown | Footer |
+|---|---|---|
+| 5D | 4, Dec 1–Dec 4 | `1d · 2026-12-01 to 2026-12-04` |
+| 1M | 20, Nov 6–Dec 4 | `1d · 2026-11-06 to 2026-12-04` |
+| (i) drag left first: about 430 px of empty space past the last bar (shot `C1-0-empty-space`), then 1D | 1, Dec 4 | `1d · 2026-12-04 to 2026-12-04` |
+| +15/30/45/60 s | 1, Dec 4 each time | same |
+| Card resized to 900 px, then restored | 1, Dec 4 both times | same |
+
+- **(i) PASS:** the view is the last session's bar, not the previous one.
+- **(ii) drag past the last bar after 1D settled:** drags #1, #2 and #3 each left the view unchanged (1 bar, Dec 4, same position; shots `C1-drag-1..3`). None went past the last bar. The known minor said "the first gesture or two"; here it was all three.
+- **After leaving the one-bar view:**
+  - A drag right showed 1 bar, Dec 3.
+  - Wheel out showed 3 bars, Dec 2–4.
+  - A time-axis double-click showed 192 bars, Mar 4–Dec 4.
+  - All behave normally as views.
+  - **But the footer stayed `1d · 2026-12-04 to 2026-12-04` in every one of them** (shot `C1-axis-reset`). The footer doesn't name the bars shown. **FAIL.**
+- **5m and back:**
+  - 5m: 191 bars, Dec 4 04:00–19:55; footer `5min · 2026-12-04 to 2026-12-06 · Extended`.
+  - Back on 1d, the card returned to the 1D one-bar view (Dec 4), because the range chip persists.
+  - So this did not "leave the one-bar view", and a drag past the last bar afterwards was still unchanged.
+  - Panning past the last bar after truly leaving the 1D view was not shown.
+
+### C2 AAPL 1w and 1mo: PASS
+
+- **Chips offered:** 1D, 5D, 1m, Custom on both.
+
+| Card | 1D | 5D | 1m |
+|---|---|---|---|
+| 1w | 1 bar, week of Nov 30; footer `1w · 2026-11-30 to 2026-11-30` | same | 5 bars, Nov 2–Nov 30; footer `1w · 2026-11-02 to 2026-11-30` |
+| 1mo | 1 bar, Dec; footer `1mo · 2026-12-01 to 2026-12-01` | same | 2 bars, Nov–Dec; footer `1mo · 2026-11-02 to 2026-12-01` |
+
+The bars shown and the footer agree in every case.
+
+### C3 BTC-USD: PASS
+
+- **1d chips:** each matches the expected table.
+  - 1D: 2 bars, Dec 5–6; footer `1d · 2026-12-05 to 2026-12-06`.
+  - 5D: 6 bars, Dec 1–6.
+  - 1M: 31 bars, Nov 6–Dec 6.
+- **1m live card with 1D:** the view covers Dec 5 to Dec 6, and the footer agrees.
+  - Over 130 s, the rightmost bar moved from 15:42 to 15:44, with the chart pinned to the right edge (shot `C3-btc-1m-1D-after-130s`). The view follows new bars.
+
+### C4 AAPL 5m chips: PASS
+
+Identical to run 9:
+- 1D: 191 bars, Dec 4 04:00–19:55; footer `5min · 2026-12-04 to 2026-12-06 · Extended`.
+- 5D: about 187 bars (crosshair sweep), 07:15–19:45; footer `5min · 2026-11-30 to 2026-12-06 · Extended`.
+
+### C5 regression sweep: PASS, except session_open tags (unchanged from run 9)
+
+- **Default AAPL 1d:** name "Apple Inc." and logo (200×200 and 300×120). symbol_meta has XNYS, calendar years 2025–2027 and 0 URLs. Last bar Dec 4, no stub.
+- **`AAPL,MSFT` Performance with `session_open`: not confirmed, same as run 9.**
+  - There is one point marker at Dec 4 and both legend entries read 0.00.
+  - Five price-axis tags were counted, but on the left scale only one is visible, because both lines sit at exactly 0.0% and overlap.
+  - The left axis also repeats the labels "0.0%" and "−0.0%" three times each (shot `C5-3-session_open`).
+- **Holiday anchor 2026-11-26:** the base is Nov 27 (0.00 for both lines). Nov 25 shows "—". At Dec 4 the lines read −3.53 and −8.69.
+- **Same-day Custom range (2026-12-02):** 1 bar, Dec 2.
+- **Drag re-stack:** Price, Volume, RSI became Volume, RSI, Price. The panes are drawn in list order, with 4 tags in the right panes.
+- **Interval change:** after a box change to 1h, box and chart agreed (1h/1h) for 10 of 10 s.
+- **EMA:** EMA(50) add and remove returns to the default chips.
+- **90 s chart-server outage on BTC-USD 1m:**
+  - The note read "History unavailable, retrying…" with "Showing data held from 15:58" under it (shot `Z3B-1-outage+30s`).
+  - Studies held throughout at SMA 46,720.22 and RSI 54.97.
+  - After restart, history was re-read at +14.6 s (series 200), and the note cleared by +20 s.
+  - Before the outage, the legend showed no "—" at +2 s or +10 s on three new bars.
+- **Console:** 0 invalid_args and 0 out_of_scope (79 lines, `FINOS-console.log`).
+
+## Part B: BDOBB browser mode: PASS
+
+- **W1:** an in-chart switch to 5min made 1 series POST and 1 ta_snapshot, with no frame reload. The box followed to 5m, 5m stuck across a page reload, and a box change to 1d made the chart follow.
+- **AAPL card:**
+  - Name "Apple Inc." and the Apple logo are shown.
+  - symbol_meta: AAPL XNYS, calendar years 2025–2027, 7341 bytes, 0 URLs. MSFT likewise.
+- **Chips on 1d:** each matches C1.
+  - 1D: 1 bar, Dec 4; footer `1d · 2026-12-04 to 2026-12-04`.
+  - 5D: 4 bars, Dec 1–4.
+  - 1M: 20 bars, Nov 6–Dec 4.
+- **Drag re-stack:** Price, Volume, RSI became Price, RSI, Volume.
+- **B1:** BTC-USD 1m is live, with the socket going from 130 to 218 candles in 20 s.
+- **B3:** `AAPL,MSFT` survives reload.
+- **B4:** EMA add and remove are clean.
+- **B5:** Performance draws two lines (−2.51 and −8.32).
+- **Console:** 0 invalid_args and 0 out_of_scope in both runs.
+- **Harness note:** the first chips attempt (W10C after W3C on the same card) timed out because the layout editor left open by W3C covered the 1D chip. W10C passed when run on its own.
+- **Observation:** with the settings panel open on the W3C card, its Symbol field read "BTC-USD" while the host box and chart showed AAPL (shot `W3C-settings-open`). W1 had set BTC-USD on that card earlier. Seen once and not re-tested.
+
+## Findings
+
+1. **Defect: the footer goes stale after pan or zoom in a chip view.** After 1D, a drag right (showing Dec 3), wheel zoom (Dec 2–4) and a time-axis reset (Mar 4–Dec 4) all left the footer at `1d · 2026-12-04 to 2026-12-04`.
+2. **Defect (known minor, worse than described): you can't pan past the last bar in the 1D view.** Three of three drags did nothing.
+3. **Observation: the range chip survives an interval round trip.** 1d → 5m → 1d returns to the 1D one-bar view, so switching interval is not a way out of it.
+4. **Unchanged from run 9: the session_open tags overlap** when both Performance lines sit at 0.0%. On top of that, the left axis repeats "0.0%" and "−0.0%".
+5. **Observation (BDOBB, not re-tested): the settings Symbol field can show a stale symbol** (BTC-USD while the card shows AAPL).
+
+## Not measured
+
+- **Panning past the last bar after truly leaving the 1D view:** I did not find a way out of the chip view, as there is no clear button and the chip persists across an interval change.
+- **In-chart interval change in FINOS:** C5 measured a box change followed by the chart. The in-chart change followed by the box was measured only in BDOBB (W1).
+
+## Teardown
+
+Teardown status: complete.
+- Ran `down -v --remove-orphans` for browser mode, the stack and FINOS.
+- Removed 6 images: the four `:finoscheck` images and the two `finoscheck-workspace-*:local` images.
+- Deleted the stack, FINOS, widget and host exports, the widget logs, and the browser-mode cert, key and gateway-config. The FINOS console log was kept as `overnight-run-10-raw/FINOS-console.log`.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - All three repos and the FINOS ref clone are clean at the run heads (WIDGET c151aad, STACK f78d1a34, HOST a5cd3559, FINOS 688a52df).
+  - Funnel :18091 entry count 1.
+  - The secrets and IP scan of this report and `overnight-run-10-raw/` found nothing.
