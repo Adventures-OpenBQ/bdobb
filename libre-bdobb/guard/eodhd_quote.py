@@ -12,7 +12,7 @@ SOURCE_ROUTE = "/api/v1/equity/price/quote"
 FIELDS = {"open": "open", "high": "high", "low": "low", "previousClose": "prev_close",
           "volume": "volume", "change": "change", "change_p": "change_percent"}
 COLUMNS = [("symbol", "Symbol"), ("last_price", "Last price"), ("source", "Source"),
-           ("delay", "Feed delay"), ("last_timestamp", "Quote time (UTC)"),
+           ("delay", "Feed delay"), ("as_of", "Quote time (UTC)"),
            ("prev_close", "Previous close"), ("open", "Open"), ("high", "High"),
            ("low", "Low"), ("volume", "Volume"), ("change", "Change")]
 
@@ -26,7 +26,7 @@ def bind_widget(widgets):
     widget["description"] = "Latest available EODHD US equity or ETF snapshot, with the provider's quote timestamp."
     widget["data"]["table"]["columnsDefs"] = [
         {"field": field, "headerName": header,
-         "cellDataType": "text" if field in {"symbol", "source", "delay", "last_timestamp"} else "number"}
+         "cellDataType": "text" if field in {"symbol", "source", "delay", "as_of"} else "number"}
         for field, header in COLUMNS
     ]
 
@@ -43,6 +43,7 @@ def quote_row(symbol, raw):
         raise ValueError("Missing quote time or price")
     row = {"symbol": symbol, "last_price": price, "source": "EODHD", "delay": "15–20 min",
            "last_timestamp": datetime.fromtimestamp(stamp, timezone.utc).isoformat().replace("+00:00", "Z")}
+    row["as_of"] = datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     row.update({target: raw[key] for key, target in FIELDS.items() if finite(raw.get(key))})
     return row
 

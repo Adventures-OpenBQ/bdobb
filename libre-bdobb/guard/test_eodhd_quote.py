@@ -11,6 +11,7 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(row["last_timestamp"], "2024-12-06T21:00:00Z")
         self.assertEqual(row["source"], "EODHD")
         self.assertEqual(row["delay"], "15–20 min")
+        self.assertEqual(row["as_of"], "2024-12-06 21:00:00 UTC")
         self.assertEqual(row["prev_close"], 603.4)
         self.assertNotIn("bid", row)
 
@@ -24,7 +25,7 @@ class SnapshotTest(unittest.TestCase):
         quotes.bind_widget({"equity_price_quote_cboe_obb": widget})
         self.assertEqual(widget["endpoint"], "/openbb/eodhd-quote")
         self.assertEqual([c["field"] for c in widget["data"]["table"]["columnsDefs"]][:5],
-                         ["symbol", "last_price", "source", "delay", "last_timestamp"])
+                         ["symbol", "last_price", "source", "delay", "as_of"])
 
     def test_original_parameters_use_alternate_without_contacting_cboe(self):
         from http.client import HTTPConnection
