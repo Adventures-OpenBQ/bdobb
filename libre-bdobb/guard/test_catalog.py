@@ -136,6 +136,37 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(result['endpoint'],f'http://127.0.0.1:{self.servers[1].server_port}/openbb/earnings-release')
         self.assertEqual(result['params'][0]['optionsEndpoint'],'/openbb/earnings-release/reports')
 
+    def test_original_libre_page_and_desktop_receive_separate_catalogs(self):
+        original = {"x_earnings": {"endpoint": "/x/earnings", "params": [
+            {"paramName": "report", "optionsEndpoint": "/x/earnings_reports"}]}}
+        self.docs["/widgets.json"] = original
+        base = f"http://127.0.0.1:{self.servers[1].server_port}"
+        headers = {"Referer": base + "/", "Sec-Fetch-Site": "same-origin",
+                   "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty"}
+        for page in ("/", "/index.html", "/?page=summary"):
+            response, body = self.get(1, "/widgets.json", headers={**headers, "Referer": base + page})
+            self.assertEqual(json.loads(body), original)
+            self.assertEqual(response.getheader("Cache-Control"), "no-store")
+        for override in ({"Referer": base + "/openbb/earnings-release"},
+                         {"Referer": "https://other.example/"},
+                         {"Origin": "tauri://localhost"}, {"Sec-Fetch-Site": "same-site"},
+                         {"Sec-Fetch-Dest": "iframe"}):
+            response, body = self.get(1, "/widgets.json", headers={**headers, **override})
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.loads(body)["x_earnings"]["endpoint"], "/openbb/earnings-release/scorecard")
+
+    def test_native_discovery_still_requires_the_configured_token(self):
+        from secrets import token_urlsafe
+        config = guard.Config({"LIBRE_GUARD_TOKEN": token_urlsafe(24)})
+        original = self.servers[1].RequestHandlerClass
+        self.servers[1].RequestHandlerClass = guard.handler_for(config, config.views_port)
+        self.addCleanup(setattr, self.servers[1], "RequestHandlerClass", original)
+        headers = {"Referer": f"http://127.0.0.1:{self.servers[1].server_port}/",
+                   "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty"}
+        for path in ("/widgets.json", "/widgets.json?client=libre"):
+            self.assertEqual(self.get(1, path, headers=headers)[0].status, 401)
+        self.assertEqual(self.requested, [])
+
     def test_native_catalog_and_dated_scorecard_survive_adapter_discovery(self):
         upstream = {"x_earnings": {"type": "markdown", "endpoint": "/x/earnings",
                     "params": [{"paramName":"report","optionsEndpoint":"/x/earnings_reports"}]}}

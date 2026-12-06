@@ -221,6 +221,22 @@ def refusal(headers, config: Config, method: str = "GET") -> tuple[int, str] | N
     return None
 
 
+def local_page_catalog(headers):
+    """Identify discovery by the Libre page after the normal authorization checks."""
+    if (headers.get("Sec-Fetch-Site") != "same-origin"
+            or headers.get("Sec-Fetch-Mode") not in {"cors", "same-origin"}
+            or headers.get("Sec-Fetch-Dest") != "empty"):
+        return False
+    try:
+        page = urlsplit(headers.get("Referer", ""))
+    except ValueError:
+        return False
+    origin = f"{page.scheme}://{page.netloc}".lower()
+    return (page.scheme in {"http", "https"} and page.netloc.lower() == headers["Host"].lower()
+            and page.path in {"/", "/index.html"} and not page.fragment
+            and headers.get("Origin", origin).lower() == origin)
+
+
 class CatalogUnavailable(Exception):
     def __init__(self, status):
         self.status = status
@@ -412,7 +428,10 @@ def handler_for(config: Config, target_port: int):
             if eia_view:
                 headers = {k: v for k, v in headers.items() if k.lower() != "accept-encoding"}
                 headers["Accept-Encoding"] = "identity"
-            native_catalog = target_port == config.views_port and parse_qs(urlsplit(self.path).query).get("client") == ["libre"]
+            native_catalog = target_port == config.views_port and (
+                parse_qs(urlsplit(self.path).query).get("client") == ["libre"]
+                or (self.path == "/widgets.json" and local_page_catalog(self.headers))
+            )
             if self.command in {"GET", "HEAD"} and path in {"/apps.json", "/widgets.json"} and not native_catalog:
                 # A translated document has its own bytes and length, even for HEAD.
                 headers = {k: v for k, v in headers.items()
@@ -459,6 +478,9 @@ def handler_for(config: Config, target_port: int):
                         data = replacement
                         stripped = stripped | {"etag", "last-modified", "digest", "content-md5"}
                 self.send_response(response.status)
+                if native_catalog and path in {"/widgets.json", "/apps.json"}:
+                    stripped = stripped | {"cache-control"}
+                    self.send_header("Cache-Control", "no-store")
                 for name, value in response.getheaders():
                     if name.lower() not in stripped:
                         self.send_header(name, value)
