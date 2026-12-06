@@ -60,6 +60,7 @@ RUN --mount=type=bind,source=repairs,target=/build/repairs,readonly \
     sha256sum -c /build/repairs/imf/original.sha256; \
     cp -R /build/repairs/imf/overlay/. .; \
     sha256sum -c /build/repairs/imf/overlay.sha256; \
+    "$py" /build/repairs/richmond/install.py; \
     "$py" /build/repairs/core/apply.py; \
     "$py" /build/repairs/fallbacks-supplement/install.py; \
     "$py" /build/repairs/standalone-charts/apply.py; \
