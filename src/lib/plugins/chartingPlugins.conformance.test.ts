@@ -114,4 +114,13 @@ describe.skipIf(!ROOT)("charting-plugins packages in this host", () => {
     expect(resolvePluginType("live_chart")?.plugin.id).toBe("bdobb-kline-charts");
     expect(resolvePluginType("kline-live-chart")?.plugin.id).toBe("bdobb-kline-charts");
   });
+
+  test("KLineChart's second widget claims the delegated day_chart type, with the writes it binds", () => {
+    const resolved = resolvePluginType("day_chart");
+    expect(resolved?.plugin.id).toBe("bdobb-kline-charts");
+    expect(resolved?.widget.id).toBe("day_chart_kline");
+    expect(resolved?.widget.permissions).toEqual(expect.arrayContaining(["core:params:write", "core:state:write"]));
+    const binds = Object.fromEntries(Object.entries(resolved!.widget.model!.traits!).map(([name, t]) => [name, t.bind]));
+    expect(binds).toMatchObject({ meta: "meta", data: "data", symbol: "param:symbol", selected: "param:selected_symbol", view: "state" });
+  });
 });

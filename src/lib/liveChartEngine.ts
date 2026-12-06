@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTauri } from "@tauri-apps/api/core";
 import { useMemo } from "react";
+import { useDelegatedAddIn } from "./plugins/delegatedAddIn";
 import type { ResolvedPluginWidget } from "./plugins/manifest";
-import { usePluginRegistryStore } from "./plugins/registry";
 
 /**
  * What draws the Live Chart. In the native app it is the installed add-in that
@@ -12,6 +12,7 @@ import { usePluginRegistryStore } from "./plugins/registry";
  * nothing. Browser mode has no plugin host and draws with Lightweight Charts.
  */
 export const LIVE_CHART_TYPE = "live_chart";
+/** Shown in place of the Live Chart and the Day Chart when the add-in that draws them is not installed. */
 export const KLINE_MISSING_MESSAGE = "Install the KLineChart add-in (bdobb-kline-charts, from charting-plugins) in Settings → Plugins to draw this chart.";
 export const KLINECHART_CREDIT_URL = "https://klinecharts.com/";
 export const KLINECHART_CREDIT_LABEL = "Rendered by KLineChart";
@@ -26,14 +27,9 @@ export type LiveChartEngineChoice = {
 };
 
 export function useLiveChartEngine(): LiveChartEngineChoice {
-  // resolvePluginType's lookup, as selectors: the registry fills at startup and
-  // on install, and the card re-renders when the add-in arrives or leaves.
-  const handler = usePluginRegistryStore((s) => (Object.hasOwn(s.vizHandlers, LIVE_CHART_TYPE) ? s.vizHandlers[LIVE_CHART_TYPE] : undefined));
-  const plugin = usePluginRegistryStore((s) => (handler ? s.plugins.find((p) => p.id === handler.pluginId) : undefined));
+  const native = useDelegatedAddIn(LIVE_CHART_TYPE);
   return useMemo(() => {
     if (!isTauri()) return { key: "lightweight-charts", missing: false };
-    const widget = handler && plugin?.widgets.find((w) => w.id === handler.widgetId);
-    if (!plugin || !widget) return { key: "live-chart-missing", missing: true };
-    return { key: `${plugin.id}@${plugin.version}#${plugin.digest}`, addIn: { plugin, widget }, missing: false };
-  }, [handler, plugin]);
+    return native.missing ? { key: "live-chart-missing", missing: true } : native;
+  }, [native]);
 }

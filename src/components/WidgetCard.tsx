@@ -1390,6 +1390,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       const outputGroup=groupFor(card,groups,"selected_symbol");
       const conflict=!groupsDisabled && inputGroup && inputGroup.id===outputGroup?.id;
       return <DayChartRenderer backend={backend} params={query} refreshKey={attempt + refreshEpoch} onSnapshot={setSnapshotAt}
+        config={card.plugin?.config}
         selectionError={conflict?"Choose a different group for Selected symbol so chart selection does not replace the watchlist.":undefined}
         onReorder={readOnly ? undefined : (symbols)=>{void handleParamsUpdate(widget,{symbol:symbols},[]);}}
         onSelectSymbol={conflict?undefined:(symbol)=>{void handleCellClick({paramName:"selected_symbol",value:symbol,forceUpdate:false});}} />;

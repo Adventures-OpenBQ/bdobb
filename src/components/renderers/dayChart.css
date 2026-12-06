@@ -58,3 +58,9 @@
 .day-chart-reorderable { user-select: none; }
 .day-chart-reorderable .day-chart-top { cursor: grab; touch-action: none; }
 .day-chart-tile.day-chart-drop-target { outline: 2px dashed var(--accent, #329b7b); outline-offset: -3px; }
+
+/* The native Day Chart: the KLineChart add-in's frame, with the card's selection note above it. */
+.day-chart-addin { height:100%; min-height:0; display:flex; flex-direction:column; }
+.day-chart-addin-note { margin:0; padding:4px 10px; font-size:12px; color:var(--text-muted); border-bottom:1px solid var(--border); }
+.day-chart-addin-frame { flex:1; min-height:0; display:flex; }
+.day-chart-addin-frame > .widget-frame { flex:1; width:100%; height:100%; border:0; }

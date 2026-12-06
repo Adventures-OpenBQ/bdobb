@@ -1,9 +1,9 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useRef, useState } from "react";
-import {startDragEdgeScroll} from "../../src/lib/dragEdgeScroll";
-import type { DayQuote } from "../../src/hooks/useDayQuotes";
-import { dayLine, daySymbols, dayLayout, dayScale, type DayTile } from "../../src/lib/dayChart";
+import {startDragEdgeScroll} from "../../lib/dragEdgeScroll";
+import type { DayQuote } from "../../hooks/useDayQuotes";
+import { dayLine, daySymbols, dayLayout, dayScale, type DayTile } from "../../lib/dayChart";
 import "./dayChart.css";
 
 const price = (value: number | null) => value === null ? "—" : value.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});

@@ -1,4 +1,0 @@
-/* Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only. */
-/* SPDX-License-Identifier: AGPL-3.0-only */
-#root { background: var(--bg-card); color: var(--text); font: 13px system-ui, sans-serif; }
-.day-chart-footer button { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }

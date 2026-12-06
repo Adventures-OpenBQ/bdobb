@@ -23,7 +23,7 @@ asks. The app does not offer a way to hide it.
 
 ## KLineChart (add-in)
 
-In the native app, Live Chart cards are drawn by the **KLineChart add-in**
+In the native app, Live Chart and Day Chart cards are drawn by the **KLineChart add-in**
 (`bdobb-kline-charts`, from charting-plugins), with **KLineChart**,
 Copyright (c) 2019 lihu, <https://klinecharts.com/>, licensed under the Apache
 License 2.0. KLineChart contains code derived from Lightweight Charts, so its

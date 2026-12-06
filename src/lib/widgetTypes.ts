@@ -54,6 +54,7 @@ export const KNOWN_UNRENDERED_TYPES: ReadonlySet<string> = new Set<string>();
  * reference conformance check counts them as drawn), but where the add-in host runs, the add-in that claims
  * one draws it; without that add-in the card asks for it. chart-vegalite: the Vega add-in from charting-plugins;
  * the web edition, which has no add-in host, keeps its Plotly conversion. live_chart: the KLineChart add-in;
- * the web edition keeps Lightweight Charts.
+ * the web edition keeps Lightweight Charts. day_chart: the same KLineChart add-in's second widget; the web edition
+ * keeps its SVG strip.
  */
-export const DELEGATED_TYPES: ReadonlySet<string> = new Set(["chart-vegalite", "live_chart"]);
+export const DELEGATED_TYPES: ReadonlySet<string> = new Set(["chart-vegalite", "live_chart", "day_chart"]);
