@@ -320,6 +320,17 @@ describe("guest traffic", () => {
     expect(s.sent("push")).toHaveLength(2);
   });
 
+  // ON-7 D8, as upstream PluginFrame: what the frame already holds (seeded, echoed or pushed) is not sent again.
+  test("pushTraits sends only the traits that differ from what the frame holds, its own echoed writes included", () => {
+    const s = setup({ initialTraits: { data: [1], params: { interval: "1d" } }, writable: ["params"], onWrite: (w) => w });
+    s.start();
+    s.send({ t: "write", traits: { params: { interval: "5m" } } });
+    s.handle.pushTraits({ data: [1], params: { interval: "5m" } });
+    expect(s.sent("push")).toEqual([]);
+    s.handle.pushTraits({ data: [2], params: { interval: "5m" } });
+    expect(s.sent("push")).toEqual([{ t: "push", traits: { data: [2] } }]);
+  });
+
   test("setScheme posts the mode, including one set before the handshake", () => {
     const s = setup();
     s.handle.setScheme("light");

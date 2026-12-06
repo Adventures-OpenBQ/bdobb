@@ -160,7 +160,9 @@ describe("PluginRenderer", () => {
     send({ t: "loaded", exports: [] });
     rerender(<PluginRenderer {...props} effectiveParams={{ symbol: "MSFT" }} />);
     expect(container.querySelector("iframe")).toBe(frame);
-    expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "MSFT" }, capabilities: ["bound:symbol", "core:default", "core:ui:notify"] } });
+    // The link is in the capabilities the frame loaded with; a push carries only what changed (ON-7 D8).
+    expect(sent("load")[0]).toMatchObject({ state: { capabilities: ["bound:symbol", "core:default", "core:ui:notify"] } });
+    expect(sent("push").at(-1)).toEqual({ t: "push", traits: { params: { symbol: "MSFT" } } });
   });
 
   test("a theme change reaches the running frame without remounting it", async () => {
@@ -332,6 +334,16 @@ describe("PluginRenderer", () => {
       expect(container.querySelector("iframe")).toBe(frame);
       expect(sent("dispose")).toEqual([]);
       expect(sent("load")).toHaveLength(1);
+    });
+
+    // ON-7 D8 (BDOBB browser mode): the frame writes its state, then its params. The host's render for the state
+    // write pushed EVERY trait, so params it had not yet heard the frame change went back as the frame's new value,
+    // and Art's Charts followed them as a host edit (its interval reverted). Upstream pushes only what changed.
+    test("a state change pushes the state alone, not params the frame already holds", async () => {
+      const ui = (c: DashboardCard) => <PluginRenderer widget={widgetDef} data={[1]} card={c} resolved={rw} effectiveParams={{ symbol: "AAPL" }} />;
+      const { rerender } = await running(ui(rwCard));
+      rerender(ui({ ...rwCard, plugin: { ...rwCard.plugin, state: { s: 2 } } }));
+      expect(sent("push").at(-1)).toEqual({ t: "push", traits: { state: { s: 2 } } });
     });
 
     test("the settings form draws into the card's settings host and writes {config}", async () => {

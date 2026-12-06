@@ -294,8 +294,13 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
   window.addEventListener("message", onWindowMessage);
 
   return {
-    pushTraits(next) {
+    pushTraits(all) {
       if (ended) return;
+      // Only what differs from what the frame holds, as upstream PluginFrame: a render for one trait must not
+      // re-send another the frame has since written (ON-7 D8, a reverted interval).
+      const next = Object.fromEntries(Object.entries(all).filter(([name, value]) =>
+        value !== traits[name] && JSON.stringify(value ?? null) !== JSON.stringify(traits[name] ?? null)));
+      if (!Object.keys(next).length) return;
       Object.assign(traits, next);
       if (running) post({ t: "push", traits: next });
       else held = { ...held, ...next };
