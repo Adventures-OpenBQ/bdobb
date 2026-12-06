@@ -1001,3 +1001,132 @@ Shots: `N4-AAPL-1d.png`, `N4-AAPL-1w.png`, `N4-AAPL-1M.png`, `N4-AAPL-5m.png`.
 - STACK is clean at 5274d552 and the FINOS clone at 688a52df.
 - WIDGET's branch moved to 706c3ecf during the run (another session) and its tree is clean. This run's package and the vendored copy are from df87809.
 - The Funnel still points at port 18091.
+
+
+# Overnight live run 2 (2026-12-06, Sunday, 07:53–09:20 UTC)
+
+Heads under test: WIDGET d01a3d2, STACK 77c789c2, HOST 584156d1, FINOS 688a52df. Everything was built from `git archive` of those heads. The widget package was built at 02:48:04, after the d01a3d2 commit at 02:46:02. plugin_check passed with digest `sha256-VDZUutaZ7wdn-_cLlgdfXK5CT7163_uem0esfo0ra3Q`, which was pinned, approved, enabled and granted. FINOS ran on fresh volumes, and each item used a new dashboard and card.
+
+During the run, WIDGET HEAD moved to 630f648 (2eabba3, dc14d64, 630f648), committed by another session. Those commits were not tested.
+
+Shots are in `shots-overnight-2/` and raw answers in `overnight-run-2-raw/`. For each history item, the raw folder holds the card's `op: series` request and its response, plus the chart server's own answer to the same query. Those answers are `*-server-*.json`, fetched inside the stack.
+
+## Part A: FINOS
+
+**A1: PASS.**
+- Chart 1d → 5min: the box reads `5m` after 8 s.
+- Typed `1d` in the box: per-second readings over 10 s were `1d/5m` and then `1d/1d` nine times. Still 1d after a reload.
+- Chart → 15min: the box read `15m/15m` at every second for 15 s, with no ping-pong. Still 15m after a reload.
+
+**A2: FAIL.**
+- The first shot, at 6 s, already has a full year of bars. The header price shows.
+- The last bar is Saturday **Dec 5**: O=H=L=C 345.10, Vol 1. The footer says "last bar Dec 5 EST". Friday Dec 4 (345.87, 34M) comes just before it.
+- The card's history answer (`A2-AAPL-1d-series-01.json`) ends on Dec 4, and so do the server's GET and POST.
+- The stub comes from the stream. The first `arts_chart_ws` frame is a candle snapshot holding one candle at time 1796428800 (Dec 5 00:00 UTC) with volume 1.0 (`A2-AAPL-1d-stream-frames.json`).
+- Cause: defect D1. The 9190d54 filter needs an exchange calendar, and the card never gets one.
+
+**A3: PASS on 3/3 loads.** Each load made series ×1, ta_snapshot ×1, ta_registry ×1 and symbol_meta ×1. All three answers had 1536 bars, from 12-01 00:00 to the current bar, with no gaps or duplicates.
+
+**A4: Mixed.** The card was BTC-USD 1m. The chart server was stopped for 90 s after 5 min.
+- Kept during the outage: the bars, the right edge and the header. The header kept describing the last drawn bar (03:10, Vol 1.1M at +20 s and +80 s). The footer read "last bar 03:10 EST".
+- **SMA(20) and RSI(14) vanished** during the outage. Their readings showed "—" and the RSI pane emptied (D2).
+- Recovery: no gap and no duplicate. Candle frames from 08:20 to 08:28 have no missing minute. The reconnect snapshot covered 07:53–08:27, across the 08:25:49–08:27:20 outage (A4c).
+- The view followed the live edge: 03:12 at +30 s, then 03:13.
+- The card made exactly one history read during the outage, a 502 at stop time. It made **none after recovery**. "History unavailable, retrying: the data connection could not be reached" stayed on screen for 90 s or more while the card read Live (D3).
+- Scrolled back (second pass): the range was kept during the outage. After recovery the view re-zoomed: the empty margin on the left was gone and the bar spacing changed (D4).
+- Shots: `A4-{live,back}-{t-10s,t+20s,t+80s,recovery+30s,recovery+90s}`, `A4c-*`.
+
+**A5: PARTIAL.**
+- Setup: the chart server was stopped and the page reloaded, so the card mounted with the server down. The server was started again 20 s later.
+- During the outage the card showed only "Disconnected" with empty readings. **The "History unavailable, retrying" note never appeared.**
+- History was drawn 11–12 s after the upstream returned (series read at +11 s, HTTP 200).
+- The studies came back wrongly laid out, and were still wrong at 90 s:
+  - RSI was drawn inside the price pane on a 0–400 scale, so the price was flattened.
+  - Volume had its own pane with a second time axis.
+  - The SMA and RSI chips were missing, and the card read "2 series" (D5, `A5-1-upstream-back-90s.png`).
+
+**A6: PARTIAL.**
+- Performance anchors on AAPL 5m:
+  - `Q-1` resolves (reads −2.40).
+  - `T@14:00` is accepted with no refusal. It reads "—", because 14:00 today is after the last bar.
+  - `session_open` shows **anchor "session_open" does not resolve** (D1).
+- On BTC-USD, `session_open` is refused with that same note, which is the expected PASS.
+- Range dialog: its hint lists `now-5d`, `T-1mo`, `session_open`, `Q-1`, an ISO date and `today-7d .. today`.
+  - Five apply, giving footers 12-01, 11-06, 07-01 (with "Range limited to 2026-07-14 at this interval"), 11-02 and 11-29, each "to 2026-12-06".
+  - `session_open` gives "not a date" and Apply stays disabled on AAPL (D1).
+
+**A7: PARTIAL.** The viewport was 1400×900 and the FINOS card was resized to 329×410, about BDOBB's 10×14 card, since FINOS has no 10×14 unit. The price was changed to Line (Change → Line), and P1 was dragged below P3. The editor then listed P1 Volume, P2 RSI, P3 Line.
+- The price pane was never the one hidden; volume and RSI went first.
+- With the pills off, the status bar says "1 pane hidden: card too small" at heights 340, 300 and 260. At 250 it says "2 panes hidden".
+- The time axis was byte-identical before hiding and after the pane returned (md5 9a4197fbdc both times).
+- The dragged scale stayed after a resize. My drag landed on the RSI scale, not the price scale; that scale stayed squashed (`A7-9`, `A7-10`).
+- **The price line is still drawn at the top**, although its chip reads P3·R and the editor lists it last (D7, `A7-2-big-line-price-bottom.png`).
+
+**A8: PASS.**
+- EMA(50) add and remove: the chips after removal were identical to the default set.
+- `AAPL,MSFT` + Performance: two lines on the left % scale, with tags 9.0% and −9.0%. They are still there after a reload.
+- Today's BTC 1d bar on the card was O 43,019.67, H 44,387.29, L 42,935.33. The server at the same time gave the same values. The close was live: 43,966.79 on the card against 43,958.62 two minutes later on the server.
+- invalid_args or out_of_scope across the whole console log: 0.
+
+**A9: PASS.**
+- BTC-USD 1d has a 2026-12-05 bar on both the card and the server: O 45,358.29, C 43,018.34, 84.4B.
+- After the outages, I made six 5m answers: the first load and 5 reloads. All six end at the current 5-minute bar (08:45, then 08:50), with a largest gap of 5 min and zero duplicates. None ends early.
+
+## Part B: BDOBB browser mode
+
+Browser mode came up in about 15 minutes, following the setup of the 2026-12-05 evidence doc:
+- `pnpm build:web` with an existing wasm-bindgen 0.2.128, `PREVIEW_CHARTS=true` and `createPreviewServer` in process.
+- A synthetic session and the stack's own funnel-gateway, run with its own settings on loopback port 18191, not 18091.
+- A TLS pipe on loopback port 10000, and two `.test`/`ts.net` names mapped to loopback in headless Chromium.
+- The test wrote no repo files and did not touch Tailscale or the Funnel.
+
+**B1: PASS.** The card drew BTC-USD 1m with price, SMA, volume and RSI and read Live. 138 candle frames arrived in 30 s, then 225 by 50 s.
+
+**B2: FAIL.** The in-chart change to 5min does not stick. At 2.5 s through 15 s the chart and the box both still read 1d, and after a reload too. The 5m socket was closed before it connected, the frame was reloaded, and there were 10 `series` POSTs in 21 s (D8). The host box changing it back could not be tested.
+
+**B3: PASS.** The chart draws AAPL and the box keeps `AAPL,MSFT`, also after a reload.
+
+**B4: PASS.** EMA(50) adds to P1 and the Studies box gains `ema:period=50`. Removing it brings back the original chips and Studies value.
+
+**B5: PASS.** Two Performance lines on the left % scale, with tags 9.0% and −9.0%.
+
+**B6: Mixed.**
+- Removing Volume with its × chip works.
+- At a height of 200, RSI hides and its chip reads "hidden: card too small". At 530 it comes back with the same time axis (md5 equal).
+- **The scrolled-back view is NOT kept across a reload.** The axis md5 was 1ac5…, then 709a… after scrolling, then 1ac5… again after the reload, which is the default range.
+
+## Defects
+
+- **D1 (STACK): no exchange for the card.** The chart server answers `op: symbol_meta` with `[]` every time (`v12/arts-charts/source/server/arts_charts/query.py:52-55`, marked "shortcut"). live-grid's `/symbol_meta` has no `asset` field either (`live-grid/app/main.py:652-659`). As a result `exchangeFor` returns null and the calendar is null. That leads to:
+  - The 9190d54 closed-day filter is skipped (`ArtsChartsRenderer.tsx:777`), so the Saturday AAPL stub stays.
+  - `session_open` is refused for AAPL, both as a Performance anchor and as a range end.
+  - The header shows no name or logo.
+- **D2 (WIDGET):** during a chart-server outage, the SMA and RSI lines and their readings disappear.
+- **D3 (WIDGET):** after recovery, history is not read again for at least 90 s, and the "History unavailable, retrying" note stays up while the card reads Live.
+- **D4 (WIDGET):** a scrolled-back view is re-zoomed when the stream recovers.
+- **D5 (WIDGET):** a card that mounts during an outage comes back with RSI in the price pane, the price flattened, and a second time axis. Untested commit 2eabba3 ("the study registry read gives up after 30 s") may be related.
+- **D6 (WIDGET):** the "History unavailable" note does not show while history fails at mount.
+- **D7 (WIDGET):** the price is still drawn at the top after the layout editor moves it to P3.
+- **D8 (BDOBB browser mode):** an in-chart interval change is reverted to the box's value.
+
+Also seen (not defects for this brief):
+- Changing params during setup reads the same `series` twice (AAPL 1d and BTC 1d). A steady load reads it once.
+- 1m history volume is still mostly 0 with occasional bursts (N2).
+- B6's reload resets the view; whether it should be kept is for you to decide.
+
+## Not measured
+
+- A4: duplicates were checked from the stream data, not from drawn pixels; the wheel zoom anchored away from the live edge.
+- A7 was run on a FINOS card of about 10×14 size, not a BDOBB card.
+
+## Teardown
+
+Teardown is done:
+- Zero finoscheck containers, volumes and images remain.
+- The stack, FINOS and host exports, the build folders and the TLS key are deleted.
+- `bm/` keeps the driver (`bm.mjs`), its run log and the console log, with no secrets.
+- The Funnel still points at 18091.
+
+At the end of the run all three repos were clean, but other sessions had moved their HEADs: WIDGET to 630f648, STACK to b0f3fb99 and HOST to f3518d94. None of those commits were tested.
+
+Controller note: the three widget commits named above as untested (2eabba3, dc14d64, 630f648) are batch ON-5 of the same overnight work. They are packaged but have had no live run.
