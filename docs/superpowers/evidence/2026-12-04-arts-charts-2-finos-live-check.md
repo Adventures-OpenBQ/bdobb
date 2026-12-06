@@ -1198,3 +1198,108 @@ Teardown is done:
 - A scan of the outputs found zero secrets and zero IP addresses.
 
 At the end of the run all three repos were clean. Other sessions had moved WIDGET to affa445 and HOST to 3db5494c; neither was tested. STACK was still at b0f3fb99.
+
+
+# Live run 4: D1–D8 fix check (2026-12-06, 13:05–13:58 UTC)
+
+Heads: WIDGET 9863921, STACK 0838f52d, HOST 5c456ae7, FINOS 688a52df.
+
+All four were built from `git archive` of those exact shas:
+- Every build exited 0: widget `build:plugin`, the four stack images, FINOS web and api, and HOST `build:web`.
+- plugin_check passed with digest `sha256-fYVd0uj7tLGE7WkDWXLFltzEqiD4jbKNJtk7gSblCkQ`, which was pinned, approved, enabled and granted.
+- FINOS and the stack ran on fresh volumes, and every item used a new dashboard and card.
+- Browser mode used the kept `bm/` driver with the run 2 setup.
+
+Shots are in `shots-overnight-4/` and raw files in `overnight-run-4-raw/`. The raw files are the step logs, the `series` and `symbol_meta` bodies, the V2 stream frames and the BDOBB console and socket logs.
+
+Result: D1–D8 all pass. There is one new defect, N1, which brings D1's symptom back when the card mounts during an outage.
+
+## Verdicts by defect
+
+- **D1: PASS.**
+  - AAPL 1d ends on the Dec 4 (Friday) bar, with no Saturday stub.
+  - The header shows "Apple Inc." and the logo.
+  - The `symbol_meta` answer for AAPL is `{symbol, asset:"us", name, logo_url}`. `logo_url` is a `data:image/png;base64` URI (4,646 chars), and no `http(s)` URL appears in any answer.
+  - BTC-USD answers `asset:"crypto"` with `logo_url:null`. ES=F and EURUSD=X answer `{symbol}` only, with no exchange, and both cards draw.
+  - Timing:
+    - Cold, the frame mounted at 13:08:10 and the answer came at 13:08:12.07, about 2 s. The request itself took about 1 s, sent 13:08:11 and answered 13:08:12.
+    - Warm (reload), the answer came 74 ms after the first request.
+- **D2: PASS.** At t−5 s the readings were SMA 46,627.66 and RSI 53.40. They were identical at t+20 s and t+80 s, and the RSI pane stayed drawn (`V2-t+80s`).
+- **D3: PASS.**
+  - The server was restarted at 13:22:45, and the first `series` read was at 13:23:00 (+14.7 s), status 200.
+  - "History unavailable, retrying…" showed during the outage and cleared between +15 and +20 s.
+  - The stream showed no missing minutes from 13:16 to 13:24, and the drawn bars had no duplicates.
+  - Today's 1d volume on the card is 51.33B, read from the axis label; the server says 51,330,150,400. It is not double counted.
+- **D4: PASS.**
+  - The axis md5 when scrolled back (bf53085039) is the same at +30, +90 and +175 s, and the edge bars stayed at 08:21 .. 16:23.
+  - The md5 differed only during the outage (4abca202bc), because the footer gained a "last bar" line. The edges were unchanged.
+- **D5: PASS.** In V3 the card mounted with the server down.
+  - `ta_registry` was retried with backoff: 13:28:04 502, :06 503, :10 503, :18 502, then :34 200 (server started 13:28:23).
+  - From +30 s on, RSI sits in its own pane on 0–100, there is one time axis, and all four chips show with "4 series".
+- **D6: PASS.** "History unavailable, retrying: the data connection could not be reached" showed from +2 s through the 20 s outage (`V3-1-outage-20s`).
+- **D7: PASS (wording).**
+  - The grips read "Renumber P1/P2/P3", and the editor note says "Dragging a grip renumbers panels; where a panel is drawn is set by its Dimensions."
+  - After moving P1 below P3, the list reads P1 Volume, P2 RSI(14), P3 Price (Candlestick, SMA(20)), and the chips read P1·R Volume, P2·R RSI(14), P3·R Candlestick and SMA(20).
+  - The price is still drawn on top, which the note now says is expected. All of this is the same after a reload.
+- **D8: PASS** (BDOBB, W1).
+  - After the in-chart change to 5min, the box and chart both read 5m at 2.5 s and 15 s, and 5m after a reload. There was 1 `series` POST in the first 20 s.
+  - The host sent one message carrying `params` during the change: `{"t":"echo","traits":{"params":{"symbol":"BTC-USD","interval":"5m"}}}`. There were zero frame document loads, so the frame was not reloaded.
+  - Typing 1d in the host box sent one `{"t":"push",…"interval":"1d"}`, and the chart followed.
+
+## Verdicts by item
+
+- **V1: PASS, with a note.** `session_open` on AAPL is accepted, both as a Performance anchor (no refusal) and as a range end. On BTC-USD it is refused: the chip reads `anchor "session_open" does not resolve`, and the range dialog greys out Apply with "not a date".
+  - Note: on this Sunday, AAPL `session_open` resolves to Mon Dec 7 09:30, which is in the future. The range end shows `2026-12-07T09:30`, and the Performance line is empty, reading "—". This was not judged a defect; it needs a decision.
+- **V2: PASS** (D2–D4 above).
+- **V3: PASS** for D5 and D6, but see N1.
+- **V4: PASS** (D7 above).
+- **V5: PASS.**
+  - A1: after the in-chart change to 5m, the box follows. Then box 1d drives the chart to 1d within 1 s with no ping-pong, and holds after a reload. Chart 15m follows for 15 s and after a reload.
+  - EMA(50) add and remove left the chips identical to the default.
+  - `AAPL,MSFT` Performance draws two lines on the left scale (9.38 and −8.90) and survives a reload.
+  - The console shows 0 invalid_args and 0 out_of_scope.
+- **V6: the host never gave up within 5 min.**
+  - With the server stopped for 300 s, the card held "History unavailable, retrying…" and "Disconnected" the whole time, and never showed a stale or closed state.
+  - The socket reopened every 15 s, `ta_snapshot` was retried every 60 s and `series` at +2 min.
+  - After the start, `series` returned 200 at +15 s and the note cleared by +30 s.
+- **W1: PASS** (D8 above).
+- **W2: PASS from the host side, FAIL from inside the frame.**
+  - Setting `iframe.src = iframe.src` on the host gave a second handshake (`t:"load"`), the four reads, and the card drew (`W2B-host-frame-reload`).
+  - Calling `location.reload()` inside the plugin frame got a 403, and Chrome blocked the error page because of `frame-ancestors 'none'`. The host then removed the iframe and the card read "Not responding" with no recovery in 25 s (`W2-frame-reloaded`).
+  - This is the path DevTools "Reload frame" would take. The `/plugin-shell` route is at `host-src/web/server.mjs:371`. Which earlier check returned the 403 was not traced.
+- **W3: PASS.**
+  - B1: BTC-USD 1m is Live, with one socket and 239 candle frames after 50 s.
+  - B3: AAPL,MSFT draws, before and after a reload.
+  - B4: EMA(50) add and remove leaves the chips the same as before.
+  - B5: Performance draws two lines.
+  - The AAPL header shows "Apple Inc." and the logo as a `data:image/png` URI.
+  - The console shows 0 invalid_args and 0 out_of_scope.
+
+## New defect
+
+- **N1: `symbol_meta` is never retried after a failure at mount.**
+  - In V3, `symbol_meta` returned 502 at 13:28:04 and was never asked again. After recovery the AAPL card had no name or logo (an "A" placeholder).
+  - Without an exchange, the card drew the Saturday "1d @ Dec 5" stub (O=H=L=C 345.10, Vol 1), with SMA and RSI reading "—" (`V3-2-recovery+120s`). That is D1's symptom again.
+  - Cause: `widget-src/client/src/components/renderers/ArtsChartsRenderer.tsx:1602-1629`. The catch (1620-1623) sets meta to null, and the effect depends only on `[backend, symbol, widget.id]`, so nothing re-runs it. `ta_registry` now has a retry, but this read does not.
+
+## Minor observations
+
+- In W1, a stale 5m `series` result (id 6) reached the frame 70 ms after the 1d push. The chart stayed on 1d, so it did no harm.
+
+## Not measured
+
+- The cold symbol_meta timing is taken from the frame's first console line, not an instrumented mount mark.
+- D4 bar spacing was compared by axis md5 and edge bars only. The edge bars show time of day without a date.
+- The D2 SMA line was not checked by eye during the outage at that zoom. Its reading held.
+- The cause of the W2 403 was not traced.
+- The DST and holiday behaviour of `session_open` was not exercised.
+
+## Teardown
+
+Teardown is done:
+- `down -v --remove-orphans` ran for the gateway, the stack and FINOS. Zero finoscheck containers, volumes and images remain, including the `finoscheck-workspace-*:local` images.
+- The stack, stack-src, widget-src, host-src and finos folders and the widget logs are deleted, as are `bm/key.pem`, `bm/cert.pem` and `bm/gateway-config`.
+- A scan of this report and the 54 raw files found zero secrets (7 checked: the gateway, chart and OpenBB values and the admin password) and zero IP addresses.
+- The repos are clean and at the tested heads: WIDGET 9863921, STACK 0838f52d, HOST 5c456ae7.
+- `tailscale funnel status` still shows :18091. The FINOS ref clone is kept.
+- The kept `bm/bm.mjs` driver gained four steps: W1 instrumentation (a frame-load and MessagePort `params` log), W2, W2B and W3H.
