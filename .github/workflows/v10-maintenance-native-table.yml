@@ -1,0 +1,126 @@
+name: V10 maintenance native AMD64 table qualification
+on:
+  push:
+    branches: [codex/v10-maintenance-native-table-20261205]
+permissions:
+  contents: read
+concurrency:
+  group: v10-maintenance-native-table-20261205
+  cancel-in-progress: false
+jobs:
+  native-amd64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: Adventures-OpenBQ/bdobb
+          ref: f4bcbaee1d63740b95ef3d24c6d78346b3c44dce
+          path: source
+          persist-credentials: false
+      - name: Assert native host and exact unchanged source/fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          test "$(uname -m)" = x86_64
+          test "$(docker info --format '{{.Architecture}}')" = x86_64
+          uname -a > evidence/host.txt
+          docker info --format '{{.OSType}} {{.Architecture}}' > evidence/docker-host.txt
+          test "$(git -C source rev-parse HEAD)" = f4bcbaee1d63740b95ef3d24c6d78346b3c44dce
+          git -C source archive --format=tar HEAD > evidence/source.tar
+          echo 'a660f104781cc72ddbb7040993236fdf9528a3e573deb2a39d7952274b0b9fe4  evidence/source.tar' | sha256sum -c -
+          echo '264b51b38d98ee429f06c8fcce0720606b309742cf88679b92fa9aca0c4ca5db  harness/.github/qa/v10-maintenance-native/currency-runtime.mjs' | sha256sum -c -
+          echo 'e3a9e2cd0cd5d96d8be057f2084f14566180b5f89f09ff913b6ffaa3784a2fe4  source/deploy/table-service/Dockerfile' | sha256sum -c -
+          mkdir context
+          tar -xf evidence/source.tar -C context
+          cp harness/.github/qa/v10-maintenance-native/source.json context/.table-source.json
+      - name: Build locked service on native x86-64
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --build-arg BDOBB_SOURCE_REVISION=f4bcbaee1d63740b95ef3d24c6d78346b3c44dce --build-arg BDOBB_SOURCE_TREE=7a7a9670c467f34058b1392017d9671b0a3af74e --file context/deploy/table-service/Dockerfile --iidfile evidence/image.id --tag v10-table-native:qualification context 2>&1 | tee evidence/build.log
+          docker image inspect --format '{{.Id}} {{.Architecture}} {{.Config.User}}' v10-table-native:qualification > evidence/image.txt
+          test "$(docker image inspect --format '{{.Architecture}}' v10-table-native:qualification)" = amd64
+          test "$(docker image inspect --format '{{.Config.User}}' v10-table-native:qualification)" = 10001:10001
+      - name: Fingerprint actual runtime without changing worker limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -i --network none --user 10001:10001 --entrypoint node v10-table-native:qualification --input-type=module - < harness/.github/qa/v10-maintenance-native/runtime-fingerprint.mjs > evidence/runtime-fingerprint.json
+      - name: Run original currency and contained-worker acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          own="v10-native-table-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() { docker rm --force "$own" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          timeout 180s docker run --rm -i --network none --user 10001:10001 --name "$own" --label "walk.owner=$own" --entrypoint node v10-table-native:qualification --input-type=module - f4bcbaee1d63740b95ef3d24c6d78346b3c44dce < harness/.github/qa/v10-maintenance-native/currency-runtime.mjs 2>&1 | tee evidence/runtime.log
+          test -z "$(docker ps -aq --filter "label=walk.owner=$own")"
+          printf '%s\n' 'Owned runtime container removed; no ports or provider credentials used.' > evidence/cleanup.txt
+      - name: Run V10 aggregation and chart-coordinate acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'dc00d623ee3669778bca3e20f48872d3e383383929571bdf791e72a3b1b822ef  harness/.github/qa/v10-maintenance-native/changed-fields.mjs' | sha256sum -c -
+          own="v10-changed-table-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() { docker rm --force "$own" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          timeout 180s docker run --rm -i --network none --user 10001:10001 --name "$own" --label "walk.owner=$own" --entrypoint node v10-table-native:qualification --input-type=module - f4bcbaee1d63740b95ef3d24c6d78346b3c44dce < harness/.github/qa/v10-maintenance-native/changed-fields.mjs 2>&1 | tee evidence/changed-fields.log
+          test -z "$(docker ps -aq --filter "label=walk.owner=$own")"
+          printf '%s\n' 'Both owned fixture containers removed; no ports or provider credentials used.' > evidence/cleanup.txt
+      - name: Run V10 maintenance empty-schema and fiscal snapshot parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'f175924eaa28c3cf9fbc3b52197da5815278e2be933984332f92dca5dd35378a  harness/.github/qa/v10-maintenance-native/table-parity.mjs' | sha256sum -c -
+          echo '49f467fb7caa3cae3d93542a0f8a5ea217d581fdefb3660596b43596fa574c04  harness/.github/qa/v10-maintenance-native/income-snapshot.json' | sha256sum -c -
+          own="v10-maintenance-parity-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() { docker rm --force "$own" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          timeout 240s docker run --rm --network none --read-only --user 10001:10001 --name "$own" --label "walk.owner=$own" --cap-drop ALL --security-opt no-new-privileges --memory 2g --cpus 2 --pids-limit 128 --tmpfs /tmp:rw,nosuid,nodev,noexec,size=256m,mode=1777 --mount "type=bind,source=$PWD/harness/.github/qa/v10-maintenance-native,target=/qa,readonly" --entrypoint node v10-table-native:qualification /qa/table-parity.mjs f4bcbaee1d63740b95ef3d24c6d78346b3c44dce 2>&1 | tee evidence/table-parity.log
+          test -z "$(docker ps -aq --filter "label=walk.owner=$own")"
+          printf '%s\n' 'All owned fixture containers removed; no ports or provider credentials used.' > evidence/cleanup.txt
+      - name: Encrypt exact image for independent owner-held archive privacy review
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker image save -o evidence/image.tar v10-table-native:qualification
+          sha256sum evidence/image.tar > evidence/image.sha256
+          echo '7fac798d0e741089f7cede278dcfd7d877969c46d76c1461422ad59e721db62f  harness/.github/qa/v10-maintenance-native/review-recipient.json' | sha256sum -c -
+          node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).publicCertificatePem)' harness/.github/qa/v10-maintenance-native/review-recipient.json > "$RUNNER_TEMP/review-recipient.pem"
+          openssl cms -encrypt -aes-256-gcm -binary -in evidence/image.tar -out evidence/image.tar.cms -outform DER "$RUNNER_TEMP/review-recipient.pem"
+          sha256sum evidence/image.tar.cms > evidence/ciphertext.sha256
+      - name: Preserve authenticated ciphertext only after completed encryption
+        if: success()
+        uses: actions/upload-artifact@v5
+        with:
+          name: v10-maintenance-encrypted-image-${{ github.run_id }}
+          path: |
+            evidence/image.tar.cms
+            evidence/ciphertext.sha256
+            evidence/image.sha256
+          retention-days: 7
+          if-no-files-found: error
+      - name: Preserve bounded qualification receipts
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: v10-native-table-${{ github.run_id }}
+          path: |
+            evidence/host.txt
+            evidence/docker-host.txt
+            evidence/image.id
+            evidence/image.txt
+            evidence/build.log
+            evidence/runtime-fingerprint.json
+            evidence/runtime.log
+            evidence/changed-fields.log
+            evidence/cleanup.txt
+            evidence/table-parity.log
+          retention-days: 7
+          if-no-files-found: warn
