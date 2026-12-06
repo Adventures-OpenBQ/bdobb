@@ -9,6 +9,7 @@ import {
   MAX_PENDING_COMMANDS,
   MISSED_PINGS,
   PING_INTERVAL_MS,
+  RECOVERY_LIMIT,
   VIOLATION_LIMIT,
 } from "./limits";
 import {
@@ -61,6 +62,7 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const pendingExports = new Map<number, { member: string; settle: (r: ExportResult) => void }>();
   const violations: number[] = [];
+  const recoveries: number[] = [];
   let port: MessagePort | null = null;
   let ended = false;
   let loadSent = false;
@@ -145,7 +147,13 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
   // itself comes from its opaque origin, which the web server's cross-site guard refuses, so the old document is
   // gone and no ready comes. The host's own navigation is same-origin and served; its ready re-handshakes as any
   // reload does, and counts toward the same violation limit.
+  // Recoveries come ~20 s apart, which the violation limit never counts as too often, so they have their own cap: a
+  // frame that goes silent after every load ends as not responding rather than reloading for good (ON-12 fix round 1).
   function recover() {
+    const now = Date.now();
+    while (recoveries.length && recoveries[0] <= now - RECOVERY_LIMIT.windowMs) recoveries.shift();
+    if (recoveries.length >= RECOVERY_LIMIT.count) return end("runtime", "Not responding");
+    recoveries.push(now);
     violation("the frame stopped responding");
     if (ended) return;
     restart();

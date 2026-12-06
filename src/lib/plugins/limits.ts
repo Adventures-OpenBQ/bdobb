@@ -27,6 +27,8 @@ export const EXPORT_TIMEOUTS_MS: Record<ExportMember, number> = {
 // BDOBB additions (not in upstream): caps on a card's persisted plugin trait writes.
 export const MAX_STATE_BYTES = 64 * 1024;
 export const MAX_CONFIG_BYTES = 32 * 1024;
+// BDOBB addition: host reloads of a frame that stopped answering, before it is ended as not responding.
+export const RECOVERY_LIMIT = { count: 2, windowMs: 5 * 60_000 } as const;
 
 /** A value's size as it is saved (UTF-8 JSON); Infinity when JSON cannot carry it (a cycle, a BigInt). */
 export function persistedBytes(value: unknown): number {

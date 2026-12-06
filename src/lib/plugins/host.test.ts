@@ -325,6 +325,39 @@ describe("failures end the frame", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  // ON-12 fix round 1, I2: recoveries ~20 s apart never trip the 3-in-10 s violation limit, so a frame that goes
+  // silent after every load was reloaded for the whole session, re-running its reads with no error shown.
+  test("a frame that goes silent after every load is reloaded twice, then ends as not responding", () => {
+    const reload = vi.fn();
+    const s = setup({ reload });
+    s.start();
+    for (let i = 0; i < 2; i++) {
+      s.guest().close();
+      vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+      expect(reload).toHaveBeenCalledTimes(i + 1);
+      s.start();
+    }
+    s.guest().close();
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", "Not responding");
+  });
+
+  test("recoveries more than five minutes apart are each allowed", () => {
+    const reload = vi.fn();
+    const s = setup({ reload });
+    s.start();
+    for (let i = 0; i < 3; i++) {
+      s.pong();
+      vi.advanceTimersByTime(5 * 60_000);
+      s.guest().close();
+      vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+      s.start();
+    }
+    expect(reload).toHaveBeenCalledTimes(3);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+
   test("a host reload that never says ready ends the frame as not responding", () => {
     const reload = vi.fn();
     const s = setup({ reload });
