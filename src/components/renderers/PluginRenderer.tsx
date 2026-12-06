@@ -7,10 +7,9 @@ import { createPortal } from "react-dom";
 import { logError } from "../../lib/logger";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
 import { startPluginHost, type PluginHostHandle } from "../../lib/plugins/host";
-import { bundledVega, loadBundledVega } from "../../lib/plugins/bundledVega";
-import { isTauri } from "@tauri-apps/api/core";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { capabilitiesTrait, dispatchCommand, RateLimiter } from "../../lib/plugins/commands";
+import { validateDefinition } from "../../lib/plugins/definition";
 import { usePluginHandles } from "../../lib/plugins/exports";
 import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
@@ -30,6 +29,8 @@ type Props = {
   data: unknown;
   card: DashboardCard;
   resolved: ResolvedPluginWidget;
+  /** The handle type being drawn, when it is not the widget's own type (the PortWatch chart's imf-portwatch-map). */
+  handleType?: string;
   /** Used only by host resource transport; never included in model traits. */
   backend?: BackendConfig;
   /** Already merged with the card's live parameter groups. */
@@ -42,8 +43,23 @@ type Props = {
 const isStringRecord = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
-export function PluginRenderer({ widget, data, card, resolved, backend, params, onApplyParams, settingsHost }: Props) {
-  const onPlatform = resolved === bundledVega ? isTauri() : isPluginHostPlatform();
+export function PluginRenderer({ widget, data, card, resolved, handleType, backend, params, onApplyParams, settingsHost }: Props) {
+  const onPlatform = isPluginHostPlatform();
+  // Upstream's "definition": the widget's data[type], checked against the handle's schema before the frame starts.
+  const type = handleType ?? widget.type;
+  const definition = widget.pluginData?.[type];
+  const handle = resolved.widget.handles.find((h) => h.type === type);
+  // An add-in that never reads `definition` (older ones read the raw widgetData) is not refused for having one.
+  const readsDefinition = !resolved.widget.model || Object.values(resolved.widget.model.traits).some((t) => t.bind === "definition");
+  const definitionErrors = useMemo(
+    () =>
+      handle?.definition
+        ? validateDefinition(definition ?? {}, handle.definition)
+        : definition === undefined || !readsDefinition
+          ? []
+          : [{ path: "", message: "this plugin takes no configuration for the type" }],
+    [handle, definition, readsDefinition],
+  );
   const mode = useSettingsStore((s) => s.settings.theme);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);
@@ -59,13 +75,14 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
       buildTraitState(resolved.widget, {
         data,
         widgetData: widget.pluginData,
+        definition: definition ?? {},
         params,
         theme: { mode },
         config: card.plugin?.config ?? {},
         state: card.plugin?.state,
         capabilities: capabilitiesTrait(resolved.widget.permissions),
       }),
-    [resolved.widget, data, widget.pluginData, params, card.plugin, mode],
+    [resolved.widget, data, widget.pluginData, definition, params, card.plugin, mode],
   );
   // Read by the host's callbacks, which outlive the render that created them.
   const latest = useRef({ card, traits, mode, resolved, widget, params, onApplyParams });
@@ -97,7 +114,7 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
     if (!onPlatform) return;
     let live = true;
     const plugin = latest.current.resolved.plugin;
-    (plugin === bundledVega.plugin ? loadBundledVega() : loadBundle(plugin)).then(
+    loadBundle(plugin).then(
       (b) => live && setLoaded({ key: `${plugin.id}@${plugin.version}`, bundle: b }),
       (err: unknown) => {
         if (!live) return;
@@ -119,6 +136,7 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
     const commands = {
       plugin: start.resolved.plugin,
       permissions: start.resolved.widget.permissions,
+      routes: start.resolved.widget.routes ?? [],
       notifyLimiter: new RateLimiter(NOTIFY_RATE.perSecond, NOTIFY_RATE.burst),
       notify: (level: string, text: string, label: string) => setNotice(`${label}${level === "info" ? "" : ` ${level}`}: ${text}`),
       cancelMapResource: (requestId:string) => resourceClient.current?.cancel(requestId)??false,
@@ -220,6 +238,13 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
   }, [mode]);
 
   if (!onPlatform) return <p className="empty-state">This widget type is not available here.</p>;
+  if (definitionErrors.length)
+    return (
+      <p className="empty-state">
+        This widget's {type} configuration does not match what {resolved.plugin.name} expects:{" "}
+        {definitionErrors.slice(0, 5).map((e) => `data.${type}${e.path}: ${e.message}`).join("; ")}
+      </p>
+    );
   if (error) return <p className="empty-state">{error}</p>;
   // The frame posts ws-shell-ready once per load, so it is mounted only once the host can start with it.
   if (!bundle) return null;

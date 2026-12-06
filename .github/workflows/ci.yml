@@ -25,8 +25,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --dir plugins/maps install --frozen-lockfile
-      - run: pnpm --dir plugins/maps build
       - run: pnpm typecheck
       # eslint.config.js; pre-existing violations are baselined in
       # eslint-suppressions.json, so only a NEW one fails here.
