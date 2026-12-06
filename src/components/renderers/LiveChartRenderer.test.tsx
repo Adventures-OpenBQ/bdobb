@@ -615,19 +615,22 @@ describe("Live Chart add-in", () => {
     expect(screen.queryByText("Rendered by TradingView")).toBeNull();
   });
 
-  it("hands the card's add-in settings to the chart, and redraws when they change", async () => {
+  it("hands the card's add-in settings to the chart, and applies a change in place, without refetching", async () => {
     native.on = true;
     usePluginRegistryStore.getState().setInstalled([klinePlugin]);
-    vi.mocked(mountLiveChart).mockResolvedValue(handle);
+    const configured = { ...handle, applyConfig: vi.fn() };
+    vi.mocked(mountLiveChart).mockResolvedValue(configured);
     const view = render(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} config={{ showVolume: false }} />);
     await waitFor(() => expect(mountLiveChart).toHaveBeenCalledTimes(1));
     expect(vi.mocked(mountLiveChart).mock.calls[0][6]).toEqual({ showVolume: false });
+    const fetches = vi.mocked(fetchEndpoint).mock.calls.length;
     view.rerender(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} config={{ showVolume: false }} />);
     await act(async () => {});
-    expect(mountLiveChart).toHaveBeenCalledTimes(1);
+    expect(configured.applyConfig).not.toHaveBeenCalledWith({ showVolume: true });
     view.rerender(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} config={{ showVolume: true }} />);
-    await waitFor(() => expect(mountLiveChart).toHaveBeenCalledTimes(2));
-    expect(vi.mocked(mountLiveChart).mock.calls[1][6]).toEqual({ showVolume: true });
+    await waitFor(() => expect(configured.applyConfig).toHaveBeenLastCalledWith({ showVolume: true }));
+    expect(mountLiveChart).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetchEndpoint).mock.calls.length).toBe(fetches);
   });
 
   it("draws the chart-stream protocol through the add-in too", async () => {

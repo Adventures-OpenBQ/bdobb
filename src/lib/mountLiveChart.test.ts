@@ -125,3 +125,19 @@ it("puts the card's settings for the add-in into its config trait, over the draw
   expect(lifecycle!.initialTraits.config).toEqual({showVolume:false,upColor:"#0f0",downColor:"#f00"});
   controller.abort();
 });
+
+it("applies new add-in settings to the running chart as the config trait, skipping settings it already has",async()=>{
+  vi.mocked(loadBundle).mockResolvedValue({entry:entry(),styles:[]});
+  const m=setup();
+  await vi.waitFor(()=>expect(m.config()).toBeDefined());
+  m.config().onLoaded([]);
+  const chart=await m.mounting;
+  chart.applyConfig?.(undefined);
+  expect(m.host.pushTraits).not.toHaveBeenCalled();
+  chart.applyConfig?.({showVolume:false,upColor:"#00c853"});
+  expect(m.host.pushTraits).toHaveBeenLastCalledWith({config:{showVolume:false,upColor:"#00c853"}});
+  chart.applyConfig?.({showVolume:false,upColor:"#00c853"});
+  expect(m.host.pushTraits).toHaveBeenCalledTimes(1);
+  chart.dispose();
+  m.container.remove();
+});

@@ -10,6 +10,7 @@ import type { SocketStatus } from '../../hooks/useReconnectingSocket';
 import type { BackendConfig, WidgetDef } from '../../lib/types';
 import { mountLiveChart } from "../../lib/mountLiveChart";
 import type { CandleChartHandle } from '../../lib/lwChart';
+import { useAddInConfig } from '../../hooks/useAddInConfig';
 import type { ResolvedPluginWidget } from '../../lib/plugins/manifest';
 import { LiveChartCredit } from './LiveChartCredit';
 import { intervalSeconds } from '../../lib/liveChart';
@@ -18,7 +19,7 @@ import { ErrorState } from './ErrorState';
 export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,onStatus,addIn,config}: {widget:WidgetDef;backend:BackendConfig;params:Record<string,string>;refreshKey?:number;onLive?:(at:number)=>void;onStatus?:(status:SocketStatus)=>void;
   /** The installed add-in that draws the chart (KLineChart); absent means Lightweight Charts. KLineChart draws one-pixel wicks. */
   addIn?:ResolvedPluginWidget;config?:Record<string,unknown>}) {
-  // Fixed for this mount: LiveChartRenderer's key remounts on a settings change.
+  // The settings the chart is built with; a later change is applied in place (useAddInConfig).
   const configRef=useRef(config);
   const theme = useResolvedTheme();
   const symbol = (params.symbol ?? '').split(',')[0].trim().toUpperCase();
@@ -43,6 +44,7 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
   const omitted = state.items.length - acceptedBars.length;
   const themeRef = useRef(theme);
   useEffect(() => { themeRef.current=theme; mounted.current?.applyTheme(theme); },[theme,chart]);
+  useAddInConfig(chart,config,configRef);
   useEffect(() => {
     if (!element) return;
     let disposed=false;

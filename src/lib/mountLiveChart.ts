@@ -62,6 +62,7 @@ export async function mountLiveChart(el: HTMLElement, options: CandleChartOption
       else bars.push(bar);
     }
     let ready = false;
+    let sentConfig = JSON.stringify(configOf(options, config));
     let pending: UdfBar[] = [];
     let animation: number | undefined;
     const cancelPaint = () => {
@@ -112,6 +113,12 @@ export async function mountLiveChart(el: HTMLElement, options: CandleChartOption
           },
           updateBar: queueBar,
           applyTheme(theme) { host.setScheme(theme); host.pushTraits({theme:{mode:theme}}); },
+          applyConfig(next) {
+            const traits = configOf(options, next), text = JSON.stringify(traits);
+            if (text === sentConfig) return;
+            sentConfig = text;
+            host.pushTraits({config:traits});
+          },
           dispose,
         });
       },

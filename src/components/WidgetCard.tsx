@@ -21,6 +21,7 @@ import { LinkedChartRenderer } from "./renderers/LinkedChartRenderer";
 import { LinkedKpiRenderer } from "./renderers/LinkedKpiRenderer";
 import { LinkedParametersPortal, OpenLinkedParameters } from "./renderers/LinkedParametersPortal";
 import type { LinkedPresentation } from "../lib/widgetData/types";
+import { createPortal } from "react-dom";
 import { type ComponentProps, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { confirm, save, open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeFile, stat } from "@tauri-apps/plugin-fs";
@@ -111,6 +112,7 @@ import { TradingViewRenderer } from "./renderers/TradingViewRenderer";
 import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
 import { PluginRenderer } from "./renderers/PluginRenderer";
+import { PluginSettingsForm } from "./renderers/PluginSettingsForm";
 import { resolvePluginType, usePluginRegistryStore } from "../lib/plugins/registry";
 import { pluginExportEntries, runPluginExport, usePluginHandles, type PluginExportOption } from "../lib/plugins/exports";
 import { RawRequestView } from "./renderers/RawRequestView";
@@ -1385,15 +1387,20 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       );
     }
 
+    // The add-in that draws a native Live Chart or Day Chart (KLineChart) declares settings; they are edited
+    // in the card's Parameters panel, as a plugin card's are, and saved with the card (card.plugin.config).
+    const addInSettings = pluginWidget?.settings && paramsOpen && !minimized && !readOnly && paramsHost
+      ? createPortal(<PluginSettingsForm card={card} settings={pluginWidget.settings} />, paramsHost) : null;
+
     if (widget?.type === "day_chart" && backend) {
       const inputGroup=groupFor(card,groups,"symbol");
       const outputGroup=groupFor(card,groups,"selected_symbol");
       const conflict=!groupsDisabled && inputGroup && inputGroup.id===outputGroup?.id;
-      return <DayChartRenderer backend={backend} params={query} refreshKey={attempt + refreshEpoch} onSnapshot={setSnapshotAt}
+      return <>{addInSettings}<DayChartRenderer backend={backend} params={query} refreshKey={attempt + refreshEpoch} onSnapshot={setSnapshotAt}
         config={card.plugin?.config}
         selectionError={conflict?"Choose a different group for Selected symbol so chart selection does not replace the watchlist.":undefined}
         onReorder={readOnly ? undefined : (symbols)=>{void handleParamsUpdate(widget,{symbol:symbols},[]);}}
-        onSelectSymbol={conflict?undefined:(symbol)=>{void handleCellClick({paramName:"selected_symbol",value:symbol,forceUpdate:false});}} />;
+        onSelectSymbol={conflict?undefined:(symbol)=>{void handleCellClick({paramName:"selected_symbol",value:symbol,forceUpdate:false});}} /></>;
     }
 
     // live-grid's Live Chart (V10-P4). The live_grid case's shape and reasons:
@@ -1401,7 +1408,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // first symbol of the EFFECTIVE params) and streams over the grid's
     // socket, and reports to the same refresh tooltip and stale tone.
     if (widget?.type === "live_chart" && backend) {
-      return (
+      return (<>
+        {addInSettings}
         <LiveChartRenderer
           widget={widget}
           backend={backend}
@@ -1411,7 +1419,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           onStatus={setLiveStatus}
           config={card.plugin?.config}
         />
-      );
+      </>);
     }
 
     if (widget?.type === "multi_file_viewer") {

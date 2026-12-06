@@ -14,6 +14,7 @@ import { KLINE_MISSING_MESSAGE, useLiveChartEngine } from "../../lib/liveChartEn
 import { LiveChartCredit } from "./LiveChartCredit";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import type { CandleChartHandle } from "../../lib/lwChart";
+import { useAddInConfig } from "../../hooks/useAddInConfig";
 import type { BackendConfig, WidgetDef } from "../../lib/types";
 import type { UdfBar } from "../../lib/udf";
 import { ErrorState } from "./ErrorState";
@@ -56,7 +57,7 @@ export function LiveChartRenderer(props: LiveChartProps) {
   if (engine.missing) return <p className="empty-state">{KLINE_MISSING_MESSAGE}</p>;
   // A settings change redraws the chart with them: the add-in reads its
   // config when it builds the chart.
-  const key = `${scope}|${engine.key}|${engine.addIn ? JSON.stringify(props.config ?? {}) : ""}`;
+  const key = `${scope}|${engine.key}`;
   return props.widget.chartStreamV1 ? <ChartStreamRenderer key={key} {...props} addIn={engine.addIn} /> : <LegacyLiveChartRenderer key={key} {...props} addIn={engine.addIn} />;
 }
 
@@ -84,7 +85,7 @@ function LegacyLiveChartRenderer({
   addIn?: ResolvedPluginWidget;
   config?: Record<string, unknown>;
 }) {
-  // Fixed for this mount: LiveChartRenderer's key remounts on a settings change.
+  // The settings the chart is built with; a later change is applied in place (useAddInConfig).
   const configRef = useRef(config);
   const theme = useResolvedTheme();
   const symbols = (params.symbol ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
@@ -188,6 +189,7 @@ function LegacyLiveChartRenderer({
     themeRef.current = theme;
     chart?.applyTheme(theme);
   }, [chart, theme]);
+  useAddInConfig(chart, config, configRef);
 
   // TradingViewRenderer's mount: on the plot element itself, disposed with it,
   // and a library chunk that lands after the card has gone is removed at once.
@@ -221,7 +223,7 @@ function LegacyLiveChartRenderer({
     };
     // An interval change blanks the bars, which unmounts the plot, so a new
     // bucket always arrives with a new plotEl; listing it costs nothing.
-    // addIn and config are fixed for this mount: a change of either remounts this renderer.
+    // addIn is fixed for this mount (a new add-in remounts this renderer); config changes go through useAddInConfig.
   }, [plotEl, bucket, addIn]);
 
   // The seed is the only full redraw; every tick after it is updateBar.
@@ -321,3 +323,4 @@ function LegacyLiveChartRenderer({
     </div>
   );
 }
+

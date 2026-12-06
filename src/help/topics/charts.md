@@ -121,8 +121,11 @@ from **Settings → Plugins** like the Maps and Vega add-ins. The bars, the
 socket or stream, candles, the volume pane, the theme and the wheel behave as
 above, and the credit line reads *Rendered by KLineChart*. Two differences:
 wicks are one pixel wide, and a fresh set of bars returns the view to the
-newest bar while keeping the zoom. Without the add-in the card says how to
-install it and fetches nothing. The web edition draws with lightweight-charts.
+newest bar while keeping the zoom. The card's **Parameters** panel holds the
+add-in's settings (volume pane; candle, border, wick and volume colours), saved
+with the card and applied to the running chart at once. Without the add-in the
+card says how to install it and fetches nothing. The web edition draws with
+lightweight-charts.
 
 ## Zoom, pan and reset
 
@@ -158,7 +161,7 @@ Copyright © 2026 SecretoftheUniverse.com LLC. Original documentation is separat
 
 **Day Chart** (`day_chart`) accepts a symbol CSV or group on parameter row 0. Row 1 controls rows, columns, price/% scale and 1–5 trading days. Rows alone scroll horizontally, columns alone vertically, and both create a grid with overflow below. US session dividers skip overnight gaps; crypto such as BTC-USD uses continuous UTC days, including weekends. Prices/changes share the live-grid 250ms feed; historical chart bars refresh every 15s. Session dates, source and update status live in the bottom bar. Missing logos use initials and unavailable data fails per tile. See the Day Chart watchlist section in [[charts|Charts]].
 
-In the native app, Day Chart cards are drawn with KLineChart by the same **KLineChart add-in** (`bdobb-kline-charts` 0.3.1 or later, from charting-plugins) as the Live Chart, installed from **Settings → Plugins**. Until it is installed the card shows *Install the KLineChart add-in (bdobb-kline-charts, from charting-plugins) in Settings → Plugins to draw this chart.* and fetches nothing. The add-in keeps the layout, scrolling, selection, reorder, tooltip and time spacing (points at their clock time, gaps left empty, overnight closed up between dividers); its bottom bar leaves out the app's own feed timings. The web edition keeps its own strip.
+In the native app, Day Chart cards are drawn with KLineChart by the same **KLineChart add-in** (`bdobb-kline-charts` 0.3.1 or later, from charting-plugins) as the Live Chart, installed from **Settings → Plugins**. Until it is installed the card shows *Install the KLineChart add-in (bdobb-kline-charts, from charting-plugins) in Settings → Plugins to draw this chart.* and fetches nothing. The add-in keeps the layout, scrolling, selection, reorder, tooltip and time spacing (points at their clock time, gaps left empty, overnight closed up between dividers); its bottom bar leaves out the app's own feed timings. Its settings (line colours, whether clicking selects and dragging reorders) are in the card's **Parameters** panel. The web edition keeps its own strip.
 
 ## Observed live price views
 

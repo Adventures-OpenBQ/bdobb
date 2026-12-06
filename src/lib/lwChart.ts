@@ -40,6 +40,8 @@ export type CandleChartHandle = {
    */
   updateBar(bar: UdfBar): void;
   applyTheme(theme: "dark" | "light"): void;
+  /** New add-in settings for a chart drawn by an add-in (its `config` trait), applied in place. Lightweight Charts has none. */
+  applyConfig?(config: Record<string, unknown> | undefined): void;
   latestPlottedBar?(): UdfBar | undefined;
   dispose(): void;
 };

@@ -5095,6 +5095,39 @@ describe("live_chart (v10, V10-P4)", () => {
   });
 });
 
+describe("native Live Chart and Day Chart add-in settings", () => {
+  const settings = { schema: { type: "object", properties: { showVolume: { type: "boolean", title: "Volume pane" }, upColor: { type: "string", title: "Up candle colour" } } }, defaults: { showVolume: true } };
+  const kline = (w: string, type: string) => ({ id: w, name: w, description: "", params: [], handles: [{ type }], permissions: [], grid: { w: 20, h: 12 }, settings });
+  beforeEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([{
+      id: "bdobb-kline-charts", version: "0.3.1", name: "KLineChart charts", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+      widgets: [kline("live_chart_kline", "live_chart"), kline("day_chart_kline", "day_chart")],
+    } as never]);
+    useBackendsStore.setState({ backends: [backend()] });
+    useWidgetData.mockReturnValue({ status: "ready", data: null, retry: vi.fn(), attempt: 0, completedAt: null });
+  });
+  afterEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([]);
+    useBackendsStore.setState({ backends: [] });
+  });
+
+  it.each(["live_chart", "day_chart"])("puts the add-in's settings for a %s card in its Parameters panel, with the card's saved values", (type) => {
+    register({ type, endpoint: type === "live_chart" ? "series" : "day_charts" });
+    render(<WidgetCard card={{ ...card, paramsOpen: true, plugin: { config: { showVolume: false, upColor: "#00c853" } } }} onRemove={vi.fn()} />);
+    const panel = screen.getByRole("region", { name: "Parameters" });
+    expect(within(panel).getByRole("checkbox", { name: "Volume pane" })).not.toBeChecked();
+    expect(within(panel).getByRole("textbox", { name: "Up candle colour" })).toHaveValue("#00c853");
+  });
+
+  it("shows no add-in settings on a read-only card", () => {
+    register({ type: "live_chart", endpoint: "series", params: [{ paramName: "symbol", label: "Symbol", type: "text" }] });
+    render(<WidgetCard card={{ ...card, paramsOpen: true }} onRemove={vi.fn()} viewer />);
+    expect(screen.queryByRole("checkbox", { name: "Volume pane" })).toBeNull();
+  });
+});
+
 describe("live_grid (v10)", () => {
   // multiSelect as live-grid's manifest declares it: the grid takes a symbol group's whole list (spec 2026-11-13 §3).
   const symbolParam = [{ paramName: "symbol", label: "Symbols", type: "text", multiSelect: true }] as WidgetDef["params"];
