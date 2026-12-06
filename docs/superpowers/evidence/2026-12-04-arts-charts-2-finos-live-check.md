@@ -2182,3 +2182,111 @@ Teardown status: complete, by name only.
   - All four repos are clean at the run heads.
   - Funnel :18091 entry count 1; Tailscale was not reconfigured.
   - The secrets and IP scan of this report and `overnight-run-12-raw/` found nothing.
+
+
+# Overnight live run 13: Performance-add fix and error boundary
+
+Run on **Sunday Dec 6 2026**, about 23:20 to 23:59 EST. That is a weekend; the last AAPL session was Fri Dec 4.
+
+Heads under test, exported with `git archive`:
+- WIDGET 2139a54
+- STACK cffbbaf7
+- HOST 2dab04ee (browser mode)
+- FINOS 688a52df
+
+Plugin digest: `sha256-1Yv3gKCw5LXrwMaNL6TOl6HUk1Kx2JZkUbI_FF0--QA`, pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`. All builds exited 0, including the host web build, and the stack came up healthy.
+
+Method as in run 12: page captures only, and uncaught exceptions from every page and frame are logged as `UNCAUGHT` lines. Shots are in `shots-overnight-13/` and raw output in `overnight-run-13-raw/` (`j1`…`j4-ui.out`, `FINOS-console.log`, `BM-run13-*`). Each item ran on a new dashboard and card.
+
+**Result: all five items PASS.**
+- No UNCAUGHT line in 12 Performance add/remove cycles or the two other anchors.
+- The error boundary appears, and Retry brings the chart back.
+
+## 1. Performance add: PASS
+
+- **12 add/remove cycles** of `Performance($ymbol, T-3m)`, on 3 new AAPL 1d cards, 4 cycles each.
+  - Every add: the series was accepted, and the legend read `Performance($ymbol, T-3m) 9.38`.
+  - The card stayed drawn (`1d @ Dec 4`).
+  - The plot areas of all three panes stayed aligned after every add and every remove: left edge 113 px, width 1088 px in each pane.
+  - The remove took the series away each time.
+  - **UNCAUGHT +0 on every cycle.**
+- **2026-11-26 anchor:** legend −3.53. Drawn, panes aligned, UNCAUGHT +0.
+- **session_open anchor:** legend 0.00. Drawn, panes aligned, UNCAUGHT +0.
+- **Total UNCAUGHT across item 1: 0** (run 12: 1 in 3 adds). Shots: `J1-card1..3-add`, `J1-2026-11-26`, `J1-session_open`.
+
+## 2. Regression of run 12 items 1 and 2: PASS
+
+- **In-chart interval change:**
+  - 1d → 5m: the box went to 5m, and the card was drawn at every sample from +5 to +30 s, ending on `5m @ 19:55`.
+  - 5m → 1d: the box went to 1d, and the card was drawn at every sample from +5 to +30 s, ending on `1d @ Dec 4`.
+- **Card mounted during an outage:** the widget menu was loaded before stopping the chart server.
+  - Mounted with the server stopped: no bars, and the note "History unavailable, retrying: the data connection could not be reached".
+  - After restart: blank, with the note, at +5 and +10 s; **drawn from +15 s** and at every 5 s sample through +120 s, ending on `1d @ Dec 4` (shot `J2-3-recovery+120s`).
+
+## 3. Error boundary: PASS (triggered from the console, no build edits)
+
+- **How it was triggered:**
+  - From inside the plugin frame, via Playwright's `frame.evaluate`, I wrapped `Number.prototype.toFixed`, `Number.prototype.toLocaleString`, `Intl.NumberFormat.prototype.format`, `Date.prototype.toLocaleDateString` and `toLocaleTimeString`.
+  - The wrappers throw `Error("forced render throw (live check)")` while a flag is set.
+  - Moving the crosshair then forced a re-render.
+- **Result:**
+  - The card showed only **"The chart stopped on an error."** with a **Retry** button (shot `J3-0-boundary`).
+  - With the flag cleared, Retry redrew the chart (`1d @ Dec 4`) in the same `about:srcdoc` frame, with status "Live", so the card's frame stayed connected (shot `J3-1-after-retry`).
+  - It was still drawn 30 s later.
+- **Expected console lines** (my own forced throws, verbatim, trimmed): three UNCAUGHT lines from the chart library's price formatter, plus the boundary's own console error.
+  ```
+  [j3 23:50:56] UNCAUGHT Error: forced render throw (live check) |     at o.<computed> (eval at evaluate …) |     at Af.Sn (blob:null/…:13047:44) |     at Af.format (blob:null/…:13034:38) |     at Cw.vo (blob:null/…:14556:63) | …
+  [j3 23:50:56] UNCAUGHT Error: forced render throw (live check) |     at NumberFormat.eval (eval at evaluate …) |     at blob:null/…:24457:19 |     at Cw.vo (blob:null/…:14556:76) | …
+  [j3 23:50:56] UNCAUGHT Error: forced render throw (live check) |     at o.<computed> (eval at evaluate …) |     at Af.Sn (blob:null/…:13047:44) |     at Af.format (blob:null/…:13034:38) | …
+  [j3 23:50:56] error Error: forced render throw (live check)
+  ```
+- **Harness note:** the first attempt stopped before forcing anything, with `TypeError: Method UnwrapNumberFormat called on incompatible receiver undefined`, because `Intl.NumberFormat.prototype.format` is a getter. I fixed the wrapper and reran.
+
+## 4. Quick regression: PASS
+
+- **Default card:** drawn, status "Live", "Apple Inc.", logo 200×200 and 300×120.
+- **Footer follows the view:**
+  - Default: `1d · 2025-12-08 to 2026-12-04`.
+  - After a drag toward the past: `1d · 2025-12-08 to 2026-07-24` (bars on screen run to Jul 23, with a partly clipped bar at the edge).
+  - After a wheel zoom out: back to `1d · 2025-12-08 to 2026-12-04`.
+- **1D chip edge:**
+  - After dragging past the last bar, 1D showed 1 bar, Dec 4.
+  - A drag toward the future did nothing (fixed).
+  - 5D freed the edge: a drag toward the future left about 550 px empty past Dec 4.
+- **Re-stack by drag:** Price, Volume, RSI became Volume, RSI, Price. The panes stayed aligned (left edge 49 px, width 1152 px each; shot `J4-1-restacked`).
+
+## 5. Browser-mode pass (BDOBB, as in run 10): PASS
+
+- **Default AAPL 1d card:**
+  - Drawn, with "Apple Inc.", the Apple logo and "Live" (shot `W3C-settings-open`).
+  - symbol_meta: AAPL XNYS, calendar years 2025 to 2027, 7341 bytes, 0 URLs. MSFT likewise.
+  - The settings Symbol field read AAPL. Run 10's stale "BTC-USD" observation did not recur, though W1 was not run first this time.
+- **Drag re-stack:** Price, Volume, RSI became Price, RSI, Volume.
+- **B1 (BTC-USD 1m live):** the socket went from 126 to 207 candles in 20 s.
+- **Console:** 0 invalid_args and 0 out_of_scope, and no "Value is null". The browser-mode driver records console lines only, not uncaught exceptions.
+
+## Console totals (FINOS)
+
+- 0 invalid_args and 0 out_of_scope.
+- UNCAUGHT lines: only the 3 forced in item 3; none in items 1, 2 and 4.
+- Every mount also logs the sandbox's expected CSP blocks of `ws-canary.invalid`.
+
+## Not measured
+
+- **Uncaught exceptions in browser mode:** the run-10 driver logs console lines only.
+
+## Teardown
+
+Teardown status: complete, by name only.
+- Ran `down -v --remove-orphans` for the compose projects I created:
+  - `finoscheck`: browser mode and the stack share this project, so the first `down` removed both.
+  - `finoscheck-finos`.
+- Removed the six images I built, each by name: `openbq-{arts-charts,live-grid,funnel-gateway,kdb-secured}:finoscheck` and `finoscheck-workspace-{api,web}:local`.
+- **No prune command of any kind was run.**
+- Deleted the stack, FINOS, widget and host exports, the widget logs, and the browser-mode cert, key and gateway-config.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes, networks and images.
+  - Other sessions' containers untouched (5 still running).
+  - All four repos are clean at the run heads.
+  - Funnel :18091 entry count 1; Tailscale was not reconfigured.
+  - The secrets and IP scan of this report and `overnight-run-13-raw/` found nothing.
