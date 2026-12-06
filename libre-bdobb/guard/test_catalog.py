@@ -78,6 +78,19 @@ class CatalogTest(unittest.TestCase):
         con.close()
         return response, data
 
+    def test_unconfigured_original_quote_stays_on_eodhd_without_provider_request(self):
+        wid = "equity_price_quote_cboe_obb"
+        self.docs["/widgets.json"] = {wid: {
+            "endpoint": "/api/v1/equity/price/quote", "type": "table", "data": {"table": {}},
+            "params": [{"paramName": "symbol", "type": "endpoint", "optionsEndpoint": "/api/v1/cboe/equity/symbol_choices"}]}}
+        widget = json.loads(self.get(0, "/widgets.json")[1])[wid]
+        self.assertEqual(widget["endpoint"], "/openbb/eodhd-quote")
+        self.assertNotIn("optionsEndpoint", widget["params"][0])
+        response, body = self.get(0, widget["endpoint"] + "?provider=cboe&symbol=SPY&use_cache=true")
+        self.assertEqual(response.status, 503)
+        self.assertIn("EODHD", json.loads(body)["detail"])
+        self.assertEqual(self.requested, ["/widgets.json"])
+
     def test_earnings_page_and_original_json_both_work(self):
         from urllib.parse import urlencode
         source = "https://www.sec.gov/Archives/edgar/data/1234/report.htm"

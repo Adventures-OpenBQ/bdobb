@@ -25,6 +25,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import BoundedSemaphore, Thread
 
+import eodhd_quote
 import fiscal_reports
 import catalog
 from watchlist import adapt_views_widgets
@@ -166,6 +167,7 @@ class Config:
         self.token = env.get("LIBRE_GUARD_TOKEN", "").strip()
         # Off unless asked for: see framed() for what turning it on admits.
         self.frames = env.get("LIBRE_GUARD_FRAMES", "").strip().lower() in {"1", "true", "yes", "on"}
+        self.eodhd_quote_secret = env.get("LIBRE_EODHD_QUOTE_SECRET_FILE", "")
         self.yahoo_history = env.get("LIBRE_BDOBB_YAHOO_HISTORY", "") == "1"
         self.timeout = float(env.get("LIBRE_GUARD_TIMEOUT", "120"))
         self.upstream_host = env.get("LIBRE_GUARD_UPSTREAM_HOST", "127.0.0.1")
@@ -368,6 +370,7 @@ def handler_for(config: Config, target_port: int):
                             manual = set()  # OpenBB can be ready before Libre generates its layouts.
                         document = catalog.data_widgets(document, manual)
                         ecb_rates.bind_widget(document)
+                        eodhd_quote.bind_widget(document)
                         if config.yahoo_history:
                             from cboe_table_metadata import add_alternate_source_column
                             add_alternate_source_column(document)
@@ -402,6 +405,22 @@ def handler_for(config: Config, target_port: int):
                 del headers["Authorization"]          # the guard's own token is not the upstream's business
             headers["Host"] = f"127.0.0.1:{target_port}"
             path = self.path.partition("?")[0]
+            if target_port == config.data_port and path == eodhd_quote.ROUTE:
+                if not config.eodhd_quote_secret:
+                    return self._reply(503, "EODHD quotes are not configured.")
+                params = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                symbols = params.get("symbol", [])
+                if self.command != "GET":
+                    return self._reply(405, "EODHD quotes require GET.")
+                if (set(params) - {"symbol", "provider", "use_cache"} or len(symbols) != 1
+                        or not re.fullmatch(r"[A-Z][A-Z0-9-]{0,15}", symbols[0].upper())
+                        or params.get("provider", ["cboe"]) != ["cboe"]):
+                    return self._reply(400, "Select one US stock or ETF symbol.")
+                try:
+                    snapshot = eodhd_quote.fetch(symbols[0].upper(), config.eodhd_quote_secret)
+                except (OSError, ValueError, OverflowError, http.client.HTTPException):
+                    return self._reply(502, "EODHD delayed quote unavailable.")
+                return self._earnings_response("application/json", json.dumps(snapshot).encode())
             if target_port == config.data_port and path == ecb_rates.WIDGET_ROUTE and self.command in {"GET", "HEAD"}:
                 if parse_qs(urlsplit(self.path).query, keep_blank_values=True) not in ({}, {"provider": ["ecb"]}):
                     return self._reply(400, "This widget accepts only ECB reference rates.")
