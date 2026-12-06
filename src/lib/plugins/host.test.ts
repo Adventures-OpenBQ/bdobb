@@ -126,14 +126,40 @@ describe("handshake", () => {
     expect(s.sent("dispose")).toHaveLength(1);
   });
 
-  test("ws-shell-ready is accepted only from the frame window, and only once", () => {
+  test("ws-shell-ready is accepted only from the frame window", () => {
     const s = setup();
     s.ready({});
     s.ready(null);
     expect(s.frameWindow.postMessage).not.toHaveBeenCalled();
     s.ready();
-    s.ready();
     expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(1);
+  });
+
+  // ON-10 (ON-7 m3): a frame whose document reloads says ready again on a new document. It gets a new port, the
+  // sandbox check again, and a full load of every trait as the host now holds it; what the host counts as sent
+  // starts over from that load, so the next push carries only what differs from it.
+  test("a reloaded frame gets a new port and a full load, and pushes start over from that load", () => {
+    const s = setup();
+    s.start();
+    const first = s.guest();
+    s.handle.pushTraits({ data: [2], state: { n: 1 }, params: { p: 1 } });
+    s.send({ t: "write", traits: { state: { n: 5 } } });
+    s.ready();
+    expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(2);
+    first.postMessage({ t: "write", traits: { state: { n: 7 } } }); // the old document's port is closed
+    expect(s.opts.onWrite).toHaveBeenCalledTimes(1);
+    expect(s.sent("load")).toHaveLength(1);
+    s.send(HELLO);
+    expect(s.sent("load")).toHaveLength(2);
+    expect(s.sent("load")[1]).toMatchObject({ state: { data: [2], state: { n: 5 }, params: { p: 1 } } });
+    expect((s.sent("load")[1].entry as ArrayBuffer).byteLength).toBe(s.opts.module.byteLength);
+    s.send({ t: "loaded", exports: [] });
+    const pushes = s.sent("push").length;
+    s.handle.pushTraits({ data: [2], state: { n: 5 }, params: { p: 1 } });
+    expect(s.sent("push")).toHaveLength(pushes);
+    s.handle.pushTraits({ data: [3], state: { n: 5 }, params: { p: 1 } });
+    expect(s.sent("push").at(-1)).toEqual({ t: "push", traits: { data: [3] } });
+    expect(s.opts.onError).not.toHaveBeenCalled();
   });
 
   test("a module larger than 1 MiB is delivered in load without a violation", () => {

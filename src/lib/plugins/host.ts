@@ -112,6 +112,24 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     pendingExports.clear();
   }
 
+  // A second ready is the frame's document reloaded (ON-10, ON-7 m3): its port went with the old document, so it
+  // starts over -- a new port, the sandbox check, and a full load of what the host holds (onHello).
+  function restart() {
+    if (!port) return;
+    port.onmessage = null;
+    port.close();
+    port = null;
+    if (loadTimer) cancel(loadTimer);
+    if (pingTimer) clearInterval(pingTimer);
+    loadSent = false;
+    running = false;
+    held = null;
+    missedPings = 0;
+    for (const { settle } of pendingExports.values())
+      settle({ ok: false, error: { name: "unavailable", message: "the widget reloaded" } });
+    pendingExports.clear();
+  }
+
   function end(phase: string, message: string) {
     if (ended) return;
     opts.onError(phase, message);
@@ -150,17 +168,21 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
       return;
     }
     loadSent = true;
+    // Every trait as the host holds it now, which is what the frame then holds; a copy of the module, since a
+    // transferred buffer is gone and a reloaded frame needs it again (ON-10).
+    const entry = opts.module.slice(0);
+    held = null;
     post(
       {
         t: "load",
-        entry: opts.module,
+        entry,
         styles: opts.styles,
-        state: opts.initialTraits,
+        state: { ...traits },
         writable: opts.writable,
         permissions: opts.permissions,
         timeouts: { initialize: timeouts.initialize, render: timeouts.render },
       },
-      [opts.module],
+      [entry],
     );
     loadTimer = after(timeouts.initialize + timeouts.render + GRACE_MS, () =>
       end("initialize", "The plugin did not finish loading in time"),
@@ -206,6 +228,9 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
 
   async function onInvoke(message: Extract<GuestMessage, { t: "invoke" }>) {
     const { id } = message;
+    // A result belongs to the document that asked: after a reload it is not posted to the new one.
+    const from = port;
+    const post = (reply: unknown, transfer: Transferable[] = []) => { if (port === from) from?.postMessage(reply, transfer); };
     if (pendingCommands >= MAX_PENDING_COMMANDS) {
       post({ t: "result", id, ok: false, error: { name: "rate_limited", message: "too many pending commands" } });
       return;
@@ -279,11 +304,11 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     handle(checked.msg);
   }
 
-  // Only the frame's own window may hand over, and only once; parent-document events (e.g. the
+  // Only the frame's own window may hand over (again after a reload); parent-document events (e.g. the
   // securitypolicyviolation the frame's eval probe raises here) are never read.
   function onWindowMessage(event: MessageEvent) {
     if (event.source !== frameWindow || (event.data as { type?: unknown } | null)?.type !== SHELL_READY) return;
-    window.removeEventListener("message", onWindowMessage);
+    if (port) restart();
     const channel = new MessageChannel();
     port = channel.port1;
     port.onmessage = onPortMessage;
