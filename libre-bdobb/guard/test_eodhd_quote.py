@@ -4,6 +4,11 @@ import eodhd_quote as quotes
 
 
 class SnapshotTest(unittest.TestCase):
+    def test_discovery_attributes_the_snapshot_to_eodhd(self):
+        widget={"type":"table","endpoint":quotes.SOURCE_ROUTE,"source":["Cboe"],"data":{"table":{}}}
+        quotes.bind_widget({"equity_price_quote_cboe_obb":widget})
+        self.assertEqual(widget["source"],["EODHD"])
+
     def test_snapshot_preserves_market_time_and_attribution(self):
         row = quotes.quote_row("SPY", {"code": "SPY.US", "timestamp": 1733518800,
                                        "close": 604.1, "previousClose": 603.4, "volume": 22000})

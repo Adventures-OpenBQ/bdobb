@@ -28,6 +28,7 @@ def bind_widget(widgets):
             param.pop("optionsEndpoint", None)
             param["type"] = "text"
     widget["endpoint"] = ROUTE
+    widget["source"] = ["EODHD"]
     widget["name"] = "Quote (EODHD · 15–20 min delayed)"
     widget["description"] = "Latest available EODHD US equity or ETF snapshot, with the provider's quote timestamp."
     widget["data"]["table"]["showAll"] = False
