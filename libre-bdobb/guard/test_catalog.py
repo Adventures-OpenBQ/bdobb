@@ -237,6 +237,28 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(self.requested, [])
 
 class CatalogContractTest(unittest.TestCase):
+    def test_corrected_mct_column_replaces_cached_outer_band(self):
+        key = "ny_core_trend_inflation_federal_reserve_obb"
+        manifest = {key: {"endpoint": "/api/v1/federal_reserve/ny/core_trend_inflation", "data": {"table": {"columnsDefs": [
+            {"field": "mct_upper_2", "headerName": "MCT Upper (Outer)", "formatterFn": "percent"},
+            {"field": "mct", "headerName": "MCT", "formatterFn": "percent"}]}}}}
+        first, second = catalog.data_widgets(manifest, set())[key]["data"]["table"]["columnsDefs"]
+        self.assertEqual(first["field"], "mct_normalized")
+        self.assertEqual(first["headerName"], "MCT (Normalized)")
+        self.assertEqual(first["formatterFn"], "percent")
+        self.assertEqual(second["field"], "mct")
+        self.assertEqual(catalog.data_widgets(manifest, set()), manifest)
+
+    def test_treasury_union_columns_do_not_leak_another_provider_schema(self):
+        key = "fixedincome_government_treasury_prices_us_treasury_obb"
+        manifest = {key: {"endpoint": "/api/v1/fixedincome/government/treasury_prices", "data": {"table": {
+            "columnsDefs": [{"field": "issuer_name"}], "showAll": True}}},
+            "tmx_control": {"data": {"table": {"columnsDefs": [{"field": "issuer_name"}]}}}}
+        adapted = catalog.data_widgets(manifest, set())
+        self.assertEqual(adapted[key]["data"]["table"], {"showAll": True})
+        self.assertEqual(adapted["tmx_control"]["data"]["table"]["columnsDefs"], [{"field": "issuer_name"}])
+        self.assertEqual(catalog.data_widgets(adapted, set()), adapted)
+
     def test_repaired_mct_releases_only_the_known_empty_source_hold(self):
         import copy
         dash=copy.deepcopy(DASH)

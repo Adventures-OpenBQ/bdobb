@@ -203,6 +203,18 @@ def load_layouts(directory):
 def data_widgets(widgets, manual_widgets):
     if not isinstance(widgets, dict):
         return widgets
+    # Pinned provider assets can outlive corrected Python model/router metadata.
+    mct = widgets.get("ny_core_trend_inflation_federal_reserve_obb", {})
+    if mct.get("endpoint") == "/api/v1/federal_reserve/ny/core_trend_inflation":
+        for column in mct.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if column.get("field") == "mct_upper_2":
+                column.update(field="mct_normalized", headerName="MCT (Normalized)",
+                              headerTooltip="The normalized Multivariate Core Trend series used in sector charts.")
+    treasury = widgets.get("fixedincome_government_treasury_prices_us_treasury_obb", {})
+    if treasury.get("endpoint") == "/api/v1/fixedincome/government/treasury_prices":
+        # The route returns a provider union, not one shared fixed column schema.
+        # The old helper can nondeterministically attach TMX columns to US rows.
+        treasury.get("data", {}).get("table", {}).pop("columnsDefs", None)
     for widget_id, (name, kind, month) in FISCAL_PARAMS.items():
         for param in widgets.get(widget_id, {}).get("params", []):
             if param.get("paramName") == name:
