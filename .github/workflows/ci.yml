@@ -48,9 +48,9 @@ jobs:
       - run: pnpm knip
       # test:run, never test — the latter is watch mode and hangs forever.
       - name: Portable qualification fixture and report contracts
-        run: node --test scripts/pivot-qualification/*.node.mjs
+        run: node scripts/test-runner.mjs -- node --test scripts/pivot-qualification/*.node.mjs
       - name: Fixed TS and built WASM qualification parity
-        run: pnpm exec vitest run src/lib/tableExecution/qualificationParity.test.ts
+        run: node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run src/lib/tableExecution/qualificationParity.test.ts
       - run: pnpm test:run
       # The web preview's server tests (node --test web/*.test.mjs): the
       # session, policy and relay checks web/README.md describes.
@@ -75,7 +75,7 @@ jobs:
       - run: cargo check --locked
         working-directory: src-tauri
       # video_wrapper.rs's unit tests ran nowhere else.
-      - run: cargo test --locked
+      - run: node ../scripts/test-runner.mjs -- cargo test --locked
         working-directory: src-tauri
       # The working tree must be clean: catches a generated file committed
       # by mistake, or a build writing into a tracked path.
@@ -173,8 +173,8 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: Install pinned Wasm glue generator
         run: cargo +1.98.1 install wasm-bindgen-cli --version 0.2.128 --locked --root .pivot-tools
-      - run: cargo +1.98.1 test --locked --manifest-path crates/pivot-core/Cargo.toml
-      - run: cargo +1.98.1 test --locked --manifest-path crates/pivot-wasm/Cargo.toml
+      - run: node scripts/test-runner.mjs -- cargo +1.98.1 test --locked --manifest-path crates/pivot-core/Cargo.toml
+      - run: node scripts/test-runner.mjs -- cargo +1.98.1 test --locked --manifest-path crates/pivot-wasm/Cargo.toml
       - run: pnpm pivot:build
       - run: pnpm pivot:verify
       - run: pnpm test:pivot:packaging

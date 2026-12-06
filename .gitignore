@@ -68,3 +68,6 @@ tailscaled.state
 id_rsa
 id_ed25519
 release-stage/
+
+# Per-run test evidence and explicit ownership/cleanup receipts.
+.test-runs/
