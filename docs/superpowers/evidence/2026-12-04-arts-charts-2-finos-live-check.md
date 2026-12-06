@@ -1466,3 +1466,170 @@ Teardown is done:
 - A scan of this report and the 9 raw files found zero secrets (7 checked) and zero IP addresses.
 - `tailscale funnel status` still shows :18091.
 - No repo was edited. All three repos are clean, but other sessions moved their HEADs during the run, to WIDGET 5c64d6d, STACK 8e889499 and HOST c797e5a0. Those commits were not tested; this run used the archived shas above.
+
+
+# Overnight live run 7: Art's Charts 2.0.0 in FINOS and BDOBB browser mode
+
+Run on Sunday Dec 6 2026, about 11:40 to 13:10 EST.
+
+Heads under test, exported with `git archive`:
+- WIDGET 5463950
+- STACK e19ccd41 (includes the merge of the stack's main branch)
+- HOST 351ed1da
+- FINOS 688a52df
+
+Plugin digest: `sha256-MhWaQBfc4TljvQEgpTEJZb6_P9IPjV68-NkUhAWIxc4`. It was pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`, and plugin_check said the server would offer it for approval.
+
+Shots are in `shots-overnight-7/` and raw output in `overnight-run-7-raw/`. Each item ran on a new dashboard and card.
+
+**Result: everything passes except Z1's session_open anchor on a 1d chart (an empty line).** Three smaller observations are listed at the end.
+
+## Merged stack health: PASS
+
+- **Builds:** all exit 0. That covers the four stack images (kdb derived from the chart-647d7df base, funnel-gateway with the lanes context, live-grid, arts-charts), FINOS web and init, the widget, and the host web build.
+- **Services:** openbq-api, openbq-kdb, live-grid and arts-charts all came up (openbq-api `(healthy)`, and live-grid-perms exited 0).
+  - arts-charts and live-grid logged "Application startup complete".
+  - kdb logged no errors.
+  - Both HTTP ports answer 401 without auth.
+- **Gateway:** the merged funnel-gateway started `(healthy)` in browser mode.
+
+## Part A: FINOS
+
+### Z1 calendar: PASS, except session_open as an anchor on 1d (FAIL)
+
+**symbol_meta for AAPL: PASS.**
+- The answer has the keys symbol, asset, exchange (`XNYS`), calendar (`{data, years:[2025,2026,2027]}`), name and logo_url.
+- The calendar is 2812 bytes. The whole answer is 7644 bytes from the server (AAPL plus BTC-USD) and 7565 bytes in the card.
+- Timing:
+  - Server cold read 0.93 s, warm 7 ms.
+  - Card cold: 12.2 s from the card's first request to the answer, with the symbol_meta call itself taking 53 ms.
+  - Card warm: 74 ms.
+- No http(s) URL anywhere in the answer; the logo is a `data:` URI.
+
+**2025 holidays on AAPL 1d: PASS.**
+- The server's 1d bars for 2025 have no bar on any Official holiday in the calendar: Jan 1, Jan 9, Jan 20, Feb 17, Apr 18, May 26, Jun 19, Jul 4, Sep 1, Nov 27 and Dec 25. There are no weekend bars (250 bars in 2025).
+- The drawn chart over 2025-11-17 to 2026-01-09 shows Nov 26 then Nov 28, and Dec 24 then Dec 26, with no weekend stubs.
+
+**Nov 27 2026 early close: PASS.**
+- The calendar marks Nov 27 as `EarlyClose 13:00`.
+- On a 15m chart with Regular · XNYS, the card draws 14 bars from 09:30 to 12:45. The footer reads "15min · 2026-11-27 to 2026-11-28 · Regular · XNYS".
+- The server agrees: regular session 09:30 to 12:45, and the extended session runs to 16:45.
+
+**session_open as a range end: PASS.** It resolves to 2026-12-04T09:30-05:00, Friday's open (the run day was Sunday). The last drawn 5m bar is 09:30, so nothing is in the future.
+
+**session_open as a Performance anchor: PASS on 5m, FAIL on 1d.**
+- 5m: the line has values on 48 bars, from Dec 4 09:45 (−0.29) to 19:55 (−1.37). Bars before the anchor show "—".
+- 1d: the line is empty. The legend shows "—" on every bar, Dec 4 included, because the 09:30 anchor falls after the Dec 4 daily bar's timestamp. The brief asks for a non-empty line.
+
+**BTC-USD: PASS.**
+- No exchange and no calendar (a 79-byte answer).
+- As a Performance anchor, session_open is refused with the chip text `anchor "session_open" does not resolve`.
+- As a range end, it is refused as "not a date".
+
+**Re-ask when the first answer lacks the calendar: PASS.** Test setup, with no repo files touched:
+1. Paused openbq-api (the calendar source) and restarted arts-charts so it had no cached calendar.
+2. Mounted the card. The first answer at 17:03:53 had no calendar.
+3. Unpaused openbq-api and restarted arts-charts, which clears its 5-minute outage memory.
+
+The card asked once more at 17:04:03, exactly 10 s later, and that answer had the calendar. The frame loaded only once, so there was no remount.
+
+A first attempt used stop and start in place of pause. The card re-asked on time at +10.0 s, but openbq-api took about 30 s to come back, so that second answer also lacked the calendar. Not a product defect.
+
+### Z2 re-stack: PASS
+
+**Drag Price below RSI:**
+- The default card has Price, Volume and RSI(14). After dragging the Price grip ("Move P1") onto RSI, the list reads `P1 · Volume, P2 · RSI(14), P3 · Price`.
+- The spec matches: candlestick and SMA on P3, volume on P1, RSI on P2.
+- The drawn order matches top to bottom: P1 at 107 px, P2 at 174 px, P3 at 240 px.
+- Heights moved with the rows: Price keeps its 70% and goes to the bottom.
+- There is one time axis, on the bottom pane.
+
+**Save and reload:** identical spec, drawing and list.
+
+**Alt+↓ twice:** the focused P1 row moved twice (Volume went P1, then P2, then P3). The applied drawing followed: Price is drawn in the middle with one time axis.
+
+**Small card:** I forced the iframe to 240 px tall in the host page (test setup). For Price at P3, P1 and P2, exactly one pane was hidden each time, always Volume. Price was never hidden, there was one time axis, and the card showed "1 pane hidden: card too small". At 420 px nothing needed hiding.
+
+### Z3 outage: PASS
+
+**Z3a, AAPL card mounted while the chart server was down, server started 20 s later:**
+- While waiting, the card drew a clean Price + Volume chart with one time axis and the note "History unavailable, retrying: the data connection could not be reached".
+- The first good read came 11.1 s after start. ta_registry answered 200 a second later.
+- The full layout with SMA and RSI was drawn by the +15 s sample, and samples every 5 s to +90 s stayed clean. Run 5 had about 43 s of broken layout here.
+
+**Z3b, BTC-USD 1m live:**
+- **Legend on a just-opened bar:** at +2 s and +10 s after each of three new bars (17:18, 17:19, 17:20), SMA(20) and RSI(14) show values and there is no "—".
+- **90 s outage:** "Showing data held from 12:20" appears under "History unavailable, retrying…" (shot `Z3B-1-outage+30s`). Study readings held at SMA 46,690.43 and RSI 42.34.
+- **Recovery:** after the server started, the first series read came at +14.5 s, and both notes were gone from +20 s.
+
+### Z4 retry bound: PASS
+
+With only `AAPL,ZZZZQQ` in the box, the card charts AAPL and never reads ZZZZQQ: in 5 minutes it made one series read and one ta_snapshot read. A Performance series is what puts the second symbol into play.
+
+With Performance added, the failing `series ZZZZQQ 1d` read (502) happened twice in 5 minutes, at +6 s and +126 s. That is about one read per two minutes, not every few seconds. AAPL's reads made one call each.
+
+### Z5 regression: PASS
+
+- **Interval:** after an in-chart change to 5m, a box change to 1d, a reload, and an in-chart change to 15m, the box and chart agree within 1 s, with no ping-pong.
+- **EMA:** EMA(50) add and remove returns to the default chips.
+- **`AAPL,MSFT` Performance:** two lines on the left scale (+9.1% and −9.0%), and they survive reload.
+- **Saved chart opened by ID:** card A (MSFT + EMA) was saved as a server document via POST /charts. Opening it by ID on card B shows MSFT and EMA(50).
+- **Console:** 0 invalid_args and 0 out_of_scope across all FINOS runs (168 lines).
+
+## Part B: BDOBB browser mode
+
+### W1: PASS
+
+- An in-chart switch to 5min made one series POST and one ta_snapshot, with no frame reload. The box followed to 5m.
+- 5m stuck across a page reload.
+- Setting the box to 1d made the chart follow.
+
+### W2: PASS
+
+| In-frame reload | At | Result |
+|---|---|---|
+| #1 | +0 s | Host reloaded the frame (2 loads); card drawn again after 18 s |
+| #2 | +75 s | Same; drawn again after 18 s |
+| #3 | +150 s | "Not responding" from +18 s, never drawn again |
+
+On the third reload the user sees only the card header and the plain text "Not responding", with no retry control (shot `W2X-3`). A page reload restored the card in 20 s.
+
+### W3: PASS
+
+- **Name and logo:** AAPL header shows "Apple Inc." and a 200×200 `data:` logo.
+- **Calendar:** the BDOBB symbol_meta answer for AAPL has XNYS and calendar years 2025 to 2027 (7341 bytes, no URLs); MSFT likewise. The Session buttons appear only on intraday intervals (`exchange={intraday ? exchange : null}`, ArtsChartsRenderer.tsx:3769), so the 1d settings panel has none. That is by design.
+- **Re-stack by drag:** with both rows on screen, dragging Price onto RSI gave `P1 · RSI(14), P2 · Price, P3 · Volume`.
+  - In the first attempt the RSI row had to be scrolled into view during the drag. The drop then moved Volume rather than Price, but the drawn order still followed the list.
+  - The Price grip is 133 px tall, matching its row (which lists four series).
+  - I count the first attempt as inconclusive (probably my harness), not a defect.
+- **B1:** BTC-USD 1m is live, with the socket receiving candles (134, then 223 frames).
+- **B3:** `AAPL,MSFT` survives reload.
+- **B4:** EMA add and remove are clean.
+- **B5:** Performance draws two lines.
+- **Console:** 0 invalid_args and 0 out_of_scope.
+
+## Findings
+
+1. **Defect: session_open as a Performance anchor on 1d draws an empty line.** The anchor resolves to Dec 4 09:30, which is after the Dec 4 daily bar's timestamp, so no bar qualifies. It works on 5m.
+2. **Observation: a list symbol that fails gives no reason on its chip.** In Z4, `Performance(list:2, T-3m)` for ZZZZQQ shows "—" in the legend and nothing on the chip.
+3. **Observation: an over-long custom range on 15m reports a raw 502.** Leaving a year-long custom range in place and switching to 15m makes yfinance refuse with a 400. arts-charts returns 502, and the card says "History unavailable, retrying: the endpoint answered 502", which doesn't name the cause.
+4. **Observation: "Not responding" in BDOBB has no retry control.** A page reload is the only way back. This matches the cap of 2 recoveries in 5 minutes.
+
+## Not measured
+
+Nothing. Two items were measured with test setups, both noted above: the Z1 re-ask (openbq-api paused) and the Z2 small card (iframe height forced).
+
+## Teardown
+
+See the end of this file.
+
+Teardown status: complete.
+- `down -v --remove-orphans` run for browser mode, the stack and FINOS.
+- The `:finoscheck` and `finoscheck-workspace-*:local` images were removed (6 untagged).
+- The stack, FINOS, widget and host exports, the widget logs, and the browser-mode cert, key and gateway-config were deleted.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - All three repos and the FINOS ref clone are clean at the run heads (WIDGET 5463950, STACK e19ccd41, HOST 351ed1da, FINOS 688a52df).
+  - Funnel :18091 count 1.
+  - The secrets and IP scan of this report and `overnight-run-7-raw/` found nothing.
