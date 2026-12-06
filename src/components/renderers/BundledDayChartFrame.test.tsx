@@ -11,7 +11,7 @@ vi.mock("../../lib/plugins/host", () => ({startPluginHost: vi.fn()}));
 
 it("accepts the bundled manifest and sends only quotes when a live price changes", () => {
   expect(readManifest(manifest).ok).toBe(true);
-  const handle = { pushTraits:vi.fn(), dispose:vi.fn(), setScheme:vi.fn(), callExport:vi.fn() };
+  const handle = { pushTraits:vi.fn(), dispose:vi.fn(), setScheme:vi.fn(), callExport:vi.fn(), sendEvent:vi.fn() };
   vi.mocked(startPluginHost).mockReturnValue(handle);
   const bundle = {entry:"export default {}", css:""};
   const data = {params:{symbol:"AAPL"}, tiles:{}, logos:{AAPL:"data:image/png;base64,QA"},

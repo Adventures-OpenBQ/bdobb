@@ -44,6 +44,8 @@ export type ExportResult = { ok: boolean; value?: unknown; error?: { name: strin
 export type PluginHostHandle = {
   pushTraits(traits: Record<string, unknown>): void;
   setScheme(mode: "light" | "dark"): void;
+  /** Upstream PluginFrame sendEvent: the shell's `event` message, which the module hears as msg:custom. Dropped unless running. */
+  sendEvent(content: unknown): void;
   callExport(member: string, args: unknown[], timeoutMs: number): Promise<ExportResult>;
   dispose(): void;
 };
@@ -297,6 +299,9 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
       Object.assign(traits, next);
       if (running) post({ t: "push", traits: next });
       else held = { ...held, ...next };
+    },
+    sendEvent(content) {
+      if (!ended && running) post({ t: "event", content });
     },
     setScheme(mode) {
       if (ended) return;

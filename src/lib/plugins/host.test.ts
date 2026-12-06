@@ -320,6 +320,22 @@ describe("guest traffic", () => {
     expect(s.sent("push")).toHaveLength(2);
   });
 
+  test("sendEvent posts an event only while the module runs, as upstream does", () => {
+    const s = setup();
+    const stream = { kind: "workspace-event", name: "stream", messages: [{ op: "update", bars: [] }] };
+    s.handle.sendEvent(stream);
+    s.ready();
+    s.send(HELLO);
+    s.handle.sendEvent(stream);
+    expect(s.sent("event")).toEqual([]);
+    s.send({ t: "loaded", exports: [] });
+    s.handle.sendEvent(stream);
+    expect(s.sent("event")).toEqual([{ t: "event", content: stream }]);
+    s.handle.dispose();
+    s.handle.sendEvent(stream);
+    expect(s.sent("event")).toHaveLength(1);
+  });
+
   test("setScheme posts the mode, including one set before the handshake", () => {
     const s = setup();
     s.handle.setScheme("light");
