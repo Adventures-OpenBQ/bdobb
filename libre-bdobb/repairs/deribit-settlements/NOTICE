@@ -1,0 +1,5 @@
+Deribit public settlement error handling
+Derived from the openbb-deribit provider installed by pinned Libre Terminal v1.5.0.
+Provider source and copyright remain under Apache-2.0; see ../providers/licenses/Apache-2.0.txt.
+The publisher documents the public API shutdown at https://support.deribit.com/hc/en-us/articles/40911002053277-27-November-2026 .
+This repair preserves HTTP/JSON-RPC error 13025 for the two disabled public settlement methods and propagates instrument failures instead of reporting no events. It does not retrieve private account history, substitute other data or claim the public method works.

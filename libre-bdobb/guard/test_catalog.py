@@ -224,6 +224,16 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(self.requested, [])
 
 class CatalogContractTest(unittest.TestCase):
+    def test_repaired_mct_releases_only_the_known_empty_source_hold(self):
+        import copy
+        dash=copy.deepcopy(DASH)
+        card=dash['tabs'][0]['items'][0]
+        card['widgetId']='ny_core_trend_inflation_federal_reserve_obb'
+        card['manual']='Broken upstream: the New York Fed file currently returns no rows. Normally in U.S. Economy > Inflation.'
+        self.assertNotIn(card['widgetId'],catalog.Layouts({'dashboards':[dash]}).manual_widgets)
+        card['manual']='Another manual gate that has not been qualified.'
+        self.assertIn(card['widgetId'],catalog.Layouts({'dashboards':[dash]}).manual_widgets)
+
     def test_usda_circular_keeps_document_picker_and_post_body(self):
         key = "commodity_psd_report_usda_obb"
         manifest = {key: {"widgetId": key, "type": "pdf", "endpoint": "/api/v1/commodity/psd_report",

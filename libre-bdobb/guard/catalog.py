@@ -127,6 +127,7 @@ def provider_apps(apps, widgets):
 
 
 REPAIRED_PROVIDER_HOLDS = {
+    "ny_core_trend_inflation_federal_reserve_obb": "Broken upstream: the New York Fed file currently returns no rows. Normally in U.S. Economy > Inflation.",
     "finra_equity_securities_finra_obb": "Broken upstream: FINRA lookup not readable. Normally in Screeners & Movers > Lookup & Reference.",
     "fixedincome_government_treasury_prices_us_treasury_obb": "Broken upstream: TreasuryDirect blocks the request (HTTP 403); Canadian prices still available via the source switcher. Normally in Rates & Curves > United States.",
     "sec_sic_search_sec_obb": "Broken upstream: SEC changed the columns of its SIC code list. Normally in Screeners & Movers > Lookup & Reference.",

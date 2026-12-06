@@ -1,0 +1,6 @@
+NY Fed MCT provider compatibility repair
+Derived from the openbb-federal-reserve provider pinned by Libre Terminal v1.5.0.
+Provider source and copyright remain under Apache-2.0; see ../providers/licenses/Apache-2.0.txt.
+The NY Fed publishes the data at https://www.newyorkfed.org/research/policy/mct .
+The publisher's chart parser identifies CSV columns 2/3/4 as the lower band, central estimate and upper band, and column 5 as normalized MCT.
+This repair accepts published ISO month dates and the previous US date format, corrects the series labels, and preserves the obsolete mct_upper_2 API field as null.
