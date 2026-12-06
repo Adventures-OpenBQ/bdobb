@@ -199,6 +199,30 @@ describe("PluginRenderer", () => {
     expect(screen.getByText(/boom/)).toBeTruthy();
   });
 
+  // ON-12 (run 4 W2): a frame that reloaded itself was refused (403) and the card read "Not responding" for good.
+  // The host reloads the frame by its own navigation, and the card runs again.
+  test("a frame that stops answering is reloaded by the host and the card runs again", async () => {
+    vi.useFakeTimers();
+    try {
+      const src = vi.spyOn(HTMLIFrameElement.prototype, "src", "set");
+      await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
+      ready();
+      send(HELLO);
+      send({ t: "loaded", exports: [] });
+      guest!.close();
+      act(() => void vi.advanceTimersByTime(20_000));
+      expect(src).toHaveBeenCalledWith(pluginFrameSrc());
+      ready();
+      send(HELLO);
+      expect(sent("load")).toHaveLength(2);
+      send({ t: "loaded", exports: [] });
+      expect(screen.queryByText("Not responding")).toBeNull();
+      expect(document.querySelector("iframe")).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("an invoke is answered through the command dispatcher and a notice shows in the card", async () => {
     const { container } = await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
     const frame = container.querySelector("iframe");

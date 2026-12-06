@@ -37,6 +37,8 @@ export type PluginHostOptions = {
   onLog(level: string, text: string): void;
   onCsp(directive: string, origin: string): void;
   timeouts?: { initialize: number; render: number };
+  /** Navigate the frame to its page again. Given, a frame that stops answering is reloaded rather than ended. */
+  reload?(): void;
 };
 
 export type ExportResult = { ok: boolean; value?: unknown; error?: { name: string; message: string } };
@@ -139,6 +141,18 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     helloTimer = after(timeouts.initialize + GRACE_MS, () => end(phase, message));
   }
 
+  // A frame that stopped answering is reloaded by the host when it can (ON-12, run 4 W2): a reload the frame starts
+  // itself comes from its opaque origin, which the web server's cross-site guard refuses, so the old document is
+  // gone and no ready comes. The host's own navigation is same-origin and served; its ready re-handshakes as any
+  // reload does, and counts toward the same violation limit.
+  function recover() {
+    violation("the frame stopped responding");
+    if (ended) return;
+    restart();
+    opts.reload!();
+    awaitHello("runtime", "Not responding");
+  }
+
   function end(phase: string, message: string) {
     if (ended) return;
     opts.onError(phase, message);
@@ -205,7 +219,8 @@ export function startPluginHost(frameWindow: Window, opts: PluginHostOptions): P
     if (loadTimer) cancel(loadTimer);
     pingTimer = setInterval(() => {
       if (missedPings >= MISSED_PINGS) {
-        end("runtime", "Not responding");
+        if (opts.reload) recover();
+        else end("runtime", "Not responding");
         return;
       }
       missedPings += 1;

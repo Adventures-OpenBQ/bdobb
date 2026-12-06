@@ -303,6 +303,40 @@ describe("failures end the frame", () => {
     expect(s.sent("dispose")).toHaveLength(1);
   });
 
+  // ON-12 (run 4 W2): location.reload() inside the frame is refused by the web server's cross-site guard (an opaque
+  // origin's navigation is cross-site), so the old document is gone and no ready comes. The host reloads the frame
+  // itself -- its navigation is same-origin and served -- and the new document re-handshakes.
+  test("a frame that stopped answering is reloaded by the host, re-handshakes and runs again", () => {
+    const reload = vi.fn();
+    const s = setup({ reload });
+    s.start();
+    s.guest().close(); // the old document went with its port
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    s.ready();
+    s.send(HELLO);
+    expect(s.sent("load")).toHaveLength(2);
+    s.send({ t: "loaded", exports: [] });
+    expect(s.opts.onLoaded).toHaveBeenCalledTimes(2);
+    s.pong();
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 20);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  test("a host reload that never says ready ends the frame as not responding", () => {
+    const reload = vi.fn();
+    const s = setup({ reload });
+    s.start();
+    s.guest().close();
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(LOAD_TIMEOUTS_MS.initialize + 2000);
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", "Not responding");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   test("a guest that answers pings stays alive", () => {
     const s = setup();
     s.start();
