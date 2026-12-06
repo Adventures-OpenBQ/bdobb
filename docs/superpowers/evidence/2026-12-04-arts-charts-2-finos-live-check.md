@@ -1728,3 +1728,100 @@ Nothing.
   - The repos are clean. Their HEADs had moved to this run's heads (WIDGET dc04b22, STACK 6ad15f6d, HOST 8bbf1e3d); the FINOS ref clone is at 688a52df.
   - Funnel :18091 count 1.
   - The secrets and IP scan of this report and `overnight-run-8-raw/` found nothing.
+
+
+# Overnight live run 9 (short, FINOS only): one-bar views and axis tags
+
+Run on Sunday Dec 6 2026, about 14:00 to 14:30 EST. Because it is still Sunday, the expected counts from the brief stand: 1D = 1 bar, 5D = 4, 1M = 20.
+
+Heads under test, exported with `git archive`:
+- WIDGET 9aa4357
+- STACK a2bb5124
+- FINOS 688a52df
+- HOST 60ef2aef was not needed and not built.
+
+Plugin digest: `sha256-5TdY8Uqt5J48uyWTHtrZmyVD4zSnPKuw-A8TxHaaYXU`, pinned. Every build exited 0 and the stack came up healthy.
+
+Shots are in `shots-overnight-9/` and raw output in `overnight-run-9-raw/`. Each item ran on a new dashboard and card.
+
+Tags are counted by reading the price-axis canvases inside the card and finding filled label boxes, with the mouse moved away so no crosshair label is drawn. The counter found all four tags on a default card (SMA, candle, volume, RSI).
+
+**Result: the same-day Custom range, 1M preset, tag persistence, multi-point tags and regression pass.** Two things fail:
+- The 1D preset draws one bar, but it's Thursday's, not Friday's.
+- 5D shows five bars, not four.
+
+The session_open tags can't be fully confirmed, because the two lines overlap exactly.
+
+## P1: one-bar views on AAPL 1d: Custom PASS, 1M PASS, 1D FAIL, 5D FAIL
+
+| View | Expected | Measured |
+|---|---|---|
+| Custom 2026-12-02 10:00 to 15:00 | 1 bar, Dec 2 | **PASS.** 1 bar, Dec 2 (run 8 drew Dec 1 and Dec 2) |
+| 1D preset | 1 bar, the last session (Fri Dec 4) | **FAIL.** 1 bar, but it's **Thu Dec 3**. The axis reads "Thu, Dec 3" and the tag shows Dec 3's close, 346.85, while the footer says "1d · 2026-12-04 to 2026-12-06" and the legend shows Dec 4 (shot `P1-1d-1D`) |
+| 5D preset | 4 bars | **FAIL as specified.** 5 bars, Nov 30 to Dec 4; footer "2026-11-30 to 2026-12-06". The 5D range now opens on Mon Nov 30, so it covers five sessions |
+| 1M preset | 20 bars | **PASS.** 20 bars, Nov 6 to Dec 4; footer "2026-11-06 to 2026-12-06" |
+| 5m 1D preset | unchanged | Dec 4, 04:00 to 19:55 (191 bars); footer "5min · 2026-12-04 to 2026-12-06 · Extended" |
+| 5m 5D preset | unchanged | about 187 bars found by the crosshair sweep, 07:15 to 19:45; footer "5min · 2026-11-30 to 2026-12-06 · Extended" |
+
+Run 8 measured presets on 1d only, so the 5m rows have no run 8 baseline to compare. Both look sane.
+
+## P2: axis tags: PASS, except the single-point tags (not confirmed)
+
+**Multi-point anchor (`AAPL,MSFT` Performance at 2026-11-26) on 1d: PASS.** There are 6 tags:
+- Left: the $ymbol line (grey) and the list:2 line (blue).
+- Right: SMA (blue) and the candle (red).
+- Volume: grey.
+- RSI: green.
+
+**After adding EMA(50):** still 6 tags. The EMA tag (amber) sits at the candle tag's position (y 80, values within a few cents of each other), so the candle tag is behind it, not missing.
+
+**After removing EMA(50):** the same 6 tags as before, with no duplicates.
+
+**After the drag re-stack** (Price moved below RSI: Volume / RSI / Price): 6 tags, each on its new pane. Volume is on P1, RSI on P2, and the candle, SMA and both Performance tags are on P3.
+
+**Single-point anchor (`session_open`): not confirmed.**
+- One 0.0% tag is visible on the left (blue).
+- One point marker is visible at Dec 4 (a blue dot; shot `P2-5-session_open`).
+- Both lines sit at exactly 0.0%, so the grey line's tag and point, if drawn, are hidden under the blue ones.
+- With the right-side tags that makes 5 visible tags. Adding and removing EMA(50) leaves the same 5.
+- Whether each line has its own tag can't be told from the screen.
+
+## P3: bar widths with few bars: measured (no pass/fail criterion)
+
+| View | Bar step | Plot width | Result |
+|---|---|---|---|
+| AAPL 1M over a year | about 96 px | about 1150 px | 12 bars (Jan 2 to Dec 1), bodies about 75 px; looks sane (shot `P3-1M-year-b`) |
+| AAPL 1d Custom range Dec 1 to Dec 3 | 384 px | about 1150 px | 3 bars, wide but sane (shot `P3-1d-3day`) |
+| Narrow card (iframe forced to 520 px), wheel-zoomed in fully | n/a | about 405 px | One bar (Jun 16) fills the view; its body is about 295 px, about 73% of the plot (shot `P3-narrow-zoomed-in`) |
+| 1D preset (P1) | n/a | about 1150 px | One bar's body is about 920 px, about 80% of the plot |
+
+The narrow-card zoom limit is one bar.
+
+## P4: quick regression: PASS
+
+- **Default AAPL 1d:** name and logo present, last bars Dec 4, Dec 3 and Dec 2.
+- **Interval change:** after setting the box to 1h, box and chart read 1h/1h in all 12 one-second samples.
+- **BTC-USD 1m:** live; the newest bar moved from 14:21 to 14:22 in 70 s.
+- **Console:** 0 invalid_args and 0 out_of_scope (82 lines).
+
+## Findings
+
+1. **FAIL:** the 1D preset on 1d shows Thu Dec 3, not the last session (Fri Dec 4), though the footer names Dec 4 to Dec 6.
+2. **FAIL against the brief:** 5D on 1d shows 5 sessions (Nov 30 to Dec 4), not 4. This may be intended ("daily chips open on their first day"); please confirm which is wanted.
+3. **Not confirmed:** with two Performance lines at the same value (session_open, 0.0%), only one tag and one marker are visible.
+
+## Not measured
+
+Nothing. The narrow-card test forced the iframe width in the host page, and the small views are recorded as measurements only.
+
+## Teardown: complete
+
+- `down -v --remove-orphans` run for the stack and FINOS.
+- The `:finoscheck` and `finoscheck-workspace-*:local` images were removed (5 untagged).
+- The exports and the widget logs were deleted.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - The repos are clean. Their HEADs are at this run's heads (WIDGET 9aa4357, STACK a2bb5124, HOST 60ef2aef); the FINOS ref clone is at 688a52df.
+  - Funnel :18091 count 1.
+  - The secrets and IP scan of this report and `overnight-run-9-raw/` found nothing.
