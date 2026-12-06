@@ -237,17 +237,6 @@ describe("SettingsDialog", () => {
     expect(useSettingsStore.getState().draft?.patch).toEqual({ numberShortcutTarget: "workspaces" });
   });
 
-  // v10 KLineChart add-in staging (2026-12-06): the Live Chart's engine.
-  it("lets Layout choose the Live Chart's engine", async () => {
-    render(<SettingsDialog onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(6));
-    await openTab("Layout");
-    expect(screen.getByText("Live Chart engine")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Lightweight Charts" })).toBeChecked();
-    await userEvent.click(screen.getByRole("radio", { name: "KLineChart" }));
-    expect(useSettingsStore.getState().draft?.patch).toEqual({ liveChartEngine: "klinecharts" });
-  });
-
   it("shows the current maxDecimalPlaces as the selected option", async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, maxDecimalPlaces: 4 } });
     render(<SettingsDialog onClose={vi.fn()} />);

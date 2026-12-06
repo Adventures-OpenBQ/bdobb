@@ -15,7 +15,7 @@ import { ensurePivotWasm } from "./scripts/build-pivot-wasm.mjs";
 const here = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 
 /** Build each bundled chart as its own standalone anywidget ES module. */
-function bundledChart(name: "day-charts" | "live-charts"): Plugin {
+function bundledChart(name: "day-charts"): Plugin {
   const id = "virtual:bdobb-" + name;
   let build = false;
   return {
@@ -202,7 +202,7 @@ export default defineConfig(({ mode }) => ({
     }),
   },
 
-  plugins: [bundledChart("day-charts"), bundledChart("live-charts"), portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
+  plugins: [bundledChart("day-charts"), portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
   clearScreen: false,
   /**
    * A widget frame with a real `src` is granted `allow-same-origin` so it can

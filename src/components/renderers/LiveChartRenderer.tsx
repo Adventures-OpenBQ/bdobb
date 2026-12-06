@@ -49,15 +49,20 @@ import { frameRows } from "./LiveGridRenderer";
  */
 export function LiveChartRenderer(props: LiveChartProps) {
   const scope = useBackendScope(props.backend);
-  // Settings ▸ Layout ▸ Live Chart engine. Without the chosen add-in nothing is
-  // fetched or streamed: there is nothing to draw it with (as Maps cards).
+  // The native app draws with the add-in that handles live_chart (KLineChart).
+  // Without it nothing is fetched or streamed: there is nothing to draw it
+  // with (as Maps and Vega cards).
   const engine = useLiveChartEngine();
   if (engine.missing) return <p className="empty-state">{KLINE_MISSING_MESSAGE}</p>;
-  const key = `${scope}|${engine.key}`;
+  // A settings change redraws the chart with them: the add-in reads its
+  // config when it builds the chart.
+  const key = `${scope}|${engine.key}|${engine.addIn ? JSON.stringify(props.config ?? {}) : ""}`;
   return props.widget.chartStreamV1 ? <ChartStreamRenderer key={key} {...props} addIn={engine.addIn} /> : <LegacyLiveChartRenderer key={key} {...props} addIn={engine.addIn} />;
 }
 
-type LiveChartProps = {widget: WidgetDef; backend: BackendConfig; params: Record<string,string>; refreshKey?: number; onLive?: (at:number)=>void; onStatus?: (status:SocketStatus)=>void};
+type LiveChartProps = {widget: WidgetDef; backend: BackendConfig; params: Record<string,string>; refreshKey?: number; onLive?: (at:number)=>void; onStatus?: (status:SocketStatus)=>void;
+  /** The card's settings for the drawing add-in (its config trait): the volume pane and candle colours. */
+  config?: Record<string, unknown>};
 
 function LegacyLiveChartRenderer({
   widget,
@@ -67,6 +72,7 @@ function LegacyLiveChartRenderer({
   onLive,
   onStatus,
   addIn,
+  config,
 }: {
   widget: WidgetDef;
   backend: BackendConfig;
@@ -76,7 +82,10 @@ function LegacyLiveChartRenderer({
   onStatus?: (status: SocketStatus) => void;
   /** The installed add-in that draws the chart (KLineChart); absent means Lightweight Charts. */
   addIn?: ResolvedPluginWidget;
+  config?: Record<string, unknown>;
 }) {
+  // Fixed for this mount: LiveChartRenderer's key remounts on a settings change.
+  const configRef = useRef(config);
   const theme = useResolvedTheme();
   const symbols = (params.symbol ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
   const symbol = symbols[0] ?? "";
@@ -188,7 +197,7 @@ function LegacyLiveChartRenderer({
     let handle: CandleChartHandle | null = null;
     const controller = new AbortController();
     mountLiveChart(plotEl, { theme: themeRef.current, colors: {}, showVolume: true, barSeconds: bucket },
-      plotEl.dataset.symbol!, controller.signal, () => setLoadFailed(true), addIn).then(
+      plotEl.dataset.symbol!, controller.signal, () => setLoadFailed(true), addIn, configRef.current).then(
       (h) => {
         if (disposed) {
           h.dispose();
@@ -212,7 +221,7 @@ function LegacyLiveChartRenderer({
     };
     // An interval change blanks the bars, which unmounts the plot, so a new
     // bucket always arrives with a new plotEl; listing it costs nothing.
-    // addIn is fixed for this mount: an engine change remounts this renderer.
+    // addIn and config are fixed for this mount: a change of either remounts this renderer.
   }, [plotEl, bucket, addIn]);
 
   // The seed is the only full redraw; every tick after it is updateBar.

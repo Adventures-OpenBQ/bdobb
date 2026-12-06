@@ -593,18 +593,19 @@ it("keeps candle and volume updates while the bundled drawing surface starts", a
   expect(handle.setBars).toHaveBeenLastCalledWith([{...seeded,high:13,close:13,volume:107}]);
 });
 
-// v10 KLineChart add-in staging (2026-12-06): Settings ▸ Layout ▸ Live Chart engine.
-describe("Live Chart engine", () => {
+// charting-plugins (2026-12-06): the native Live Chart draws only with the
+// installed add-in that handles live_chart (KLineChart); the web edition keeps
+// Lightweight Charts.
+describe("Live Chart add-in", () => {
   const klinePlugin: InstalledPlugin = {
-    id: "bdobb-kline-charts", version: "0.1.0", name: "KLineChart Live Chart", description: "", entry: { module: "entry.js", styles: ["entry.css"] },
+    id: "bdobb-kline-charts", version: "0.2.0", name: "KLineChart Live Chart", description: "", entry: { module: "entry.js", styles: ["entry.css"] },
     files: {}, digest: "d", csp: {},
-    widgets: [{ id: "live_chart_kline", name: "Live Chart (KLineChart)", description: "", handles: [{ type: "kline-live-chart" }], permissions: [], params: [], grid: { w: 20, h: 12 } }],
+    widgets: [{ id: "live_chart_kline", name: "Live Chart (KLineChart)", description: "", handles: [{ type: "live_chart" }, { type: "kline-live-chart" }], permissions: [], params: [], grid: { w: 20, h: 12 } }],
   };
-  const chooseKline = () => useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark", liveChartEngine: "klinecharts" } });
+  const missing = "Install the KLineChart add-in (bdobb-kline-charts, from charting-plugins) in Settings → Plugins to draw this chart.";
 
   it("draws through the installed KLineChart add-in and credits KLineChart", async () => {
     native.on = true;
-    chooseKline();
     usePluginRegistryStore.getState().setInstalled([klinePlugin]);
     vi.mocked(mountLiveChart).mockResolvedValue(handle);
     render(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} />);
@@ -614,9 +615,23 @@ describe("Live Chart engine", () => {
     expect(screen.queryByText("Rendered by TradingView")).toBeNull();
   });
 
+  it("hands the card's add-in settings to the chart, and redraws when they change", async () => {
+    native.on = true;
+    usePluginRegistryStore.getState().setInstalled([klinePlugin]);
+    vi.mocked(mountLiveChart).mockResolvedValue(handle);
+    const view = render(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} config={{ showVolume: false }} />);
+    await waitFor(() => expect(mountLiveChart).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(mountLiveChart).mock.calls[0][6]).toEqual({ showVolume: false });
+    view.rerender(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} config={{ showVolume: false }} />);
+    await act(async () => {});
+    expect(mountLiveChart).toHaveBeenCalledTimes(1);
+    view.rerender(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} config={{ showVolume: true }} />);
+    await waitFor(() => expect(mountLiveChart).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(mountLiveChart).mock.calls[1][6]).toEqual({ showVolume: true });
+  });
+
   it("draws the chart-stream protocol through the add-in too", async () => {
     native.on = true;
-    chooseKline();
     usePluginRegistryStore.getState().setInstalled([klinePlugin]);
     vi.mocked(mountLiveChart).mockResolvedValue(handle);
     const streamed = { ...widget, chartStreamV1: true, wsEndpoint: "chart_stream_ws" };
@@ -628,41 +643,36 @@ describe("Live Chart engine", () => {
 
   it("without the add-in says how to install it, and draws, fetches and streams nothing", async () => {
     native.on = true;
-    chooseKline();
     render(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} />);
-    expect(screen.getByText("Install the KLineChart add-in in Settings → Plugins to draw this chart.")).toBeInTheDocument();
+    expect(screen.getByText(missing)).toBeInTheDocument();
     await act(async () => {});
     expect(mountLiveChart).not.toHaveBeenCalled();
     expect(fetchWidgetData).not.toHaveBeenCalled();
     expect(FakeSocket.all).toHaveLength(0);
   });
 
+  it("ignores an add-in that only claims the staging type kline-live-chart", async () => {
+    native.on = true;
+    const staging = { ...klinePlugin, version: "0.1.0", widgets: [{ ...klinePlugin.widgets[0], handles: [{ type: "kline-live-chart" }] }] };
+    usePluginRegistryStore.getState().setInstalled([staging]);
+    render(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} />);
+    expect(screen.getByText(missing)).toBeInTheDocument();
+  });
+
   it("draws once the add-in is installed, without a reload", async () => {
     native.on = true;
-    chooseKline();
     vi.mocked(mountLiveChart).mockResolvedValue(handle);
     render(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} />);
-    expect(screen.getByText(/Install the KLineChart add-in/)).toBeInTheDocument();
+    expect(screen.getByText(missing)).toBeInTheDocument();
     act(() => usePluginRegistryStore.getState().setInstalled([klinePlugin]));
     await waitFor(() => expect(handle.setBars).toHaveBeenCalledWith([seeded]));
-    expect(screen.queryByText(/Install the KLineChart add-in/)).toBeNull();
+    expect(screen.queryByText(missing)).toBeNull();
   });
 
-  it("keeps Lightweight Charts in the web edition, whatever the setting", async () => {
-    chooseKline();
+  it("keeps Lightweight Charts in the web edition, add-in or not", async () => {
     usePluginRegistryStore.getState().setInstalled([klinePlugin]);
     render(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} />);
     await waitFor(() => expect(handle.setBars).toHaveBeenCalledWith([seeded]));
-    expect(vi.mocked(mountLiveChart).mock.calls[0][5]).toBeUndefined();
-    expect(screen.getByText("Rendered by TradingView")).toBeInTheDocument();
-  });
-
-  it("keeps Lightweight Charts in the native app by default, with the add-in installed", async () => {
-    native.on = true;
-    usePluginRegistryStore.getState().setInstalled([klinePlugin]);
-    vi.mocked(mountLiveChart).mockResolvedValue(handle);
-    render(<LiveChartRenderer widget={widget} backend={backend} params={{ symbol: "AAPL", interval: "1m" }} />);
-    await waitFor(() => expect(mountLiveChart).toHaveBeenCalled());
     expect(vi.mocked(mountLiveChart).mock.calls[0][5]).toBeUndefined();
     expect(screen.getByText("Rendered by TradingView")).toBeInTheDocument();
   });

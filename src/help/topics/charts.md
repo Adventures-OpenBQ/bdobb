@@ -115,12 +115,14 @@ after reconnecting, and requests a fresh snapshot when a gap cannot be recovered
 Quiet-market status changes do not add trades or volume. Refresh requests a new
 snapshot. This view currently displays candles for the first symbol.
 
-**Settings → Layout → Live Chart engine** can draw Live Chart cards with
-KLineChart instead, in the native app, once its add-in is installed from
-**Plugins**. Candles, the volume pane, the theme and the wheel behave as above,
-and the credit line reads *Rendered by KLineChart*. Two differences: wicks are
-one pixel wide, and a fresh set of bars returns the view to the newest bar
-while keeping the zoom. Without the add-in the card says how to install it.
+In the native app, Live Chart cards are drawn with KLineChart by the
+**KLineChart add-in** (`bdobb-kline-charts`, from charting-plugins), installed
+from **Settings → Plugins** like the Maps and Vega add-ins. The bars, the
+socket or stream, candles, the volume pane, the theme and the wheel behave as
+above, and the credit line reads *Rendered by KLineChart*. Two differences:
+wicks are one pixel wide, and a fresh set of bars returns the view to the
+newest bar while keeping the zoom. Without the add-in the card says how to
+install it and fetches nothing. The web edition draws with lightweight-charts.
 
 ## Zoom, pan and reset
 

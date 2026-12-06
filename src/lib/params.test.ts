@@ -295,7 +295,6 @@ describe("resolveSymbolOverride", () => {
 
   const settings = (over: Partial<Settings>): Settings => ({
     numberShortcutTarget: "dashboards",
-    liveChartEngine: "lightweight-charts",
     theme: "dark",
     fontSize: "medium",
     matchDashboardSymbol: false,

@@ -892,21 +892,6 @@ export function SettingsDialog({
               />
             }
           />
-          <Row
-            label="Live Chart engine"
-            description="KLineChart needs its add-in, installed from Plugins. The web edition always uses Lightweight Charts."
-            control={
-              <Segments
-                name="liveChartEngine"
-                value={effective.liveChartEngine}
-                options={[
-                  ["lightweight-charts", "Lightweight Charts"],
-                  ["klinecharts", "KLineChart"],
-                ]}
-                onChange={(v) => stage({ liveChartEngine: v })}
-              />
-            }
-          />
         </>
       ) : null}
 

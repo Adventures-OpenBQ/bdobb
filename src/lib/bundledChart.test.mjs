@@ -8,7 +8,7 @@ import config from "../../vite.config";
 
 vi.mock("esbuild", async (load) => ({ ...await load(), buildSync: vi.fn() }));
 
-describe.each(["day-charts", "live-charts"])("%s bundle assets", (name) => {
+describe.each(["day-charts"])("%s bundle assets", (name) => {
   it.each(["C:\\output\\", "/output/"])("loads script and styles from %s", async (directory) => {
     buildSync.mockReturnValue({
       metafile: { inputs: {} },

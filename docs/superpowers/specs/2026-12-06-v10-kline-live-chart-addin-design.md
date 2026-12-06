@@ -3,6 +3,12 @@
 Date: 2026-12-06. Branch: `claude/friendly-meitner-7s7rlv`, based on `release/v10`
 (tag `v10.0.0`, 88731bb). Nothing here is pushed.
 
+> **Superseded (2026-12-06).** The engine setting and the in-repo
+> `plugins/kline-charts` were removed: the add-in now lives in charting-plugins
+> as `bdobb-kline-charts`, and the native Live Chart draws only with it, on
+> FINOS traits and stream events. See `docs/releases/provenance.md`, "Charting
+> add-ins moved to charting-plugins". This document records the staging design.
+
 ## Intent
 
 Stage KLineChart as an alternative engine for the v10 Live Chart, packaged as an

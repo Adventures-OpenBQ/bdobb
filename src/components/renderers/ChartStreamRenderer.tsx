@@ -15,9 +15,11 @@ import { LiveChartCredit } from './LiveChartCredit';
 import { intervalSeconds } from '../../lib/liveChart';
 import { ErrorState } from './ErrorState';
 
-export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,onStatus,addIn}: {widget:WidgetDef;backend:BackendConfig;params:Record<string,string>;refreshKey?:number;onLive?:(at:number)=>void;onStatus?:(status:SocketStatus)=>void;
+export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,onStatus,addIn,config}: {widget:WidgetDef;backend:BackendConfig;params:Record<string,string>;refreshKey?:number;onLive?:(at:number)=>void;onStatus?:(status:SocketStatus)=>void;
   /** The installed add-in that draws the chart (KLineChart); absent means Lightweight Charts. KLineChart draws one-pixel wicks. */
-  addIn?:ResolvedPluginWidget}) {
+  addIn?:ResolvedPluginWidget;config?:Record<string,unknown>}) {
+  // Fixed for this mount: LiveChartRenderer's key remounts on a settings change.
+  const configRef=useRef(config);
   const theme = useResolvedTheme();
   const symbol = (params.symbol ?? '').split(',')[0].trim().toUpperCase();
   const interval = params.interval || '1m';
@@ -46,7 +48,7 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
     let disposed=false;
     let handle:CandleChartHandle|undefined;
     const controller = new AbortController();
-    void mountLiveChart(element,{theme:themeRef.current,colors:{},showVolume:true,wickWidth:2,barSeconds:intervalSeconds(interval)},symbol,controller.signal,()=>setError("chart library failed to load"),addIn).then(h=>{
+    void mountLiveChart(element,{theme:themeRef.current,colors:{},showVolume:true,wickWidth:2,barSeconds:intervalSeconds(interval)},symbol,controller.signal,()=>setError("chart library failed to load"),addIn,configRef.current).then(h=>{
       if (disposed) {h.dispose();return;} handle=h;mounted.current=h;setChart(h);
     }).catch(()=>{if(!disposed)setError('chart library failed to load');});
     return ()=>{disposed=true;mounted.current=null;controller.abort();handle?.dispose();setChart(null);};

@@ -60,11 +60,6 @@ file. See **Import and export**.
 - **Option-number shortcuts** — **Dashboards** (the default) or
   **Workspaces**: whether `⌥1`–`⌥9` select dashboards or workspaces, never
   both. The rail's `⌥` badges follow.
-- **Live Chart engine** — **Lightweight Charts** (the default) or
-  **KLineChart**: which library draws Live Chart cards. KLineChart is an
-  add-in you install from **Plugins**; until it is installed, a Live Chart card
-  says so and draws nothing. The web edition always uses Lightweight Charts.
-  The choice travels in a settings export, not with Workspace sync.
 
 ## Service sections
 

@@ -14,7 +14,7 @@ part of the app to leave out.
 ## Lightweight Charts™ by TradingView
 
 The **TradingView** chart card (OpenBB's `advanced_charting` widget) and the
-**Live Chart** card (live-grid's `live_chart`) are drawn
+**Live Chart** card (live-grid's `live_chart`) in the web edition are drawn
 with **TradingView Lightweight Charts™**, Copyright (c) TradingView, Inc.,
 <https://www.tradingview.com/>, licensed under the Apache License 2.0. Every
 chart they draw carries the visible credit *Rendered by TradingView*, linked to
@@ -23,8 +23,8 @@ asks. The app does not offer a way to hide it.
 
 ## KLineChart (add-in)
 
-When **Settings → Layout → Live Chart engine** is set to KLineChart, Live Chart
-cards are drawn by the **KLineChart add-in** instead, with **KLineChart**,
+In the native app, Live Chart cards are drawn by the **KLineChart add-in**
+(`bdobb-kline-charts`, from charting-plugins), with **KLineChart**,
 Copyright (c) 2019 lihu, <https://klinecharts.com/>, licensed under the Apache
 License 2.0. KLineChart contains code derived from Lightweight Charts, so its
 notice also carries TradingView's copyright. The add-in is installed separately

@@ -1408,6 +1408,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           refreshKey={attempt + refreshEpoch}
           onLive={setLiveAt}
           onStatus={setLiveStatus}
+          config={card.plugin?.config}
         />
       );
     }

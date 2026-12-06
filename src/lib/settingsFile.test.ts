@@ -607,22 +607,3 @@ describe("mcpSeenProxiedTools", () => {
     expect(coerceSeenProxiedTools("x")).toEqual({});
   });
 });
-
-// v10 KLineChart add-in staging (2026-12-06): which engine draws the Live Chart.
-describe("liveChartEngine", () => {
-  it("defaults to Lightweight Charts, so an untouched install draws as v10.0.0 did", () => {
-    expect(DEFAULT_SETTINGS.liveChartEngine).toBe("lightweight-charts");
-    expect(withDefaults({}).liveChartEngine).toBe("lightweight-charts");
-  });
-
-  it("keeps KLineChart", () => {
-    expect(withDefaults({ liveChartEngine: "klinecharts" }).liveChartEngine).toBe("klinecharts");
-  });
-
-  it("downgrades an unrecognised engine to the default instead of quarantining the file", async () => {
-    __seed("settings.json", JSON.stringify({ liveChartEngine: "plotly", theme: "light" }));
-    const loaded = await loadSettings();
-    expect(loaded.liveChartEngine).toBe("lightweight-charts");
-    expect(loaded.theme).toBe("light");
-  });
-});
