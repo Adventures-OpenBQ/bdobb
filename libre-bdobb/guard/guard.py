@@ -370,8 +370,7 @@ def handler_for(config: Config, target_port: int):
                             manual = set()  # OpenBB can be ready before Libre generates its layouts.
                         document = catalog.data_widgets(document, manual)
                         ecb_rates.bind_widget(document)
-                        if config.eodhd_quote_secret:
-                            eodhd_quote.bind_widget(document)
+                        eodhd_quote.bind_widget(document)
                         if config.yahoo_history:
                             from cboe_table_metadata import add_alternate_source_column
                             add_alternate_source_column(document)

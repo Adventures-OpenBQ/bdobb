@@ -18,9 +18,15 @@ COLUMNS = [("symbol", "Symbol"), ("last_price", "Last price"), ("source", "Sourc
 
 
 def bind_widget(widgets):
+    if not isinstance(widgets, dict):
+        return
     widget = widgets.get("equity_price_quote_cboe_obb", {})
     if widget.get("type") != "table" or widget.get("endpoint") != SOURCE_ROUTE:
         return
+    for param in widget.get("params", []):
+        if param.get("paramName") == "symbol":
+            param.pop("optionsEndpoint", None)
+            param["type"] = "text"
     widget["endpoint"] = ROUTE
     widget["name"] = "Quote (EODHD · 15–20 min delayed)"
     widget["description"] = "Latest available EODHD US equity or ETF snapshot, with the provider's quote timestamp."
