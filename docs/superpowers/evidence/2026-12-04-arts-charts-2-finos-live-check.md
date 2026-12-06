@@ -1303,3 +1303,71 @@ Teardown is done:
 - The repos are clean and at the tested heads: WIDGET 9863921, STACK 0838f52d, HOST 5c456ae7.
 - `tailscale funnel status` still shows :18091. The FINOS ref clone is kept.
 - The kept `bm/bm.mjs` driver gained four steps: W1 instrumentation (a frame-load and MessagePort `params` log), W2, W2B and W3H.
+
+
+# Live run 5: N1 fix check, FINOS only (2026-12-06, 14:05–14:35 UTC, Sunday)
+
+Heads: WIDGET 4915ca9, STACK 2bc52db5, FINOS 688a52df. HOST 25880cba was not used, since this run is FINOS only.
+
+All three were built from `git archive` of those exact shas:
+- Every build exited 0: widget `build:plugin`, the three stack images, and FINOS web and api.
+- plugin_check passed with digest `sha256-IuZIee7U72KsjGj3BqaaBxp7cRTjlJUJZlnKDwpI7sk`, which was pinned, approved, enabled and granted.
+- FINOS and the stack ran on fresh volumes, and every item used a new dashboard and card.
+
+Shots are in `shots-overnight-5/` and raw files in `overnight-run-5-raw/`. The raw files are the step logs, the `series` and `symbol_meta` bodies, the X3a stream frames and the console log.
+
+It is Sunday, so the last AAPL trading day is Friday Dec 4. The server's AAPL 1d also ends on 2026-12-04.
+
+Result: X1, X2 and X3 pass. There are two observations; neither is a defect at the end state.
+
+## Verdicts
+
+- **X1 (N1): PASS.** The default AAPL 1d card (SMA(20), RSI(14)) was mounted by a page reload with the chart server down. The server was started 20 s later, at 14:13:24.
+  - `symbol_meta` reads: 14:13:05 502, :07 503, :11 503, :19 502, then 14:13:36 200. That is a retry at +2, +4, +8 and +16 s.
+  - After recovery, with no reload:
+    - The last bar is "1d @ Dec 4" (345.87, Vol 34M), with no weekend stub, and the footer reads "last bar Dec 4 EST".
+    - The header shows "Apple Inc." and the logo as a `data:image/png` URI.
+    - SMA(20) reads 351.12 and RSI(14) 46.95.
+    - RSI sits in its own pane on 0–100, there is one time axis, and all four chips show with "4 series" (`X1-3-final`, and from +60 s on).
+  - The note showed from +2 s through the outage and cleared by +30 s.
+- **X2: PASS.** An AAPL 1d card, live, had the server stopped for 90 s and then started (14:16:12 to 14:17:43).
+  - Sampled every 10 s during the outage and every 15 s after: the bar stayed "1d @ Dec 4", the name and logo stayed, the footer kept "last bar Dec 4 EST", and the SMA (351.12) and RSI (46.95) readings stayed. No stub appeared at any sample.
+  - The history was re-read: the first `series` after the start came at 14:17:58 (+14.6 s), status 200. The note cleared by +15 s.
+- **X3: PASS.**
+  - BTC-USD 1m outage hold, the same as run 4's V2:
+    - SMA 45,996.37 and RSI 44.24 held from t−5 s through t+80 s.
+    - The first `series` came at +14.8 s, and the note cleared between +15 and +20 s.
+    - The axis md5 (44dc2f25b3) and the edge bars (09:25 .. 17:07) were the same before and after recovery.
+    - The stream had no missing minutes from 14:20 to 14:29, and there were no duplicates.
+    - Today's 1d volume is 48.82B on the card's axis label and 48,815,742,976 on the server, so it is not double counted.
+  - AAPL fresh load:
+    - Cold, the frame mounted at 14:11:21 and `symbol_meta` answered at 14:11:22.31, about 1.3 s.
+    - Warm (reload), the answer came 54 ms after the first request.
+    - The answer's keys are `symbol, asset, name, logo_url`, with no http(s) URL in it.
+  - The console log for the whole run (X3b, X1, X2, X3a) has 0 invalid_args and 0 out_of_scope.
+
+## Observations
+
+- **O1: X1 shows D5's old layout briefly after recovery.**
+  - `ta_registry` was still answering 503 at its +16 s retry (14:13:35), even though `symbol_meta` got 200 in the same second. The next retry came 32 s later, at 14:14:07, and got 200.
+  - Until then the card read "2 series": no SMA line, no RSI pane, and Volume in its own pane with a second time axis (`X1-2-recovery+15s`, `X1-2-recovery+30s`).
+  - It was correct from +60 s on. The gap is the retry backoff doubling while the server's registry was still starting.
+  - In run 4 the registry answered at the +16 s retry, so this did not show.
+- **O2: X3a at +175 s, the header reads "—" for SMA and RSI.** The newest bar, 1m @ 09:30 (Vol 22K), had just opened. The axis tags still carry SMA 45,978.63 and RSI 43.00, and both lines and panes are drawn. This is consistent with the study update for a brand-new bar not having arrived yet; run 4 did not sample at a minute rollover.
+
+## Not measured
+
+- The cold timing is taken from the frame's first console line, not an instrumented mount mark.
+- No trading-day check, since it is Sunday.
+- O2 was not re-sampled a few seconds later to confirm the readings come back.
+- Why `ta_registry` returned 503 at 14:13:35 (O1) was not traced in the server.
+
+## Teardown
+
+Teardown is done:
+- `down -v --remove-orphans` ran for the stack and FINOS. Zero finoscheck containers, volumes and images remain, including the `finoscheck-workspace-*:local` images.
+- The stack, stack-src, widget-src and finos folders and the widget logs are deleted.
+- A scan of this report and the 36 raw files found zero secrets (7 checked) and zero IP addresses.
+- The repos are clean and at the tested heads: WIDGET 4915ca9, STACK 2bc52db5, and HOST 25880cba, which was untouched.
+- `tailscale funnel status` still shows :18091.
+- The FINOS ref clone and the `bm/` driver are kept.
