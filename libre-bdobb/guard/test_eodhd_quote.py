@@ -24,6 +24,8 @@ class SnapshotTest(unittest.TestCase):
         widget = {"type": "table", "endpoint": "/api/v1/equity/price/quote", "data": {"table": {"columnsDefs": [{"field": "symbol"}, {"field": "bid"}]}}}
         quotes.bind_widget({"equity_price_quote_cboe_obb": widget})
         self.assertEqual(widget["endpoint"], "/openbb/eodhd-quote")
+        self.assertFalse(widget["data"]["table"]["showAll"])
+        self.assertGreaterEqual(widget["data"]["table"]["columnsDefs"][4]["width"], 200)
         self.assertEqual([c["field"] for c in widget["data"]["table"]["columnsDefs"]][:5],
                          ["symbol", "last_price", "source", "delay", "as_of"])
 

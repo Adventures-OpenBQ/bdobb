@@ -24,8 +24,9 @@ def bind_widget(widgets):
     widget["endpoint"] = ROUTE
     widget["name"] = "Quote (EODHD · 15–20 min delayed)"
     widget["description"] = "Latest available EODHD US equity or ETF snapshot, with the provider's quote timestamp."
+    widget["data"]["table"]["showAll"] = False
     widget["data"]["table"]["columnsDefs"] = [
-        {"field": field, "headerName": header,
+        {"field": field, "headerName": header, **({"width": 228} if field == "as_of" else {}),
          "cellDataType": "text" if field in {"symbol", "source", "delay", "as_of"} else "number"}
         for field, header in COLUMNS
     ]
