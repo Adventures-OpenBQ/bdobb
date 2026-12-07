@@ -12,6 +12,3 @@ export function canInstallPlugins(): boolean {
 export function canRunPlugins(): boolean {
   return canInstallPlugins() || window.__bdobbPlugins === true;
 }
-
-/** The packaged apps, under the name main's callers use. */
-export const isPluginHostPlatform = canInstallPlugins;

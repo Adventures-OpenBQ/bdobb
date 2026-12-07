@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const platform = vi.hoisted(() => ({ on: true }));
 const mapFetch = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: mapFetch }));
-vi.mock("../../lib/plugins/platform", () => ({ canRunPlugins: () => platform.on, isPluginHostPlatform: () => platform.on }));
+vi.mock("../../lib/plugins/platform", () => ({ canRunPlugins: () => platform.on }));
 const loadBundle = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/plugins/packages", async (actual) => ({ ...(await actual<object>()), loadBundle }));
 // The credential path: a fresh ticket per (re)connect, added host-side.

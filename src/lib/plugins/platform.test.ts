@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const tauri = vi.hoisted(() => ({ on: false }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => tauri.on }));
 
-import { canInstallPlugins, canRunPlugins, isPluginHostPlatform } from "./platform";
+import { canInstallPlugins, canRunPlugins } from "./platform";
 import { pluginFrameSrc } from "./frame";
 
 beforeEach(() => { tauri.on = false; });
@@ -48,15 +48,15 @@ describe("packaged extension platforms", () => {
   test.each(["ios", "macos", "windows", "linux"])("allows the packaged %s scheme", platform => {
     tauri.on = true;
     vi.stubEnv("TAURI_ENV_PLATFORM", platform);
-    expect(isPluginHostPlatform()).toBe(true);
+    expect(canInstallPlugins()).toBe(true);
   });
   test("does not enable an unimplemented Android scheme", () => {
     tauri.on = true;
     vi.stubEnv("TAURI_ENV_PLATFORM", "android");
-    expect(isPluginHostPlatform()).toBe(false);
+    expect(canInstallPlugins()).toBe(false);
   });
   test("does not enable native packages in a browser", () => {
     vi.stubEnv("TAURI_ENV_PLATFORM", "ios"); tauri.on = false;
-    expect(isPluginHostPlatform()).toBe(false);
+    expect(canInstallPlugins()).toBe(false);
   });
 });
