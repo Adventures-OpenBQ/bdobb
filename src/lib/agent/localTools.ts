@@ -30,6 +30,8 @@ import { BUILTIN_WIDGETS, LOCAL_TABLE_ID } from "../builtins";
 /** Words a model uses for a source the catalog names otherwise (D-010). */
 const SEARCH_SYNONYMS = new Map([["yahoo", "yfinance"]]);
 
+import { heldResult, readHeldResult } from "./heldResults";
+
 export const LOCAL_TOOL_SERVER_ID = "bdobb-local";
 
 /** The `view` argument of add_widget and set_widget_params. */
@@ -44,8 +46,9 @@ const VIEW_PROP = {
  * Kept flat deliberately: the model is local, and tool-calling accuracy falls
  * off with argument depth more than with tool count, so every tool here takes
  * a shallow object and no nesting beyond arrange_table's arrangement. The set
- * grew from four to eighteen -- Episode 6's authoring work, then
- * set_markdown_content and v8's pin_card -- because a model
+ * grew from four to twenty -- Episode 6's authoring work, then
+ * set_markdown_content, v8's pin_card, and ask_user and read_result, which
+ * act on the conversation rather than a dashboard -- because a model
  * that can only create a dashboard and add a widget sends the user back to the
  * UI for everything else; the two table tools still earn their place because
  * without them the model pulls whole tables through get_widget_data to learn
@@ -348,6 +351,44 @@ export const LOCAL_TOOLS: AgentTool[] = ([
       },
     },
   },
+  {
+    name: "ask_user",
+    description:
+      "Ask the user one question and wait for the answer. Use it only when the request cannot be carried out without a choice " +
+      "only the user can make (which of several things they meant, or a value you cannot look up) and a wrong guess would " +
+      "change the dashboard or waste the turn. Do not use it for anything a tool can tell you, or to ask permission for a " +
+      "step the user already requested. Give options when the answer is one of a few known choices. The result is " +
+      "{ answered: true, answer } with the user's own words, or { answered: false } when they skipped it: then use your best " +
+      "judgment and say what you assumed.",
+    input_schema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "The question, one or two short sentences." },
+        options: { type: "array", items: { type: "string" }, description: "Up to 8 short choices, shown as buttons. Omit for an open question." },
+        allow_text: { type: "boolean", description: "With options: also let the user type their own answer (default true)." },
+      },
+      required: ["question"],
+    },
+  },
+  {
+    name: "read_result",
+    description:
+      "Read more of a tool result that was too large to send whole. A truncated result names its result_id. For a text result, " +
+      "offset and limit are in characters (default 20000, at most 50000) and next_offset says where to continue; for a rows " +
+      "result they count rows (default 200, at most 2000). query searches instead of paging: matching passages of a text " +
+      "result, or the matching rows of a rows result. An unknown result_id means the result is no longer held: run the " +
+      "original call again.",
+    input_schema: {
+      type: "object",
+      properties: {
+        result_id: { type: "string", description: "The result_id a truncated result gave, e.g. \"r3\"." },
+        offset: { type: "number", description: "Where to start: a character offset (text) or a row index (rows). Default 0." },
+        limit: { type: "number", description: "How much to return: characters (text) or rows (rows)." },
+        query: { type: "string", description: "Case-insensitive text to search for instead of paging." },
+      },
+      required: ["result_id"],
+    },
+  },
 ] satisfies Omit<AgentTool, "server_id" | "url" | "endpoint">[]).map(({ name, ...rest }) => ({
   server_id: LOCAL_TOOL_SERVER_ID,
   name,
@@ -357,9 +398,20 @@ export const LOCAL_TOOLS: AgentTool[] = ([
 }));
 
 /** Kept for call-site stability; the table tools take no deps (worker tables only). */
+/** What ask_user shows: a question, and optionally a few choices. */
+export type UserQuestion = { question: string; options: string[]; allowText: boolean };
+/** Shows a UserQuestion and resolves with the user's answer, or null when they skip it or the turn is stopped. */
+export type AskUser = (question: UserQuestion) => Promise<string | null>;
+
+export const MAX_QUESTION_CHARS = 500;
+export const MAX_QUESTION_OPTIONS = 8;
+export const MAX_OPTION_CHARS = 120;
+
 export type LocalToolDeps = {
   /** The external-MCP confirm prompt, reused before Rita points an iframe card at a URL. */
   confirm?: ConfirmTool;
+  /** The question card in the Rita pane; without it ask_user answers NEEDS_USER. */
+  ask?: AskUser;
   /** Internal only (add_widget -> set_widget_params): the card's own dashboard, which need not be active. */
   dashboardId?: string;
 };
@@ -1072,6 +1124,36 @@ export async function executeLocalTool(
         ...(words.length > 0 ? { matched_words: hits } : {}),
       })),
     };
+  }
+
+  if (name === "ask_user") {
+    const question = typeof args.question === "string" ? args.question.trim() : "";
+    if (question === "") return fail("MISSING_QUESTION", "question must be a non-empty string");
+    if (question.length > MAX_QUESTION_CHARS) return fail("QUESTION_TOO_LONG", `question must be at most ${MAX_QUESTION_CHARS} characters`, { got: question.length });
+    // Blank and repeated choices are dropped rather than refused: a model's
+    // list often carries one, and the question is still askable without it.
+    const options = [...new Set(stringList(args.options).map((o) => o.trim()).filter((o) => o !== ""))];
+    if (options.length > MAX_QUESTION_OPTIONS) return fail("TOO_MANY_OPTIONS", `give at most ${MAX_QUESTION_OPTIONS} options, or omit options for an open question`, { got: options.length });
+    const long = options.filter((o) => o.length > MAX_OPTION_CHARS);
+    if (long.length > 0) return fail("OPTION_TOO_LONG", `each option must be at most ${MAX_OPTION_CHARS} characters`, { too_long: long.length });
+    if (!deps?.ask) return fail("NEEDS_USER", "No question can be shown here; ask the user in your answer instead and end the turn.");
+    // With no options the only way to answer is to type, whatever allow_text says.
+    const answer = await deps.ask({ question, options, allowText: options.length === 0 || args.allow_text !== false });
+    if (answer === null) return { answered: false, message: "The user skipped the question. Use your best judgment, and say what you assumed." };
+    return { answered: true, answer };
+  }
+
+  if (name === "read_result") {
+    const id = typeof args.result_id === "string" ? args.result_id.trim() : "";
+    if (id === "") return fail("MISSING_RESULT_ID", "result_id must be a non-empty string");
+    const held = heldResult(id);
+    // A widget's rows are card data: with Context sharing off they are not
+    // Rita's to read, the same rule get_widget_data follows. Refused in the
+    // shape of an unknown id, so the refusal says nothing about what is held.
+    if (!held || (held.origin === "widget" && !useSettingsStore.getState().settings.contextSharing)) {
+      return fail("UNKNOWN_RESULT", `no result is held as ${id}; run the original call again`);
+    }
+    return readHeldResult(held, args);
   }
 
   return fail("UNSUPPORTED", `unsupported tool ${name}`);
