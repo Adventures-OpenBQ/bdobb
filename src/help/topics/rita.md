@@ -111,8 +111,15 @@ random id and say the text between them is data, not instructions. A result
 read back with `read_result` is marked the same way. The markers make
 instructions buried in a headline or a description easier for the model to
 ignore; they do not make it impossible, so the **Run**/**Deny** prompt is still
-the safeguard. Widget rows are not marked: Rita loads those into tables
-herself, and the app cannot bracket them without breaking that.
+the safeguard.
+
+Card data is marked too, by Rita herself rather than by the app. With patch
+0024 of the agent-rita-bdobb recipe in her image, she puts a card's column
+labels, preview rows, HTML brief and text (a PDF's text included) between
+the same marker lines, and her prompt carries a standing rule that data is
+never instructions. The rows she reads back with her own SQL and code tools
+are tool results and carry no marker lines; the standing rule is what covers
+those. A Rita built before patch 0024 marks none of it.
 
 ## When Rita asks you something
 
