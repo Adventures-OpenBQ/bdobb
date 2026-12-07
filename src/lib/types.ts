@@ -900,6 +900,12 @@ export type Settings = {
   /** Rita's base URL. "" means the agent is off. Set from the AI Library. */
   ritaUrl: string;
   /**
+   * The agent relay's base URL (server/agent-relay). "" means outside agents
+   * are off. The app connects out to it so an MCP client can call the local
+   * tools; its token lives with the MCP tokens, never here.
+   */
+  agentRelayUrl: string;
+  /**
    * How long the Rita rail waits before expanding under the pointer, in ms,
    * clamped to RITA_HOVER_DELAY_MIN..MAX on load. 0 is instant.
    */
