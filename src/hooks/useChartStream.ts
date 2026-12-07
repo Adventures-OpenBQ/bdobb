@@ -49,6 +49,7 @@ export function useChartStream(backend: BackendConfig, widget: WidgetDef, view: 
       socket = ws;
       let ended = false;
       let opened = 0;
+      let resuming = false;
       const retry = () => {
         if (disposed || ended || socket !== ws) return;
         ended = true;
@@ -71,6 +72,7 @@ export function useChartStream(backend: BackendConfig, widget: WidgetDef, view: 
         } });
           // A large retained-key checkpoint must not exceed the gateway's control budget.
           if (!resumed) subscribe();
+          resuming = resumed;
         } else subscribe();
       };
       ws.onmessage = event => {
@@ -88,7 +90,9 @@ export function useChartStream(backend: BackendConfig, widget: WidgetDef, view: 
           if (frame.type === 'heartbeat') { if (frame.generation === model.generation) control('pong', { generation: frame.generation }); return; }
           if (frame.type === 'error') { retry(); return; }
           if (frame.type === 'snapshot_begin' && (frame.view?.symbol !== view.symbol || frame.view?.mode !== view.mode || frame.view?.interval !== view.interval)) { retry(); return; }
-          const next = reduceChartStream(model, frame);
+          // The answer to a resume carries this socket's generation, not the checkpoint's: a refusal must not be read as stale.
+          const next = reduceChartStream(resuming && frame.type === 'resync_required' ? { ...model, generation: undefined } : model, frame);
+          resuming = false;
           model = next;
           setState(next);
           if (next.resync) { clearTimeout(ackTimer); ackTimer = undefined; pendingAck = undefined; model = initialChartStream(); subscribe(); return; }
