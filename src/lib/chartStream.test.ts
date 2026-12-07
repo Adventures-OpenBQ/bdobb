@@ -26,6 +26,17 @@ describe('chart stream model', () => {
     expect(state.resync).toBe(true);
     expect(state.cursor).toBeUndefined();
   });
+  it('honours a refused resume: resync from the new socket\'s generation resets a checkpoint that has none', () => {
+    let state = initialChartStream();
+    for (const frame of examples[1].frames.slice(0,3)) state = reduceChartStream(state, frame);
+    const refusal = { ...examples[2].frames[0], generation: 'generation-of-the-new-socket', reason: 'cursor_expired' };
+    // Mid-stream, a frame from another generation is stale and still ignored.
+    expect(reduceChartStream(state, refusal)).toBe(state);
+    // The hook presents the answer to a resume without the checkpoint's dead generation.
+    const refused = reduceChartStream({ ...state, generation: undefined }, refusal);
+    expect(refused.resync).toBe(true);
+    expect(refused.cursor).toBeUndefined();
+  });
 });
 
 it('rejects a forward hole, wrong epoch and invalid int64 without advancing ack progress', () => {
