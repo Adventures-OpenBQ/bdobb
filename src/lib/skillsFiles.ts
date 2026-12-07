@@ -33,12 +33,19 @@ export type Skill = {
   description: string;
   content: string;
   enabled: boolean;
+  /**
+   * Always on: the body is sent with every message instead of waiting for
+   * Rita to ask for it. For short standing preferences (a role, how answers
+   * should read); an enabled skill only. Absent means false, and the file
+   * carries the key only when it is true, so existing files are unchanged.
+   */
+  always?: boolean;
   /** ISO timestamp of the last save; "" when the file never carried one. */
   updated: string;
   extra: Record<string, string>;
 };
 
-const KNOWN_KEYS = new Set(["name", "description", "enabled", "updated"]);
+const KNOWN_KEYS = new Set(["name", "description", "enabled", "always", "updated"]);
 
 /**
  * A minimal frontmatter reader: `---`, `key: value` lines, `---`. Values are
@@ -68,6 +75,7 @@ export function parseSkillFile(slug: string, text: string): Skill | null {
     description: fields.description,
     content: text.slice(m[0].length).replace(/^\n+/, "").replace(/\s+$/, ""),
     enabled: fields.enabled !== "false",
+    ...(fields.always === "true" ? { always: true } : {}),
     updated: fields.updated ?? "",
     extra,
   };
@@ -79,6 +87,7 @@ export function formatSkillFile(skill: Skill): string {
     `name: ${skill.slug}`,
     `description: ${skill.description}`,
     `enabled: ${skill.enabled}`,
+    ...(skill.always === true ? ["always: true"] : []),
     `updated: ${skill.updated}`,
     ...Object.entries(skill.extra).map(([k, v]) => `${k}: ${v}`),
   ];
