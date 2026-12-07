@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTauri } from "@tauri-apps/api/core";
 import { KLINE_MISSING_MESSAGE } from "./liveChartEngine";
-import { mountCandleChart, type CandleChartHandle } from "./lwChart";
+import { mountKlineCandleChart } from "./klineChart";
+import type { CandleChartHandle, mountCandleChart } from "./lwChart";
 import { nextPaint } from "./liveChartPaint";
 import type { UdfBar } from "./udf";
 import { FRAME_SANDBOX, pluginFrameSrc } from "./plugins/frame";
@@ -40,12 +41,13 @@ function configOf(options: CandleChartOptions, config?: Record<string, unknown>)
  * a replaced series is the `data` trait, and each frame's batch of tail bars
  * is a `stream` workspace event. bdobb keeps its own feed (the socket and the
  * fold), so the add-in never asks the host for data. Browser mode has no
- * plugin host: it draws with Lightweight Charts directly.
+ * plugin host: it draws with KLineChart directly (klineChart.ts, the add-in's
+ * chart; user ruling 2026-12-07), so both editions draw the same chart.
  */
 export async function mountLiveChart(el: HTMLElement, options: CandleChartOptions,
   symbol: string, signal: AbortSignal, onRuntimeError: () => void, addIn?: ResolvedPluginWidget,
   config?: Record<string, unknown>): Promise<CandleChartHandle> {
-  if (!isTauri()) return mountCandleChart(el, options);
+  if (!isTauri()) return mountKlineCandleChart(el, {theme:options.theme, colors:options.colors, showVolume:options.showVolume, barSeconds:options.barSeconds, symbol});
   if (!addIn) throw new Error(KLINE_MISSING_MESSAGE);
   const bundle = await addInPackage(addIn);
   signal.throwIfAborted();

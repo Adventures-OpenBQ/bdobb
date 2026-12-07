@@ -69,6 +69,7 @@
     "@tauri-apps/plugin-http": "^2",
     "@tauri-apps/plugin-opener": "^2",
     "fflate": "0.8.3",
+    "klinecharts": "10.1.1",
     "lightweight-charts": "5.0.8",
     "pdfjs-dist": "5.5.207",
     "plotly.js": "^3.7.0",

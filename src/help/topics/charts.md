@@ -97,11 +97,12 @@ The mouse wheel scrolls the card rather than zooming the chart.
 
 ## TradingView and Live Chart cards
 
-Two chart widgets are drawn with TradingView's lightweight-charts library
-instead of Plotly, as candles with volume bars under them and a
-*Rendered by TradingView* line. The reference backend's **TradingView Chart**
-(`advanced_charting`) shows daily candles for its default symbol. live-grid's
-**Live Chart** (`live_chart`) fetches bars for its symbol at its interval, then
+Two chart widgets are drawn as candles with volume bars under them, by a
+charting library instead of Plotly. The reference backend's **TradingView Chart**
+(`advanced_charting`) is drawn with TradingView's lightweight-charts library,
+with a *Rendered by TradingView* line, and shows daily candles for its default
+symbol. live-grid's **Live Chart** (`live_chart`) is drawn with KLineChart and
+carries no credit line. It fetches bars for its symbol at its interval, then
 extends the newest bar from the live grid's socket as trades arrive. It charts
 the first symbol only, and with no interval, or one it cannot read, it shows
 the fetched bars with a note and stays off the socket.
@@ -120,9 +121,9 @@ In the native app, Live Chart cards are drawn with KLineChart by the
 from **Settings → Plugins** like the Maps and Vega add-ins. All three can be
 downloaded from the [charting-plugins releases page](https://github.com/Adventures-OpenBQ/charting-plugins/releases). The bars, the
 socket or stream, candles, the volume pane, the theme and the wheel behave as
-above, and the credit line reads *Rendered by KLineChart*. Two differences:
-wicks are one pixel wide, and a fresh set of bars returns the view to the
-newest bar while keeping the zoom. The card's **Parameters** panel holds the
+above. Wicks are one pixel wide, and a fresh set of bars returns the view to the
+newest bar while keeping the zoom. The web edition draws the same chart with
+the KLineChart library it bundles, so it needs no add-in. The card's **Parameters** panel holds the
 add-in's settings (volume pane; candle, border, wick and volume colours), saved
 with the card and applied to the running chart at once. Without the add-in the
 card says how to install it and fetches nothing. The web edition draws with

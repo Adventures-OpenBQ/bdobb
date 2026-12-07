@@ -65,6 +65,9 @@ importers:
       fflate:
         specifier: 0.8.3
         version: 0.8.3
+      klinecharts:
+        specifier: 10.1.1
+        version: 10.1.1
       lightweight-charts:
         specifier: 5.0.8
         version: 5.0.8
@@ -2806,6 +2809,9 @@ packages:
 
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
+
+  klinecharts@10.1.1:
+    resolution: {integrity: sha512-M0vlViOKTFaXfvKW1oOT+ZCt3LbVtIgmgJN6m+c7Fqf3vQdMD4lDtbxjZwAIrbAsU12C134ssBQyjwVx66jZ0g==}
 
   knip@6.45.1:
     resolution: {integrity: sha512-zp3zXKy2cZWiIttdlWU5fisKxVQaLSU6471ej0KGz1GdHdaHxpzTAO/LIyFNc3gU3v1W7LJaqvYumoO3l/u+6A==}
@@ -6891,6 +6897,8 @@ snapshots:
   keyv@4.5.4:
     dependencies:
       json-buffer: 3.0.1
+
+  klinecharts@10.1.1: {}
 
   knip@6.45.1:
     dependencies:

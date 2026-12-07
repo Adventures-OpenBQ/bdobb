@@ -12,12 +12,11 @@ import { mountLiveChart } from "../../lib/mountLiveChart";
 import type { CandleChartHandle } from '../../lib/lwChart';
 import { useAddInConfig } from '../../hooks/useAddInConfig';
 import type { ResolvedPluginWidget } from '../../lib/plugins/manifest';
-import { LiveChartCredit } from './LiveChartCredit';
 import { intervalSeconds } from '../../lib/liveChart';
 import { ErrorState } from './ErrorState';
 
 export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,onStatus,addIn,config}: {widget:WidgetDef;backend:BackendConfig;params:Record<string,string>;refreshKey?:number;onLive?:(at:number)=>void;onStatus?:(status:SocketStatus)=>void;
-  /** The installed add-in that draws the chart (KLineChart); absent means Lightweight Charts. KLineChart draws one-pixel wicks. */
+  /** The installed add-in that draws the chart (KLineChart); absent in browser mode, which draws with the bundled library. KLineChart draws one-pixel wicks. */
   addIn?:ResolvedPluginWidget;config?:Record<string,unknown>}) {
   // The settings the chart is built with; a later change is applied in place (useAddInConfig).
   const configRef=useRef(config);
@@ -71,6 +70,5 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
     <div className="tv-chart-plot" ref={setElement} data-testid="live-chart-plot" />
     {closed.mode==='checking'?<p className="live-chart-note" role="status">Loading latest trading session…</p>:closed.mode==='closed'?<p className="live-chart-note" role="status">{symbol} · {closed.date} · {closed.stale?'Last confirmed closed session':'Market closed'} · EODHD historical session · {bars.length} candles{closed.partial?' · partial history':''}{closed.error?` · ${closed.error}`:''}</p>:closed.mode==='error'?<p className="live-chart-note" role="status">{closed.error}</p>:null}
     {closed.mode==='stream' && closed.bars.length>0?<p className="live-chart-note" role="status">{symbol} · {closed.date} UTC · {closed.source?.replace('eodhd','EODHD').replace('kdb ticks','recorded ticks').replace('coinbase','Coinbase backfill').split('+').join(' + ')} + live · {bars.length} candles{closed.partial?' · partial history':''}{closed.stale?' · history refresh unavailable':''}</p>:null}
-    <LiveChartCredit addIn={addIn} />
   </div>;
 }

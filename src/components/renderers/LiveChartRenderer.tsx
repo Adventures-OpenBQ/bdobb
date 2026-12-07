@@ -11,7 +11,6 @@ import { foldTick, intervalSeconds, rowTick, seriesBars, mergeLegacySeed, volume
 import { logOnce } from "../../lib/logger";
 import { mountLiveChart } from "../../lib/mountLiveChart";
 import { KLINE_MISSING_MESSAGE, useLiveChartEngine } from "../../lib/liveChartEngine";
-import { LiveChartCredit } from "./LiveChartCredit";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import type { CandleChartHandle } from "../../lib/lwChart";
 import { useAddInConfig } from "../../hooks/useAddInConfig";
@@ -23,10 +22,11 @@ import { frameRows } from "./LiveGridRenderer";
 /**
  * live-grid's Live Chart (`type: "live_chart"`, V10-P4): candles and volume
  * for one symbol, seeded from the widget's `/series` and then extended tick
- * by tick from the same quote socket the live grid reads. Drawn on
- * lightweight-charts through lwChart, as the TradingView card is (user
- * direction: "shouldnt it be using lightweight-charts like we added for v3"),
- * so the theme, the volume pane and the TradingView credit are that card's.
+ * by tick from the same quote socket the live grid reads. Drawn with
+ * KLineChart in both editions (user ruling 2026-12-07): the installed add-in
+ * in the native app, the bundled library (klineChart.ts) in browser mode.
+ * KLineChart's licence asks for no on-chart credit, so the card shows none;
+ * the credit is in Help > Credits.
  *
  * The seed: this renderer owns its request, like the TradingView card and
  * the live grid (fetchesData is false for the type), because the card's own
@@ -81,7 +81,7 @@ function LegacyLiveChartRenderer({
   refreshKey?: number;
   onLive?: (at: number) => void;
   onStatus?: (status: SocketStatus) => void;
-  /** The installed add-in that draws the chart (KLineChart); absent means Lightweight Charts. */
+  /** The installed add-in that draws the chart (KLineChart); absent in browser mode, which draws with the bundled library. */
   addIn?: ResolvedPluginWidget;
   config?: Record<string, unknown>;
 }) {
@@ -210,7 +210,7 @@ function LegacyLiveChartRenderer({
       },
       (err: unknown) => {
         if (disposed) return;
-        void logOnce("lightweight-charts-load", `chart library failed to load: ${err instanceof Error ? err.message : String(err)}`);
+        void logOnce("live-chart-load", `chart library failed to load: ${err instanceof Error ? err.message : String(err)}`);
         if (!disposed) setLoadFailed(true);
       },
     );
@@ -319,7 +319,6 @@ function LegacyLiveChartRenderer({
     <div className="tv-chart" data-status={status}>
       {note !== "" ? <p className="live-chart-note">{note}</p> : null}
       <div className="tv-chart-plot" ref={setPlotEl} data-symbol={symbol} data-testid="live-chart-plot" />
-      <LiveChartCredit addIn={addIn} />
     </div>
   );
 }
