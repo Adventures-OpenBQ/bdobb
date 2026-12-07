@@ -9,6 +9,8 @@
  * web/policy.mjs, verbatim, under a header that names the tag and the SHA-256 of
  * the body, and records both in web/policy.vendored.json. web/security.test.mjs
  * proves the copy is intact and that it pairs with package.json's `openbqDocker`.
+ * It likewise vendors funnel-gateway/charts-policy.mjs (the /arts relay's contract) into
+ * web/charts-policy.mjs, recorded in web/charts-policy.vendored.json.
  * It also writes web/ssrm-routes.vendored.json, the stack's SSRM route list as door
  * paths; web/ssrm-routes.test.mjs holds SSRM_ROUTES_JSON equal to it.
  * The contract is the stack's; this side never edits it -- to change what the
@@ -41,6 +43,11 @@ const sha256 = createHash("sha256").update(body).digest("hex");
 writeFileSync(join(ROOT, "web", "policy.mjs"), `// vendored from openbq-docker ${tag} funnel-gateway/policy.mjs sha256:${sha256}\n${body}`);
 writeFileSync(join(ROOT, "web", "policy.vendored.json"),
   JSON.stringify({ tag, commit: revision, repository, path: "funnel-gateway/policy.mjs", sha256 }, null, 2) + "\n");
+const chartsBody = execFileSync("git", ["-C", OD, "show", `${commit ?? tag}:funnel-gateway/charts-policy.mjs`], { encoding: "utf8" });
+const chartsSha = createHash("sha256").update(chartsBody).digest("hex");
+writeFileSync(join(ROOT, "web", "charts-policy.mjs"), `// vendored from openbq-docker ${tag} funnel-gateway/charts-policy.mjs sha256:${chartsSha}\n${chartsBody}`);
+writeFileSync(join(ROOT, "web", "charts-policy.vendored.json"),
+  JSON.stringify({ tag, commit: revision, repository, path: "funnel-gateway/charts-policy.mjs", sha256: chartsSha }, null, 2) + "\n");
 // The stack's SSRM routes (lanes/ssrm_widgets.json) as door paths, so SSRM_ROUTES_JSON can be held equal to them.
 const widgets = JSON.parse(execFileSync("git", ["-C", OD, "show", `${commit ?? tag}:lanes/ssrm_widgets.json`], { encoding: "utf8" }));
 // Provider entries can share a route. Keep each door path once, in registry order.

@@ -33,7 +33,7 @@ import { onDashboardChanged } from "./lib/dashboardSync";
 import { DOCKS_ID } from "./lib/dashboardsFile";
 import { logError, logInfo } from "./lib/logger";
 import { installBundledPlugin, refreshInstalledPlugins } from "./lib/plugins/packages";
-import { canRunPlugins, isPluginHostPlatform } from "./lib/plugins/platform";
+import { canRunPlugins } from "./lib/plugins/platform";
 import { servedTemporalApp } from "./lib/temporal/portable";
 import { firstDashboardInReadingOrder, focusDashboardInWorkspace } from "./lib/workspaceFocus";
 import { useAgentDiscovery } from "./stores/agentDiscoveryStore";
@@ -623,11 +623,6 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
     ) : null;
-  // Installed plugins, desktop only: the web build has no plugin folder. A failure costs the plugins, never startup.
-  useEffect(() => {
-    if (isPluginHostPlatform())
-      void refreshInstalledPlugins().catch((err: unknown) => logError(`failed to load installed plugins: ${err}`));
-  }, []);
 
   // Read-only by construction, not by permission checks scattered through the
   // tree: the rail, the library and the dialogs are simply not rendered, and
