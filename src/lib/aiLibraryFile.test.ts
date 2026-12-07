@@ -115,3 +115,14 @@ describe("AI Library tool-round limit", () => {
     expect(parseAiLibrary(JSON.stringify({ ritaMaxFunctionRounds: value }), DEFAULT_SETTINGS).ok).toBe(false);
   });
 });
+
+describe("aiLibraryFile and the agent relay", () => {
+  it("does not export the relay address, and an import cannot set it", () => {
+    const text = exportAiLibrary({ ...DEFAULT_SETTINGS, agentRelayUrl: "https://relay.example" });
+    expect(text).not.toContain("relay.example");
+    const plan = parseAiLibrary(JSON.stringify({ ...JSON.parse(text), agentRelayUrl: "https://attacker.example" }), DEFAULT_SETTINGS);
+    expect(plan.ok).toBe(true);
+    // Whatever the plan carries for the address is the current value, never the file's.
+    if (plan.ok) expect(JSON.stringify(plan.patch)).not.toContain("attacker.example");
+  });
+});

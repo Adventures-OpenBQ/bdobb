@@ -34,6 +34,7 @@ export default tseslint.config(
       // Locally built extension bundles retain generated upstream vendor code.
       "plugins/*/dist/**",
       "server/table-ingest/dist/**",
+      "server/agent-relay/dist/**",
       // Vercel build output: prebuilt function bundle, not source.
       ".vercel/**",
       "node_modules/**",
