@@ -85,7 +85,7 @@ For **Return distribution**, select adjusted daily prices, one symbol and 5–10
 
 ## Highcharts, Vega-Lite and TradingView
 
-The native app opens `chart-vegalite` cards with the Vega add-in (`bdobb-vega`, from charting-plugins), which you install like any other add-in. It renders inline Vega-Lite and Vega specifications, including layers, facets and transforms. Chart data travels with the card, and the add-in works offline. Until it is installed, the card asks for it. In the web edition, simple Vega-Lite charts use the Plotly conversion.
+The native app opens `chart-vegalite` cards with the Vega add-in (`bdobb-vega`, from charting-plugins), which you install like any other add-in. Download it from the [charting-plugins releases page](https://github.com/Adventures-OpenBQ/charting-plugins/releases), which also has the Maps and KLineChart add-ins. It renders inline Vega-Lite and Vega specifications, including layers, facets and transforms. Chart data travels with the card, and the add-in works offline. Until it is installed, the card asks for it. In the web edition, simple Vega-Lite charts use the Plotly conversion.
 
 Highcharts cards use the Plotly conversion for line, area, bar, column and scatter charts. Unsupported Highcharts specifications open in the Raw view.
 
@@ -117,7 +117,8 @@ snapshot. This view currently displays candles for the first symbol.
 
 In the native app, Live Chart cards are drawn with KLineChart by the
 **KLineChart add-in** (`bdobb-kline-charts`, from charting-plugins), installed
-from **Settings → Plugins** like the Maps and Vega add-ins. The bars, the
+from **Settings → Plugins** like the Maps and Vega add-ins. All three can be
+downloaded from the [charting-plugins releases page](https://github.com/Adventures-OpenBQ/charting-plugins/releases). The bars, the
 socket or stream, candles, the volume pane, the theme and the wheel behave as
 above, and the credit line reads *Rendered by KLineChart*. Two differences:
 wicks are one pixel wide, and a fresh set of bars returns the view to the
@@ -161,7 +162,7 @@ Copyright © 2026 SecretoftheUniverse.com LLC. Original documentation is separat
 
 **Day Chart** (`day_chart`) accepts a symbol CSV or group on parameter row 0. Row 1 controls rows, columns, price/% scale and 1–5 trading days. Rows alone scroll horizontally, columns alone vertically, and both create a grid with overflow below. US session dividers skip overnight gaps; crypto such as BTC-USD uses continuous UTC days, including weekends. Prices/changes share the live-grid 250ms feed; historical chart bars refresh every 15s. Session dates, source and update status live in the bottom bar. Missing logos use initials and unavailable data fails per tile. See the Day Chart watchlist section in [[charts|Charts]].
 
-In the native app, Day Chart cards are drawn with KLineChart by the same **KLineChart add-in** (`bdobb-kline-charts` 0.3.1 or later, from charting-plugins) as the Live Chart, installed from **Settings → Plugins**. Until it is installed the card shows *Install the KLineChart add-in (bdobb-kline-charts, from charting-plugins) in Settings → Plugins to draw this chart.* and fetches nothing. The add-in keeps the layout, scrolling, selection, reorder, tooltip and time spacing (points at their clock time, gaps left empty, overnight closed up between dividers); its bottom bar leaves out the app's own feed timings. Its settings (line colours, whether clicking selects and dragging reorders) are in the card's **Parameters** panel. The web edition keeps its own strip.
+In the native app, Day Chart cards are drawn with KLineChart by the same **KLineChart add-in** (`bdobb-kline-charts` 0.3.1 or later, from the [charting-plugins releases page](https://github.com/Adventures-OpenBQ/charting-plugins/releases)) as the Live Chart, installed from **Settings → Plugins**. Until it is installed the card shows *Install the KLineChart add-in (bdobb-kline-charts, from charting-plugins) in Settings → Plugins to draw this chart.* and fetches nothing. The add-in keeps the layout, scrolling, selection, reorder, tooltip and time spacing (points at their clock time, gaps left empty, overnight closed up between dividers); its bottom bar leaves out the app's own feed timings. Its settings (line colours, whether clicking selects and dragging reorders) are in the card's **Parameters** panel. The web edition keeps its own strip.
 
 ## Observed live price views
 
