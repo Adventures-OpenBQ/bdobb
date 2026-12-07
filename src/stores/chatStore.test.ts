@@ -12,6 +12,8 @@ import { backend, card, widget } from "../test/fixtures";
 import { __list, __read, __reset } from "../test/memfs";
 import { normalizeAgentsJson } from "../lib/agent/agents-json";
 import { LOCAL_TOOLS } from "../lib/agent/localTools";
+import { forgetHeldResults, heldResult, holdResult } from "../lib/agent/heldResults";
+import { MAX_ALWAYS_SKILL_CHARS } from "../lib/agent/skills";
 import { assembleTools, callMcpTool } from "../lib/agent/mcp";
 import { McpError } from "../lib/agent/mcpError";
 import type { AgentTool, AgentEvent, AgentMessage } from "../lib/agent/types";
@@ -23,7 +25,7 @@ import type { Skill } from "../lib/skillsFiles";
 import { __resetAgentDiscoveryForTests, useAgentDiscoveryStore } from "./agentDiscoveryStore";
 import { useBackendsStore } from "./backendsStore";
 import type { ChatMessage } from "./chatStore";
-import { isArtifactMessage, useChatStore } from "./chatStore";
+import { MAX_QUEUED_MESSAGES, isArtifactMessage, useChatStore } from "./chatStore";
 import { __primeFiscalYearEndCachesForTests, __resetFiscalYearEndCacheForTests } from "../hooks/useFiscalYearEnd";
 import { useDashboardStore } from "./dashboardStore";
 import { useMcpTokensStore } from "./mcpTokensStore";
@@ -114,7 +116,11 @@ beforeEach(() => {
     pinned: false,
     sharedCardIds: [],
     pendingMessage: null,
+    pendingTool: null,
+    pendingQuestion: null,
+    queued: [],
   });
+  forgetHeldResults();
   // I1 coverage below reads/writes this directly; reset it so no token leaks
   // between tests (it is otherwise untouched by the rest of this suite).
   useMcpTokensStore.setState({ tokens: {} });
@@ -868,12 +874,14 @@ describe("chatStore.send", () => {
     expect(useChatStore.getState().hasUnread).toBe(false);
   });
 
-  it("refuses to send while running", async () => {
+  it("holds a message sent while running instead of sending it", async () => {
     route(() => new Promise(() => {}));
     void useChatStore.getState().send("one");
     await useChatStore.getState().send("two");
     expect(bodies).toHaveLength(1);
-    useChatStore.getState().abort();
+    expect(useChatStore.getState().queued).toEqual(["two"]);
+    // Clear, not Stop: Stop would let the held message go out (see the queue tests).
+    await useChatStore.getState().clear();
   });
 
   it("sends the enabled skills as skills_catalog, and a /skill: slug as a forced selected_skill", async () => {
@@ -1481,4 +1489,238 @@ it("replaces only current-turn model prose with the engine summary and persists 
     const saved = JSON.parse(__read("chat.json") ?? "{}");
     expect(saved.messages).toEqual(shown);
   } finally { spy.mockRestore(); }
+});
+
+/** A /v1/query reply the test releases by hand, so a turn can be held open. */
+function deferredReply() {
+  let release!: (r: Response) => void;
+  const promise = new Promise<Response>((resolve) => (release = resolve));
+  return { promise, release };
+}
+const humanTexts = () => useChatStore.getState().messages.flatMap((m) => (m.role === "human" ? [m.content] : []));
+const ANSWER = fixture("rita/simple-text.sse");
+
+describe("chatStore message queue", () => {
+  it("sends a queued message as its own turn when the running one ends", async () => {
+    const first = deferredReply();
+    let n = 0;
+    route(() => (n++ === 0 ? first.promise : sse(ANSWER)));
+    const running = useChatStore.getState().send("one");
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    await useChatStore.getState().send("two");
+    expect(useChatStore.getState().queued).toEqual(["two"]);
+    expect(bodies).toHaveLength(1);
+    first.release(sse(ANSWER));
+    await running;
+    await waitFor(() => expect(useChatStore.getState().running).toBe(false));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    await waitFor(() => expect(useChatStore.getState().running).toBe(false));
+    expect(useChatStore.getState().queued).toEqual([]);
+    expect(humanTexts()).toEqual(["one", "two"]);
+    // The second turn carried the first one's answer as history.
+    expect((bodies[1].messages as AgentMessage[]).map((m) => m.role)).toEqual(["human", "ai", "human"]);
+  });
+
+  it("sends several queued messages in the order they were typed, one turn each", async () => {
+    const first = deferredReply();
+    let n = 0;
+    route(() => (n++ === 0 ? first.promise : sse(ANSWER)));
+    const running = useChatStore.getState().send("one");
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    await useChatStore.getState().send("two");
+    await useChatStore.getState().send("three");
+    first.release(sse(ANSWER));
+    await running;
+    await waitFor(() => expect(bodies).toHaveLength(3));
+    await waitFor(() => expect(useChatStore.getState().running).toBe(false));
+    expect(humanTexts()).toEqual(["one", "two", "three"]);
+  });
+
+  it("takes a message back out of the queue", async () => {
+    route(() => new Promise(() => {}));
+    void useChatStore.getState().send("one");
+    await useChatStore.getState().send("two");
+    await useChatStore.getState().send("three");
+    useChatStore.getState().unqueue(0);
+    expect(useChatStore.getState().queued).toEqual(["three"]);
+    await useChatStore.getState().clear();
+  });
+
+  it("holds at most MAX_QUEUED_MESSAGES and ignores blank text", async () => {
+    route(() => new Promise(() => {}));
+    void useChatStore.getState().send("one");
+    await useChatStore.getState().send("   ");
+    for (let i = 0; i < MAX_QUEUED_MESSAGES + 2; i++) await useChatStore.getState().send(`q${i}`);
+    expect(useChatStore.getState().queued).toEqual(Array.from({ length: MAX_QUEUED_MESSAGES }, (_, i) => `q${i}`));
+    await useChatStore.getState().clear();
+  });
+
+  it("hands the queue back to the draft, unsent, when the turn fails", async () => {
+    const first = deferredReply();
+    route(() => first.promise);
+    const running = useChatStore.getState().send("one");
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    await useChatStore.getState().send("two");
+    await useChatStore.getState().send("three");
+    first.release(new Response("nope", { status: 500 }));
+    await running;
+    expect(useChatStore.getState().error).not.toBeNull();
+    expect(useChatStore.getState().queued).toEqual([]);
+    expect(useChatStore.getState().pendingMessage).toBe("two\n\nthree");
+    expect(bodies).toHaveLength(1);
+  });
+
+  it("sends the queued message after Stop ends the running answer", async () => {
+    let n = 0;
+    route((_url, init) =>
+      n++ === 0
+        ? new Promise<Response>((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))))
+        : sse(ANSWER),
+    );
+    const running = useChatStore.getState().send("one");
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    await useChatStore.getState().send("actually, only 2020");
+    useChatStore.getState().abort();
+    await running;
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    await waitFor(() => expect(useChatStore.getState().running).toBe(false));
+    expect(humanTexts()).toEqual(["one", "actually, only 2020"]);
+  });
+
+  it("clear empties the queue and nothing queued is sent afterwards", async () => {
+    route(() => new Promise(() => {}));
+    void useChatStore.getState().send("one");
+    await useChatStore.getState().send("two");
+    await useChatStore.getState().clear();
+    expect(useChatStore.getState().queued).toEqual([]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(bodies).toHaveLength(1);
+    expect(useChatStore.getState().messages).toEqual([]);
+  });
+});
+
+describe("chatStore ask_user", () => {
+  const ask = (parameters: Record<string, unknown>) =>
+    `event: copilotFunctionCall\ndata: ${JSON.stringify({ function: "execute_agent_tool", input_arguments: { server_id: "bdobb-local", tool_name: "ask_user", parameters } })}\n\n`;
+  const lastToolText = (body: Record<string, unknown>) => {
+    const tool = (body.messages as Array<{ role: string; data?: Array<{ items: Array<{ text: string }> }> }>).at(-1)!;
+    expect(tool.role).toBe("tool");
+    return JSON.parse(tool.data![0].items.at(-1)!.text) as Record<string, unknown>;
+  };
+
+  it("parks the turn on the question and sends the user's answer back as the tool result", async () => {
+    replies(ask({ question: "Which recession?", options: ["2008", "2020"] }), ANSWER);
+    const running = useChatStore.getState().send("show both in a recession");
+    await waitFor(() => expect(useChatStore.getState().pendingQuestion).toEqual({ question: "Which recession?", options: ["2008", "2020"], allowText: true }));
+    expect(useChatStore.getState().running).toBe(true);
+    expect(bodies).toHaveLength(1);
+    useChatStore.getState().answerQuestion("2020");
+    await running;
+    expect(useChatStore.getState().pendingQuestion).toBeNull();
+    expect(lastToolText(bodies[1])).toEqual({ answered: true, answer: "2020" });
+    expect(useChatStore.getState().error).toBeNull();
+  });
+
+  it("tells Rita a skipped question was not answered and lets the turn go on", async () => {
+    replies(ask({ question: "Which recession?" }), ANSWER);
+    const running = useChatStore.getState().send("q");
+    await waitFor(() => expect(useChatStore.getState().pendingQuestion).not.toBeNull());
+    useChatStore.getState().answerQuestion(null);
+    await running;
+    expect(lastToolText(bodies[1])).toMatchObject({ answered: false });
+    // Not a failed call: no tool-error artifact, no error step.
+    expect(useChatStore.getState().messages.some((m) => isArtifactMessage(m))).toBe(false);
+    expect(useChatStore.getState().trail.filter((t) => t.eventType === "ERROR")).toEqual([]);
+  });
+
+  it("flags the pane when the question arrives while it is closed", async () => {
+    useChatStore.setState({ paneOpen: false });
+    replies(ask({ question: "Which?" }), ANSWER);
+    const running = useChatStore.getState().send("q");
+    await waitFor(() => expect(useChatStore.getState().pendingQuestion).not.toBeNull());
+    expect(useChatStore.getState().hasUnread).toBe(true);
+    useChatStore.getState().answerQuestion("x");
+    await running;
+  });
+
+  it("Stop settles a waiting question, so the prompt never outlives its turn", async () => {
+    replies(ask({ question: "Which?" }), ANSWER);
+    const running = useChatStore.getState().send("q");
+    await waitFor(() => expect(useChatStore.getState().pendingQuestion).not.toBeNull());
+    useChatStore.getState().abort();
+    await running;
+    expect(useChatStore.getState().pendingQuestion).toBeNull();
+    expect(useChatStore.getState().running).toBe(false);
+    // A later answer is a no-op.
+    useChatStore.getState().answerQuestion("late");
+    expect(bodies).toHaveLength(1);
+  });
+
+  it("offers ask_user and read_result among the local tools it sends", async () => {
+    replies(ANSWER);
+    await useChatStore.getState().send("q");
+    const names = (bodies[0].tools as AgentTool[]).filter((t) => t.server_id === "bdobb-local").map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["ask_user", "read_result"]));
+  });
+});
+
+describe("chatStore always-on skills", () => {
+  const table: Skill = { slug: "openbb-html-table", description: "Tables.", content: "# T", enabled: true, updated: "2026-09-19T00:00:00.000Z", extra: {} };
+  const prefs: Skill = { ...table, slug: "my-preferences", description: "How I like answers.", content: "Answer in bullets.", always: true };
+
+  it("sends an always-on skill's body with every message and leaves it off the menu", async () => {
+    useSkillsStore.setState({ skills: [table, prefs] });
+    replies(ANSWER);
+    await useChatStore.getState().send("hello");
+    await useChatStore.getState().send("again");
+    for (const body of bodies) {
+      expect(body.selected_skills).toEqual([{ slug: "my-preferences", description: "How I like answers.", contentMarkdown: "Answer in bullets.", source: "forced_slash" }]);
+      expect((body.skills_catalog as Array<{ slug: string }>).map((s) => s.slug)).toEqual(["openbb-html-table"]);
+    }
+  });
+
+  it("sends a skill that is always on and also typed as /skill: once, always-on first", async () => {
+    useSkillsStore.setState({ skills: [table, prefs] });
+    replies(ANSWER);
+    await useChatStore.getState().send("/skill:my-preferences /skill:openbb-html-table go");
+    expect((bodies[0].selected_skills as Array<{ slug: string }>).map((s) => s.slug)).toEqual(["my-preferences", "openbb-html-table"]);
+  });
+
+  it("offers an always-on skill past the size limit on the menu instead, and says so in the trail", async () => {
+    const big: Skill = { ...prefs, slug: "big-prefs", content: "x".repeat(MAX_ALWAYS_SKILL_CHARS + 1) };
+    useSkillsStore.setState({ skills: [big] });
+    replies(ANSWER);
+    await useChatStore.getState().send("hello");
+    expect(bodies[0].selected_skills).toEqual([]);
+    expect((bodies[0].skills_catalog as Array<{ slug: string }>).map((s) => s.slug)).toEqual(["big-prefs"]);
+    expect(useChatStore.getState().trail).toContainEqual({ eventType: "WARNING", message: "Always-on skills are over their size limit; big-prefs was offered by description instead." });
+  });
+
+  it("does not send a disabled always-on skill", async () => {
+    useSkillsStore.setState({ skills: [{ ...prefs, enabled: false }] });
+    replies(ANSWER);
+    await useChatStore.getState().send("hello");
+    expect(bodies[0].selected_skills).toEqual([]);
+    expect(bodies[0].skills_catalog).toEqual([]);
+  });
+});
+
+describe("chatStore held results", () => {
+  it("clear forgets every result held for read_result", async () => {
+    const id = holdResult({ kind: "text", origin: "tool", label: "t", text: "x" })!;
+    await useChatStore.getState().clear();
+    expect(heldResult(id)).toBeUndefined();
+  });
+
+  it("brackets an external MCP result with the server's name from Settings", async () => {
+    useSettingsStore.setState((st) => ({ settings: { ...st.settings, mcpServers: [{ id: "s1", name: "Newswire", url: "https://mcp.example/mcp", enabled: true }] } }));
+    vi.mocked(callMcpTool).mockResolvedValueOnce({ content: [{ type: "text", text: "headline" }] });
+    replies('event: copilotFunctionCall\ndata: {"function":"execute_agent_tool","input_arguments":{"server_id":"s1","tool_name":"quote","input":{}}}\n\n', ANSWER);
+    await useChatStore.getState().send("q");
+    const tool = (bodies[1].messages as Array<{ role: string; data?: Array<{ items: Array<{ text: string }> }> }>).at(-1)!;
+    const texts = tool.data![0].items.map((i) => i.text);
+    expect(texts[0]).toMatch(/^\[untrusted-data [0-9a-f]{8} BEGIN\].*returned by the external tool quote on Newswire\./);
+    expect(texts[1]).toBe("headline");
+    expect(texts[2]).toMatch(/^\[untrusted-data [0-9a-f]{8} END\]$/);
+  });
 });

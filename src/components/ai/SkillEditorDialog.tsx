@@ -75,6 +75,8 @@ export function SkillEditorDialog({ editing, existing, onSave, onCancel }: Props
       // the switch where it was and keeps the frontmatter lines this app
       // does not interpret (a bundled skill's copyright and source).
       enabled: editing?.enabled ?? true,
+      // Always on is set on the list, not here; an edit keeps it.
+      ...(editing?.always === true ? { always: true } : {}),
       extra: editing?.extra ?? {},
       updated: new Date().toISOString(),
       originalSlug: editing?.originalSlug ?? null,

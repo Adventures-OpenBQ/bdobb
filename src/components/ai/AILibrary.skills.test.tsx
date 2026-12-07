@@ -191,6 +191,48 @@ describe("AILibrary Skills tab (through the UI)", () => {
     expect(useSkillsStore.getState().skills.map((s) => s.slug)).toEqual(["b"]);
   });
 
+  it("stages Always on in the draft and writes it on Done; an edit in the editor keeps it", async () => {
+    const a = skill({ slug: "a" });
+    useSkillsStore.setState({ skills: [a] });
+    const upsert = vi.spyOn(useSkillsStore.getState(), "upsert");
+    const written: Skill[] = [];
+    upsert.mockImplementation((s) => {
+      written.push(s);
+      useSkillsStore.setState({ skills: [s] });
+      return Promise.resolve();
+    });
+    const onClose = vi.fn();
+    renderLibrary({ onClose });
+    await userEvent.click(screen.getByRole("tab", { name: "Skills" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Always on a" }));
+    expect(screen.getByRole("switch", { name: "Always on a" })).toHaveAttribute("aria-checked", "true");
+    // Staged only: nothing is written until Done.
+    expect(upsert).not.toHaveBeenCalled();
+    // The editor does not show the switch; saving an edit must not drop it.
+    await userEvent.click(screen.getByRole("button", { name: "Edit a" }));
+    await userEvent.clear(screen.getByLabelText("Description"));
+    await userEvent.type(screen.getByLabelText("Description"), "Edited");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByRole("switch", { name: "Always on a" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({ slug: "a", description: "Edited", always: true });
+  });
+
+  it("writes a skill whose only change is Always on switched back off", async () => {
+    useSkillsStore.setState({ skills: [skill({ slug: "a", always: true })] });
+    const upsert = vi.spyOn(useSkillsStore.getState(), "upsert").mockImplementation(() => Promise.resolve());
+    const onClose = vi.fn();
+    renderLibrary({ onClose });
+    await userEvent.click(screen.getByRole("tab", { name: "Skills" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Always on a" }));
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(upsert).toHaveBeenCalledTimes(1);
+    expect(upsert.mock.calls[0][0].always).toBe(false);
+  });
+
   it("a failing upsert keeps the dialog open with the error and reverts the edit; redoing it and Done again resolves", async () => {
     const a = skill({ slug: "a" });
     useSkillsStore.setState({ skills: [a] });
