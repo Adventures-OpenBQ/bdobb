@@ -221,6 +221,10 @@ export function PluginRenderer({ widget, data, card, resolved, backend, params, 
       },
       onLog: () => {},
       onCsp: () => {},
+      // The host's own navigation of the frame: served where a reload the frame starts itself is refused (ON-12 W2).
+      reload: () => {
+        if (frameRef.current) frameRef.current.src = pluginFrameSrc();
+      },
     });
     handle.setScheme(start.mode);
     hostRef.current = handle;

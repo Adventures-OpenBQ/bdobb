@@ -126,14 +126,86 @@ describe("handshake", () => {
     expect(s.sent("dispose")).toHaveLength(1);
   });
 
-  test("ws-shell-ready is accepted only from the frame window, and only once", () => {
+  test("ws-shell-ready is accepted only from the frame window", () => {
     const s = setup();
     s.ready({});
     s.ready(null);
     expect(s.frameWindow.postMessage).not.toHaveBeenCalled();
     s.ready();
-    s.ready();
     expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(1);
+  });
+
+  // ON-10 (ON-7 m3): a frame whose document reloads says ready again on a new document. It gets a new port, the
+  // sandbox check again, and a full load of every trait as the host now holds it; what the host counts as sent
+  // starts over from that load, so the next push carries only what differs from it.
+  test("a reloaded frame gets a new port and a full load, and pushes start over from that load", () => {
+    const s = setup();
+    s.start();
+    const first = s.guest();
+    s.handle.pushTraits({ data: [2], state: { n: 1 }, params: { p: 1 } });
+    s.send({ t: "write", traits: { state: { n: 5 } } });
+    s.ready();
+    expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(2);
+    first.postMessage({ t: "write", traits: { state: { n: 7 } } }); // the old document's port is closed
+    expect(s.opts.onWrite).toHaveBeenCalledTimes(1);
+    expect(s.sent("load")).toHaveLength(1);
+    s.send(HELLO);
+    expect(s.sent("load")).toHaveLength(2);
+    expect(s.sent("load")[1]).toMatchObject({ state: { data: [2], state: { n: 5 }, params: { p: 1 } } });
+    expect((s.sent("load")[1].entry as ArrayBuffer).byteLength).toBe(s.opts.module.byteLength);
+    s.send({ t: "loaded", exports: [] });
+    const pushes = s.sent("push").length;
+    s.handle.pushTraits({ data: [2], state: { n: 5 }, params: { p: 1 } });
+    expect(s.sent("push")).toHaveLength(pushes);
+    s.handle.pushTraits({ data: [3], state: { n: 5 }, params: { p: 1 } });
+    expect(s.sent("push").at(-1)).toEqual({ t: "push", traits: { data: [3] } });
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+
+  // ON-10 fix round 1: each re-handshake costs the host a port and a module copy, so a frame that keeps saying ready
+  // is bounded by the violation limit (3 in 10 s ends it), like any other misbehaviour; an occasional reload is not.
+  test("a frame that keeps reloading is ended by the violation limit; an occasional reload is not", () => {
+    const s = setup();
+    s.start();
+    s.ready();
+    s.ready();
+    expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(3);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    s.ready();
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", expect.any(String));
+    expect(s.frameWindow.postMessage).toHaveBeenCalledTimes(3);
+    const calm = setup();
+    calm.start();
+    for (let i = 0; i < 4; i++) {
+      vi.advanceTimersByTime(10_001);
+      calm.ready();
+    }
+    expect(calm.frameWindow.postMessage).toHaveBeenCalledTimes(5);
+    expect(calm.opts.onError).not.toHaveBeenCalled();
+  });
+
+  // ON-12 (ON-10 review m8): the load deadline started only at hello, so a document that took the port and never
+  // said hello -- a first load or a reload -- was never timed out. Every handover now has a hello deadline.
+  test.each([["a first load", false], ["a reloaded document", true]])("%s that never says hello is ended", (_name, reloaded) => {
+    const s = setup();
+    if (reloaded) s.start();
+    s.ready();
+    vi.advanceTimersByTime(LOAD_TIMEOUTS_MS.initialize + 2000 - 1);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(s.opts.onError).toHaveBeenCalledWith("load", "The plugin did not start in time");
+    expect(s.sent("dispose")).toHaveLength(1);
+  });
+
+  test("a hello within the deadline clears it", () => {
+    const s = setup();
+    s.ready();
+    vi.advanceTimersByTime(LOAD_TIMEOUTS_MS.initialize);
+    s.send(HELLO);
+    s.send({ t: "loaded", exports: [] });
+    s.pong();
+    vi.advanceTimersByTime(60_000);
+    expect(s.opts.onError).not.toHaveBeenCalled();
   });
 
   test("a module larger than 1 MiB is delivered in load without a violation", () => {
@@ -231,6 +303,73 @@ describe("failures end the frame", () => {
     expect(s.sent("dispose")).toHaveLength(1);
   });
 
+  // ON-12 (run 4 W2): location.reload() inside the frame is refused by the web server's cross-site guard (an opaque
+  // origin's navigation is cross-site), so the old document is gone and no ready comes. The host reloads the frame
+  // itself -- its navigation is same-origin and served -- and the new document re-handshakes.
+  test("a frame that stopped answering is reloaded by the host, re-handshakes and runs again", () => {
+    const reload = vi.fn();
+    const s = setup({ reload });
+    s.start();
+    s.guest().close(); // the old document went with its port
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    s.ready();
+    s.send(HELLO);
+    expect(s.sent("load")).toHaveLength(2);
+    s.send({ t: "loaded", exports: [] });
+    expect(s.opts.onLoaded).toHaveBeenCalledTimes(2);
+    s.pong();
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 20);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  // ON-12 fix round 1, I2: recoveries ~20 s apart never trip the 3-in-10 s violation limit, so a frame that goes
+  // silent after every load was reloaded for the whole session, re-running its reads with no error shown.
+  test("a frame that goes silent after every load is reloaded twice, then ends as not responding", () => {
+    const reload = vi.fn();
+    const s = setup({ reload });
+    s.start();
+    for (let i = 0; i < 2; i++) {
+      s.guest().close();
+      vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+      expect(reload).toHaveBeenCalledTimes(i + 1);
+      s.start();
+    }
+    s.guest().close();
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", "Not responding");
+  });
+
+  test("recoveries more than five minutes apart are each allowed", () => {
+    const reload = vi.fn();
+    const s = setup({ reload });
+    s.start();
+    for (let i = 0; i < 3; i++) {
+      s.pong();
+      vi.advanceTimersByTime(5 * 60_000);
+      s.guest().close();
+      vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+      s.start();
+    }
+    expect(reload).toHaveBeenCalledTimes(3);
+    expect(s.opts.onError).not.toHaveBeenCalled();
+  });
+
+  test("a host reload that never says ready ends the frame as not responding", () => {
+    const reload = vi.fn();
+    const s = setup({ reload });
+    s.start();
+    s.guest().close();
+    vi.advanceTimersByTime(PING_INTERVAL_MS * 4);
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(LOAD_TIMEOUTS_MS.initialize + 2000);
+    expect(s.opts.onError).toHaveBeenCalledWith("runtime", "Not responding");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   test("a guest that answers pings stays alive", () => {
     const s = setup();
     s.start();
@@ -318,6 +457,17 @@ describe("guest traffic", () => {
     expect(s.sent("push")).toEqual([{ t: "push", traits: { data: [2] } }]);
     s.handle.pushTraits({ data: [3] });
     expect(s.sent("push")).toHaveLength(2);
+  });
+
+  // ON-7 D8, as upstream PluginFrame: what the frame already holds (seeded, echoed or pushed) is not sent again.
+  test("pushTraits sends only the traits that differ from what the frame holds, its own echoed writes included", () => {
+    const s = setup({ initialTraits: { data: [1], params: { interval: "1d" } }, writable: ["params"], onWrite: (w) => w });
+    s.start();
+    s.send({ t: "write", traits: { params: { interval: "5m" } } });
+    s.handle.pushTraits({ data: [1], params: { interval: "5m" } });
+    expect(s.sent("push")).toEqual([]);
+    s.handle.pushTraits({ data: [2], params: { interval: "5m" } });
+    expect(s.sent("push")).toEqual([{ t: "push", traits: { data: [2] } }]);
   });
 
   test("setScheme posts the mode, including one set before the handshake", () => {

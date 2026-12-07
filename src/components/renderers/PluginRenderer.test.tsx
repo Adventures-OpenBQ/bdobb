@@ -225,7 +225,9 @@ describe("PluginRenderer", () => {
     send({ t: "loaded", exports: [] });
     rerender(<PluginRenderer {...props} params={{ symbol: "MSFT" }} />);
     expect(container.querySelector("iframe")).toBe(frame);
-    expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "MSFT" }, boundParams: ["symbol"], capabilities: ["bound:symbol", "core:default", "core:ui:notify"] } });
+    // The link is in the capabilities the frame loaded with; a push carries only what changed (ON-7 D8).
+    expect(sent("load")[0]).toMatchObject({ state: { capabilities: ["bound:symbol", "core:default", "core:ui:notify"] } });
+    expect(sent("push").at(-1)).toEqual({ t: "push", traits: { params: { symbol: "MSFT" } } });
   });
 
   test("a theme change reaches the running frame without remounting it", async () => {
@@ -260,6 +262,30 @@ describe("PluginRenderer", () => {
     send(HELLO);
     send({ t: "error", phase: "render", message: "boom" });
     expect(screen.getByText(/boom/)).toBeTruthy();
+  });
+
+  // ON-12 (run 4 W2): a frame that reloaded itself was refused (403) and the card read "Not responding" for good.
+  // The host reloads the frame by its own navigation, and the card runs again.
+  test("a frame that stops answering is reloaded by the host and the card runs again", async () => {
+    vi.useFakeTimers();
+    try {
+      const src = vi.spyOn(HTMLIFrameElement.prototype, "src", "set");
+      await render(<PluginRenderer widget={widgetDef} data={[1]} card={card} resolved={resolved} params={card.params} onApplyParams={applyParams} />);
+      ready();
+      send(HELLO);
+      send({ t: "loaded", exports: [] });
+      guest!.close();
+      act(() => void vi.advanceTimersByTime(20_000));
+      expect(src).toHaveBeenCalledWith(pluginFrameSrc());
+      ready();
+      send(HELLO);
+      expect(sent("load")).toHaveLength(2);
+      send({ t: "loaded", exports: [] });
+      expect(screen.queryByText("Not responding")).toBeNull();
+      expect(document.querySelector("iframe")).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("an invoke is answered through the command dispatcher and a notice shows in the card", async () => {
@@ -397,6 +423,16 @@ describe("PluginRenderer", () => {
       expect(container.querySelector("iframe")).toBe(frame);
       expect(sent("dispose")).toEqual([]);
       expect(sent("load")).toHaveLength(1);
+    });
+
+    // ON-7 D8 (BDOBB browser mode): the frame writes its state, then its params. The host's render for the state
+    // write pushed EVERY trait, so params it had not yet heard the frame change went back as the frame's new value,
+    // and Art's Charts followed them as a host edit (its interval reverted). Upstream pushes only what changed.
+    test("a state change pushes the state alone, not params the frame already holds", async () => {
+      const ui = (c: DashboardCard) => <PluginRenderer widget={widgetDef} data={[1]} card={c} resolved={rw} params={{ symbol: "AAPL" }} onApplyParams={applyParams} />;
+      const { rerender } = await running(ui(rwCard));
+      rerender(ui({ ...rwCard, plugin: { ...rwCard.plugin, state: { s: 2 } } }));
+      expect(sent("push").at(-1)).toEqual({ t: "push", traits: { state: { s: 2 } } });
     });
 
     test("the settings form draws into the card's settings host and writes {config}", async () => {

@@ -623,6 +623,7 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
     ) : null;
+
   // Read-only by construction, not by permission checks scattered through the
   // tree: the rail, the library and the dialogs are simply not rendered, and
   // the store refuses the writes the remaining surface could still attempt.

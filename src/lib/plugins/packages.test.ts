@@ -357,6 +357,13 @@ describe("browser install", () => {
     expect(usePluginRegistryStore.getState().plugins.map((p) => p.id)).toEqual(["plotly"]);
   });
 
+  test("installBundledPlugin called twice for one URL fetches and installs once", async () => {
+    const fetchFn = reply(zipOf({ ...MANIFEST, checksum: finos(SEEDED) }));
+    await Promise.all([installBundledPlugin("/z", fetchFn as unknown as typeof fetch), installBundledPlugin("/z", fetchFn as unknown as typeof fetch)]);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(usePluginRegistryStore.getState().plugins.map((p) => p.id)).toEqual(["plotly"]);
+  });
+
   test("a checksum-mismatched ZIP is rejected, startup still completes, no plugin appears", async () => {
     const fetchFn = reply(zipOf({ ...MANIFEST, checksum: finos({ ...SEEDED, "entry.js": "x" }) }));
     await expect(installBundledPlugin("/z", fetchFn as unknown as typeof fetch)).resolves.toBeUndefined();
@@ -366,7 +373,7 @@ describe("browser install", () => {
 
   test("a failed or rejected fetch does not throw", async () => {
     await expect(installBundledPlugin("/z", reply(new Uint8Array(), false) as unknown as typeof fetch)).resolves.toBeUndefined();
-    await expect(installBundledPlugin("/z", vi.fn(async () => { throw new Error("net"); }) as unknown as typeof fetch)).resolves.toBeUndefined();
+    await expect(installBundledPlugin("/y", vi.fn(async () => { throw new Error("net"); }) as unknown as typeof fetch)).resolves.toBeUndefined();
     expect(usePluginRegistryStore.getState().plugins).toEqual([]);
   });
 });

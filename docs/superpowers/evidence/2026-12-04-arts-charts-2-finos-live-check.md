@@ -895,3 +895,1398 @@ Shots are in `shots-recheck-2/`.
 **L5: PASS.** Changing the interval inside the chart from 1d to 5min makes FINOS's Interval box read `5m` within 8 s. The chart shows "5m @ 19:55", and both still show 5m after a reload. Over the whole run (L1–L5) the console has zero `invalid_args` and zero `out_of_scope`. Shots: `L5-1-5min.png`, `L5-2-after-reload.png`.
 
 **L6: NOT MEASURED.** I found no save-to-server control on the card. A search of the card's buttons and labels for save, chart id, load or share found nothing. A search of the widget source labels found only "Save layout as a macro" and the favourites. The brief allowed skipping L6 unless it was cheap, so I did not go further.
+
+## Overnight run 1 (2026-12-06): data fixes at widget df87809
+
+# Overnight FINOS live check 1, 2026-12-06
+
+Heads: WIDGET df87809, STACK 5274d552, FINOS 688a52df.
+- The widget package was built at 01:23:41 EST, after the df87809 commit (01:17:59), from a clean tree.
+- STACK's vendored copies of the six changed widget source files are identical to WIDGET's.
+- plugin_check: "ok", digest `sha256-LB01xvBU4_TVfEQWY3Q9-JTI_ps2BWD6O6M4nNgoXsk`, which was pinned, approved, enabled and granted.
+- FINOS ran on a fresh database, and every item used a new dashboard with a new card.
+- It is Sunday, so BTC-USD was used for live items and AAPL for history-only items.
+- Card times are EST; the server's times are UTC.
+- "Server" below means the arts-charts `/series` GET answer, queried with curl on the loopback port.
+
+Shots are in `shots-overnight-1/`. Nothing needed approval.
+
+## N1, today's 1d bar: PASS (no double count)
+
+A fresh BTC-USD 1d card was opened at 06:51Z and left open about 11 min. Then I stopped arts-charts for 40 s and started it again; the card was live again about 20 s after the start.
+
+The card's open, high and low match history and the server. The close updated at every sample. Volume below is read from the card's volume axis tag (10M resolution).
+
+| Moment (UTC) | Card O / H / L | Card volume | Server today O / H / L, volume |
+|---|---|---|---|
+| 06:51 open | 43,019.67 / 44,387.29 / 42,935.33 | 67.34B | 43,019.67 / 44,387.29 / 42,935.33, 67,339,649,024 |
+| 07:01 (+10 min) | same | 67.39B | same, 67,339,649,024 |
+| 07:02 before outage | same | 67.39B | same, 67,339,649,024 |
+| 07:02:52 during outage | same; SMA and RSI read "—" | 67.34B | (server down) |
+| 07:03:33 after recovery | same | 66.51B | same, 66,503,786,496 |
+| 07:05:33 recovery +2 min | same | 66.51B | same, 66,503,786,496 |
+
+- The card's volume grew by about 50M while streaming. After recovery it equals the server's figure, not the server's figure plus the roughly 50M streamed, so the old double count is gone.
+- **Server-side change:** the server's own figure for today dropped by about 836M (-1.2%) across the arts-charts restart, and the card followed it.
+- **Missing day:** the server's BTC-USD 1d history has no 2026-12-05 bar (Dec 4 is followed by Dec 6), and the card has none either.
+
+Shots: `N1-00-open.png` through `N1-08-recovery-plus-2min.png`.
+
+## N2, volume units: FAIL (step at the seam remains)
+
+The units now match, both shown as compact quote-currency figures (M/B, no unit label). But the size still steps at the seam, because history volume is mostly zero with sparse large bars, while live volume is small and steady. The server answer shows the same split: its cache says `live_volume: venue`.
+
+**1m card** (opened 06:34Z):
+- Last 5 history bars (06:26–06:30Z): 0, 41.1M, 561.3M, 0, 0. Mean 120M, median 0.
+- First 5 live bars (06:31–06:35Z): 3.92M, 2.64M, 2.58M, 2.42M, 7.66M. Mean 3.8M.
+- The card's own readings agree (for example 01:31 EST 3.9M and 01:33 EST 2.6M).
+- The volume pane's scale is 10B, so live bars are barely visible.
+- Shot: `N2-1m-after-12min.png`.
+
+**5m card** (opened 06:34Z):
+- Last 5 history bars (06:10–06:30Z): 1.35B, 934M, 228M, 602M, 271M. Mean 677M.
+- First live bars (06:35–06:55Z): 19.7M, 23.6M, about 23M, 21.9M, 20.2M. Mean about 21M.
+- That is roughly a 30x step.
+- Shots: `N2-5m-opened.png`, `N2-5m-after-32min.png`.
+
+**AAPL 1d** (history only): the server's daily volumes are shares (Dec 1–4: 38.5M, 30.8M, 33.5M, 34.4M), the same scale as in earlier runs.
+
+**Intermittent gap:**
+- One of three reloads of the 5m card (07:08Z, five minutes after the outage) drew history only up to 19:30 EST Dec 5, then the live 02:05 bar. That is about 6.5 h of today's bars missing.
+- The server's answer for the same window at 07:09Z had all 86 of today's bars and no gaps.
+- Two later reloads were complete.
+- I viewed the shot of the gap, but a later reload overwrote it, so it is not kept.
+
+## N3, history on first load: PASS
+
+I loaded a BTC-USD 5m card 9 times by page reload.
+- History (SMA(20) numeric on a 5m bar) showed on 9 of 9 loads, at about 2.0 s each, with no reload needed.
+- The note "History unavailable, retrying" never appeared.
+- Each load sent 6 POST /series requests through FINOS's API-source proxy:
+  - `op=series` twice, with identical arguments (BTC-USD 5m, 2026-12-01..2026-12-06, about 275 KB each);
+  - `op=ta_snapshot` twice (windows from 2026-12-01 and from 2026-11-27);
+  - `op=ta_registry` once;
+  - `op=symbol_meta` once.
+- Shots: `N3-setup.png`, `N3-load-1.png` through `N3-load-9.png`.
+
+## N4, monthly footer: PASS
+
+On a fresh AAPL card:
+- 1d footer: "1d", no "session:" corner, and no "Extended" anywhere.
+- 1w footer: "1w", no "session:".
+- 1M footer: "1mo", no "session:". The bars are monthly: 12 candles, Jan–Dec 2026, with the Dec bar partial (Dec 1–5, volume 170.71M).
+- 5m footer: "5min · Extended" and "session: extended hours" are present.
+- The header legend on the monthly card reads "1M @ Dec 1", not "1mo".
+
+Shots: `N4-AAPL-1d.png`, `N4-AAPL-1w.png`, `N4-AAPL-1M.png`, `N4-AAPL-5m.png`.
+
+## N5, regression: PASS (with one defect found)
+
+- A default AAPL 1d card draws price, volume and RSI. Shot: `N5-0-default-AAPL-1d.png`.
+- Changing the interval inside the chart from 1d to 5min: FINOS's Interval box reads `5m` after 8 s and after a reload. Shot: `N5-1-5min-after-reload.png`.
+- With `AAPL,MSFT`, Performance with defaults draws two lines on panel 1's left percent scale (P1·L): -2.40 and -8.43. The candles are unflattened on the right scale. Shot: `N5-2-Performance-applied.png`.
+- The console had zero `invalid_args` and zero `out_of_scope` all run. Its only errors are the WebSocket refusals during the planned outage, plus FINOS's CSP canary probes.
+- **Defect found:** once the interval has been changed inside the chart, an edit of FINOS's own Interval box no longer reaches the chart. I typed `1d` and the box reverted to `5m` within 3 s; the chart stayed on 5m. The cause is likely that the card's saved state wins over the param (`client/src/components/renderers/ArtsChartsRenderer.tsx:562`, `const interval = state.interval ?? params.interval ?? "1m"`). Before an in-chart change, Interval box edits work (N4). Shot: `N5-3-param-box-interval-1d.png`.
+
+## Other observations
+
+- On the AAPL 1d card the newest bar is dated Sat Dec 5 (O=H=L=C 345.10, Vol 1). The server's AAPL 1d history ends Fri Dec 4.
+- The BTC-USD intraday cards show "session: extended hours" in the corner, as the AAPL 5m card does.
+- The server's 5m `/series` with no start date (a one-year window) returns no bars, with cache error "HTTP 400" from the upstream provider. The card asks for a short window and is not affected.
+
+## Teardown
+
+- Both stacks are down with their volumes removed.
+- The five images and the build folders are removed.
+- STACK is clean at 5274d552 and the FINOS clone at 688a52df.
+- WIDGET's branch moved to 706c3ecf during the run (another session) and its tree is clean. This run's package and the vendored copy are from df87809.
+- The Funnel still points at port 18091.
+
+
+# Overnight live run 2 (2026-12-06, Sunday, 07:53–09:20 UTC)
+
+Heads under test: WIDGET d01a3d2, STACK 77c789c2, HOST 584156d1, FINOS 688a52df. Everything was built from `git archive` of those heads. The widget package was built at 02:48:04, after the d01a3d2 commit at 02:46:02. plugin_check passed with digest `sha256-VDZUutaZ7wdn-_cLlgdfXK5CT7163_uem0esfo0ra3Q`, which was pinned, approved, enabled and granted. FINOS ran on fresh volumes, and each item used a new dashboard and card.
+
+During the run, WIDGET HEAD moved to 630f648 (2eabba3, dc14d64, 630f648), committed by another session. Those commits were not tested.
+
+Shots are in `shots-overnight-2/` and raw answers in `overnight-run-2-raw/`. For each history item, the raw folder holds the card's `op: series` request and its response, plus the chart server's own answer to the same query. Those answers are `*-server-*.json`, fetched inside the stack.
+
+## Part A: FINOS
+
+**A1: PASS.**
+- Chart 1d → 5min: the box reads `5m` after 8 s.
+- Typed `1d` in the box: per-second readings over 10 s were `1d/5m` and then `1d/1d` nine times. Still 1d after a reload.
+- Chart → 15min: the box read `15m/15m` at every second for 15 s, with no ping-pong. Still 15m after a reload.
+
+**A2: FAIL.**
+- The first shot, at 6 s, already has a full year of bars. The header price shows.
+- The last bar is Saturday **Dec 5**: O=H=L=C 345.10, Vol 1. The footer says "last bar Dec 5 EST". Friday Dec 4 (345.87, 34M) comes just before it.
+- The card's history answer (`A2-AAPL-1d-series-01.json`) ends on Dec 4, and so do the server's GET and POST.
+- The stub comes from the stream. The first `arts_chart_ws` frame is a candle snapshot holding one candle at time 1796428800 (Dec 5 00:00 UTC) with volume 1.0 (`A2-AAPL-1d-stream-frames.json`).
+- Cause: defect D1. The 9190d54 filter needs an exchange calendar, and the card never gets one.
+
+**A3: PASS on 3/3 loads.** Each load made series ×1, ta_snapshot ×1, ta_registry ×1 and symbol_meta ×1. All three answers had 1536 bars, from 12-01 00:00 to the current bar, with no gaps or duplicates.
+
+**A4: Mixed.** The card was BTC-USD 1m. The chart server was stopped for 90 s after 5 min.
+- Kept during the outage: the bars, the right edge and the header. The header kept describing the last drawn bar (03:10, Vol 1.1M at +20 s and +80 s). The footer read "last bar 03:10 EST".
+- **SMA(20) and RSI(14) vanished** during the outage. Their readings showed "—" and the RSI pane emptied (D2).
+- Recovery: no gap and no duplicate. Candle frames from 08:20 to 08:28 have no missing minute. The reconnect snapshot covered 07:53–08:27, across the 08:25:49–08:27:20 outage (A4c).
+- The view followed the live edge: 03:12 at +30 s, then 03:13.
+- The card made exactly one history read during the outage, a 502 at stop time. It made **none after recovery**. "History unavailable, retrying: the data connection could not be reached" stayed on screen for 90 s or more while the card read Live (D3).
+- Scrolled back (second pass): the range was kept during the outage. After recovery the view re-zoomed: the empty margin on the left was gone and the bar spacing changed (D4).
+- Shots: `A4-{live,back}-{t-10s,t+20s,t+80s,recovery+30s,recovery+90s}`, `A4c-*`.
+
+**A5: PARTIAL.**
+- Setup: the chart server was stopped and the page reloaded, so the card mounted with the server down. The server was started again 20 s later.
+- During the outage the card showed only "Disconnected" with empty readings. **The "History unavailable, retrying" note never appeared.**
+- History was drawn 11–12 s after the upstream returned (series read at +11 s, HTTP 200).
+- The studies came back wrongly laid out, and were still wrong at 90 s:
+  - RSI was drawn inside the price pane on a 0–400 scale, so the price was flattened.
+  - Volume had its own pane with a second time axis.
+  - The SMA and RSI chips were missing, and the card read "2 series" (D5, `A5-1-upstream-back-90s.png`).
+
+**A6: PARTIAL.**
+- Performance anchors on AAPL 5m:
+  - `Q-1` resolves (reads −2.40).
+  - `T@14:00` is accepted with no refusal. It reads "—", because 14:00 today is after the last bar.
+  - `session_open` shows **anchor "session_open" does not resolve** (D1).
+- On BTC-USD, `session_open` is refused with that same note, which is the expected PASS.
+- Range dialog: its hint lists `now-5d`, `T-1mo`, `session_open`, `Q-1`, an ISO date and `today-7d .. today`.
+  - Five apply, giving footers 12-01, 11-06, 07-01 (with "Range limited to 2026-07-14 at this interval"), 11-02 and 11-29, each "to 2026-12-06".
+  - `session_open` gives "not a date" and Apply stays disabled on AAPL (D1).
+
+**A7: PARTIAL.** The viewport was 1400×900 and the FINOS card was resized to 329×410, about BDOBB's 10×14 card, since FINOS has no 10×14 unit. The price was changed to Line (Change → Line), and P1 was dragged below P3. The editor then listed P1 Volume, P2 RSI, P3 Line.
+- The price pane was never the one hidden; volume and RSI went first.
+- With the pills off, the status bar says "1 pane hidden: card too small" at heights 340, 300 and 260. At 250 it says "2 panes hidden".
+- The time axis was byte-identical before hiding and after the pane returned (md5 9a4197fbdc both times).
+- The dragged scale stayed after a resize. My drag landed on the RSI scale, not the price scale; that scale stayed squashed (`A7-9`, `A7-10`).
+- **The price line is still drawn at the top**, although its chip reads P3·R and the editor lists it last (D7, `A7-2-big-line-price-bottom.png`).
+
+**A8: PASS.**
+- EMA(50) add and remove: the chips after removal were identical to the default set.
+- `AAPL,MSFT` + Performance: two lines on the left % scale, with tags 9.0% and −9.0%. They are still there after a reload.
+- Today's BTC 1d bar on the card was O 43,019.67, H 44,387.29, L 42,935.33. The server at the same time gave the same values. The close was live: 43,966.79 on the card against 43,958.62 two minutes later on the server.
+- invalid_args or out_of_scope across the whole console log: 0.
+
+**A9: PASS.**
+- BTC-USD 1d has a 2026-12-05 bar on both the card and the server: O 45,358.29, C 43,018.34, 84.4B.
+- After the outages, I made six 5m answers: the first load and 5 reloads. All six end at the current 5-minute bar (08:45, then 08:50), with a largest gap of 5 min and zero duplicates. None ends early.
+
+## Part B: BDOBB browser mode
+
+Browser mode came up in about 15 minutes, following the setup of the 2026-12-05 evidence doc:
+- `pnpm build:web` with an existing wasm-bindgen 0.2.128, `PREVIEW_CHARTS=true` and `createPreviewServer` in process.
+- A synthetic session and the stack's own funnel-gateway, run with its own settings on loopback port 18191, not 18091.
+- A TLS pipe on loopback port 10000, and two `.test`/`ts.net` names mapped to loopback in headless Chromium.
+- The test wrote no repo files and did not touch Tailscale or the Funnel.
+
+**B1: PASS.** The card drew BTC-USD 1m with price, SMA, volume and RSI and read Live. 138 candle frames arrived in 30 s, then 225 by 50 s.
+
+**B2: FAIL.** The in-chart change to 5min does not stick. At 2.5 s through 15 s the chart and the box both still read 1d, and after a reload too. The 5m socket was closed before it connected, the frame was reloaded, and there were 10 `series` POSTs in 21 s (D8). The host box changing it back could not be tested.
+
+**B3: PASS.** The chart draws AAPL and the box keeps `AAPL,MSFT`, also after a reload.
+
+**B4: PASS.** EMA(50) adds to P1 and the Studies box gains `ema:period=50`. Removing it brings back the original chips and Studies value.
+
+**B5: PASS.** Two Performance lines on the left % scale, with tags 9.0% and −9.0%.
+
+**B6: Mixed.**
+- Removing Volume with its × chip works.
+- At a height of 200, RSI hides and its chip reads "hidden: card too small". At 530 it comes back with the same time axis (md5 equal).
+- **The scrolled-back view is NOT kept across a reload.** The axis md5 was 1ac5…, then 709a… after scrolling, then 1ac5… again after the reload, which is the default range.
+
+## Defects
+
+- **D1 (STACK): no exchange for the card.** The chart server answers `op: symbol_meta` with `[]` every time (`v12/arts-charts/source/server/arts_charts/query.py:52-55`, marked "shortcut"). live-grid's `/symbol_meta` has no `asset` field either (`live-grid/app/main.py:652-659`). As a result `exchangeFor` returns null and the calendar is null. That leads to:
+  - The 9190d54 closed-day filter is skipped (`ArtsChartsRenderer.tsx:777`), so the Saturday AAPL stub stays.
+  - `session_open` is refused for AAPL, both as a Performance anchor and as a range end.
+  - The header shows no name or logo.
+- **D2 (WIDGET):** during a chart-server outage, the SMA and RSI lines and their readings disappear.
+- **D3 (WIDGET):** after recovery, history is not read again for at least 90 s, and the "History unavailable, retrying" note stays up while the card reads Live.
+- **D4 (WIDGET):** a scrolled-back view is re-zoomed when the stream recovers.
+- **D5 (WIDGET):** a card that mounts during an outage comes back with RSI in the price pane, the price flattened, and a second time axis. Untested commit 2eabba3 ("the study registry read gives up after 30 s") may be related.
+- **D6 (WIDGET):** the "History unavailable" note does not show while history fails at mount.
+- **D7 (WIDGET):** the price is still drawn at the top after the layout editor moves it to P3.
+- **D8 (BDOBB browser mode):** an in-chart interval change is reverted to the box's value.
+
+Also seen (not defects for this brief):
+- Changing params during setup reads the same `series` twice (AAPL 1d and BTC 1d). A steady load reads it once.
+- 1m history volume is still mostly 0 with occasional bursts (N2).
+- B6's reload resets the view; whether it should be kept is for you to decide.
+
+## Not measured
+
+- A4: duplicates were checked from the stream data, not from drawn pixels; the wheel zoom anchored away from the live edge.
+- A7 was run on a FINOS card of about 10×14 size, not a BDOBB card.
+
+## Teardown
+
+Teardown is done:
+- Zero finoscheck containers, volumes and images remain.
+- The stack, FINOS and host exports, the build folders and the TLS key are deleted.
+- `bm/` keeps the driver (`bm.mjs`), its run log and the console log, with no secrets.
+- The Funnel still points at 18091.
+
+At the end of the run all three repos were clean, but other sessions had moved their HEADs: WIDGET to 630f648, STACK to b0f3fb99 and HOST to f3518d94. None of those commits were tested.
+
+Controller note: the three widget commits named above as untested (2eabba3, dc14d64, 630f648) are batch ON-5 of the same overnight work. They are packaged but have had no live run.
+
+
+# Overnight run 3: outage re-check (2026-12-06, 11:30–12:05 UTC)
+
+Heads: WIDGET 630f648, STACK b0f3fb99, FINOS 688a52df. HOST f3518d94 was not used, since this run is FINOS only.
+
+All three were built from `git archive` of those exact shas:
+- The widget package was built from the archive with `pnpm build:plugin`.
+- plugin_check passed with digest `sha256-DR6Iw52rPdAMzCUk2T8_Wc-7NyuAXo-tferlDgWxTyg`, which was pinned, approved, enabled and granted.
+- FINOS ran on fresh volumes, and each item used a new dashboard and card.
+
+Shots are in `shots-overnight-3/` and raw files in `overnight-run-3-raw/`. The raw folder holds the card's `series` bodies (`R1-series-*`, `R2-series-*`) and the R2 console log.
+
+Result: none of D2–D7 changed with the 2eabba3, dc14d64 and 630f648 batch.
+
+## Verdicts
+
+- **D2: FAIL.** R1 used a BTC-USD 1m card, live for 5 min, then scrolled back; the chart server was stopped for 90 s.
+  - At t−5 s the readings were SMA(20) 45,074.31 and RSI(14) 56.56.
+  - At t+20 s and t+80 s both read "—", the SMA line was gone and the RSI pane was empty.
+  - The candles, the header bar (06:52) and the right edge held.
+  - Both studies were back 30 s after recovery (SMA 45,089.44, RSI 49.95).
+  - Shots: `R1-t-5s`, `R1-t+20s`, `R1-t+80s`.
+- **D3: FAIL.**
+  - Requests from the stop on: `series` 502 and `ta_snapshot` 502 at 11:52:40, the moment of the stop, then `ta_snapshot` 503 at 11:53:40. That is **zero `series` reads after the 11:54:10 restart**, through to +175 s.
+  - "History unavailable, retrying: the data connection could not be reached" was **absent during the outage**. It **appeared after recovery** and was still showing at +30, +90 and +175 s, while the card read Live and drew live bars.
+  - The log line "cleared by +0 s" is a sampling artefact: the note had not appeared yet at the first sample.
+- **D4: FAIL.**
+  - The time-axis strip md5 was 9f4c… when scrolled back at t−5 s, 3bbd… during the outage and 98b2… after recovery, unchanged from +30 s to +175 s.
+  - Before the stop, the bars start a third of the way in, with empty space to the left: "Dec 2026" sits at x≈403 and the right edge is about Dec 4 16:00.
+  - During the outage the view is the same apart from a small shift, because the RSI pane emptied.
+  - After recovery the view is re-zoomed: Dec 1 is at the left edge ("Dec 2026" at x≈118), the margin is gone and the bar spacing changed.
+  - The view did not jump to the live edge.
+  - Shots: `R1-t-5s`, `R1-t+80s`, `R1-recovery+90s`.
+- **D5: FAIL.** R2: the card was mounted while the chart server was down (page reload), and the server was started 20 s later. At +15, +30, +60, +90 and +120 s the card looked the same:
+  - RSI was drawn **inside the price pane**, on a 0–400 price scale, so the candles were flattened into the top band.
+  - Volume sat in its own pane with a **second time axis**, making two in total.
+  - Chips present: Candlestick (P1·R) and Volume (P2·R) only, with no SMA or RSI chip, and the card read "2 series". The SMA line was drawn anyway.
+  - Read order after the reload:
+    - At 11:58:03–04, everything failed: `series` 502 twice, `ta_snapshot` 502 and 503, `ta_registry` 502, `symbol_meta` 502.
+    - After the 11:58:23 start, the only read was `series` at 11:58:34, which returned 200.
+    - **`ta_registry` was never asked again**, and there was no `ta_snapshot` for 120 s.
+  - The console logs "ta_registry unavailable from Art's Charts: the data connection could not be reached" once, at 11:58:04.529 (`R2-console.log`).
+  - The likely cause is the registry read failing at mount with no retry, so the studies are placed without the registry. That is inferred from this request order, not instrumented.
+- **D6: FAIL.** The "History unavailable" note was sampled every 2 s for the 20 s outage and was empty every time. The card showed only "Disconnected" with empty readings (`R2-1-outage-20s`).
+- **D7: FAIL.** R3 used the layout editor:
+  - Before the move it lists P1 Price (Candlestick, SMA(20)), P2 Volume, P3 RSI(14).
+  - After dragging P1 below P3, it lists P1 Volume, P2 RSI(14), P3 Price (Candlestick, SMA(20)), and the chips read P1·R Volume, P2·R RSI(14), P3·R Candlestick and SMA(20).
+  - The price is still drawn at the **top**, with volume and RSI below it.
+  - After a reload the editor list and the chips are identical, and the price is still drawn at the top.
+  - Shots: `R3-1-editor-after-drag`, `R3-2-applied`, `R3-3-after-reload`, `R3-4-editor-after-reload`.
+
+## Not measured
+
+- The cause of D5 is inferred from the read order and console. The widget was not instrumented.
+- No duplicate or gap check this time; run 2 showed none.
+- D1 (STACK `symbol_meta`) was not re-checked, though AAPL cards still showed the Saturday Dec 5 stub.
+- Browser mode was out of scope.
+
+## Teardown
+
+Teardown is done:
+- Zero finoscheck containers, volumes and images remain.
+- The stack, FINOS and widget exports and the build output are deleted.
+- The Funnel still points at 18091.
+- A scan of the outputs found zero secrets and zero IP addresses.
+
+At the end of the run all three repos were clean. Other sessions had moved WIDGET to affa445 and HOST to 3db5494c; neither was tested. STACK was still at b0f3fb99.
+
+
+# Live run 4: D1–D8 fix check (2026-12-06, 13:05–13:58 UTC)
+
+Heads: WIDGET 9863921, STACK 0838f52d, HOST 5c456ae7, FINOS 688a52df.
+
+All four were built from `git archive` of those exact shas:
+- Every build exited 0: widget `build:plugin`, the four stack images, FINOS web and api, and HOST `build:web`.
+- plugin_check passed with digest `sha256-fYVd0uj7tLGE7WkDWXLFltzEqiD4jbKNJtk7gSblCkQ`, which was pinned, approved, enabled and granted.
+- FINOS and the stack ran on fresh volumes, and every item used a new dashboard and card.
+- Browser mode used the kept `bm/` driver with the run 2 setup.
+
+Shots are in `shots-overnight-4/` and raw files in `overnight-run-4-raw/`. The raw files are the step logs, the `series` and `symbol_meta` bodies, the V2 stream frames and the BDOBB console and socket logs.
+
+Result: D1–D8 all pass. There is one new defect, N1, which brings D1's symptom back when the card mounts during an outage.
+
+## Verdicts by defect
+
+- **D1: PASS.**
+  - AAPL 1d ends on the Dec 4 (Friday) bar, with no Saturday stub.
+  - The header shows "Apple Inc." and the logo.
+  - The `symbol_meta` answer for AAPL is `{symbol, asset:"us", name, logo_url}`. `logo_url` is a `data:image/png;base64` URI (4,646 chars), and no `http(s)` URL appears in any answer.
+  - BTC-USD answers `asset:"crypto"` with `logo_url:null`. ES=F and EURUSD=X answer `{symbol}` only, with no exchange, and both cards draw.
+  - Timing:
+    - Cold, the frame mounted at 13:08:10 and the answer came at 13:08:12.07, about 2 s. The request itself took about 1 s, sent 13:08:11 and answered 13:08:12.
+    - Warm (reload), the answer came 74 ms after the first request.
+- **D2: PASS.** At t−5 s the readings were SMA 46,627.66 and RSI 53.40. They were identical at t+20 s and t+80 s, and the RSI pane stayed drawn (`V2-t+80s`).
+- **D3: PASS.**
+  - The server was restarted at 13:22:45, and the first `series` read was at 13:23:00 (+14.7 s), status 200.
+  - "History unavailable, retrying…" showed during the outage and cleared between +15 and +20 s.
+  - The stream showed no missing minutes from 13:16 to 13:24, and the drawn bars had no duplicates.
+  - Today's 1d volume on the card is 51.33B, read from the axis label; the server says 51,330,150,400. It is not double counted.
+- **D4: PASS.**
+  - The axis md5 when scrolled back (bf53085039) is the same at +30, +90 and +175 s, and the edge bars stayed at 08:21 .. 16:23.
+  - The md5 differed only during the outage (4abca202bc), because the footer gained a "last bar" line. The edges were unchanged.
+- **D5: PASS.** In V3 the card mounted with the server down.
+  - `ta_registry` was retried with backoff: 13:28:04 502, :06 503, :10 503, :18 502, then :34 200 (server started 13:28:23).
+  - From +30 s on, RSI sits in its own pane on 0–100, there is one time axis, and all four chips show with "4 series".
+- **D6: PASS.** "History unavailable, retrying: the data connection could not be reached" showed from +2 s through the 20 s outage (`V3-1-outage-20s`).
+- **D7: PASS (wording).**
+  - The grips read "Renumber P1/P2/P3", and the editor note says "Dragging a grip renumbers panels; where a panel is drawn is set by its Dimensions."
+  - After moving P1 below P3, the list reads P1 Volume, P2 RSI(14), P3 Price (Candlestick, SMA(20)), and the chips read P1·R Volume, P2·R RSI(14), P3·R Candlestick and SMA(20).
+  - The price is still drawn on top, which the note now says is expected. All of this is the same after a reload.
+- **D8: PASS** (BDOBB, W1).
+  - After the in-chart change to 5min, the box and chart both read 5m at 2.5 s and 15 s, and 5m after a reload. There was 1 `series` POST in the first 20 s.
+  - The host sent one message carrying `params` during the change: `{"t":"echo","traits":{"params":{"symbol":"BTC-USD","interval":"5m"}}}`. There were zero frame document loads, so the frame was not reloaded.
+  - Typing 1d in the host box sent one `{"t":"push",…"interval":"1d"}`, and the chart followed.
+
+## Verdicts by item
+
+- **V1: PASS, with a note.** `session_open` on AAPL is accepted, both as a Performance anchor (no refusal) and as a range end. On BTC-USD it is refused: the chip reads `anchor "session_open" does not resolve`, and the range dialog greys out Apply with "not a date".
+  - Note: on this Sunday, AAPL `session_open` resolves to Mon Dec 7 09:30, which is in the future. The range end shows `2026-12-07T09:30`, and the Performance line is empty, reading "—". This was not judged a defect; it needs a decision.
+- **V2: PASS** (D2–D4 above).
+- **V3: PASS** for D5 and D6, but see N1.
+- **V4: PASS** (D7 above).
+- **V5: PASS.**
+  - A1: after the in-chart change to 5m, the box follows. Then box 1d drives the chart to 1d within 1 s with no ping-pong, and holds after a reload. Chart 15m follows for 15 s and after a reload.
+  - EMA(50) add and remove left the chips identical to the default.
+  - `AAPL,MSFT` Performance draws two lines on the left scale (9.38 and −8.90) and survives a reload.
+  - The console shows 0 invalid_args and 0 out_of_scope.
+- **V6: the host never gave up within 5 min.**
+  - With the server stopped for 300 s, the card held "History unavailable, retrying…" and "Disconnected" the whole time, and never showed a stale or closed state.
+  - The socket reopened every 15 s, `ta_snapshot` was retried every 60 s and `series` at +2 min.
+  - After the start, `series` returned 200 at +15 s and the note cleared by +30 s.
+- **W1: PASS** (D8 above).
+- **W2: PASS from the host side, FAIL from inside the frame.**
+  - Setting `iframe.src = iframe.src` on the host gave a second handshake (`t:"load"`), the four reads, and the card drew (`W2B-host-frame-reload`).
+  - Calling `location.reload()` inside the plugin frame got a 403, and Chrome blocked the error page because of `frame-ancestors 'none'`. The host then removed the iframe and the card read "Not responding" with no recovery in 25 s (`W2-frame-reloaded`).
+  - This is the path DevTools "Reload frame" would take. The `/plugin-shell` route is at `host-src/web/server.mjs:371`. Which earlier check returned the 403 was not traced.
+- **W3: PASS.**
+  - B1: BTC-USD 1m is Live, with one socket and 239 candle frames after 50 s.
+  - B3: AAPL,MSFT draws, before and after a reload.
+  - B4: EMA(50) add and remove leaves the chips the same as before.
+  - B5: Performance draws two lines.
+  - The AAPL header shows "Apple Inc." and the logo as a `data:image/png` URI.
+  - The console shows 0 invalid_args and 0 out_of_scope.
+
+## New defect
+
+- **N1: `symbol_meta` is never retried after a failure at mount.**
+  - In V3, `symbol_meta` returned 502 at 13:28:04 and was never asked again. After recovery the AAPL card had no name or logo (an "A" placeholder).
+  - Without an exchange, the card drew the Saturday "1d @ Dec 5" stub (O=H=L=C 345.10, Vol 1), with SMA and RSI reading "—" (`V3-2-recovery+120s`). That is D1's symptom again.
+  - Cause: `widget-src/client/src/components/renderers/ArtsChartsRenderer.tsx:1602-1629`. The catch (1620-1623) sets meta to null, and the effect depends only on `[backend, symbol, widget.id]`, so nothing re-runs it. `ta_registry` now has a retry, but this read does not.
+
+## Minor observations
+
+- In W1, a stale 5m `series` result (id 6) reached the frame 70 ms after the 1d push. The chart stayed on 1d, so it did no harm.
+
+## Not measured
+
+- The cold symbol_meta timing is taken from the frame's first console line, not an instrumented mount mark.
+- D4 bar spacing was compared by axis md5 and edge bars only. The edge bars show time of day without a date.
+- The D2 SMA line was not checked by eye during the outage at that zoom. Its reading held.
+- The cause of the W2 403 was not traced.
+- The DST and holiday behaviour of `session_open` was not exercised.
+
+## Teardown
+
+Teardown is done:
+- `down -v --remove-orphans` ran for the gateway, the stack and FINOS. Zero finoscheck containers, volumes and images remain, including the `finoscheck-workspace-*:local` images.
+- The stack, stack-src, widget-src, host-src and finos folders and the widget logs are deleted, as are `bm/key.pem`, `bm/cert.pem` and `bm/gateway-config`.
+- A scan of this report and the 54 raw files found zero secrets (7 checked: the gateway, chart and OpenBB values and the admin password) and zero IP addresses.
+- The repos are clean and at the tested heads: WIDGET 9863921, STACK 0838f52d, HOST 5c456ae7.
+- `tailscale funnel status` still shows :18091. The FINOS ref clone is kept.
+- The kept `bm/bm.mjs` driver gained four steps: W1 instrumentation (a frame-load and MessagePort `params` log), W2, W2B and W3H.
+
+
+# Live run 5: N1 fix check, FINOS only (2026-12-06, 14:05–14:35 UTC, Sunday)
+
+Heads: WIDGET 4915ca9, STACK 2bc52db5, FINOS 688a52df. HOST 25880cba was not used, since this run is FINOS only.
+
+All three were built from `git archive` of those exact shas:
+- Every build exited 0: widget `build:plugin`, the three stack images, and FINOS web and api.
+- plugin_check passed with digest `sha256-IuZIee7U72KsjGj3BqaaBxp7cRTjlJUJZlnKDwpI7sk`, which was pinned, approved, enabled and granted.
+- FINOS and the stack ran on fresh volumes, and every item used a new dashboard and card.
+
+Shots are in `shots-overnight-5/` and raw files in `overnight-run-5-raw/`. The raw files are the step logs, the `series` and `symbol_meta` bodies, the X3a stream frames and the console log.
+
+It is Sunday, so the last AAPL trading day is Friday Dec 4. The server's AAPL 1d also ends on 2026-12-04.
+
+Result: X1, X2 and X3 pass. There are two observations; neither is a defect at the end state.
+
+## Verdicts
+
+- **X1 (N1): PASS.** The default AAPL 1d card (SMA(20), RSI(14)) was mounted by a page reload with the chart server down. The server was started 20 s later, at 14:13:24.
+  - `symbol_meta` reads: 14:13:05 502, :07 503, :11 503, :19 502, then 14:13:36 200. That is a retry at +2, +4, +8 and +16 s.
+  - After recovery, with no reload:
+    - The last bar is "1d @ Dec 4" (345.87, Vol 34M), with no weekend stub, and the footer reads "last bar Dec 4 EST".
+    - The header shows "Apple Inc." and the logo as a `data:image/png` URI.
+    - SMA(20) reads 351.12 and RSI(14) 46.95.
+    - RSI sits in its own pane on 0–100, there is one time axis, and all four chips show with "4 series" (`X1-3-final`, and from +60 s on).
+  - The note showed from +2 s through the outage and cleared by +30 s.
+- **X2: PASS.** An AAPL 1d card, live, had the server stopped for 90 s and then started (14:16:12 to 14:17:43).
+  - Sampled every 10 s during the outage and every 15 s after: the bar stayed "1d @ Dec 4", the name and logo stayed, the footer kept "last bar Dec 4 EST", and the SMA (351.12) and RSI (46.95) readings stayed. No stub appeared at any sample.
+  - The history was re-read: the first `series` after the start came at 14:17:58 (+14.6 s), status 200. The note cleared by +15 s.
+- **X3: PASS.**
+  - BTC-USD 1m outage hold, the same as run 4's V2:
+    - SMA 45,996.37 and RSI 44.24 held from t−5 s through t+80 s.
+    - The first `series` came at +14.8 s, and the note cleared between +15 and +20 s.
+    - The axis md5 (44dc2f25b3) and the edge bars (09:25 .. 17:07) were the same before and after recovery.
+    - The stream had no missing minutes from 14:20 to 14:29, and there were no duplicates.
+    - Today's 1d volume is 48.82B on the card's axis label and 48,815,742,976 on the server, so it is not double counted.
+  - AAPL fresh load:
+    - Cold, the frame mounted at 14:11:21 and `symbol_meta` answered at 14:11:22.31, about 1.3 s.
+    - Warm (reload), the answer came 54 ms after the first request.
+    - The answer's keys are `symbol, asset, name, logo_url`, with no http(s) URL in it.
+  - The console log for the whole run (X3b, X1, X2, X3a) has 0 invalid_args and 0 out_of_scope.
+
+## Observations
+
+- **O1: X1 shows D5's old layout briefly after recovery.**
+  - `ta_registry` was still answering 503 at its +16 s retry (14:13:35), even though `symbol_meta` got 200 in the same second. The next retry came 32 s later, at 14:14:07, and got 200.
+  - Until then the card read "2 series": no SMA line, no RSI pane, and Volume in its own pane with a second time axis (`X1-2-recovery+15s`, `X1-2-recovery+30s`).
+  - It was correct from +60 s on. The gap is the retry backoff doubling while the server's registry was still starting.
+  - In run 4 the registry answered at the +16 s retry, so this did not show.
+- **O2: X3a at +175 s, the header reads "—" for SMA and RSI.** The newest bar, 1m @ 09:30 (Vol 22K), had just opened. The axis tags still carry SMA 45,978.63 and RSI 43.00, and both lines and panes are drawn. This is consistent with the study update for a brand-new bar not having arrived yet; run 4 did not sample at a minute rollover.
+
+## Not measured
+
+- The cold timing is taken from the frame's first console line, not an instrumented mount mark.
+- No trading-day check, since it is Sunday.
+- O2 was not re-sampled a few seconds later to confirm the readings come back.
+- Why `ta_registry` returned 503 at 14:13:35 (O1) was not traced in the server.
+
+## Teardown
+
+Teardown is done:
+- `down -v --remove-orphans` ran for the stack and FINOS. Zero finoscheck containers, volumes and images remain, including the `finoscheck-workspace-*:local` images.
+- The stack, stack-src, widget-src and finos folders and the widget logs are deleted.
+- A scan of this report and the 36 raw files found zero secrets (7 checked) and zero IP addresses.
+- The repos are clean and at the tested heads: WIDGET 4915ca9, STACK 2bc52db5, and HOST 25880cba, which was untouched.
+- `tailscale funnel status` still shows :18091.
+- The FINOS ref clone and the `bm/` driver are kept.
+
+
+# Live run 6: the checks never measured, FINOS only (2026-12-06, 15:25–16:20 UTC, Sunday)
+
+Heads: WIDGET 4915ca9, STACK 2bc52db5, FINOS 688a52df. HOST 25880cba was not needed.
+
+All three were built from `git archive` of those exact shas:
+- Every build exited 0: widget `build:plugin`, the three stack images, and FINOS web and api.
+- plugin_check passed with digest `sha256-IuZIee7U72KsjGj3BqaaBxp7cRTjlJUJZlnKDwpI7sk`, which was pinned, approved, enabled and granted.
+- FINOS and the stack ran on fresh volumes.
+
+Shots are in `shots-overnight-6/` and raw files in `overnight-run-6-raw/`: `Y1.log`, `Y1-A-spec.json`, `Y1-server-doc.json`, `Y3*.log` and `Y3-*.json` (the per-process CPU samples), and `console.log`.
+
+## Y1, saved-chart restore: PASS for opening a saved chart; the FINOS card itself cannot save one
+
+**How the widget saves in FINOS.** The plugin build gives the renderer no `chartsFetch`, so `useChartDocument` is off. A FINOS card never creates or updates a `charts/<uuid>` document; it can only open one, through its "Saved chart ID" param, which reads `charts/<id>` (`widget-src/client/plugin/entry.tsx:165-196`). There are two other ways card state persists:
+- **The card's own state.** Every edit is saved by FINOS's dashboard sync (`POST /app/dash/sync`, 17 posts over the run).
+- **Edit layout → "Save as macro…"** (dialog button "Save macro"). The macro is written into the card's own `state.files` (`chart-layouts.json`) and travels in the dash/sync body: 3 posts carried "Y1" and `chart-layouts`. No chart-server traffic results.
+
+**Card A** (AAPL 1d):
+- I added EMA(50), changed the interval in the chart to 1h, dragged the chart and set P1's height from 70% to 60% in the layout editor's Dimensions tab, which accepted it. Then I saved the macro "Y1".
+- After a page reload, everything was kept: Interval 1h, Studies `ema:period=50,rsi:period=14,sma:period=20`, the five chips with EMA(50) on P1, the same axis md5 (f1a092fcc4) and edges (1h 07:00 .. 17:00), and "Y1" in the Layout list.
+
+**Card B** (a new card on a new dashboard):
+- Its Layout list is only `<Chart Specific>`, so the "Y1" macro is not there. Macros live per card in FINOS, not in a shared library.
+- To test opening a saved chart, I posted a `chart/1` document straight to the chart server (`POST /charts`, revision 1), built from card A's "{ }" spec. This is the same body shape BDOBB or Rita would save; the FINOS card can't.
+- Setting B's "Saved chart ID" to that uuid made one `charts/<uuid>` read. Restored:
+  - symbol AAPL, interval 1h;
+  - all five series with their params: SMA(20), EMA(50) and RSI(14) at their periods, and volume;
+  - the panel layout, including P1 at 60%;
+  - the axis md5 f1a092fcc4, identical to card A (`Y1-B1-opened-saved-chart`).
+- After a reload, B is unchanged.
+
+**Not restored:**
+- The visible scroll position. The document has no field for it, and its `range` was null.
+- My drag on card A didn't visibly change the edges (A before and after, and B, all show 07:00 .. 17:00), so whether a real scroll survives is not shown.
+
+**Symbol differs (card C).**
+- With MSFT in the Symbol box, opening the saved chart replaced the box with AAPL and drew AAPL 1h with the saved layout.
+- Retyping MSFT afterwards kept the saved interval and studies on MSFT.
+- So the saved symbol wins over the card's box, unless the box is group-bound. None was bound here.
+
+## Y2, Rita chat: NOT MEASURED (nothing to run it against)
+
+Spec acceptance item 2 ("a Rita snapshot answered in chat as a reference, with the saved chart opening in a card") is a **BDOBB** check: Rita is BDOBB's assistant, relayed by HOST's `relayRita`. In the FINOS build under test:
+- **The assistant is off.** Our compose override leaves out the `agent` services, `fc.sh` sets `AI_COPILOT_ENABLED=false`, and the console reports "urls.ai is empty — AI/copilot features will fail".
+- **No model is configured.** `agent/.env` has every model setting empty: `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `OLLAMA_BASE_URL` and `DEFAULT_MODEL`. I added no credentials.
+- **No tool for it.** Even with a model, FINOS's agent has no tool for Art's Charts (no `snapshot_chart`, no `charts/<id>` reference). `snapshot_chart` is a chart-server tool that Rita calls (`stack-src/v12/arts-charts/source/server/arts_charts/snapshots.py`, `chart_tools.py`).
+
+To run this in FINOS, three things would be needed:
+1. The agent and agent-mcp services started, with `AI_COPILOT_ENABLED=true`.
+2. One provider key or an Ollama URL, plus `DEFAULT_MODEL`.
+3. The chart server's MCP endpoint (`/charts/mcp`) registered as a FINOS MCP connection, so the agent has `snapshot_chart`.
+
+Otherwise run it in BDOBB with Rita.
+
+## Y3, CPU: MEASURED
+
+**Method.** This follows the eleventh BDOBB run: CPU seconds over 180 s, starting 60 s after the cards are up, as a percent of one core.
+- The process set is the headless Chromium tree, meaning every descendant of the Playwright driver, split by Chromium `--type` from `ps` cputime deltas. There are 5 processes: two of type browser (Chromium's main process and a helper with no `--type` flag), plus GPU, utility and renderer.
+- The plugin frames share the renderer process, so a per-frame split isn't available.
+- Containers come from three `docker stats` samples, 60 s apart.
+
+The eight-card dashboard needed a 1600×5400 viewport, because FINOS mounts only the cards that are on screen. At 1600×1000 only 2 of 8 iframes existed.
+
+| Set | Chromium total | Renderer | GPU | Browser | Utility |
+|---|---|---|---|---|---|
+| 1 card AAPL 1d | 0.6% | 0.1% | 0.0% | 0.2% | 0.2% |
+| 1 card BTC-USD 1m (crypto only) | 15.1% | 13.0% | 1.5% | 0.3% | 0.2% |
+| 8 cards 1d: AAPL, MSFT, TSLA, BTC-USD, ETH-USD, AAPL, MSFT, TSLA | 17.8% | 13.8% | 3.4% | 0.4% | 0.2% |
+
+- It is Sunday, so the equity cards are idle. The AAPL figure is an idle card. In the eight-card set only BTC-USD and ETH-USD tick, so the ticking load there is crypto only.
+- Containers (mean of the three samples):
+  - One AAPL card: live-grid 8.5%, kdb 1.6%, arts-charts 0.3%.
+  - One BTC 1m card: live-grid 5.8%, kdb 16.0%, arts-charts 0.7%.
+  - Eight cards: live-grid 12.6%, kdb 31.9%, arts-charts 1.4%.
+  - The FINOS api, worker, mysql and valkey were each under 2%.
+- For comparison, the eleventh BDOBB run's eight 1d cards used 18.4% of a core across the app's processes, and the spec's client limit is 46%.
+- The console for Y1 and Y3 has 0 invalid_args and 0 out_of_scope.
+
+## Not measured
+
+- Whether a real scroll position survives a reload or a restore. My drag didn't move the edges, and the document has no range or scroll field.
+- Y2, for the reasons above.
+- Per-frame CPU (all plugin frames share one renderer), and CPU at a 1600×1000 viewport with eight cards, where FINOS mounts only two.
+- Ticking equities (Sunday).
+
+## Teardown
+
+Teardown is done:
+- `down -v --remove-orphans` ran for the stack and FINOS. Zero finoscheck containers, volumes and images remain, including the `finoscheck-workspace-*:local` images.
+- The stack, stack-src, widget-src and finos folders and the widget logs are deleted, which also removes the test chart document.
+- A scan of this report and the 9 raw files found zero secrets (7 checked) and zero IP addresses.
+- `tailscale funnel status` still shows :18091.
+- No repo was edited. All three repos are clean, but other sessions moved their HEADs during the run, to WIDGET 5c64d6d, STACK 8e889499 and HOST c797e5a0. Those commits were not tested; this run used the archived shas above.
+
+
+# Overnight live run 7: Art's Charts 2.0.0 in FINOS and BDOBB browser mode
+
+Run on Sunday Dec 6 2026, about 11:40 to 13:10 EST.
+
+Heads under test, exported with `git archive`:
+- WIDGET 5463950
+- STACK e19ccd41 (includes the merge of the stack's main branch)
+- HOST 351ed1da
+- FINOS 688a52df
+
+Plugin digest: `sha256-MhWaQBfc4TljvQEgpTEJZb6_P9IPjV68-NkUhAWIxc4`. It was pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`, and plugin_check said the server would offer it for approval.
+
+Shots are in `shots-overnight-7/` and raw output in `overnight-run-7-raw/`. Each item ran on a new dashboard and card.
+
+**Result: everything passes except Z1's session_open anchor on a 1d chart (an empty line).** Three smaller observations are listed at the end.
+
+## Merged stack health: PASS
+
+- **Builds:** all exit 0. That covers the four stack images (kdb derived from the chart-647d7df base, funnel-gateway with the lanes context, live-grid, arts-charts), FINOS web and init, the widget, and the host web build.
+- **Services:** openbq-api, openbq-kdb, live-grid and arts-charts all came up (openbq-api `(healthy)`, and live-grid-perms exited 0).
+  - arts-charts and live-grid logged "Application startup complete".
+  - kdb logged no errors.
+  - Both HTTP ports answer 401 without auth.
+- **Gateway:** the merged funnel-gateway started `(healthy)` in browser mode.
+
+## Part A: FINOS
+
+### Z1 calendar: PASS, except session_open as an anchor on 1d (FAIL)
+
+**symbol_meta for AAPL: PASS.**
+- The answer has the keys symbol, asset, exchange (`XNYS`), calendar (`{data, years:[2025,2026,2027]}`), name and logo_url.
+- The calendar is 2812 bytes. The whole answer is 7644 bytes from the server (AAPL plus BTC-USD) and 7565 bytes in the card.
+- Timing:
+  - Server cold read 0.93 s, warm 7 ms.
+  - Card cold: 12.2 s from the card's first request to the answer, with the symbol_meta call itself taking 53 ms.
+  - Card warm: 74 ms.
+- No http(s) URL anywhere in the answer; the logo is a `data:` URI.
+
+**2025 holidays on AAPL 1d: PASS.**
+- The server's 1d bars for 2025 have no bar on any Official holiday in the calendar: Jan 1, Jan 9, Jan 20, Feb 17, Apr 18, May 26, Jun 19, Jul 4, Sep 1, Nov 27 and Dec 25. There are no weekend bars (250 bars in 2025).
+- The drawn chart over 2025-11-17 to 2026-01-09 shows Nov 26 then Nov 28, and Dec 24 then Dec 26, with no weekend stubs.
+
+**Nov 27 2026 early close: PASS.**
+- The calendar marks Nov 27 as `EarlyClose 13:00`.
+- On a 15m chart with Regular · XNYS, the card draws 14 bars from 09:30 to 12:45. The footer reads "15min · 2026-11-27 to 2026-11-28 · Regular · XNYS".
+- The server agrees: regular session 09:30 to 12:45, and the extended session runs to 16:45.
+
+**session_open as a range end: PASS.** It resolves to 2026-12-04T09:30-05:00, Friday's open (the run day was Sunday). The last drawn 5m bar is 09:30, so nothing is in the future.
+
+**session_open as a Performance anchor: PASS on 5m, FAIL on 1d.**
+- 5m: the line has values on 48 bars, from Dec 4 09:45 (−0.29) to 19:55 (−1.37). Bars before the anchor show "—".
+- 1d: the line is empty. The legend shows "—" on every bar, Dec 4 included, because the 09:30 anchor falls after the Dec 4 daily bar's timestamp. The brief asks for a non-empty line.
+
+**BTC-USD: PASS.**
+- No exchange and no calendar (a 79-byte answer).
+- As a Performance anchor, session_open is refused with the chip text `anchor "session_open" does not resolve`.
+- As a range end, it is refused as "not a date".
+
+**Re-ask when the first answer lacks the calendar: PASS.** Test setup, with no repo files touched:
+1. Paused openbq-api (the calendar source) and restarted arts-charts so it had no cached calendar.
+2. Mounted the card. The first answer at 17:03:53 had no calendar.
+3. Unpaused openbq-api and restarted arts-charts, which clears its 5-minute outage memory.
+
+The card asked once more at 17:04:03, exactly 10 s later, and that answer had the calendar. The frame loaded only once, so there was no remount.
+
+A first attempt used stop and start in place of pause. The card re-asked on time at +10.0 s, but openbq-api took about 30 s to come back, so that second answer also lacked the calendar. Not a product defect.
+
+### Z2 re-stack: PASS
+
+**Drag Price below RSI:**
+- The default card has Price, Volume and RSI(14). After dragging the Price grip ("Move P1") onto RSI, the list reads `P1 · Volume, P2 · RSI(14), P3 · Price`.
+- The spec matches: candlestick and SMA on P3, volume on P1, RSI on P2.
+- The drawn order matches top to bottom: P1 at 107 px, P2 at 174 px, P3 at 240 px.
+- Heights moved with the rows: Price keeps its 70% and goes to the bottom.
+- There is one time axis, on the bottom pane.
+
+**Save and reload:** identical spec, drawing and list.
+
+**Alt+↓ twice:** the focused P1 row moved twice (Volume went P1, then P2, then P3). The applied drawing followed: Price is drawn in the middle with one time axis.
+
+**Small card:** I forced the iframe to 240 px tall in the host page (test setup). For Price at P3, P1 and P2, exactly one pane was hidden each time, always Volume. Price was never hidden, there was one time axis, and the card showed "1 pane hidden: card too small". At 420 px nothing needed hiding.
+
+### Z3 outage: PASS
+
+**Z3a, AAPL card mounted while the chart server was down, server started 20 s later:**
+- While waiting, the card drew a clean Price + Volume chart with one time axis and the note "History unavailable, retrying: the data connection could not be reached".
+- The first good read came 11.1 s after start. ta_registry answered 200 a second later.
+- The full layout with SMA and RSI was drawn by the +15 s sample, and samples every 5 s to +90 s stayed clean. Run 5 had about 43 s of broken layout here.
+
+**Z3b, BTC-USD 1m live:**
+- **Legend on a just-opened bar:** at +2 s and +10 s after each of three new bars (17:18, 17:19, 17:20), SMA(20) and RSI(14) show values and there is no "—".
+- **90 s outage:** "Showing data held from 12:20" appears under "History unavailable, retrying…" (shot `Z3B-1-outage+30s`). Study readings held at SMA 46,690.43 and RSI 42.34.
+- **Recovery:** after the server started, the first series read came at +14.5 s, and both notes were gone from +20 s.
+
+### Z4 retry bound: PASS
+
+With only `AAPL,ZZZZQQ` in the box, the card charts AAPL and never reads ZZZZQQ: in 5 minutes it made one series read and one ta_snapshot read. A Performance series is what puts the second symbol into play.
+
+With Performance added, the failing `series ZZZZQQ 1d` read (502) happened twice in 5 minutes, at +6 s and +126 s. That is about one read per two minutes, not every few seconds. AAPL's reads made one call each.
+
+### Z5 regression: PASS
+
+- **Interval:** after an in-chart change to 5m, a box change to 1d, a reload, and an in-chart change to 15m, the box and chart agree within 1 s, with no ping-pong.
+- **EMA:** EMA(50) add and remove returns to the default chips.
+- **`AAPL,MSFT` Performance:** two lines on the left scale (+9.1% and −9.0%), and they survive reload.
+- **Saved chart opened by ID:** card A (MSFT + EMA) was saved as a server document via POST /charts. Opening it by ID on card B shows MSFT and EMA(50).
+- **Console:** 0 invalid_args and 0 out_of_scope across all FINOS runs (168 lines).
+
+## Part B: BDOBB browser mode
+
+### W1: PASS
+
+- An in-chart switch to 5min made one series POST and one ta_snapshot, with no frame reload. The box followed to 5m.
+- 5m stuck across a page reload.
+- Setting the box to 1d made the chart follow.
+
+### W2: PASS
+
+| In-frame reload | At | Result |
+|---|---|---|
+| #1 | +0 s | Host reloaded the frame (2 loads); card drawn again after 18 s |
+| #2 | +75 s | Same; drawn again after 18 s |
+| #3 | +150 s | "Not responding" from +18 s, never drawn again |
+
+On the third reload the user sees only the card header and the plain text "Not responding", with no retry control (shot `W2X-3`). A page reload restored the card in 20 s.
+
+### W3: PASS
+
+- **Name and logo:** AAPL header shows "Apple Inc." and a 200×200 `data:` logo.
+- **Calendar:** the BDOBB symbol_meta answer for AAPL has XNYS and calendar years 2025 to 2027 (7341 bytes, no URLs); MSFT likewise. The Session buttons appear only on intraday intervals (`exchange={intraday ? exchange : null}`, ArtsChartsRenderer.tsx:3769), so the 1d settings panel has none. That is by design.
+- **Re-stack by drag:** with both rows on screen, dragging Price onto RSI gave `P1 · RSI(14), P2 · Price, P3 · Volume`.
+  - In the first attempt the RSI row had to be scrolled into view during the drag. The drop then moved Volume rather than Price, but the drawn order still followed the list.
+  - The Price grip is 133 px tall, matching its row (which lists four series).
+  - I count the first attempt as inconclusive (probably my harness), not a defect.
+- **B1:** BTC-USD 1m is live, with the socket receiving candles (134, then 223 frames).
+- **B3:** `AAPL,MSFT` survives reload.
+- **B4:** EMA add and remove are clean.
+- **B5:** Performance draws two lines.
+- **Console:** 0 invalid_args and 0 out_of_scope.
+
+## Findings
+
+1. **Defect: session_open as a Performance anchor on 1d draws an empty line.** The anchor resolves to Dec 4 09:30, which is after the Dec 4 daily bar's timestamp, so no bar qualifies. It works on 5m.
+2. **Observation: a list symbol that fails gives no reason on its chip.** In Z4, `Performance(list:2, T-3m)` for ZZZZQQ shows "—" in the legend and nothing on the chip.
+3. **Observation: an over-long custom range on 15m reports a raw 502.** Leaving a year-long custom range in place and switching to 15m makes yfinance refuse with a 400. arts-charts returns 502, and the card says "History unavailable, retrying: the endpoint answered 502", which doesn't name the cause.
+4. **Observation: "Not responding" in BDOBB has no retry control.** A page reload is the only way back. This matches the cap of 2 recoveries in 5 minutes.
+
+## Not measured
+
+Nothing. Two items were measured with test setups, both noted above: the Z1 re-ask (openbq-api paused) and the Z2 small card (iframe height forced).
+
+## Teardown
+
+See the end of this file.
+
+Teardown status: complete.
+- `down -v --remove-orphans` run for browser mode, the stack and FINOS.
+- The `:finoscheck` and `finoscheck-workspace-*:local` images were removed (6 untagged).
+- The stack, FINOS, widget and host exports, the widget logs, and the browser-mode cert, key and gateway-config were deleted.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - All three repos and the FINOS ref clone are clean at the run heads (WIDGET 5463950, STACK e19ccd41, HOST 351ed1da, FINOS 688a52df).
+  - Funnel :18091 count 1.
+  - The secrets and IP scan of this report and `overnight-run-7-raw/` found nothing.
+
+
+# Overnight live run 8 (short, FINOS only): daily-bar anchor and Custom-range fixes
+
+Run on Sunday Dec 6 2026, about 13:20 to 13:45 EST.
+
+Heads under test, exported with `git archive`:
+- WIDGET dc04b22
+- STACK 6ad15f6d
+- FINOS 688a52df
+- HOST 8bbf1e3d was not needed and not built.
+
+Plugin digest: `sha256-NOb04DVGROqD29BioCeMj_ewxO_dX1yupaeVQjFlqlo`, pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`.
+
+Every build exited 0: the widget, the kdb, live-grid and arts-charts images, FINOS web and init, and plugin_check. The stack came up healthy (openbq-api `(healthy)`, the rest up).
+
+Shots are in `shots-overnight-8/` and raw output in `overnight-run-8-raw/`. Each item ran on a new dashboard and card.
+
+**Result: the anchor fix and two of the three daily Custom-range cases pass.** Two things fail:
+- A same-day Custom range on 1d shows two bars, not one.
+- A Performance line rebased on the newest bar draws as a lone point, with no value tags on the scale.
+
+## Q1: `AAPL,MSFT` Performance anchored at `session_open`: the anchor fix PASSES, tag values FAIL
+
+Run on Sunday. session_open is Fri Dec 4 09:30.
+
+| Interval | Base bar | $ymbol (AAPL) | list:2 (MSFT) | Bar before the base |
+|---|---|---|---|---|
+| 1d | Fri Dec 4 | 0.00 | 0.00 | Dec 3: "—" |
+| 1w | week of Nov 30 | 0.00 | 0.00 | Nov 23: "—" |
+| 1M | Dec 1 | 0.00 | 0.00 | Nov 2: "—" |
+| 5m | unchanged from run 7 | −1.37 at Dec 4 19:55 | −2.17 | before the open: "—" |
+
+**Anchor fix: PASS.** Both lines are non-empty in the legend and rebase on the bar that contains the anchor. In run 7 the 1d line was empty.
+
+On 5m, AAPL reads −1.37, identical to run 7. The scan found 63 bars with a value, against 48 in run 7; this run's scan used a finer 3 px step (run 7 used 4 px), so that count is not a regression.
+
+**Tag values: FAIL.** On 1d, 1w and 1M the base is the newest bar, so each line is a single point. All the chart draws is a dash a few pixels wide at Dec 4 (shot `Q-1-1d-session_open`). The left scale has no value tags and reads "0.0% / 0.0% / 0.0% / −0.0%". The two values can only be read from the legend (0.00 and 0.00). The legend does work as designed: it shows the value at the newest bar.
+
+## Q2: anchor on a holiday (Thanksgiving 2026-11-26), 1d: PASS
+
+- **Base bar:** Fri Nov 27 (0.00 / 0.00), the next trading day. Wed Nov 25 shows "—".
+- **Line length:** 6 bars, from Nov 27 to Dec 4. At Dec 4, AAPL reads −3.53 and MSFT −8.69.
+
+## Q3: Custom range on AAPL 1d: (a), (b) and 5m PASS, (c) FAIL
+
+The first and last visible bars were found by sweeping the crosshair across the plot.
+
+| Case | Range | Result |
+|---|---|---|
+| (a) end mid-day on a past Wednesday, later bars loaded | 2026-11-16 to 2026-12-02T12:00-05:00 | **PASS.** Last visible bar is Wed Dec 2 (12 bars from Nov 16; no Thu Dec 3) |
+| (b) start Wednesday 14:00 | 2026-11-25T14:00-05:00 to 2026-12-04 | **PASS.** First visible bar is Wed Nov 25 (7 bars, to Dec 4) |
+| (c) start and end on the same day | 2026-12-02T10:00 to 15:00 -05:00 | **FAIL.** Two full bars are drawn, Tue Dec 1 and Wed Dec 2, though the footer reads "1d · 2026-12-02 to 2026-12-02" (shot `Q3-1d-c-same-day`) |
+| 5m Custom range | 2026-12-03 10:00 to 12:00 | **PASS.** 25 bars from 10:00 to 12:00, footer "5min · 2026-12-03 to 2026-12-03" |
+
+In (c) the snapped range is a single bar, and the chart seems to need a span wider than one bar to draw it. The preset 1D chip on 1d shows the same two-bar pattern (see Q4).
+
+## Q4: quick regression: PASS
+
+- **Default AAPL 1d:**
+  - Name "Apple Inc.", logo 200×200 `data:` URI.
+  - symbol_meta: exchange XNYS, calendar years 2025 to 2027, no URLs.
+  - Last bars Dec 4, Dec 3, Dec 2 and Dec 1, with no weekend stub.
+- **BTC-USD 1m live:** 341 candle frames in 75 s, and the newest bar moved from 13:40 to 13:41.
+- **Preset ranges on 1d:**
+
+  | Chip | Visible bars |
+  |---|---|
+  | 1D | 2 (Dec 3 to Dec 4) |
+  | 5D | 4 (Dec 1 to Dec 4) |
+  | 1m | 19 (Nov 9 to Dec 4) |
+
+  The presets weren't part of this round of fixes. The 1D chip showing two bars matches Q3(c).
+- **Console:** 0 invalid_args and 0 out_of_scope (38 lines).
+
+## Findings
+
+1. **FAIL, Q3(c):** on 1d, a Custom range whose start and end fall in the same day draws that day and the day before.
+2. **FAIL, Q1 tags:** a Performance line rebased on the newest bar of a 1d, 1w or 1M chart draws as a lone dash with no value tags on the scale. The two values are visible only in the legend.
+
+## Not measured
+
+Nothing.
+
+## Teardown: complete
+
+- `down -v --remove-orphans` run for the stack and FINOS.
+- The `:finoscheck` and `finoscheck-workspace-*:local` images were removed (5 untagged).
+- The stack, FINOS and widget exports and the widget logs were deleted.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - The repos are clean. Their HEADs had moved to this run's heads (WIDGET dc04b22, STACK 6ad15f6d, HOST 8bbf1e3d); the FINOS ref clone is at 688a52df.
+  - Funnel :18091 count 1.
+  - The secrets and IP scan of this report and `overnight-run-8-raw/` found nothing.
+
+
+# Overnight live run 9 (short, FINOS only): one-bar views and axis tags
+
+Run on Sunday Dec 6 2026, about 14:00 to 14:30 EST. Because it is still Sunday, the expected counts from the brief stand: 1D = 1 bar, 5D = 4, 1M = 20.
+
+Heads under test, exported with `git archive`:
+- WIDGET 9aa4357
+- STACK a2bb5124
+- FINOS 688a52df
+- HOST 60ef2aef was not needed and not built.
+
+Plugin digest: `sha256-5TdY8Uqt5J48uyWTHtrZmyVD4zSnPKuw-A8TxHaaYXU`, pinned. Every build exited 0 and the stack came up healthy.
+
+Shots are in `shots-overnight-9/` and raw output in `overnight-run-9-raw/`. Each item ran on a new dashboard and card.
+
+Tags are counted by reading the price-axis canvases inside the card and finding filled label boxes, with the mouse moved away so no crosshair label is drawn. The counter found all four tags on a default card (SMA, candle, volume, RSI).
+
+**Result: the same-day Custom range, 1M preset, tag persistence, multi-point tags and regression pass.** Two things fail:
+- The 1D preset draws one bar, but it's Thursday's, not Friday's.
+- 5D shows five bars, not four.
+
+The session_open tags can't be fully confirmed, because the two lines overlap exactly.
+
+## P1: one-bar views on AAPL 1d: Custom PASS, 1M PASS, 1D FAIL, 5D FAIL
+
+| View | Expected | Measured |
+|---|---|---|
+| Custom 2026-12-02 10:00 to 15:00 | 1 bar, Dec 2 | **PASS.** 1 bar, Dec 2 (run 8 drew Dec 1 and Dec 2) |
+| 1D preset | 1 bar, the last session (Fri Dec 4) | **FAIL.** 1 bar, but it's **Thu Dec 3**. The axis reads "Thu, Dec 3" and the tag shows Dec 3's close, 346.85, while the footer says "1d · 2026-12-04 to 2026-12-06" and the legend shows Dec 4 (shot `P1-1d-1D`) |
+| 5D preset | 4 bars | **FAIL as specified.** 5 bars, Nov 30 to Dec 4; footer "2026-11-30 to 2026-12-06". The 5D range now opens on Mon Nov 30, so it covers five sessions |
+| 1M preset | 20 bars | **PASS.** 20 bars, Nov 6 to Dec 4; footer "2026-11-06 to 2026-12-06" |
+| 5m 1D preset | unchanged | Dec 4, 04:00 to 19:55 (191 bars); footer "5min · 2026-12-04 to 2026-12-06 · Extended" |
+| 5m 5D preset | unchanged | about 187 bars found by the crosshair sweep, 07:15 to 19:45; footer "5min · 2026-11-30 to 2026-12-06 · Extended" |
+
+Run 8 measured presets on 1d only, so the 5m rows have no run 8 baseline to compare. Both look sane.
+
+## P2: axis tags: PASS, except the single-point tags (not confirmed)
+
+**Multi-point anchor (`AAPL,MSFT` Performance at 2026-11-26) on 1d: PASS.** There are 6 tags:
+- Left: the $ymbol line (grey) and the list:2 line (blue).
+- Right: SMA (blue) and the candle (red).
+- Volume: grey.
+- RSI: green.
+
+**After adding EMA(50):** still 6 tags. The EMA tag (amber) sits at the candle tag's position (y 80, values within a few cents of each other), so the candle tag is behind it, not missing.
+
+**After removing EMA(50):** the same 6 tags as before, with no duplicates.
+
+**After the drag re-stack** (Price moved below RSI: Volume / RSI / Price): 6 tags, each on its new pane. Volume is on P1, RSI on P2, and the candle, SMA and both Performance tags are on P3.
+
+**Single-point anchor (`session_open`): not confirmed.**
+- One 0.0% tag is visible on the left (blue).
+- One point marker is visible at Dec 4 (a blue dot; shot `P2-5-session_open`).
+- Both lines sit at exactly 0.0%, so the grey line's tag and point, if drawn, are hidden under the blue ones.
+- With the right-side tags that makes 5 visible tags. Adding and removing EMA(50) leaves the same 5.
+- Whether each line has its own tag can't be told from the screen.
+
+## P3: bar widths with few bars: measured (no pass/fail criterion)
+
+| View | Bar step | Plot width | Result |
+|---|---|---|---|
+| AAPL 1M over a year | about 96 px | about 1150 px | 12 bars (Jan 2 to Dec 1), bodies about 75 px; looks sane (shot `P3-1M-year-b`) |
+| AAPL 1d Custom range Dec 1 to Dec 3 | 384 px | about 1150 px | 3 bars, wide but sane (shot `P3-1d-3day`) |
+| Narrow card (iframe forced to 520 px), wheel-zoomed in fully | n/a | about 405 px | One bar (Jun 16) fills the view; its body is about 295 px, about 73% of the plot (shot `P3-narrow-zoomed-in`) |
+| 1D preset (P1) | n/a | about 1150 px | One bar's body is about 920 px, about 80% of the plot |
+
+The narrow-card zoom limit is one bar.
+
+## P4: quick regression: PASS
+
+- **Default AAPL 1d:** name and logo present, last bars Dec 4, Dec 3 and Dec 2.
+- **Interval change:** after setting the box to 1h, box and chart read 1h/1h in all 12 one-second samples.
+- **BTC-USD 1m:** live; the newest bar moved from 14:21 to 14:22 in 70 s.
+- **Console:** 0 invalid_args and 0 out_of_scope (82 lines).
+
+## Findings
+
+1. **FAIL:** the 1D preset on 1d shows Thu Dec 3, not the last session (Fri Dec 4), though the footer names Dec 4 to Dec 6.
+2. **FAIL against the brief:** 5D on 1d shows 5 sessions (Nov 30 to Dec 4), not 4. This may be intended ("daily chips open on their first day"); please confirm which is wanted.
+3. **Not confirmed:** with two Performance lines at the same value (session_open, 0.0%), only one tag and one marker are visible.
+
+## Not measured
+
+Nothing. The narrow-card test forced the iframe width in the host page, and the small views are recorded as measurements only.
+
+## Teardown: complete
+
+- `down -v --remove-orphans` run for the stack and FINOS.
+- The `:finoscheck` and `finoscheck-workspace-*:local` images were removed (5 untagged).
+- The exports and the widget logs were deleted.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - The repos are clean. Their HEADs are at this run's heads (WIDGET 9aa4357, STACK a2bb5124, HOST 60ef2aef); the FINOS ref clone is at 688a52df.
+  - Funnel :18091 count 1.
+  - The secrets and IP scan of this report and `overnight-run-9-raw/` found nothing.
+
+
+# Overnight live run 10: preset chips, FINOS and BDOBB browser mode
+
+Run on **Sunday Dec 6 2026**, about 15:15 to 16:10 EST. That is a weekend, and the last session was Fri Dec 4.
+
+Heads under test, exported with `git archive`:
+- WIDGET c151aad
+- STACK f78d1a34
+- HOST a5cd3559
+- FINOS 688a52df
+
+Plugin digest: `sha256-PI0B55eMTMpXA2ojChsHz8zjQ-AB3qtM1bn-ZwaKo9U`. All builds exited 0, including the host web build. The stack came up healthy (openbq-api `(healthy)`) and the browser-mode gateway reported `(healthy)`.
+
+Shots are in `shots-overnight-10/` and raw output in `overnight-run-10-raw/`. Each item ran on a new dashboard and card.
+
+**Result: every chip shows the right bars, and 1D keeps the last session's bar (Dec 4) when picked after dragging empty space past the last bar.** Three things fall short:
+1. The footer goes stale after you pan or zoom.
+2. Three of three drags failed to pan past the last bar in the 1D view.
+3. Switching interval doesn't leave the 1D view.
+
+## Expected bars (by the rule)
+
+| Card | 1D | 5D | 1M |
+|---|---|---|---|
+| AAPL 1d | Dec 4 only (the Dec 5–6 window is empty, so the last session) | Dec 1–4, 4 bars | Nov 6–Dec 4, 20 bars |
+| BTC-USD 1d | Dec 5–6, 2 bars | Dec 1–6, 6 bars | Nov 6–Dec 6, 31 bars |
+
+## Part A: FINOS
+
+### C1 AAPL 1d chips: PASS for chips and hold; FAIL for footer after pan/zoom; the known minor is worse than expected
+
+| Step | Bars shown | Footer |
+|---|---|---|
+| 5D | 4, Dec 1–Dec 4 | `1d · 2026-12-01 to 2026-12-04` |
+| 1M | 20, Nov 6–Dec 4 | `1d · 2026-11-06 to 2026-12-04` |
+| (i) drag left first: about 430 px of empty space past the last bar (shot `C1-0-empty-space`), then 1D | 1, Dec 4 | `1d · 2026-12-04 to 2026-12-04` |
+| +15/30/45/60 s | 1, Dec 4 each time | same |
+| Card resized to 900 px, then restored | 1, Dec 4 both times | same |
+
+- **(i) PASS:** the view is the last session's bar, not the previous one.
+- **(ii) drag past the last bar after 1D settled:** drags #1, #2 and #3 each left the view unchanged (1 bar, Dec 4, same position; shots `C1-drag-1..3`). None went past the last bar. The known minor said "the first gesture or two"; here it was all three.
+- **After leaving the one-bar view:**
+  - A drag right showed 1 bar, Dec 3.
+  - Wheel out showed 3 bars, Dec 2–4.
+  - A time-axis double-click showed 192 bars, Mar 4–Dec 4.
+  - All behave normally as views.
+  - **But the footer stayed `1d · 2026-12-04 to 2026-12-04` in every one of them** (shot `C1-axis-reset`). The footer doesn't name the bars shown. **FAIL.**
+- **5m and back:**
+  - 5m: 191 bars, Dec 4 04:00–19:55; footer `5min · 2026-12-04 to 2026-12-06 · Extended`.
+  - Back on 1d, the card returned to the 1D one-bar view (Dec 4), because the range chip persists.
+  - So this did not "leave the one-bar view", and a drag past the last bar afterwards was still unchanged.
+  - Panning past the last bar after truly leaving the 1D view was not shown.
+
+### C2 AAPL 1w and 1mo: PASS
+
+- **Chips offered:** 1D, 5D, 1m, Custom on both.
+
+| Card | 1D | 5D | 1m |
+|---|---|---|---|
+| 1w | 1 bar, week of Nov 30; footer `1w · 2026-11-30 to 2026-11-30` | same | 5 bars, Nov 2–Nov 30; footer `1w · 2026-11-02 to 2026-11-30` |
+| 1mo | 1 bar, Dec; footer `1mo · 2026-12-01 to 2026-12-01` | same | 2 bars, Nov–Dec; footer `1mo · 2026-11-02 to 2026-12-01` |
+
+The bars shown and the footer agree in every case.
+
+### C3 BTC-USD: PASS
+
+- **1d chips:** each matches the expected table.
+  - 1D: 2 bars, Dec 5–6; footer `1d · 2026-12-05 to 2026-12-06`.
+  - 5D: 6 bars, Dec 1–6.
+  - 1M: 31 bars, Nov 6–Dec 6.
+- **1m live card with 1D:** the view covers Dec 5 to Dec 6, and the footer agrees.
+  - Over 130 s, the rightmost bar moved from 15:42 to 15:44, with the chart pinned to the right edge (shot `C3-btc-1m-1D-after-130s`). The view follows new bars.
+
+### C4 AAPL 5m chips: PASS
+
+Identical to run 9:
+- 1D: 191 bars, Dec 4 04:00–19:55; footer `5min · 2026-12-04 to 2026-12-06 · Extended`.
+- 5D: about 187 bars (crosshair sweep), 07:15–19:45; footer `5min · 2026-11-30 to 2026-12-06 · Extended`.
+
+### C5 regression sweep: PASS, except session_open tags (unchanged from run 9)
+
+- **Default AAPL 1d:** name "Apple Inc." and logo (200×200 and 300×120). symbol_meta has XNYS, calendar years 2025–2027 and 0 URLs. Last bar Dec 4, no stub.
+- **`AAPL,MSFT` Performance with `session_open`: not confirmed, same as run 9.**
+  - There is one point marker at Dec 4 and both legend entries read 0.00.
+  - Five price-axis tags were counted, but on the left scale only one is visible, because both lines sit at exactly 0.0% and overlap.
+  - The left axis also repeats the labels "0.0%" and "−0.0%" three times each (shot `C5-3-session_open`).
+- **Holiday anchor 2026-11-26:** the base is Nov 27 (0.00 for both lines). Nov 25 shows "—". At Dec 4 the lines read −3.53 and −8.69.
+- **Same-day Custom range (2026-12-02):** 1 bar, Dec 2.
+- **Drag re-stack:** Price, Volume, RSI became Volume, RSI, Price. The panes are drawn in list order, with 4 tags in the right panes.
+- **Interval change:** after a box change to 1h, box and chart agreed (1h/1h) for 10 of 10 s.
+- **EMA:** EMA(50) add and remove returns to the default chips.
+- **90 s chart-server outage on BTC-USD 1m:**
+  - The note read "History unavailable, retrying…" with "Showing data held from 15:58" under it (shot `Z3B-1-outage+30s`).
+  - Studies held throughout at SMA 46,720.22 and RSI 54.97.
+  - After restart, history was re-read at +14.6 s (series 200), and the note cleared by +20 s.
+  - Before the outage, the legend showed no "—" at +2 s or +10 s on three new bars.
+- **Console:** 0 invalid_args and 0 out_of_scope (79 lines, `FINOS-console.log`).
+
+## Part B: BDOBB browser mode: PASS
+
+- **W1:** an in-chart switch to 5min made 1 series POST and 1 ta_snapshot, with no frame reload. The box followed to 5m, 5m stuck across a page reload, and a box change to 1d made the chart follow.
+- **AAPL card:**
+  - Name "Apple Inc." and the Apple logo are shown.
+  - symbol_meta: AAPL XNYS, calendar years 2025–2027, 7341 bytes, 0 URLs. MSFT likewise.
+- **Chips on 1d:** each matches C1.
+  - 1D: 1 bar, Dec 4; footer `1d · 2026-12-04 to 2026-12-04`.
+  - 5D: 4 bars, Dec 1–4.
+  - 1M: 20 bars, Nov 6–Dec 4.
+- **Drag re-stack:** Price, Volume, RSI became Price, RSI, Volume.
+- **B1:** BTC-USD 1m is live, with the socket going from 130 to 218 candles in 20 s.
+- **B3:** `AAPL,MSFT` survives reload.
+- **B4:** EMA add and remove are clean.
+- **B5:** Performance draws two lines (−2.51 and −8.32).
+- **Console:** 0 invalid_args and 0 out_of_scope in both runs.
+- **Harness note:** the first chips attempt (W10C after W3C on the same card) timed out because the layout editor left open by W3C covered the 1D chip. W10C passed when run on its own.
+- **Observation:** with the settings panel open on the W3C card, its Symbol field read "BTC-USD" while the host box and chart showed AAPL (shot `W3C-settings-open`). W1 had set BTC-USD on that card earlier. Seen once and not re-tested.
+
+## Findings
+
+1. **Defect: the footer goes stale after pan or zoom in a chip view.** After 1D, a drag right (showing Dec 3), wheel zoom (Dec 2–4) and a time-axis reset (Mar 4–Dec 4) all left the footer at `1d · 2026-12-04 to 2026-12-04`.
+2. **Defect (known minor, worse than described): you can't pan past the last bar in the 1D view.** Three of three drags did nothing.
+3. **Observation: the range chip survives an interval round trip.** 1d → 5m → 1d returns to the 1D one-bar view, so switching interval is not a way out of it.
+4. **Unchanged from run 9: the session_open tags overlap** when both Performance lines sit at 0.0%. On top of that, the left axis repeats "0.0%" and "−0.0%".
+5. **Observation (BDOBB, not re-tested): the settings Symbol field can show a stale symbol** (BTC-USD while the card shows AAPL).
+
+## Not measured
+
+- **Panning past the last bar after truly leaving the 1D view:** I did not find a way out of the chip view, as there is no clear button and the chip persists across an interval change.
+- **In-chart interval change in FINOS:** C5 measured a box change followed by the chart. The in-chart change followed by the box was measured only in BDOBB (W1).
+
+## Teardown
+
+Teardown status: complete.
+- Ran `down -v --remove-orphans` for browser mode, the stack and FINOS.
+- Removed 6 images: the four `:finoscheck` images and the two `finoscheck-workspace-*:local` images.
+- Deleted the stack, FINOS, widget and host exports, the widget logs, and the browser-mode cert, key and gateway-config. The FINOS console log was kept as `overnight-run-10-raw/FINOS-console.log`.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - All three repos and the FINOS ref clone are clean at the run heads (WIDGET c151aad, STACK f78d1a34, HOST a5cd3559, FINOS 688a52df).
+  - Funnel :18091 entry count 1.
+  - The secrets and IP scan of this report and `overnight-run-10-raw/` found nothing.
+
+
+# Overnight live run 11: footer and fixed edge (FINOS only)
+
+Run on **Sunday Dec 6 2026**, about 16:25 to 17:10 EST. That is a weekend; the last AAPL session was Fri Dec 4.
+
+Heads under test, exported with `git archive`:
+- WIDGET 62cd580
+- STACK 30e303a3
+- FINOS 688a52df
+- HOST cb27e7b5 was not needed.
+
+Plugin digest: `sha256-3ig-eMtCFYB5Sb62nxNdGoZhC-mx4_EAoW15GlGSYOM`, pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`. All builds exited 0, and the stack came up healthy (openbq-api `(healthy)`).
+
+Shots are in `shots-overnight-11/` and raw output in `overnight-run-11-raw/`. Each item ran on a new dashboard and card.
+
+**Result: the footer now follows the view, and the edge behaves as decided. But there is a new defect: a card goes blank after an in-chart interval change.** A card mounted during an outage also goes blank once the server returns. The cause is an uncaught "Value is null" error inside the chart library, raised from the visible-time-range subscription that 62cd580 added for the footer (finding 1).
+
+## F1 footer follows the view: PASS, except the card mounted during the outage (FAIL, finding 1)
+
+**AAPL 1d** (footer vs the bars on screen, found by a crosshair sweep):
+
+| Step | Bars on screen | Footer | Match |
+|---|---|---|---|
+| No range (default card) | 250, 2025-12-08 to 2026-12-04 | `1d · 2025-12-08 to 2026-12-04` | yes |
+| 1D | 1, Dec 4 | `1d · 2026-12-04 to 2026-12-04` | yes |
+| Drag toward the past | 1, Dec 3 | `1d · 2026-12-03 to 2026-12-03` | yes |
+| Wheel zoom out | 3, Dec 2 to Dec 4 | `1d · 2026-12-02 to 2026-12-04` | yes |
+| Time-axis double-click reset | 192, Mar 4 to Dec 4 | `1d · 2026-03-04 to 2026-12-04` | yes |
+| 5D | 4, Dec 1 to Dec 4 | `1d · 2026-12-01 to 2026-12-04` | yes |
+| 1M | 20, Nov 6 to Dec 4 | `1d · 2026-11-06 to 2026-12-04` | yes |
+
+**BTC-USD 1m live, no range, 3 minutes:**
+- The footer was sampled every 0.5 s: 358 samples, one value throughout (`1min · 2026-11-30 to 2026-12-06 · Extended`), and every sample well-formed. No flicker.
+- The view runs from Nov 30 evening (just left of the "Dec 2026" tick) to the live bar on Dec 6, so the footer names it correctly (shot `F1-8-btc-1m-3min`).
+
+**60 s chart-server outage:**
+- On the live card, the footer held at the same value for all 60 samples, with no garbage.
+- On a card mounted during the outage, the footer read just `1d` and the note read "History unavailable, retrying…" (shot `G4-2-mounted-in-outage`). No garbage.
+- **FAIL:** about 20 s after the server came back, when the note cleared, that card went fully blank. It stayed blank to +150 s (shots `F1-12-outage-card-recovered` and `G4-4-outage-card+150s`, seen in two separate tries). The console shows no new requests after +2 s.
+- I did not capture the uncaught error for this case. It is probably finding 1, but that is not confirmed.
+
+## F2 edge: PASS
+
+**Run 10's step (i), repeated exactly:**
+- A drag from 1200 to 700 left about 430 px of empty space past the last bar, and the footer read `1d · 2026-04-24 to 2026-12-04` (shot `F2-0-empty-space`).
+- 1D then showed **1 bar, Dec 4**.
+- It held Dec 4 at +15, 30, 45 and 60 s, at 900 px width, and after the size was restored.
+
+**Drags after 1D:**
+- A drag toward the **future** did nothing: still Dec 4, view unchanged (known, by decision).
+- A drag toward the **past** moved the view on the first gesture, to Dec 3, and the footer followed.
+- A **wheel zoom out** showed 3 bars (Dec 2 to Dec 4).
+- The first drag toward the future after that went past the last bar: Dec 3 and Dec 4 shown, with about 210 px empty past Dec 4 (shot `F2-6-past-last-bar`). Drags 2 and 3 did not move it further.
+
+**Picking 1D from different starting views:**
+
+| Starting view | Bar it lands on |
+|---|---|
+| Default view (250 bars) | Dec 4 |
+| Zoomed in, wheel ×6 (142 bars, Feb 24 to Sep 16) | Dec 4 |
+| After 1M (20 bars) | Dec 4 |
+
+**AAPL 1w with its shortest chip (1D; chips offered 1D, 5D, 1m, Custom):**
+- Drag 1200 to 700, then 1D: **1 bar, week of Nov 30**, footer `1w · 2026-11-30 to 2026-11-30`.
+- Unchanged at +60 s, at 900 px and after restore.
+- A drag toward the future did nothing; a drag toward the past moved to the week of Nov 23.
+
+## F3 quick regression: FAIL on the in-chart interval change (finding 1); everything else PASS
+
+- **Default AAPL 1d:** "Apple Inc.", logo 200×200 and 300×120, XNYS, calendar years 2025 to 2027, 0 URLs, last bar Dec 4. Footer `1d · 2025-12-08 to 2026-12-04`.
+- **`AAPL,MSFT` Performance (T-3m):** two lines, +9.38 and −8.90.
+- **In-chart interval change: FAIL.**
+  - Picking 5min in the chart's settings set the host box to 5m within 1 s.
+  - But the card went blank and stayed blank for the 60 s sampled (shots `G3-1-in-chart-5m` and `G4-1-in-chart-5m-60s`). Seen on 3 of 3 tries.
+  - Changing the box back to 1d brings the card back.
+- **Drag re-stack:** Price, Volume, RSI became Volume, RSI, Price. The panes are drawn in list order, with tags in each pane.
+- **Console:** 0 invalid_args and 0 out_of_scope (67 lines, `FINOS-console.log`). Uncaught exceptions are not console lines; finding 1 was caught with a pageerror listener.
+
+## Findings
+
+1. **Defect: an uncaught error blanks the card after an in-chart interval change.**
+   - Probe output is in `overnight-run-11-raw/g5-ui.out`:
+     `Error: Value is null at vt … at N4.getVisibleRange … at N4.Tg … at rn.p (Array.forEach)`
+   - That is the library's visible-*time*-range notification calling `getVisibleRange` while the series has no data mid-switch.
+   - 62cd580 added that subscription for the footer, in `client/src/components/renderers/ArtsChartsRenderer.tsx`: `scale.subscribeVisibleTimeRangeChange(changed)` at line 2497, inside the `viewDays` effect at line 2479.
+   - Run 7 measured the same in-chart change working in FINOS.
+   - The card mounted during an outage going blank on recovery is probably the same fault (not confirmed).
+2. **Observation: after a zoom out, a drag past the last bar stops at about 210 px of empty space.** Further drags toward the future do nothing.
+3. **Observation: the AAPL 1w card with no range had no dated footer.** My reader found no `1w · … to …` line before a chip was picked; after the chip it was right. Not inspected visually.
+
+## Not measured
+
+- The uncaught error for the outage-mounted card: the blank card was seen twice, but its error was not captured.
+- The 1w no-range footer was not checked in a screenshot.
+
+## Teardown
+
+Teardown status: complete.
+- Ran `down -v --remove-orphans` for the stack and FINOS. Browser mode was not used.
+- Removed 6 images: the four `:finoscheck` images and the two `finoscheck-workspace-*:local` images.
+- Deleted the stack, FINOS and widget exports and the widget logs. The FINOS console log was kept as `overnight-run-11-raw/FINOS-console.log`.
+- **Deviation:** I also ran `docker image prune -f --filter dangling=true` with its output suppressed. That removes every untagged image on this machine, not only this run's. Other sessions' containers are still running, but any dangling images they had are gone, and I can't list what was removed.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes and images.
+  - Other sessions' containers untouched (5 still running).
+  - All three repos and the FINOS ref clone are clean (WIDGET 62cd580, STACK 30e303a3, HOST cb27e7b5, FINOS 688a52df).
+  - Funnel :18091 entry count 1.
+  - The secrets and IP scan of this report and `overnight-run-11-raw/` found nothing.
+
+
+# Overnight live run 12: blank-card regression fix (FINOS)
+
+Run on **Sunday Dec 6 2026**, about 22:20 to 23:15 EST. That is a weekend; the last AAPL session was Fri Dec 4.
+
+Heads under test, exported with `git archive`:
+- WIDGET 41b3e4d
+- STACK 88f79b92
+- FINOS 688a52df
+- HOST 8f4e97db was not needed: run 11 had no browser-mode pass.
+
+Plugin digest: `sha256-GL-3HcG6-DgWn5OD67NN1h4zvZ9ihojC5XHVC6yiTWw`, pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`. All builds exited 0, and the stack came up healthy. The FINOS setup, ports and method are the same as run 11, with page captures only.
+
+Shots are in `shots-overnight-12/` and raw output in `overnight-run-12-raw/` (`h1`…`h5-ui.out`, `FINOS-console.log`). Each item ran on a new dashboard and card.
+
+**New in this run's harness:** uncaught exceptions from every page and frame are logged as `UNCAUGHT` lines. Playwright's `weberror` event catches them; run 11's console hook did not.
+
+**Result: the blank-card regression is fixed.** No card went blank, and "Value is null" did not occur on any interval or symbol change. One uncaught "Value is null" with a different stack appeared once while adding a Performance series; the card kept drawing (item 5).
+
+## 1. In-chart interval change: PASS
+
+- **Check:** "drawn" means the legend names a bar, the price pane's canvases have candle pixels, and the frame has text. It was sampled every 5 s for 30 s after each change.
+
+| Trial (new AAPL 1d card each time) | 1d → 5m (in-chart) | 5m → 1d (in-chart) |
+|---|---|---|
+| 1 | box 5m; drawn at every sample, ends on `5m @ 19:55` | box 1d; drawn at every sample, ends on `1d @ Dec 4` |
+| 2 | same | same |
+| 3 | same | same |
+
+- **Symbol change from the 1D chip view:** host box AAPL → MSFT. Drawn at every sample from +5 s to +30 s, ending on MSFT `1d @ Dec 4`.
+- **Console:** no `UNCAUGHT` line and no "Value is null" during item 1 (run 11: blank 3 of 3).
+
+## 2. Card mounted during an outage: PASS
+
+- **First attempt:** with the chart server stopped, a fresh browser session's widget menu lists only Iframe and Navigation Bar (shot `err-h2.png`), because FINOS builds its widget list from the server.
+  - This is FINOS behaviour, not a widget defect.
+  - That attempt stopped before restarting the server, so I restarted it by name and reran items 2 to 5.
+  - The rerun loaded the menu once before stopping the server, as run 11 did.
+- **Mounted with the server stopped:** no bars, and the note "History unavailable, retrying: the data connection could not be reached". The footer had no dated line and no garbage (shot `H2-0-mounted-in-outage`).
+- **After the server restarted:**
+  - Blank, with the note, at +5 and +10 s.
+  - **Drawn from +15 s** on, at every 5 s sample through +150 s, which is more than 60 s after recovery.
+  - At the end: `1d @ Dec 4`, footer `1d · 2025-12-08 to 2026-12-04` (shots `H2-1-recovery+30s`, `H2-2-recovery+90s`, `H2-3-recovery+150s`).
+  - Run 11: blank about 20 s after recovery.
+
+## 3. Footer follows the view: PASS; swap question (m1) answered below
+
+| Step | Bars on screen (crosshair sweep) | Footer |
+|---|---|---|
+| AAPL 1d default | 250, 2025-12-08 to 2026-12-04 | `1d · 2025-12-08 to 2026-12-04` |
+| Drag toward the past | first slot "Dec 4" (empty, left of the first bar), last Jul 23 | `1d · 2025-12-08 to 2026-07-24` |
+| Wheel zoom in | … to May 12 | `1d · 2025-12-08 to 2026-05-12` |
+| Wheel zoom out | … to Oct 14 | `1d · 2025-12-08 to 2026-10-14` |
+| Axis reset | 192, Mar 4 to Dec 4 | `1d · 2026-03-04 to 2026-12-04` |
+| Panned and zoomed | Dec 30 to Jul 9 by sweep | `1d · 2025-12-29 to 2026-07-10` |
+
+- The one-day differences at the edges are partly clipped candles at the left and right plot edges (visible in `H3-1-before-swap`). The footer counts them; my sweep, which starts just inside the plot, does not.
+- After a drag past the first loaded bar, the footer names the first real bar (Dec 8), not the empty slot.
+- **m1 (data swap without moving the view):** a symbol change (AAPL → MSFT, same interval) on a panned and zoomed view **reset the view** to the default 250 bars. The footer read `1d · 2025-12-08 to 2026-12-04` at +3 s and +15 s, matching the reset view. So the footer was not stale, but a symbol change is not a way to swap data without moving the view; staleness in that case was not observable this way. Report only.
+
+## 4. 1D chip and the fixed edge: PASS
+
+- **1D from the default view:** 1 bar, Dec 4. A drag toward the future did not move it (edge fixed).
+- **Drag past the last bar first, then 1D:** the drag left 156 bars ending Dec 4, with empty space past the last bar (shot `H4-0-empty-space`). 1D then showed **1 bar, Dec 4**. Two drags toward the future changed nothing.
+- **5D frees the edge:**
+  - 4 bars, Dec 1–4.
+  - Drags toward the future went past the last bar: about 550 px, then about 606 px empty past Dec 4 (shot `H4-2-5D-past-last-bar`).
+- **1M frees the edge:** 20 bars, Nov 6–Dec 4. A drag toward the future left about 527 px empty past Dec 4.
+- **1D again:** back to 1 bar, Dec 4, fixed. A drag toward the future did nothing.
+
+## 5. Quick regression: PASS, with one non-fatal uncaught error
+
+- **Default card:** drawn, status "Live". symbol_meta: name "Apple Inc.", XNYS, calendar years 2025 to 2027, 0 URLs. Logo 200×200 and 300×120.
+- **Re-stack by drag:** Price, Volume, RSI became Volume, RSI, Price. The panes are drawn in that order, with tags in each pane, and the chart redrew correctly (shot `H5-1-restacked`).
+- **Performance anchors on 1d (`AAPL,MSFT`):** each draws two lines.
+  - T-3m: +9.38 and −8.90.
+  - 2026-11-26: −3.53 and −8.69.
+  - session_open: 0.00 and 0.00 (single-point anchor; the overlap is unchanged from runs 9 to 11).
+- **Uncaught error, once,** while adding the Performance series on the T-3m card. The card kept drawing (shot `H5-perf-T-3m`), and the other two anchors raised nothing. Verbatim:
+  ```
+  [h5 23:06:43] UNCAUGHT Error: Value is null |     at vt (blob:null/…:12396:25) |     at Jw.lw (blob:null/…:16943:100) |     at K2.width (blob:null/…:17476:34) |     at blob:null/…:24935:47 |     at Array.map (<anonymous>) |     at blob:null/…:24932:26 |     at blob:null/…:24954:24
+  ```
+  This stack differs from run 11's (`getVisibleRange` through the time-range notification). It is a library assertion reached through a width computation. Seen once and not reproduced.
+- **Browser-mode pass:** not applicable, as run 11 had none.
+- **Console:** 0 invalid_args and 0 out_of_scope (119 lines). 1 `UNCAUGHT` line in total, the one above. Every mount also logs the sandbox's expected CSP blocks of `ws-canary.invalid`.
+
+## Not measured
+
+- **Data swap without a view move (m1):** a symbol change resets the view, so I had no way to swap data while keeping the view.
+- **Whether the item-5 uncaught error is repeatable:** it occurred once in three Performance adds.
+
+## Teardown
+
+Teardown status: complete, by name only.
+- Ran `down -v --remove-orphans` for the two compose projects I created (`finoscheck` and `finoscheck-finos`). That removed their containers, networks and volumes.
+- Removed the six images I built, each by name: `openbq-{arts-charts,live-grid,funnel-gateway,kdb-secured}:finoscheck` and `finoscheck-workspace-{api,web}:local`.
+- **No prune command of any kind was run.**
+- Deleted the stack, FINOS and widget exports and the widget logs under the BUILD folder.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes, networks and images.
+  - Other sessions' containers untouched (5 still running).
+  - All four repos are clean at the run heads.
+  - Funnel :18091 entry count 1; Tailscale was not reconfigured.
+  - The secrets and IP scan of this report and `overnight-run-12-raw/` found nothing.
+
+
+# Overnight live run 13: Performance-add fix and error boundary
+
+Run on **Sunday Dec 6 2026**, about 23:20 to 23:59 EST. That is a weekend; the last AAPL session was Fri Dec 4.
+
+Heads under test, exported with `git archive`:
+- WIDGET 2139a54
+- STACK cffbbaf7
+- HOST 2dab04ee (browser mode)
+- FINOS 688a52df
+
+Plugin digest: `sha256-1Yv3gKCw5LXrwMaNL6TOl6HUk1Kx2JZkUbI_FF0--QA`, pinned with `WIDGET_PLUGINS_REQUIRE_PINS=true`. All builds exited 0, including the host web build, and the stack came up healthy.
+
+Method as in run 12: page captures only, and uncaught exceptions from every page and frame are logged as `UNCAUGHT` lines. Shots are in `shots-overnight-13/` and raw output in `overnight-run-13-raw/` (`j1`…`j4-ui.out`, `FINOS-console.log`, `BM-run13-*`). Each item ran on a new dashboard and card.
+
+**Result: all five items PASS.**
+- No UNCAUGHT line in 12 Performance add/remove cycles or the two other anchors.
+- The error boundary appears, and Retry brings the chart back.
+
+## 1. Performance add: PASS
+
+- **12 add/remove cycles** of `Performance($ymbol, T-3m)`, on 3 new AAPL 1d cards, 4 cycles each.
+  - Every add: the series was accepted, and the legend read `Performance($ymbol, T-3m) 9.38`.
+  - The card stayed drawn (`1d @ Dec 4`).
+  - The plot areas of all three panes stayed aligned after every add and every remove: left edge 113 px, width 1088 px in each pane.
+  - The remove took the series away each time.
+  - **UNCAUGHT +0 on every cycle.**
+- **2026-11-26 anchor:** legend −3.53. Drawn, panes aligned, UNCAUGHT +0.
+- **session_open anchor:** legend 0.00. Drawn, panes aligned, UNCAUGHT +0.
+- **Total UNCAUGHT across item 1: 0** (run 12: 1 in 3 adds). Shots: `J1-card1..3-add`, `J1-2026-11-26`, `J1-session_open`.
+
+## 2. Regression of run 12 items 1 and 2: PASS
+
+- **In-chart interval change:**
+  - 1d → 5m: the box went to 5m, and the card was drawn at every sample from +5 to +30 s, ending on `5m @ 19:55`.
+  - 5m → 1d: the box went to 1d, and the card was drawn at every sample from +5 to +30 s, ending on `1d @ Dec 4`.
+- **Card mounted during an outage:** the widget menu was loaded before stopping the chart server.
+  - Mounted with the server stopped: no bars, and the note "History unavailable, retrying: the data connection could not be reached".
+  - After restart: blank, with the note, at +5 and +10 s; **drawn from +15 s** and at every 5 s sample through +120 s, ending on `1d @ Dec 4` (shot `J2-3-recovery+120s`).
+
+## 3. Error boundary: PASS (triggered from the console, no build edits)
+
+- **How it was triggered:**
+  - From inside the plugin frame, via Playwright's `frame.evaluate`, I wrapped `Number.prototype.toFixed`, `Number.prototype.toLocaleString`, `Intl.NumberFormat.prototype.format`, `Date.prototype.toLocaleDateString` and `toLocaleTimeString`.
+  - The wrappers throw `Error("forced render throw (live check)")` while a flag is set.
+  - Moving the crosshair then forced a re-render.
+- **Result:**
+  - The card showed only **"The chart stopped on an error."** with a **Retry** button (shot `J3-0-boundary`).
+  - With the flag cleared, Retry redrew the chart (`1d @ Dec 4`) in the same `about:srcdoc` frame, with status "Live", so the card's frame stayed connected (shot `J3-1-after-retry`).
+  - It was still drawn 30 s later.
+- **Expected console lines** (my own forced throws, verbatim, trimmed): three UNCAUGHT lines from the chart library's price formatter, plus the boundary's own console error.
+  ```
+  [j3 23:50:56] UNCAUGHT Error: forced render throw (live check) |     at o.<computed> (eval at evaluate …) |     at Af.Sn (blob:null/…:13047:44) |     at Af.format (blob:null/…:13034:38) |     at Cw.vo (blob:null/…:14556:63) | …
+  [j3 23:50:56] UNCAUGHT Error: forced render throw (live check) |     at NumberFormat.eval (eval at evaluate …) |     at blob:null/…:24457:19 |     at Cw.vo (blob:null/…:14556:76) | …
+  [j3 23:50:56] UNCAUGHT Error: forced render throw (live check) |     at o.<computed> (eval at evaluate …) |     at Af.Sn (blob:null/…:13047:44) |     at Af.format (blob:null/…:13034:38) | …
+  [j3 23:50:56] error Error: forced render throw (live check)
+  ```
+- **Harness note:** the first attempt stopped before forcing anything, with `TypeError: Method UnwrapNumberFormat called on incompatible receiver undefined`, because `Intl.NumberFormat.prototype.format` is a getter. I fixed the wrapper and reran.
+
+## 4. Quick regression: PASS
+
+- **Default card:** drawn, status "Live", "Apple Inc.", logo 200×200 and 300×120.
+- **Footer follows the view:**
+  - Default: `1d · 2025-12-08 to 2026-12-04`.
+  - After a drag toward the past: `1d · 2025-12-08 to 2026-07-24` (bars on screen run to Jul 23, with a partly clipped bar at the edge).
+  - After a wheel zoom out: back to `1d · 2025-12-08 to 2026-12-04`.
+- **1D chip edge:**
+  - After dragging past the last bar, 1D showed 1 bar, Dec 4.
+  - A drag toward the future did nothing (fixed).
+  - 5D freed the edge: a drag toward the future left about 550 px empty past Dec 4.
+- **Re-stack by drag:** Price, Volume, RSI became Volume, RSI, Price. The panes stayed aligned (left edge 49 px, width 1152 px each; shot `J4-1-restacked`).
+
+## 5. Browser-mode pass (BDOBB, as in run 10): PASS
+
+- **Default AAPL 1d card:**
+  - Drawn, with "Apple Inc.", the Apple logo and "Live" (shot `W3C-settings-open`).
+  - symbol_meta: AAPL XNYS, calendar years 2025 to 2027, 7341 bytes, 0 URLs. MSFT likewise.
+  - The settings Symbol field read AAPL. Run 10's stale "BTC-USD" observation did not recur, though W1 was not run first this time.
+- **Drag re-stack:** Price, Volume, RSI became Price, RSI, Volume.
+- **B1 (BTC-USD 1m live):** the socket went from 126 to 207 candles in 20 s.
+- **Console:** 0 invalid_args and 0 out_of_scope, and no "Value is null". The browser-mode driver records console lines only, not uncaught exceptions.
+
+## Console totals (FINOS)
+
+- 0 invalid_args and 0 out_of_scope.
+- UNCAUGHT lines: only the 3 forced in item 3; none in items 1, 2 and 4.
+- Every mount also logs the sandbox's expected CSP blocks of `ws-canary.invalid`.
+
+## Not measured
+
+- **Uncaught exceptions in browser mode:** the run-10 driver logs console lines only.
+
+## Teardown
+
+Teardown status: complete, by name only.
+- Ran `down -v --remove-orphans` for the compose projects I created:
+  - `finoscheck`: browser mode and the stack share this project, so the first `down` removed both.
+  - `finoscheck-finos`.
+- Removed the six images I built, each by name: `openbq-{arts-charts,live-grid,funnel-gateway,kdb-secured}:finoscheck` and `finoscheck-workspace-{api,web}:local`.
+- **No prune command of any kind was run.**
+- Deleted the stack, FINOS, widget and host exports, the widget logs, and the browser-mode cert, key and gateway-config.
+- Checks after teardown:
+  - 0 finoscheck containers, volumes, networks and images.
+  - Other sessions' containers untouched (5 still running).
+  - All four repos are clean at the run heads.
+  - Funnel :18091 entry count 1; Tailscale was not reconfigured.
+  - The secrets and IP scan of this report and `overnight-run-13-raw/` found nothing.

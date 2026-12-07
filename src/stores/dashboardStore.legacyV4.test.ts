@@ -825,6 +825,21 @@ describe("applyCardParams", () => {
     expect(after.groups!.find((g) => g.id === "g1")!.value).toBe("TSLA");
   });
 
+  // ON-10 (ON-7 m1): a plugin frame's params write is echoed by the host as soon as PluginRenderer's onWrite returns.
+  // The store must already hold the edit then (memory is set before the first await; the save follows), or a render
+  // between the echo and the store would push the old params back to the frame as a host edit.
+  it("holds the edit in memory before its promise settles, card params and group value alike", async () => {
+    const cardId = await seedCardWithGroup();
+    const pending = useDashboardStore.getState().applyCardParams(cardId, {
+      cardParams: { symbol: "AAPL", interval: "5m" },
+      groupEdits: [{ groupId: "g1", value: "TSLA" }],
+    });
+    const now = useDashboardStore.getState().activeDashboard()!;
+    expect(now.tabs[0].cards.find((c) => c.id === cardId)!.params.interval).toBe("5m");
+    expect(now.groups!.find((g) => g.id === "g1")!.value).toBe("TSLA");
+    await pending;
+  });
+
   it("leaves a group untouched when groupEdits is empty", async () => {
     const cardId = await seedOneCard();
     await useDashboardStore.getState().applyCardParams(cardId, {
