@@ -3857,3 +3857,7 @@ body {
 .video-playback-actions button { font-size: 11px; padding: 2px 6px; }
 .video-playback-config { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .video-playback-config label { display: inline-flex; gap: 4px; align-items: center; }
+/* An outside agent asking to be let in: the Undo bar's row, with emphasis. */
+.agent-access-prompt {
+  border-left: 3px solid var(--accent, var(--border));
+}
