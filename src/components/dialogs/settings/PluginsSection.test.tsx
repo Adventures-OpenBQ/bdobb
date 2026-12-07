@@ -46,7 +46,7 @@ describe("PluginsSection", () => {
     expect(screen.getByText("Plotly")).toBeTruthy();
     expect(screen.getByText("Handles: scatter, heatmap")).toBeTruthy();
     vi.mocked(listInstalledPlugins).mockResolvedValue([]);
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Plotly" }));
     expect(vi.mocked(confirm).mock.calls[0][0]).toMatch(/Plotly 1\.2\.0.*No dashboard is changed/);
     await waitFor(() => expect(removePlugin).toHaveBeenCalledWith("plotly", "1.2.0"));
     expect(refreshInstalledPlugins).toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe("PluginsSection", () => {
   it("does not remove when the confirmation is declined", async () => {
     vi.mocked(confirm).mockResolvedValue(false);
     render(<PluginsSection />);
-    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Plotly" }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(removePlugin).not.toHaveBeenCalled();
   });

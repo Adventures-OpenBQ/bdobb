@@ -113,7 +113,7 @@ impl HeapBytes for crate::contract::RuntimeParam {
 struct_heap!(crate::contract::Revision; widget_id,input,model,output);
 struct_heap!(crate::contract::Diagnostic; code,message,severity,path,definition_id,dependency_id,key,member_keys,unmatched_count,truncated);
 struct_heap!(crate::contract::CellError; code,message,definition_id,dependency_ids,affected_record_count,record_preview);
-struct_heap!(crate::contract::CellFormat; formatter_fn,decimal_places,abbreviate);
+struct_heap!(crate::contract::CellFormat; formatter_fn,decimal_places,abbreviate,currency);
 struct_heap!(crate::contract::GroupMember; field,value,category_id,source_binding_id,transform,member_key,label,bucket);
 struct_heap!(crate::contract::DatasetRow; id,values,group_path,cell_errors,cell_formats);
 struct_heap!(crate::contract::AnalyticalColumn; kind,definition_id,name,scope,transform,value_kind);
@@ -377,6 +377,7 @@ impl HeapBytes for crate::session::Operation {
             } => 0usize
                 .saturating_add(transfer_id.heap_bytes())
                 .saturating_add(ignore_selection.heap_bytes()),
+            Self::Source { transfer_id } => 0usize.saturating_add(transfer_id.heap_bytes()),
             Self::NextSubset {
                 transfer_id,
                 sequence,
@@ -513,7 +514,7 @@ impl HeapBytes for crate::pivot::Periodicity {
 }
 
 struct_heap!(super::StoredView; saved,revision,analytical,rows,groups,eligible,columns,chart_columns,namespace,identity_ids,hierarchy,selection,completeness,diagnostics,totals,facets,provenance,freshness,input_columns,input_periodicity);
-struct_heap!(super::Transfer; request_id,revision,sequence,offset,ignore_selection);
+struct_heap!(super::Transfer; request_id,revision,sequence,offset,ignore_selection,source);
 struct_heap!(super::ResourceLimits; input_bytes,max_input_bytes,max_rows,max_pivot_columns,max_batch_bytes,max_cached_block_bytes,max_concurrent_transfers,max_state_bytes,cache_bytes,export_bytes);
 // Data-less enums own no heap.
 use crate::contract as c;

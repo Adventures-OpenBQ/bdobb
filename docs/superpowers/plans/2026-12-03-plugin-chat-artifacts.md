@@ -8,13 +8,13 @@
 
 **Tech Stack:** TypeScript, React, Vitest, pnpm (host, AGPL-3.0-only) and TypeScript/React/Vitest + a Python packager (widget, BUSL-1.1).
 
-**Spec:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts/docs/superpowers/specs/2026-12-03-plugin-chat-artifacts-design.md`
+**Spec:** `~/Developer/openbq-bdobb-main-arts-charts/docs/superpowers/specs/2026-12-03-plugin-chat-artifacts-design.md`
 
 ## Global Constraints
 
 - **Two repos, both local, deps installed. Every task names its repo and uses absolute paths.**
-  - Host: `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`, branch `claude/main-arts-charts-widget`. Tests: `pnpm exec vitest run <path>`; typecheck: `pnpm typecheck`.
-  - Widget: `/Users/artcashin/Developer/arts-charts-optional-plugin`, branch `codex/optional-arts-charts-plugin`. Commands: `pnpm --dir client test <path>`, `pnpm --dir client typecheck`, `pnpm --dir client build:plugin`.
+  - Host: `~/Developer/openbq-bdobb-main-arts-charts`, branch `claude/main-arts-charts-widget`. Tests: `pnpm exec vitest run <path>`; typecheck: `pnpm typecheck`.
+  - Widget: `~/Developer/arts-charts-optional-plugin`, branch `codex/optional-arts-charts-plugin`. Commands: `pnpm --dir client test <path>`, `pnpm --dir client typecheck`, `pnpm --dir client build:plugin`.
 - **Licensing:** host files carry the AGPL-3.0-only header already in every file there; widget files carry `SPDX-License-Identifier: BUSL-1.1`. No file crosses between repos.
 - **Artifact type regex:** `^[a-z][a-z0-9_-]{0,47}$` (underscores allowed, unlike widget `handles` types which use `^[a-z][a-z0-9-]{0,47}$`).
 - **Built-in artifact types (refused as plugin artifact types):** `markdown`, `text`, `table`, `chart`, `html`, `tool-error`.
@@ -37,7 +37,7 @@
 
 ## Task 1: Carry the v12 capture fixture (host)
 
-**Repo:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`
+**Repo:** `~/Developer/openbq-bdobb-main-arts-charts`
 
 Carries BDOBB commit `4d65a2a9` (captured Rita `snapshot_chart` stream fixture, its chat-store test, the fake model script, and the gated capture test). Commit `9289556e` is NOT carried (this design replaces it). The cherry-pick applies cleanly: all three added files are absent on HEAD and the one modified file (`src/stores/chatStore.test.ts`) applies with only a +5-line offset (verified with `git diff 4d65a2a9^ 4d65a2a9 | git apply --check`).
 
@@ -49,7 +49,7 @@ Carries BDOBB commit `4d65a2a9` (captured Rita `snapshot_chart` stream fixture, 
 
 - [ ] **Step 1: Apply the commit without committing**
 
-Run: `git -C /Users/artcashin/Developer/openbq-bdobb-main-arts-charts cherry-pick -n 4d65a2a9`
+Run: `git -C ~/Developer/openbq-bdobb-main-arts-charts cherry-pick -n 4d65a2a9`
 Expected: clean application, no conflict markers.
 
 - [ ] **Step 2: Run the carried chat-store test**
@@ -75,7 +75,7 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
 
 ## Task 2: Manifest — `contributes.artifacts` (host)
 
-**Repo:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`
+**Repo:** `~/Developer/openbq-bdobb-main-arts-charts`
 
 **Files:**
 - Modify: `src/lib/plugins/manifest.ts`
@@ -145,7 +145,7 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
 
 ## Task 3: Registry — `resolvePluginArtifact` and backend picker (host)
 
-**Repo:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`
+**Repo:** `~/Developer/openbq-bdobb-main-arts-charts`
 
 **Files:**
 - Modify: `src/lib/plugins/registry.ts`
@@ -217,7 +217,7 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
 
 ## Task 4: The snapshot PNG read (host)
 
-**Repo:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`
+**Repo:** `~/Developer/openbq-bdobb-main-arts-charts`
 
 **Files:**
 - Modify: `src/lib/dataClient.ts`
@@ -325,7 +325,7 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
 
 ## Task 5: Chat view mounts the frame, else falls back (host)
 
-**Repo:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`
+**Repo:** `~/Developer/openbq-bdobb-main-arts-charts`
 
 **Files:**
 - Modify: `src/components/rita/ArtifactView.tsx`
@@ -410,7 +410,7 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
 
 ## Task 6: Widget — snapshot widget + render branch (widget)
 
-**Repo:** `/Users/artcashin/Developer/arts-charts-optional-plugin`
+**Repo:** `~/Developer/arts-charts-optional-plugin`
 
 **Files:**
 - Modify: `client/plugin/plugin.json` (version → `1.1.0`; add the second widget; add `contributes.artifacts`)

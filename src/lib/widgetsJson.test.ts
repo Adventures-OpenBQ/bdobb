@@ -156,6 +156,19 @@ describe("normalizeWidgets", () => {
     expect(w.type).toBe("live_grid");
   });
 
+  it("keeps the raw data block in agGridData for the AG types, and nowhere else", () => {
+    const { widgets } = normalizeWidgets(
+      {
+        ag: { endpoint: "e", type: "bq-ag-grid", data: { "bq-ag-grid": { columnDefs: [{ field: "px" }] } } },
+        tbl: { endpoint: "e", type: "table", data: { table: { columnsDefs: [] } } },
+      },
+      "b1",
+    );
+    const [ag, tbl] = widgets;
+    expect(ag.agGridData).toEqual({ "bq-ag-grid": { columnDefs: [{ field: "px" }] } });
+    expect(tbl.agGridData).toBeUndefined();
+  });
+
   it("skips entries that are not objects rather than throwing", () => {
     expect(normalizeWidgets({ good: { endpoint: "e" }, bad: null }, "b1").widgets).toHaveLength(1);
   });
@@ -1589,6 +1602,13 @@ describe("normalizeWidgets plugin data", () => {
     claim("plotly");
     const data = { plotly: { figure: {} }, dataKey: "plotly.figure" };
     expect(normalizeWidgets({ f: { type: "plotly", data } }, "b1").widgets[0].pluginData).toEqual(data);
+  });
+  it("retains map declarations discovered before the add-in is installed", () => {
+    usePluginRegistryStore.getState().setInstalled([]);
+    const data = { map: { latitude: "lat", longitude: "lon" } };
+    const widget = normalizeWidgets({ m: { type: "map", data } }, "b1").widgets[0];
+    claim("map");
+    expect(widget.pluginData).toEqual(data);
   });
   it("gives a non-plugin widget no pluginData", () => {
     claim("plotly");

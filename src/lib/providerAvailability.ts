@@ -9,7 +9,8 @@ import {
   type ProbeResultName,
   type Usage,
 } from "./providerKeys";
-import { credentialUsage } from "./providerUsage";
+import { credentialUsage, validatedUsage } from "./providerUsage";
+import { isRecord } from "./isRecord";
 
 export type Category = "available" | "attention" | "not_configured" | "not_checked";
 export type Credential = "own" | "demo" | "none_required" | "optional" | "not_set" | "unknown";
@@ -73,9 +74,36 @@ export const TILE_LABELS: ReadonlyArray<readonly [Filter, string]> = [
  * JSON, so a result or code of "constructor"/"toString" must not resolve an
  * inherited Object.prototype member.
  */
-function normalizeCode(code: string | undefined): DiagnosticCode | undefined {
-  if (code === undefined) return undefined;
+function normalizeCode(code: unknown): DiagnosticCode | undefined {
+  if (typeof code !== "string") return undefined;
   return Object.hasOwn(CODE_LABELS, code) ? (code as DiagnosticCode) : undefined;
+}
+
+/** Project untrusted diagnostic fields into the values Settings can display. */
+export function normalizeCheck(value: unknown): KeyCheck | undefined {
+  if (!isRecord(value) || typeof value.result !== "string" || value.result === "") return undefined;
+  const result = Object.hasOwn(PROBE_RESULTS, value.result) ? value.result : "unrecognised";
+  const kind = value.kind === "credential" || value.kind === "connectivity" ? value.kind : undefined;
+  const code = normalizeCode(value.code);
+  const checkedAt = typeof value.checked_at === "string" && Number.isFinite(Date.parse(value.checked_at))
+    ? value.checked_at : undefined;
+  const usage = kind === "credential" ? validatedUsage(value.usage) : undefined;
+  return {
+    result,
+    detail: typeof value.detail === "string" ? value.detail : "",
+    ...(kind !== undefined ? { kind } : {}),
+    ...(code !== undefined ? { code } : {}),
+    ...(checkedAt !== undefined ? { checked_at: checkedAt } : {}),
+    ...(usage !== undefined ? { usage } : {}),
+  };
+}
+
+export function normalizeChecks(value: unknown): KeyCheck[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.flatMap((item) => {
+    const check = normalizeCheck(item);
+    return check && Object.hasOwn(PROBE_RESULTS, check.result) ? [check] : [];
+  });
 }
 
 function probeLabel(result: string): string {
@@ -112,7 +140,7 @@ function deriveCredential(row: KeysRow): Credential {
  * backend's worse-of-`checks`, so derivation reads only `test`.
  */
 export function deriveProvider(row: KeysRow): Provider {
-  const test = row.test;
+  const test = normalizeCheck(row.test);
   const result = test?.result;
   const code = normalizeCode(test?.code);
   const fail = result === "auth_failed" || result === "error" || result === "no_response";
@@ -120,6 +148,7 @@ export function deriveProvider(row: KeysRow): Provider {
   // never means "Not configured".
   const keyless = row.auth === "not_required" || row.auth === "optional";
   const notInstalled = row.supported === false || code === "not_installed";
+  const checks = normalizeChecks(row.checks);
   const base = {
     id: row.provider_id ?? row.env_var,
     envVar: row.env_var,
@@ -130,8 +159,8 @@ export function deriveProvider(row: KeysRow): Provider {
     testable: !notInstalled,
     code,
     checkedAt: test?.checked_at,
-    checks: row.checks,
-    usage: credentialUsage(row.checks),
+    checks,
+    usage: credentialUsage(checks),
   } as const;
 
   const out = (category: Category, statusLabel: string, explanation = test?.detail ?? "") => ({ ...base, category, statusLabel, explanation });

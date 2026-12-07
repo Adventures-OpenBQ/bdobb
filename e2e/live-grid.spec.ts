@@ -32,7 +32,7 @@ function widgetsJson(columns: Record<string, unknown>[]) {
   };
 }
 
-type Wire = { urls: string[]; frames: string[]; meta: string[] };
+type Wire = { urls: string[]; frames: string[]; meta: string[]; snapshots: string[] };
 
 /**
  * The backend at the page's edge: widgets.json, the REST snapshot, an optional
@@ -40,12 +40,13 @@ type Wire = { urls: string[]; frames: string[]; meta: string[] };
  * per frame -- the shape OpenBB's reference /live_grid_ws sends.
  */
 async function fakeBackend(page: Page, columns: Record<string, unknown>[], meta?: unknown): Promise<Wire> {
-  const wire: Wire = { urls: [], frames: [], meta: [] };
+  const wire: Wire = { urls: [], frames: [], meta: [], snapshots: [] };
   await page.route(`${MOCK_URL}/lg/widgets.json`, (route) => route.fulfill({ json: widgetsJson(columns) }));
   await page.route(`${MOCK_URL}/lg/apps.json`, (route) => route.fulfill({ status: 404, body: "" }));
-  await page.route(`${MOCK_URL}/lg/live_grid*`, (route) =>
-    route.fulfill({ json: [{ symbol: "TSLA", price: 10, change: 0 }] }),
-  );
+  await page.route(`${MOCK_URL}/lg/live_grid*`, (route) => {
+    wire.snapshots.push(route.request().url());
+    return route.fulfill({ json: [{ symbol: "TSLA", price: 10, change: 0 }] });
+  });
   await page.route(`${MOCK_URL}/lg/symbol_meta*`, (route) => {
     wire.meta.push(route.request().url());
     return meta === undefined ? route.fulfill({ status: 404, body: "" }) : route.fulfill({ json: meta });
@@ -99,4 +100,28 @@ test("v10: symbol_meta decorates a grid that reads it, with a logo and a 52-week
   // 11.5 between 1 and 21 is just past half-way along the track.
   await expect(card.locator(".cell-range-marker")).toHaveAttribute("style", /52\.5%/);
   expect(new URL(wire.meta[0]).searchParams.get("symbol")).toBe("TSLA");
+});
+
+
+test("equivalent discovery metadata preserves the streamed row without another snapshot", async ({ page }) => {
+  const wire = await fakeBackend(page, [{ field: "symbol" }, { field: "price" }]);
+  await seedApp(page, seed("TSLA"));
+  const card = page.locator(".widget-card").first();
+  await expect(card.locator('td[data-field="price"]')).toHaveText("11.5");
+  const before = wire.snapshots.length;
+
+  // Reproduce discovery's object replacement after the first socket tick,
+  // rather than depending on the two StrictMode discoveries winning a race.
+  await page.evaluate(async () => {
+    const path = "/src/stores/widgetRegistryStore.ts";
+    const { useWidgetRegistryStore } = await import(path) as typeof import("../src/stores/widgetRegistryStore");
+    useWidgetRegistryStore.setState(state => ({
+      widgets: state.widgets.map(widget => widget.backendId === "lg"
+        ? { ...structuredClone(widget), name: "Rediscovered Live Grid" }
+        : widget),
+    }));
+  });
+  await expect(card.getByText("Rediscovered Live Grid", { exact: true })).toBeVisible();
+  await expect(card.locator('td[data-field="price"]')).toHaveText("11.5");
+  expect(wire.snapshots).toHaveLength(before);
 });

@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { incomeEvidence, incomeRow } from '../test/fixtures/financialEvidence';
 import { backend, card, widget } from '../test/fixtures';
 import { ProviderBoundary } from '../test/tableProviderBoundary';
-import { backendTableSource, createTableExecutionStore } from '../stores/tableExecutionStore';
+import { createTableExecutionStore } from '../stores/tableExecutionStore';
 import { useWidgetRegistryStore } from '../stores/widgetRegistryStore';
 import { createWorkerExecutor } from '../lib/tableExecution/workerClient';
 import { createRustExecutor } from '../lib/tableExecution/rust/runtime';
@@ -38,9 +38,9 @@ function acquired(month=6,frequency='annual'){
 async function adapt(data:unknown,acquisition:ReturnType<typeof acquired>['acquisition']){
  const source=card({id:`fiscal-proof-${++serial}`,widgetId:definition.id});
  useWidgetRegistryStore.setState({widgets:[definition]});
- const store=createTableExecutionStore({source:backendTableSource});
- store.setBackendRows('fiscal-proof-dashboard',source.id,data,acquisition);
- const payload=await backendTableSource(source).acquire(new AbortController().signal);
+ const store=createTableExecutionStore({});
+ store.setBackendRows(store.beginBackendRequest('fiscal-proof-dashboard',source),data,acquisition);
+ const payload=await store.backendSource('fiscal-proof-dashboard',source).acquire(new AbortController().signal);
  if(payload.kind!=='dataset')throw Error('Expected dataset');
  return {...payload.dataset,resultRevision:1,outputRevision:1};
 }

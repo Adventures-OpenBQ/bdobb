@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from "vitest";
-import { availableViews } from "./cardViews";
+import { availableViews, possibleViews } from "./cardViews";
 import type { WidgetDef } from "./types";
 const def = (type: string) => ({ id: type, backendId: "b", name: type, type, params: [], endpoint: "/x", source: [] }) as unknown as WidgetDef;
 
@@ -28,4 +28,12 @@ it('offers Statement for explicit managed SSRM, while standard LIVE stays paged'
  const managed={...def('table_ssrm'),provider:'managed-native' as const,protocolVersion:1};
  expect(availableViews(managed,null,{}).map(v=>v.value)).toContain('statement');
  expect(availableViews(def('table_ssrm'),null,{}).map(v=>v.value)).toEqual([undefined]);
+});
+
+it.each(["aggrid-table", "bq-ag-grid"])("offers translated %s rows the native table views", (type) => {
+  const rows = [{ date: "2026-01-02", close: 1 }, { date: "2026-01-03", close: 2 }];
+  expect(availableViews(def(type), rows, {}).map(v => v.value)).toEqual(expect.arrayContaining(["chart", "calendar", "raw", "transposed"]));
+});
+it.each(["aggrid-table", "bq-ag-grid"])("lets Rita select table views for %s before its rows arrive", (type) => {
+  expect(possibleViews(def(type), {})).toEqual(expect.arrayContaining(["statement", "transposed"]));
 });

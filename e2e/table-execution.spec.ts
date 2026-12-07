@@ -1,10 +1,16 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openParameters, checkChartMeasures } from './fixtures/chart-recipes';
-import { expect, test } from '@playwright/test';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { isDiscoveryRequest, MOCK_URL, read, seedApp, seedCards } from './fixtures';
+import { checkChartMeasures } from "./fixtures/chart-recipes";
+import { expect, test } from "@playwright/test";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { isDiscoveryRequest, MOCK_URL, read, seedApp, seedCards } from "./fixtures";
+
+
+
+
+
+
 
 test('file pivot duplicate measures survive linked table chart and reopening saved files', async ({ page, context }) => {
   await seedCards(page, []);
@@ -52,7 +58,9 @@ test('file pivot duplicate measures survive linked table chart and reopening sav
   await source.getByRole('button', { name: 'Card menu' }).click();
   await page.getByRole('menuitem', { name: 'Create linked chart', exact: true }).click();
   const chart = page.locator('.linked-chart-renderer');
-  const parameters = await openParameters(page.locator('.widget-card').filter({ has: chart }));
+  const chartCard = page.locator('.widget-card').filter({ has: chart });
+  await chartCard.getByRole('button', { name: 'Show parameters', exact: true }).click();
+  const parameters = chartCard.getByRole('region', { name: 'Parameters', exact: true });
   await parameters.getByLabel('Category', { exact: true }).selectOption({ label: 'Region' });
   await checkChartMeasures(page, parameters, ['Volume — Average', 'Volume — Total']);
   await expect(chart.locator('.js-plotly-plot')).toHaveCount(1);
@@ -135,7 +143,9 @@ for (const theme of ['dark', 'light']) {
     await linked.getByRole('button', { name: 'Card menu' }).click();
     await page.getByRole('menuitem', { name: 'Create linked chart', exact: true }).click();
     const chart = page.locator('.linked-chart-renderer');
-    const parameters = await openParameters(page.locator('.widget-card').filter({ has: chart }));
+    const chartCard = page.locator('.widget-card').filter({ has: chart });
+    await chartCard.getByRole('button', { name: 'Show parameters', exact: true }).click();
+    const parameters = chartCard.getByRole('region', { name: 'Parameters', exact: true });
     await parameters.getByLabel('Category', { exact: true }).selectOption({ label: 'Sector' });
     await checkChartMeasures(page, parameters, ['Revenue']);
     await expect(chart.locator('.js-plotly-plot')).toHaveCount(1);
@@ -336,7 +346,9 @@ test('report Year Quarter page and level filters recompute ratio totals while Bu
   await report.getByRole('button', { name: 'Card menu' }).click();
   await page.getByRole('menuitem', { name: 'Create linked chart', exact: true }).click();
   const chart = page.locator('.linked-chart-renderer');
-  const parameters = await openParameters(page.locator('.widget-card').filter({ has: chart }));
+  const chartCard = page.locator('.widget-card').filter({ has: chart });
+  await chartCard.getByRole('button', { name: 'Show parameters', exact: true }).click();
+  const parameters = chartCard.getByRole('region', { name: 'Parameters', exact: true });
   await parameters.getByLabel('Category', { exact: true }).selectOption({ label: 'Year › Quarter' });
   await checkChartMeasures(page, parameters, ['Margin']);
   await expect(chart.locator('.js-plotly-plot')).toHaveCount(1);
@@ -370,7 +382,9 @@ test('unloaded Select all feeds complete chart output through the library source
   await dialog.getByRole('button', { name: 'Create linked chart', exact: true }).click();
   await page.keyboard.press('Escape');
   const chart = page.locator('.linked-chart-renderer');
-  const parameters = await openParameters(page.locator('.widget-card').filter({ has: chart }));
+  const chartCard = page.locator('.widget-card').filter({ has: chart });
+  await chartCard.getByRole('button', { name: 'Show parameters', exact: true }).click();
+  const parameters = chartCard.getByRole('region', { name: 'Parameters', exact: true });
   await parameters.getByLabel('Category', { exact: true }).selectOption({ label: 'Sector' });
   await checkChartMeasures(page, parameters, ['Revenue']);
   await expect(chart.locator('.js-plotly-plot')).toHaveCount(1);

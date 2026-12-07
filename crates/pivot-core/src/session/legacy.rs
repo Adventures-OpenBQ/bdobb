@@ -130,6 +130,7 @@ fn columns(
                     formatter_fn: Some("int".into()),
                     decimal_places: None,
                     abbreviate: None,
+                    currency: None,
                 });
             } else if out.dtype.is_none() {
                 let source = c.source.as_deref().unwrap_or(&c.field);

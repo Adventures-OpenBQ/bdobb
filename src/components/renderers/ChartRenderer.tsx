@@ -7,6 +7,8 @@ import type { ColumnSpec } from "../../lib/types";
 import { logError } from "../../lib/logger";
 import { followSunburstLevel, followTreemapLevel, followPlotYAxisTicks, followPlotZoom, purgePlot, REGISTERED_TRACE_TYPES,
   renderPlot, resizePlot, restorePlotZoom, type AxisTickFormatter, type PlotZoomRanges } from "../../lib/plotly";
+import { MeshViewport } from "./MeshViewport";
+import { prepareMeshView, type MeshCameraMemory } from "../../lib/meshCamera";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 
@@ -125,6 +127,7 @@ export function ChartRenderer({
   formatYAxisTicks,
   formatSecondYAxisTicks,
   preserveCartesianZoom,
+  meshCamera,
   onSunburstLevelChange,
   onTreemapLevelChange,
 }: {
@@ -146,6 +149,8 @@ export function ChartRenderer({
   formatYAxisTicks?: AxisTickFormatter;
   formatSecondYAxisTicks?: AxisTickFormatter;
   preserveCartesianZoom?: boolean;
+  /** Card-owned camera survives a renderer remount. */
+  meshCamera?: MeshCameraMemory & { owner: string };
   onSunburstLevelChange?: (id: string) => void;
   onTreemapLevelChange?: (id: string) => void;
   /** The widget's columnsDefs, for their chartDataType. */
@@ -154,6 +159,7 @@ export function ChartRenderer({
   chartType?: string;
 }) {
   const node = useRef<HTMLDivElement | null>(null);
+  const localCamera = useRef<MeshCameraMemory["current"]>(null);
   const resolvedTheme = useResolvedTheme();
   const figure = useMemo(
     () => figureFor(data, resolvedTheme, columns, chartType),
@@ -282,6 +288,7 @@ export function ChartRenderer({
     let stopFollowingTicks: (() => void) | undefined;
     let stopFollowingLevel: (() => void) | undefined;
     let stopFollowingZoom: (() => void) | undefined;
+    let stopFollowingCamera: (() => void) | undefined;
     const current = () => active && liveDraw.current === draw.id && node.current === el && el.isConnected;
     function initialTicks(axis: 'yaxis' | 'yaxis2', side: 'l' | 'r') {
       const value = figure?.layout[axis] as { range?: number[]; tickvals?: number[]; ticktext?: string[] } | undefined;
@@ -298,6 +305,7 @@ export function ChartRenderer({
       stopFollowingTicks?.();
       stopFollowingLevel?.();
       stopFollowingZoom?.();
+      stopFollowingCamera?.();
       const message = (error instanceof Error ? error.message : String(error)).slice(0, 400);
       void logError(`chart render failed: ${message}`);
       setFailure({ id: draw.id, message });
@@ -307,8 +315,11 @@ export function ChartRenderer({
         // Measured worker figures can be redrawn both for viewport changes and
         // touch mode. Plotly mutates nested ranges during gestures and react.
         const chart = onDrawingSurfaceChange ? { ...figure, layout: structuredClone(figure.layout) } : figure;
-        await renderPlot(el, chart, draw.uirevision);
+        const camera = meshCamera ?? localCamera;
+        const view = prepareMeshView(chart, JSON.stringify([meshCamera?.owner, draw.uirevision]), camera);
+        await renderPlot(el, view?.figure ?? chart, draw.uirevision);
         if (!current()) return;
+        stopFollowingCamera = view?.follow(el);
         if (preserveCartesianZoom) {
           if (zoom.current?.revision !== draw.uirevision) zoom.current = { revision: draw.uirevision, ranges: {} };
           const { ranges } = zoom.current;
@@ -329,8 +340,8 @@ export function ChartRenderer({
       } catch (error) { failDraw(error); }
     };
     void render();
-    return () => { active = false; stopFollowingTicks?.(); stopFollowingLevel?.(); stopFollowingZoom?.(); };
-  }, [draw, formatYAxisTicks, formatSecondYAxisTicks, onDrawingSurfaceChange, onSunburstLevelChange, onTreemapLevelChange, preserveCartesianZoom]);
+    return () => { active = false; stopFollowingTicks?.(); stopFollowingLevel?.(); stopFollowingZoom?.(); stopFollowingCamera?.(); };
+  }, [draw, formatYAxisTicks, formatSecondYAxisTicks, onDrawingSurfaceChange, onSunburstLevelChange, onTreemapLevelChange, preserveCartesianZoom, meshCamera]);
 
   const problem = failure?.id === draw.id ? <p role="alert">Chart could not be drawn. {failure.message}</p>
     : !figure ? (measured ? null : <p className="empty-state">Nothing chartable in this payload.</p>)
@@ -342,6 +353,9 @@ export function ChartRenderer({
     ? <div className="chart-plot" ref={attachNode} data-testid="chart-plot" style={surfaceStyle}/>
     : onDrawingSurfaceChange ? <div className="chart-plot chart-surface-placeholder" aria-hidden="true" style={surfaceStyle}/>
     : problem;
+  if (!scrolling && hasPlot && drawable?.data.some(trace => traceType(trace) === "mesh3d")) {
+    return <MeshViewport figure={drawable}>{plot}</MeshViewport>;
+  }
   if (!scrolling || (!measured && !hasPlot)) return plot;
   const viewportClass = 'chart-scroll-viewport' + (measured ? ' chart-scroll-viewport--measured' : '')
     + (measureOverflow && overflows ? ' chart-scroll-viewport--touch-scroll' : '')

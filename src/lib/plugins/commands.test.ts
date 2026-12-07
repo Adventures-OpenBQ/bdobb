@@ -25,7 +25,7 @@ import type { InstalledPlugin } from "./manifest";
 const plugin = { id: "plotly", version: "1.0.0", name: "Plotly" } as unknown as InstalledPlugin;
 const ALL = ["core:ui:notify", "core:ui:open-link", "core:clipboard:write", "core:download:save"];
 let clock = 0;
-let notify: ReturnType<typeof vi.fn>;
+let notify: ReturnType<typeof vi.fn<CommandContext["notify"]>>;
 let ctx: CommandContext;
 const make = (permissions: string[]): CommandContext => ({
   plugin,
@@ -38,12 +38,28 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   clock = 0;
-  notify = vi.fn();
+  notify = vi.fn<CommandContext["notify"]>();
   ctx = make(ALL);
   for (const f of [confirm, openUrl, saveBinaryFile, loadAsset, logError]) f.mockReset();
   confirm.mockResolvedValue(true);
   openUrl.mockResolvedValue(undefined);
   saveBinaryFile.mockResolvedValue(true);
+});
+
+test("map resources need their own permission and return only metadata plus a buffer", async () => {
+  const bytes = new Uint8Array([1, 2, 3]).buffer;
+  const mapResource = vi.fn().mockResolvedValue({ contentType: "image/png", attribution: "Synthetic", bytes });
+  Object.assign(ctx, { mapResource });
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).rejects.toMatchObject({ code: "not_granted" });
+  expect(mapResource).not.toHaveBeenCalled();
+  ctx.permissions = [...ctx.permissions, "core:map:resource"];
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).resolves.toEqual({ value: { contentType: "image/png", attribution: "Synthetic", size: 3 }, buffers: [bytes] });
+  expect(mapResource).toHaveBeenCalledExactlyOnceWith({ id: "r" });
+});
+
+test("a granted map permission without a card resource client stays unavailable", async () => {
+  ctx.permissions = ["core:map:resource"];
+  await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).rejects.toMatchObject({ code: "unavailable" });
 });
 
 describe("brief", () => {
@@ -131,14 +147,23 @@ describe("core:data:query", () => {
     vi.mocked(postWidgetQuery).mockRejectedValue(new Error("HTTP 400"));
     await expect(dispatchCommand(query(), "core:data:query", { body })).rejects.toMatchObject({ code: "unavailable" });
   });
-  test("core:backend:call is unavailable", async () => {
-    const granted = query({ permissions: ["core:backend:call"] });
-    await expect(dispatchCommand(granted, "core:backend:call", { path: "series", params })).rejects.toMatchObject({ code: "unavailable" });
-    expect(capabilitiesTrait(["core:backend:call", "core:data:query"])).toEqual(["core:data:query", "core:default"]);
-  });
+});
+
+// BDOBB's chart-GET meaning is removed and FINOS's own is not offered, so the name is left unimplemented.
+test("core:backend:call is unavailable", async () => {
+  const granted = { ...ctx, permissions: ["core:backend:call"] };
+  await expect(dispatchCommand(granted, "core:backend:call", { path: "series", params: {} })).rejects.toMatchObject({ code: "unavailable" });
+  expect(capabilitiesTrait(["core:backend:call", "core:data:query"])).toEqual(["core:data:query", "core:default"]);
 });
 
 describe("capabilities", () => {
+  test("a widget requesting a stream still gets its polling capability on this host", async () => {
+    ctx.permissions = ["core:backend:call", "core:backend:stream", "stream:chart-stream", "stream:study-series"];
+    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:default"]);
+    for (const verb of ["open", "send", "close"])
+      await expect(dispatchCommand(ctx, `core:backend:stream:${verb}`, {})).rejects.toMatchObject({ code: "unavailable" });
+  });
+
   test("keeps the widget's non-command permissions and always has core:default", () => {
     expect(capabilitiesTrait(["core:params:write", "core:ui:notify"])).toEqual(["core:default", "core:params:write", "core:ui:notify"]);
   });
@@ -294,4 +319,18 @@ test("capabilitiesTrait carries one bound:<param> per group-linked param, sorted
 
 test("capabilitiesTrait is the sorted permissions plus core:default", () => {
   expect(capabilitiesTrait(["core:data:stream", "core:data:query"])).toEqual(["core:data:query", "core:data:stream", "core:default"]);
+});
+
+test("tile cancellation is permission-gated and scoped to this card client",async()=>{
+ const cancelMapResource=vi.fn().mockReturnValue(true);Object.assign(ctx,{cancelMapResource});
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1'})).rejects.toMatchObject({code:'not_granted'});
+ ctx.permissions=['core:map:resource'];
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1'})).resolves.toEqual({value:{canceled:true}});
+ expect(cancelMapResource).toHaveBeenCalledWith('tile-1');
+ await expect(dispatchCommand(ctx,'core:map:cancel',{requestId:'tile-1',url:'foreign'})).rejects.toMatchObject({code:'invalid_args'});
+});
+test("request IDs are host bookkeeping, not part of a map declaration lookup",async()=>{
+ const mapResource=vi.fn().mockResolvedValue({contentType:'image/png',attribution:'',bytes:new ArrayBuffer(1)});Object.assign(ctx,{mapResource});ctx.permissions=['core:map:resource'];
+ await dispatchCommand(ctx,'core:map:resource',{id:'r',requestId:'tile-1'});
+ expect(mapResource).toHaveBeenCalledWith({id:'r'},'tile-1');
 });

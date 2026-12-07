@@ -94,6 +94,77 @@ describe("LiveGridRenderer -- v3 reference compatibility (OpenBB's /live_grid_ws
     await waitFor(() => expect(screen.getByText("12")).toBeInTheDocument());
   });
 
+  it("retains a live tick when discovery replaces equivalent widget and backend metadata", async () => {
+    const { rerender } = render(<LiveGridRenderer widget={widget} backend={backend} params={{ symbol: "TSLA" }} />);
+    await screen.findByText("10");
+    act(() => socket().open());
+    act(() => socket().emit({ symbol: "TSLA", price: 11.5 }));
+    await screen.findByText("11.5");
+
+    rerender(<LiveGridRenderer widget={{ ...widget, name: "Updated label", table: structuredClone(widget.table) }} backend={{ ...backend, name: "Updated connection" }} params={{ symbol: "TSLA" }} />);
+    // Flush the immediate snapshot mock too: a spurious request otherwise
+    // replaces the tick with 10, just as the duplicate discovery browser race.
+    await act(async () => {});
+    expect(screen.getByText("11.5")).toBeInTheDocument();
+    expect(fetchWidgetData).toHaveBeenCalledTimes(1);
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it("does not abort an in-flight snapshot when equivalent discovery metadata arrives", async () => {
+    let answer!: (rows: unknown) => void;
+    vi.mocked(fetchWidgetData).mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+    const { rerender } = render(<LiveGridRenderer widget={widget} backend={backend} params={{ symbol: "TSLA" }} />);
+    const signal = vi.mocked(fetchWidgetData).mock.calls[0][4];
+    act(() => socket().open());
+    act(() => socket().emit({ symbol: "TSLA", price: 11.5 }));
+    rerender(<LiveGridRenderer widget={structuredClone(widget)} backend={{ ...backend }} params={{ symbol: "TSLA" }} />);
+    expect(signal?.aborted).toBe(false);
+    await act(async () => answer([{ symbol: "TSLA", price: 10 }]));
+    expect(screen.getByText("11.5")).toBeInTheDocument();
+    expect(fetchWidgetData).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["endpoint", { endpoint: "other_snapshot" }],
+    ["socket", { wsEndpoint: "other_ws" }],
+    ["row identity", { wsRowIdColumn: "ticker" }],
+    ["widget identity", { id: "other_grid" }],
+  ])("starts a clean lifetime when the %s changes", async (_name, change) => {
+    const { rerender } = render(<LiveGridRenderer widget={widget} backend={backend} params={{ symbol: "TSLA" }} />);
+    await screen.findByText("10");
+    const old = socket();
+    act(() => old.open());
+    act(() => old.emit({ symbol: "TSLA", price: 99 }));
+    await screen.findByText("99");
+    let answer!: (rows: unknown) => void;
+    vi.mocked(fetchWidgetData).mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+    rerender(<LiveGridRenderer widget={{ ...widget, ...change }} backend={backend} params={{ symbol: "TSLA" }} />);
+    expect(old.closed).toBe(true);
+    expect(screen.queryByText("99")).toBeNull();
+    act(() => old.emit({ symbol: "TSLA", price: 98 }));
+    expect(screen.queryByText("98")).toBeNull();
+    await act(async () => answer([{ symbol: "TSLA", ticker: "TSLA", price: 20 }]));
+    expect(screen.getByText("20")).toBeInTheDocument();
+    expect(fetchWidgetData).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["non-symbol parameter", widget, { symbol: "TSLA", provider: "new" }],
+    ["extraction path", { ...widget, dataKey: "rows" }, { symbol: "TSLA" }],
+    ["parameter schema", { ...widget, params: [{ paramName: "since", type: "date_range", rangeEnd: "until" }] }, { symbol: "TSLA" }],
+  ])("refetches when the %s changes, retaining the same socket", async (_name, nextWidget, nextParams) => {
+    const { rerender } = render(<LiveGridRenderer widget={widget} backend={backend} params={{ symbol: "TSLA" }} />);
+    await screen.findByText("10");
+    act(() => socket().open());
+    act(() => socket().emit({ symbol: "TSLA", price: 99 }));
+    vi.mocked(fetchWidgetData).mockResolvedValueOnce([{ symbol: "TSLA", price: 20 }]);
+    rerender(<LiveGridRenderer widget={nextWidget} backend={backend} params={nextParams} />);
+    await screen.findByText("20");
+    expect(screen.queryByText("99")).toBeNull();
+    expect(fetchWidgetData).toHaveBeenCalledTimes(2);
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
   it("a symbol edit resubscribes over the socket already open, without reconnecting", async () => {
     const { rerender } = render(<LiveGridRenderer widget={widget} backend={backend} params={{ symbol: "TSLA" }} />);
     await waitFor(() => expect(screen.getByText("10")).toBeInTheDocument());
@@ -422,15 +493,9 @@ it('LiveGrid reconnects under changed header credentials',async()=>{
  expect(old.closed).toBe(true);
 });
 
-it.each([
-  ['backend id', {id: 'replacement'}],
-  ['base URL', {baseUrl: 'http://replacement'}],
-  ['auth placement', {authLocation: 'query' as const}],
-  ['header name', {headerName: 'X-Api-Key'}],
-  ['header credential', {headerValue: 'Bearer second'}],
-])('fences old-scope rows when %s changes without reconnecting a same-scope refresh', async (_field, change) => {
+it('fences old-scope rows while replacement credentials load, without reconnecting a same-scope refresh', async () => {
   const first = {...backend, authLocation: 'header' as const, headerName: 'Authorization', headerValue: 'Bearer first'};
-  const second = {...first, ...change};
+  const second = {...first, headerValue: 'Bearer second'};
   const {rerender} = render(<LiveGridRenderer widget={widget} backend={first} params={{symbol: 'TSLA'}} />);
   await waitFor(() => expect(screen.getByText('10')).toBeInTheDocument());
   const old = socket(); act(() => old.open());
@@ -467,4 +532,49 @@ it('aborts an obsolete snapshot on scope replacement and ignores its delayed row
   const currentSignal = vi.mocked(fetchWidgetData).mock.calls.at(-1)?.[4];
   unmount();
   expect(currentSignal?.aborted).toBe(true);
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+beforeEach(() => {
+  FakeSocket.last = null;
+  FakeSocket.all = [];
+  vi.stubGlobal("WebSocket", FakeSocket);
+  vi.mocked(fetchWidgetData).mockReset().mockImplementation(async () => [{ symbol: "TSLA", price: 10 }]);
+  vi.mocked(logOnce).mockClear();
+  vi.mocked(fetchWidgetPath).mockReset().mockImplementation(async () => []);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+it.each([
+  ['backend id', {id: 'replacement'}],
+  ['base URL', {baseUrl: 'http://replacement'}],
+  ['auth placement', {authLocation: 'query' as const}],
+  ['header name', {headerName: 'X-Api-Key'}],
+  ['header credential', {headerValue: 'Bearer second'}],
+])('fences old-scope rows when %s changes without reconnecting a same-scope refresh', async (_field, change) => {
+  const first = {...backend, authLocation: 'header' as const, headerName: 'Authorization', headerValue: 'Bearer first'};
+  const second = {...first, ...change};
+  const {rerender} = render(<LiveGridRenderer widget={widget} backend={first} params={{symbol: 'TSLA'}} />);
+  await waitFor(() => expect(screen.getByText('10')).toBeInTheDocument());
+  const old = socket(); act(() => old.open());
+  act(() => old.emit({symbol: 'TSLA', price: 99}));
+  await waitFor(() => expect(screen.getByText('99')).toBeInTheDocument());
+  let finish!: (value: unknown) => void;
+  vi.mocked(fetchWidgetData).mockImplementationOnce(() => new Promise(resolve => {finish = resolve;}));
+  rerender(<LiveGridRenderer widget={widget} backend={second} params={{symbol: 'TSLA'}} />);
+  expect(old.closed).toBe(true);
+  expect(screen.queryByText('99')).toBeNull();
+  act(() => old.emit({symbol: 'TSLA', price: 98}));
+  expect(screen.queryByText('98')).toBeNull();
+  await act(async () => finish([{symbol: 'TSLA', price: 20}]));
+  await waitFor(() => expect(screen.getByText('20')).toBeInTheDocument());
+  await waitFor(() => expect(FakeSocket.all).toHaveLength(2));
+  const current = socket();
+  rerender(<LiveGridRenderer widget={widget} backend={{...second}} params={{symbol: 'TSLA'}} refreshKey={1} />);
+  expect(current.closed).toBe(false);
+  expect(FakeSocket.all).toHaveLength(2);
+});
 });

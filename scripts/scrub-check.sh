@@ -66,14 +66,16 @@ done
 # These exact canonical sources deliberately exercise private-pattern detection.
 # Provenance: Adventures-OpenBQ/bdobb 87f5f9bf3c0ed1659ba11eb0650b3ca15ddeb81e.
 # V6 adds Rita/MCP build-default regressions to the reviewed public-release fixture.
+# V9/V10 refresh only the exact independently reviewed source-map scanner sources.
+# Scanner carry70894e0 adds reviewed IPA/CgBI decoding; retain exact byte pins.
 # Refuse changed bytes or links before filtering their built-in matches; no folder waiver.
 python3 - <<'PY_REVIEWED'
 import hashlib, os, stat, sys
 from pathlib import Path
 reviewed = {
-    "security/README.md": "84779d07cce204e9a1b78ae531466c7fcaf181fe51aca7d4660aada645fbba57",
-    "security/test_gate.py": "ec82c35890000f8d66eac4d7210501b73b30d655e946417f0e5bd151c8a0640a",
-    "security/gate.py": "8d12972ea3a32ce5acbd256b61ee20e432b8de8966e5bc09f9b31571563626d6",
+    "security/README.md": "4fc5992a5232f9f22267707b23520620f9c72f08cd9eb4129d7dd0c8e182255d",
+    "security/test_gate.py": "0df754ab5f29ebd8324172bce6a8212a0f703dee5129db4c31cfa253e8b73752",
+    "security/gate.py": "9b098e0339464a8d2eb98c6c79f98e2e8b8c59d97a225f1a3458fdb1af051c4a",
     "scripts/test_public_release.py": "ff4f5a74bce74aafe561685a53b35d8ce2ecc650fccc83abba309ab71a38d483",
 }
 for name, expected in reviewed.items():

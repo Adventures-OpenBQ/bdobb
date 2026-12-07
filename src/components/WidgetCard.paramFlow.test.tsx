@@ -13,6 +13,15 @@ vi.mock("../lib/plotly", () => ({
   REGISTERED_TRACE_TYPES: new Set(["scatter", "candlestick"]),
 }));
 
+// jsdom has no layout or ResizeObserver. This suite verifies real parameter
+// requests, while WidgetCard.test.tsx and browser tests cover overflow sizing.
+class ResizeObserverStub {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+
 // Stands in for the real drag-and-drop library, exactly as
 // DashboardGrid.test.tsx does — it pulls in ResizeObserver-dependent DOM
 // machinery this test has no interest in. What's left is real:
@@ -549,12 +558,14 @@ describe("WidgetCard hands ParamControls the card's backend", () => {
 
     render(<DashboardGrid onOpenLibrary={() => {}} />);
 
-    const select = await screen.findByLabelText("Chamber");
-    await waitFor(() =>
-      expect(Array.from((select as HTMLSelectElement).options).map((o) => o.textContent)).toEqual([
-        "House",
-        "Senate",
-      ]),
-    );
+    await screen.findByLabelText("Chamber");
+    await waitFor(() => {
+      // Hydration replaces the disabled loading select with an off-DOM-built picker.
+      const select = screen.getByLabelText<HTMLSelectElement>("Chamber");
+      expect(select).toBeEnabled();
+      expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["House", "Senate"]);
+      expect(select).toHaveValue("house");
+    });
+    expect(s.requests.filter((request) => request.path === "/chambers")).toHaveLength(1);
   });
 });

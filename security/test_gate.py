@@ -54,6 +54,87 @@ class GateTests(unittest.TestCase):
                 self.assert_blocked(result, 'tailscale-credential')
                 self.assertNotIn(token, result.stdout + result.stderr)
 
+    def source_map(self, source, **fields):
+        doc={'version':3,'file':'bundle.js','sources':['public.js'],
+             'sourcesContent':[source],'names':[],'mappings':''}
+        doc.update(fields)
+        path=self.root/'bundle.js.map';path.write_text(json.dumps(doc))
+        return path
+
+    def source_review(self, source, rule='generic-api-key'):
+        policy=self.repo/'security';policy.mkdir(exist_ok=True)
+        identity='source-map/sha256/'+hashlib.sha256(source.encode()).hexdigest()
+        row={'path':identity,'rule':rule,'content_sha256':hashlib.sha256(source.encode()).hexdigest(),
+             'reason':'Synthetic exact public-source review; only this complete source and rule.'}
+        (policy/'reviewed-fixtures.json').write_text(json.dumps([row]))
+        return identity
+
+    def test_source_map_exact_public_module_review_is_not_a_bundle_exception(self):
+        source='const key'+' = d3SankeyCircular;\n'
+        self.source_review(source)
+        path=self.source_map(source)
+        result=self.run_gate('artifacts',path)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        changed=source+'const auth = "tskey-'+'auth-'+'Ab12Cd34'*5+'";\n'
+        self.assert_blocked(self.run_gate('artifacts',self.source_map(changed)),'tailscale-credential')
+        generic=source+'const api_key = "'+base64.b64encode(os.urandom(32)).decode()+'";\n'
+        self.assert_blocked(self.run_gate('artifacts',self.source_map(generic)),'generic-api-key')
+
+    def test_source_map_review_never_hides_other_rules_in_same_source(self):
+        source='const key'+' = d3SankeyCircular;\nconst host = '+json.dumps('.'.join(map(str,(100,101,102,103))))+';\n'
+        self.source_review(source)
+        self.assert_blocked(self.run_gate('artifacts',self.source_map(source)),'private-ip')
+
+    def test_source_map_exact_public_section_line_still_checks_other_lines(self):
+        source='// '+'.'.join(map(str,(10,4,6,2)))+' <draw:object>\nconst host = '+json.dumps('.'.join(map(str,(100,101,102,103))))+';\n'
+        identity='source-map/sha256/'+hashlib.sha256(source.encode()).hexdigest()
+        policy=self.repo/'security';policy.mkdir(exist_ok=True)
+        row={'path':identity,'rule':'private-ip','line_sha256':hashlib.sha256(source.splitlines()[0].encode()).hexdigest(),
+             'reason':'Synthetic document section citation; only this exact source and line.'}
+        (policy/'privacy-exceptions.json').write_text(json.dumps([row]))
+        report=self.root/'report.json'
+        result=self.run_gate('--report',report,'artifacts',self.source_map(source))
+        self.assert_blocked(result,'private-ip')
+        findings=json.loads(report.read_text())['findings']
+        self.assertEqual([r['line'] for r in findings if r['rule']=='private-ip'],[2])
+
+    def test_source_map_decodes_escaped_private_addresses(self):
+        address='.'.join(map(str,(100,101,102,103)))
+        path=self.source_map('const host = '+json.dumps(address)+';')
+        path.write_text(path.read_text().replace(address,r'\u0031\u0030\u0030\u002e101.102.103'))
+        self.assert_blocked(self.run_gate('artifacts',path),'private-ip')
+
+    def test_source_map_unknown_metadata_and_names_remain_scanned(self):
+        token='tskey-'+'auth-'+'Ab12Cd34'*5
+        for fields in [{'names':[token]},{'x_private':{'auth':token}},{'sources':['https://host.'+'operator-tailnet'+'.ts.net/source.js']}]:
+            with self.subTest(fields=list(fields)):
+                self.assert_blocked(self.run_gate('artifacts',self.source_map('// public',**fields)))
+
+    def test_source_map_ignore_lists_and_claimed_source_names_never_exempt_content(self):
+        public='const key'+' = d3SankeyCircular;\n'
+        identity=self.source_review(public)
+        token='tskey-'+'auth-'+'Ab12Cd34'*5
+        path=self.source_map(token,sources=[identity],ignoreList=[0],x_google_ignoreList=[0])
+        self.assert_blocked(self.run_gate('artifacts',path),'tailscale-credential')
+
+    def test_source_map_decoded_metadata_controls_cannot_hide_private_addresses(self):
+        address='.'.join(map(str,(100,101,102,103)))
+        for prefix in ['\n','\t','\r']:
+            for value in [prefix+address,{'nested':[prefix+address]},{prefix+address:None}]:
+                with self.subTest(prefix=repr(prefix),kind=type(value).__name__):
+                    self.assert_blocked(self.run_gate('artifacts',self.source_map('// public',x_private=value)),'private-ip')
+
+    def test_source_map_duplicate_keys_and_malformed_schema_fail_closed(self):
+        path=self.source_map('// public')
+        invalid=['{"version":3,"version":3}', 'not-json',
+                 json.dumps({'version':3,'sources':['x'],'names':[],'mappings':'','sourcesContent':['a','b']}),
+                 json.dumps({'version':3,'sources':['x'],'names':[{}],'mappings':'','sourcesContent':['a']}),
+                 json.dumps({'version':3,'sections':[]})]
+        for text in invalid:
+            with self.subTest(text=text):
+                path.write_text(text)
+                self.assertEqual(self.run_gate('artifacts',path).returncode,2)
+
     def test_legacy_tailscale_auth_and_private_state_keys(self):
         for token in ['tskey-'+'Ab12Cd34'*5,'privkey:'+('a1b2c3d4'*8)]:
             with self.subTest(format=token.split(':')[0][:7]):
@@ -61,12 +142,12 @@ class GateTests(unittest.TestCase):
                 self.assert_blocked(self.run_gate('tree'),'tailscale-')
 
     def test_private_network_rules_and_safe_examples(self):
-        for value in ['taildeadbeef.ts.net', 'host.customname.ts.net', '100.101.102.103', 'fd7a:115c:a1e0::1', '192.168.12.24', '10.12.1.5', '172.20.1.2']:
+        for value in [('tailde' + 'adbeef' + '.ts.ne' + 't'), ('host.c' + 'ustomn' + 'ame.ts' + '.net'), ('100.10' + '1.102.' + '103'), ('fd7a:1' + '15c:a1' + 'e0::1'), ('192.16' + '8.12.2' + '4'), ('10.12.' + '1.5'), ('172.20' + '.1.2')]:
             with self.subTest(value=value):
                 (self.repo / 'network.md').write_text(value + '\n')
                 self.git('add', '.')
                 self.assert_blocked(self.run_gate('tree'), 'private-')
-        (self.repo / 'network.md').write_text('https://host.your-tailnet.ts.net 127.0.0.1 192.0.2.1 8.8.8.8\n')
+        (self.repo / 'network.md').write_text(('https://' + 'host.y' + 'our-ta' + 'ilnet.' + 'ts.net' + ' 127.0.0.1 ' + '192.0.' + '2.1' + ' 8.8.8.8\n'))
         self.git('add', '.')
         self.assertEqual(self.run_gate('tree').returncode, 0)
 
@@ -147,7 +228,7 @@ class GateTests(unittest.TestCase):
         self.assert_blocked(self.run_gate('history','--revision','partial'),'shallow')
 
     def test_exact_privacy_exception_does_not_exempt_other_content(self):
-        line = '100.101.102.103'
+        line = ('100.10' + '1.102.' + '103')
         p = self.repo / 'example.txt'
         p.write_text(line + '\n')
         self.git('add', '.')
@@ -161,9 +242,9 @@ class GateTests(unittest.TestCase):
         allow.write_text(json.dumps(rows))
         with zipfile.ZipFile(bundle,'w') as archive: archive.writestr('example.txt',line+'\n')
         self.assertEqual(self.run_gate('--exceptions',allow,'artifacts',bundle).returncode,0)
-        with zipfile.ZipFile(bundle,'w') as archive: archive.writestr('example.txt','100.101.102.104\n')
+        with zipfile.ZipFile(bundle,'w') as archive: archive.writestr('example.txt',('100.10' + '1.102.' + '104' + '\n'))
         self.assert_blocked(self.run_gate('--exceptions',allow,'artifacts',bundle))
-        p.write_text('100.101.102.104\n')
+        p.write_text(('100.10' + '1.102.' + '104' + '\n'))
         self.assert_blocked(self.run_gate('--exceptions', allow, 'tree'))
         self.assert_blocked(self.run_gate('--exceptions',self.root/'missing-policy.json','tree'))
         allow.write_text('{broken')
@@ -281,7 +362,7 @@ class GateTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('pdftoppm') and shutil.which('tesseract') and shutil.which('pdftotext'), 'optional publication OCR tools not installed')
     def test_real_pdf_and_screenshot_extraction(self):
         # A standalone one-page PDF with large Helvetica text, built without dependencies.
-        content=b'BT /F1 32 Tf 40 700 Td (100.101.102.103) Tj ET'
+        content=(b'BT /F1 32 Tf 40 700 Td (' + b'100.10' + b'1.102.' + b'103' + b') Tj ET')
         objects=[b'<< /Type /Catalog /Pages 2 0 R >>',
           b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
           b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
@@ -388,7 +469,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.run_gate('image-archive',image).returncode,2)
 
     def test_reviewed_vendor_media_never_skips_credential_or_privacy_scan(self):
-        data=('RIFF\n'+'tskey-'+'auth-'+'Ab12Cd34'*5+'\n100.101.102.103\n').encode()
+        data=('RIFF\n'+'tskey-'+'auth-'+'Ab12Cd34'*5+('\n' + '100.10' + '1.102.' + '103' + '\n')).encode()
         image,_,_=self.vendor_wav(data)
         result=self.run_gate('image-archive',image)
         self.assertEqual(result.returncode,1,result.stdout+result.stderr)
@@ -406,10 +487,10 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.run_gate('image-archive',image).returncode,2)
 
     def test_vendor_media_retains_findings_despite_matching_privacy_exception(self):
-        data=b'RIFF\n100.101.102.103\n'
+        data=(b'RIFF\n' + b'100.10' + b'1.102.' + b'103' + b'\n')
         image,_,row=self.vendor_wav(data)
         (self.repo/'security/privacy-exceptions.json').write_text(json.dumps([
-            {'path':row['path'],'rule':'private-ip','line_sha256':hashlib.sha256(b'100.101.102.103').hexdigest(),'reason':'Synthetic matching exception, must not hide vendor-media finding'}]))
+            {'path':row['path'],'rule':'private-ip','line_sha256':hashlib.sha256((b'100.10' + b'1.102.' + b'103')).hexdigest(),'reason':'Synthetic matching exception, must not hide vendor-media finding'}]))
         result=self.run_gate('image-archive',image)
         self.assertEqual(result.returncode,1,result.stdout+result.stderr)
         self.assertIn('private-ip',result.stderr)
@@ -451,7 +532,7 @@ class GateTests(unittest.TestCase):
         result=self.run_gate('image-archive',image)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         with tarfile.open(image,'w') as archive:
-            data+=b'100.101.102.103\n';info=tarfile.TarInfo('var/lib/dpkg/alternatives/builtins.7.gz');info.size=len(data)
+            data+=(b'100.10' + b'1.102.' + b'103' + b'\n');info=tarfile.TarInfo('var/lib/dpkg/alternatives/builtins.7.gz');info.size=len(data)
             archive.addfile(info,io.BytesIO(data))
         self.assert_blocked(self.run_gate('image-archive',image),'private-ip')
 

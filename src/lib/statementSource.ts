@@ -95,6 +95,9 @@ export async function fetchStatementData(fetchOne: FetchOne, ...args: Parameters
   }
   if (merged.length === 0) throw firstError ?? wholeError;
 
+  // No individual answer describes these merged rows. Retire the discarded
+  // list answer's attribution rather than guessing a combined source or date.
+  onProvenance?.(undefined);
   onWarnings?.([...new Set(warnings), ...missing.map((m) => `No statement for ${m}`)]);
   if (acquisition && onAcquisition) {
     // One request's evidence cannot stand for rows from several. What was acquired is the list.

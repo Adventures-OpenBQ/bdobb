@@ -6,8 +6,8 @@ import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The fresh-install seeded backend (localhost:6900) makes mount-time
-// discovery attempt a fetch. Rejecting it deterministically keeps this test
+// The explicit saved backend fixture makes mount-time discovery attempt a
+// fetch. Rejecting it deterministically keeps this test
 // hermetic — it must never depend on anything actually listening on that
 // port — while still exercising the same catch/offline path a real
 // unreachable backend would take.
@@ -89,6 +89,7 @@ import * as dashboardFiles from "./lib/dashboardsFile";
 
 beforeEach(() => {
   __reset();
+  __seed("backends.json", JSON.stringify([{ id: "local-test", name: "Local", baseUrl: "http://localhost:6900" }]));
   __resetLoggerForTests();
   __resetJsonStoreForTests();
   useBackendsStore.setState({ backends: [], statuses: {} });
@@ -189,7 +190,7 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByRole("main")).toBeInTheDocument();
 
-    // Wait for the seeded backend's mount-time discovery (mocked fetch,
+    // Wait for the saved backend's mount-time discovery (mocked fetch,
     // rejected) to settle, so the test doesn't leave a dangling async chain
     // that resolves after the next test's beforeEach has already reset state.
     await waitFor(() => {
@@ -988,7 +989,6 @@ describe("App: locked widget bands", () => {
     __seed("dashboards/z.json", JSON.stringify({ id: "z", name: "Zeta", tabs: [{ id: "t1", name: "Main", cards: [] }] }));
     __seed("dashboards/docks.json", docksFile([], [lockedCard("d1")]));
   }
-
   it("mounts the bottom band below the grid's scroll region, and no empty top band; the rail never lists the docks", async () => {
     seedDocked();
     render(<App />);
@@ -1015,7 +1015,7 @@ describe("App: locked widget bands", () => {
     expect(screen.getByRole("region", { name: "Locked at Bottom" })).toBe(band);
   });
 
-  it("keeps tabs above the top band and maximized cards below both", async () => {
+  it("keeps dashboard tabs above the locked top band and maximized cards below it", async () => {
     // jsdom lays nothing out: stubbing the bar's rect is what makes the old
     // formula (area top + bar height, both 0 here) and the new one differ.
     __seed("dashboards/z.json", JSON.stringify({ id: "z", name: "Zeta", tabs: [{ id: "t1", name: "Main", cards: [] }] }));
@@ -1026,13 +1026,21 @@ describe("App: locked widget bands", () => {
     await waitFor(() => expect(main.querySelector(".tab-bar")).not.toBeNull());
     const bar = main.querySelector<HTMLElement>(".tab-bar");
     expect(bar).not.toBeNull();
-    expect(band.compareDocumentPosition(bar as Node) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    band.getBoundingClientRect = () => ({ bottom: 250 }) as DOMRect;
-    (bar as HTMLElement).getBoundingClientRect = () => ({ bottom: 132 }) as DOMRect;
+    expect((bar as Node).compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(main.querySelectorAll(".tab-bar")).toHaveLength(1);
+    (bar as HTMLElement).getBoundingClientRect = () => ({ bottom: 32 }) as DOMRect;
+    band.getBoundingClientRect = () => ({ bottom: 132 }) as DOMRect;
     act(() => {
       useDashboardStore.setState((s) => ({ docks: { ...s.docks, dockRows: { top: 7, bottom: 8 } } }));
     });
-    expect(main.style.getPropertyValue("--dashboard-top")).toBe("250px");
+    expect(main.style.getPropertyValue("--dashboard-top")).toBe("132px");
+    // A see-through band's existing overlay behavior leaves only the tabs
+    // outside a maximized card, rather than reserving its transparent room.
+    band.classList.add("dock-band-float");
+    act(() => {
+      useDashboardStore.setState((s) => ({ docks: { ...s.docks, dockRows: { top: 8, bottom: 8 } } }));
+    });
+    expect(main.style.getPropertyValue("--dashboard-top")).toBe("32px");
   });
 
   it("aims ⌘K at the dock being edited, and at the active dashboard otherwise", async () => {
@@ -1068,4 +1076,82 @@ describe("App: locked widget bands", () => {
     expect(shell).not.toHaveClass("dock-editing");
     expect(screen.getByRole("tab", { name: "Locked Widgets" })).toHaveAttribute("aria-selected", "true");
   });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+beforeEach(() => {
+  __reset();
+  __resetLoggerForTests();
+  __resetJsonStoreForTests();
+  useBackendsStore.setState({ backends: [], statuses: {} });
+  useWidgetRegistryStore.setState({ apps: [] });
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.fontSize;
+  // jsdom keeps one documentElement for the whole file, so an inline custom
+  // property set by a previous test would otherwise be read as this one's.
+  document.documentElement.style.removeProperty("--rail-width");
+  setTheme.mockReset();
+  setTheme.mockResolvedValue(undefined);
+  __resetAgentDiscoveryForTests();
+  fetchAgentsJson.mockReset();
+  fetchAgentsJson.mockImplementation(() => new Promise(() => {}));
+  host.missing = false;
+});
+describe("App: locked widget bands", () => {
+  // An earlier test in this file leaves a workspace active; these are about
+  // single-dashboard mode, where the tab bar is the area's.
+  beforeEach(() => {
+    useWorkspacesStore.setState({ activeWorkspaceId: null });
+  });
+  afterEach(() => {
+    act(() => {
+      useDashboardStore.setState({ docks: makeDefaultDocks(), dockEdit: null });
+    });
+    libraryTarget.current = null;
+  });
+
+  const docksFile = (top: unknown[], bottom: unknown[]) =>
+    JSON.stringify({
+      id: DOCKS_ID,
+      name: "Locked widgets",
+      hidden: true,
+      tabs: [
+        { id: "top", name: "Locked at Top", cards: top },
+        { id: "bottom", name: "Locked at Bottom", cards: bottom },
+      ],
+    });
+  const lockedCard = (id: string) => ({ id, widgetId: "w", backendId: "b1", params: {}, layout: { x: 0, y: 0, w: 20, h: 4 } });
+
+
+
+
+
+
+
+  it("keeps tabs above the top band and maximized cards below both", async () => {
+    // jsdom lays nothing out: stubbing the bar's rect is what makes the old
+    // formula (area top + bar height, both 0 here) and the new one differ.
+    __seed("dashboards/z.json", JSON.stringify({ id: "z", name: "Zeta", tabs: [{ id: "t1", name: "Main", cards: [] }] }));
+    __seed("dashboards/docks.json", docksFile([lockedCard("d0")], []));
+    render(<App />);
+    const band = await screen.findByRole("region", { name: "Locked at Top" });
+    const main = screen.getByRole("main");
+    await waitFor(() => expect(main.querySelector(".tab-bar")).not.toBeNull());
+    const bar = main.querySelector<HTMLElement>(".tab-bar");
+    expect(bar).not.toBeNull();
+    expect(band.compareDocumentPosition(bar as Node) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    band.getBoundingClientRect = () => ({ bottom: 250 }) as DOMRect;
+    (bar as HTMLElement).getBoundingClientRect = () => ({ bottom: 132 }) as DOMRect;
+    act(() => {
+      useDashboardStore.setState((s) => ({ docks: { ...s.docks, dockRows: { top: 7, bottom: 8 } } }));
+    });
+    expect(main.style.getPropertyValue("--dashboard-top")).toBe("250px");
+  });
+
+
+
+
+});
 });

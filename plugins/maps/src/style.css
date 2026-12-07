@@ -1,0 +1,34 @@
+/* Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only */
+.bdobb-maps {height:100%;min-height:220px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;font:12px system-ui;color:#e5e7eb;background:#172131}
+.bdobb-maps-canvas {position:relative;min-height:0;min-width:0}
+.bdobb-maps-status {padding:2px 8px;border-radius:4px;white-space:pre-wrap;max-height:50px;overflow:auto}
+.bdobb-maps-status:empty {display:none}
+.bdobb-maps-layers {padding:3px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.bdobb-maps-layers label {display:flex;gap:5px;align-items:center}
+.bdobb-maps .maplibregl-popup-content {color:#111827;max-width:260px;white-space:pre-wrap}
+
+.bdobb-maps-layers {max-height:70px;overflow:auto}
+.bdobb-maps-legend {display:flex;gap:8px;flex-wrap:wrap;font-size:10px}
+.bdobb-maps-legend span {display:inline-flex;gap:3px;align-items:center}
+.bdobb-maps-legend i {display:inline-block;width:10px;height:10px}
+.bdobb-maps-source-credit{font-size:10px;opacity:.75;margin:0 0 4px 20px;max-width:220px}
+
+.bdobb-maps[data-theme="light"] {color:#172131;background:#f3f6fa}
+.bdobb-maps-scale {width:126px;max-width:100%}
+.bdobb-maps-gradient {height:7px;border:1px solid currentColor;border-radius:3px}
+.bdobb-maps-ticks {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.bdobb-maps[data-projection="globe"] .bdobb-maps-canvas {background:#101c2c}
+.bdobb-maps[data-theme="light"][data-projection="globe"] .bdobb-maps-canvas {background:#f3f6fa}
+.bdobb-maps[data-table] {grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-areas:"controls controls" "map table" "status status"}
+.bdobb-maps[data-table] .bdobb-maps-canvas {grid-area:map}
+.bdobb-maps[data-table] .bdobb-maps-layers {grid-area:controls}
+.bdobb-maps[data-table] .bdobb-maps-status {grid-area:status}
+.bdobb-maps-table {grid-area:table;overflow:auto;overscroll-behavior:contain;padding:4px}
+.bdobb-maps-table table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.bdobb-maps-table caption,.bdobb-maps-table th {font-weight:600;text-align:start}
+.bdobb-maps-table th,.bdobb-maps-table td {padding:4px 6px;border-bottom:1px solid #8191a055;white-space:pre-line}
+@media(max-width:560px){.bdobb-maps[data-table]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,3fr) minmax(0,2fr) auto;grid-template-areas:"controls" "map" "table" "status"}}
+
+.map-event-hover { pointer-events: none; }
+.map-event-hover .maplibregl-popup-content,
+.map-event-details .maplibregl-popup-content { white-space: pre-line; color: #172131; }

@@ -281,6 +281,25 @@ it('refuses columnProfile before HTTP when the table-service does not advertise 
  await expect(session.result.columnProfile!(revision,{definition,scope:'input',offset:0,limit:1},signal)).rejects.toMatchObject({descriptor:{code:'UNSUPPORTED_CAPABILITY',capability:'columnProfile'}});
  expect(http.calls.length).toBe(before);session.result.dispose();
 });
+it('asks for source rows only from a server that advertises sourceExport',async()=>{
+ const legacy=server();
+ const old=await opened({request:async(...args)=>{const res=await legacy.request(...args),body=await res.json();if(body.capabilities)body.capabilities.features=body.capabilities.features.filter((f:string)=>f!=='sourceExport');return Response.json(body);}});await apply(old.session);
+ await expect(old.session.result.presented(revision,signal,false,true)[Symbol.asyncIterator]().next()).rejects.toMatchObject({descriptor:{code:'UNSUPPORTED_CAPABILITY',capability:'sourceExport'}});
+ expect(old.http.calls.some(c=>c.path.endsWith('/exports'))).toBe(false);old.session.result.dispose();
+ const http=server();const provider=createManagedProvider({baseUrl:'https://service/api/',request:async(...args)=>{const r=await http.request(...args),v=await r.json();if(v.capabilities)v.capabilities.features=[...v.capabilities.features,'sourceExport'];return Response.json(v);}});
+ const session=await provider.open(source,options);await apply(session);
+ const iterator=session.result.presented(revision,signal,false,true)[Symbol.asyncIterator]();await iterator.next();await iterator.return?.();
+ const sent=http.calls.find(c=>c.path.endsWith('/exports'))!.body as {wire:string};
+ expect(JSON.parse(sent.wire).request).toMatchObject({kind:'presented',source:true});
+ const plain=session.result.presented(revision,signal)[Symbol.asyncIterator]();await plain.next();await plain.return?.();
+ expect(JSON.parse((http.calls.filter(c=>c.path.endsWith('/exports')).at(-1)!.body as {wire:string}).wire).request).not.toHaveProperty('source');
+ session.result.dispose();
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+
 it('retains a typed source receipt attested by the server when opening a session',async()=>{
  const s=server();const proof={executionId:'22222222-2222-4222-8222-222222222222',resultHash:'a'.repeat(64)};
  const request:typeof fetch=async(input,init)=>{const response=await s.request(input,init);if(new URL(String(input)).pathname.endsWith('/sessions'))return Response.json({...await response.json(),sourceReceiptWire:encodeWire(proof)});return response;};
@@ -288,4 +307,5 @@ it('retains a typed source receipt attested by the server when opening a session
  expect(session.sourceReceipt).toEqual(proof);
  expect(session.capabilities.formulaFunctions).toEqual(expect.arrayContaining(['LN','SQRT']));
  session.result.dispose();
+});
 });

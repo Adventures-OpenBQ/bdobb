@@ -8,14 +8,14 @@
 
 **Tech Stack:** Host — Tauri/React/TypeScript, Vitest, pnpm. Widget — React/TypeScript, Vitest, pnpm, a Vite plugin bundle. Gateway — Node.js ESM, `node --test`.
 
-**Spec:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts/docs/superpowers/specs/2026-12-03-plugin-stream-relay-design.md`
+**Spec:** `~/Developer/openbq-bdobb-main-arts-charts/docs/superpowers/specs/2026-12-03-plugin-stream-relay-design.md`
 
 ## Global Constraints
 
 - Three repos; no file crosses between them. Every task names its repo and uses absolute paths.
-  - Host (BDOBB): `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`, branch `claude/main-arts-charts-widget`. Tests `pnpm exec vitest run <path>`; typecheck `pnpm typecheck`.
-  - Widget (Art's Charts): `/Users/artcashin/Developer/arts-charts-optional-plugin`, branch `codex/optional-arts-charts-plugin`. Tests `pnpm --dir client test <path>`; typecheck `pnpm --dir client typecheck`; bundle `pnpm --dir client build:plugin`.
-  - Backend (gateway): worktree `/Users/artcashin/Developer/openbq-docker-main-chart-perf`, branch `claude/main-chart-stream-perf`. Tests `node --test funnel-gateway/<file>.test.mjs` (run from the repo root).
+  - Host (BDOBB): `~/Developer/openbq-bdobb-main-arts-charts`, branch `claude/main-arts-charts-widget`. Tests `pnpm exec vitest run <path>`; typecheck `pnpm typecheck`.
+  - Widget (Art's Charts): `~/Developer/arts-charts-optional-plugin`, branch `codex/optional-arts-charts-plugin`. Tests `pnpm --dir client test <path>`; typecheck `pnpm --dir client typecheck`; bundle `pnpm --dir client build:plugin`.
+  - Backend (gateway): worktree `~/Developer/openbq-docker-main-chart-perf`, branch `claude/main-chart-stream-perf`. Tests `node --test funnel-gateway/<file>.test.mjs` (run from the repo root).
 - Licence headers per repo, matching each file's existing neighbours: host files `SPDX-License-Identifier: AGPL-3.0-only` (Copyright 2026 SecretoftheUniverse.com LLC); widget files `SPDX-License-Identifier: BUSL-1.1` (Copyright 2026 SecretoftheUniverse.com LLC); gateway files keep their own existing header style.
 - One commit per task. Commit messages end with: `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`.
 - Never push, tag or publish.
@@ -43,7 +43,7 @@
 
 ### Task 1: Host — stream permission, command surface, and frame-event delivery
 
-**Repo:** Host — `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`
+**Repo:** Host — `~/Developer/openbq-bdobb-main-arts-charts`
 
 **Files:**
 - Modify: `src/lib/plugins/commands.ts` (add the three stream commands and the `StreamRelay` seam on `CommandContext`)
@@ -121,7 +121,7 @@ git commit -m "feat(plugins): stream command surface and frame-event delivery"
 
 ### Task 2: Host — the stream relay (socket ownership, bounds, batching)
 
-**Repo:** Host — `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`
+**Repo:** Host — `~/Developer/openbq-bdobb-main-arts-charts`
 
 **Files:**
 - Create: `src/lib/plugins/streams.ts`
@@ -200,7 +200,7 @@ git commit -m "feat(plugins): host-owned stream relay with bounds and batched de
 
 ### Task 3: Host — capability advertisement and renderer wiring
 
-**Repo:** Host — `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts`
+**Repo:** Host — `~/Developer/openbq-bdobb-main-arts-charts`
 
 **Files:**
 - Modify: `src/lib/plugins/commands.ts` (`capabilitiesTrait`)
@@ -280,7 +280,7 @@ git commit -m "feat(plugins): advertise the relay and own its sockets per card"
 
 ### Task 4: Widget — socket-shaped transport over the commands and `msg:custom`
 
-**Repo:** Widget — `/Users/artcashin/Developer/arts-charts-optional-plugin`
+**Repo:** Widget — `~/Developer/arts-charts-optional-plugin`
 
 **Files:**
 - Modify: `client/src/host/index.ts` (add the `createStreamSocket` seam and the `StreamSocket` type)
@@ -344,7 +344,7 @@ git commit -m "feat(plugin): socket-shaped stream transport over host commands"
 
 ### Task 5: Widget — readers and renderer use the relay, with manifest and version bumps
 
-**Repo:** Widget — `/Users/artcashin/Developer/arts-charts-optional-plugin`
+**Repo:** Widget — `~/Developer/arts-charts-optional-plugin`
 
 **Files:**
 - Modify: `client/src/hooks/useAcceptedCandles.ts` (take its socket from `getHost().createStreamSocket`; skip URL/ticket checks on that path)
@@ -412,7 +412,7 @@ git commit -m "feat(plugin): stream live candles and studies when the host relay
 
 ### Task 6: Gateway — raise the shared socket cap and document it
 
-**Repo:** Backend — `/Users/artcashin/Developer/openbq-docker-main-chart-perf`
+**Repo:** Backend — `~/Developer/openbq-docker-main-chart-perf`
 
 **Files:**
 - Modify: `funnel-gateway/config.mjs:72` (`settings.maxSockets ?? 4` → `?? 24`)
@@ -458,7 +458,7 @@ git commit -m "feat(gateway): raise default maxSockets to 24 for eight live card
 
 ### Task 7: Live-stack verification (manual harness — not automatable in unit tests)
 
-**Repo:** Host — `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts` (record the results under `docs/superpowers/` or the PR description; this task writes no production code).
+**Repo:** Host — `~/Developer/openbq-bdobb-main-arts-charts` (record the results under `docs/superpowers/` or the PR description; this task writes no production code).
 
 This task **requires a running stack** (gateway + live-grid with `LIVE_GRID_CHART_STREAM` on, the chart server, and a desktop build of the host with the 1.2.0 widget installed and `core:backend:stream` granted). It cannot be exercised by Vitest or `node --test`. Perform each check and record the stated evidence.
 

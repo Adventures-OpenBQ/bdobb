@@ -26,9 +26,21 @@ export interface ResultStore {
   chartData(requestId: string, revision: Revision, fields: string[]): ChartResult;
   presented(requestId: string, revision: Revision, transferId: string, batchSize?: number, ignoreSelection?: boolean): Iterable<SubsetBatch>;
 }
-/** Private immutable snapshot; no delivery result can mutate later reads. */
+/** Snapshot a caller-owned view; later caller mutations cannot affect reads. */
 export function createResultStore(view: CalculatedView, revision: Revision): ResultStore {
-  return createOwnedResultStore(structuredClone(view),structuredClone(revision));
+  return createWorkerOwnedResultStore(structuredClone(view), revision);
+}
+/** Take exclusive ownership of a fresh private view; callers must not retain it. */
+export function createWorkerOwnedResultStore(view: CalculatedView, revision: Revision): ResultStore {
+  // Source-read evidence is only needed during calculation. Detach both roots
+  // without clearing a map potentially retained by guarded experimental callers.
+  const pool = view.analytical?.pool;
+  if (pool?.sourceDependencies.size) {
+    const sourceDependencies: typeof pool.sourceDependencies = new Map();
+    pool.sourceDependencies = sourceDependencies;
+    pool.universe = { ...pool.universe, sourceDependencies };
+  }
+  return createOwnedResultStore(view, structuredClone(revision));
 }
 /** Private candidate ownership only; ordinary callers retain the clone boundary. */
 function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultStore {

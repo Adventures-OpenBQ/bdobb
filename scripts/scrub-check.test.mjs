@@ -115,12 +115,12 @@ describe("scrub-check", () => {
   });
 });
 
-const REVIEWED_FILES = ["security/README.md", "security/test_gate.py", "security/gate.py"];
+const REVIEWED_FILES = ["security/README.md", "security/test_gate.py", "security/gate.py", "scripts/test_public_release.py"];
 function reviewedSandbox() {
   return sandbox(Object.fromEntries(REVIEWED_FILES.map(path => [path, readFileSync(new URL(`../${path}`, import.meta.url))])));
 }
 describe("reviewed canonical fixture integration", () => {
-  it("accepts only the exact reviewed canonical scanner source files", async () => {
+  it("accepts only the exact four reviewed canonical source files", async () => {
     expect((await run(reviewedSandbox())).code).toBe(0);
   });
   it.each(REVIEWED_FILES)("refuses any changed bytes in %s, including a benign edit", async path => {
@@ -188,4 +188,21 @@ it("still fails closed when the actual tree grep errors", async () => {
   expect(r.code).toBe(2);
   expect(r.out).toContain("tree scan errored");
   expect(r.out).not.toContain("scrub-check: clean");
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+
+describe("reviewed canonical fixture integration", () => {
+  it("accepts only the exact reviewed canonical scanner source files", async () => {
+    expect((await run(reviewedSandbox())).code).toBe(0);
+  });
+
+
+
+
+
+
+});
 });

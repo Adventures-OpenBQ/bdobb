@@ -1,0 +1,74 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "rules": {
+    "exports": "warn",
+    "types": "warn",
+    "enumMembers": "warn",
+    "duplicates": "warn"
+  },
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.mjs",
+        "web/entry.mjs",
+        "deploy/reference-demo/vercel/build.mjs",
+        "deploy/table-service/*.mjs",
+        "e2e/**/*.{ts,tsx,mjs}",
+        "playwright.*.config.ts",
+        "scripts/pivot-qualification/**/*.{ts,mjs}",
+        "scripts/sort-reuse-benchmark/*.mjs",
+        "scripts/applymodel-profile/**/*.{ts,mjs}",
+        "plugins/vega/render.mjs",
+        "src-tauri/src/video_player.js",
+        "src/browser-shim/dialog.ts",
+        "src/browser-shim/fs.ts",
+        "docs/releases/validation/v9/next-charts/reproduce/etf-2-native-fill-comparison.mjs",
+        "docs/releases/validation/v9/next-charts/reproduce/etf-2-native-worker-probe.mjs",
+        "docs/releases/validation/v9/next-charts/reproduce/etf-2-rounded-midpoint-probe.mjs",
+        "docs/releases/validation/v9/next-charts/reproduce/market-map-2-renderer.mjs",
+        "docs/releases/validation/v9/next-charts/reproduce/overlay-2-native-probe.mjs",
+        "docs/releases/validation/v9/next-charts/reproduce/overlay-2-renderer.mjs",
+        "docs/releases/validation/v9/next-charts/reproduce/revision-2-renderer.mjs",
+        "plugins/*/entry.tsx",
+        "src/browser-shim/path.ts",
+        "src/browser-shim/window.ts",
+        "web/config.d.mts",
+        "web/server.d.mts"
+      ],
+      "ignore": [
+        "LICENSES/**",
+        "scripts/*.d.mts",
+        "src/lib/reportModelActivation.ts",
+        "src-tauri/plugin-shell/**",
+        "src-tauri/plugin-shell/shell.js"
+      ],
+      "ignoreBinaries": [
+        "openssl"
+      ],
+      "ignoreDependencies": [
+        "@blocknote/core",
+        "audit-store-owned",
+        "audit-reconcile",
+        "profile-artifact",
+        "stock-artifact",
+        "before-artifact"
+      ],
+      "paths": {
+        "/src/*": [
+          "./src/*"
+        ]
+      }
+    },
+    "plugins/maps": {
+      "entry": [
+        "src/render.ts",
+        "test/*.test.ts"
+      ],
+      "ignoreDependencies": [
+        "sane-topojson",
+        "us-atlas"
+      ]
+    }
+  }
+}

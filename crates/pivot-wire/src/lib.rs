@@ -94,7 +94,7 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
             "groupEvidence",
         ],
         "chartData" => &["fields"],
-        "presented" => &["transferId", "ignoreSelection"],
+        "presented" => &["transferId", "ignoreSelection", "source"],
         "nextSubset" => &["transferId", "sequence"],
         "cancel" => &["targetRequestId"],
         "inputSchema" | "totals" | "dispose" => &[],
@@ -192,6 +192,9 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
         "chartData" => Operation::ChartData {
             fields: get(v, "fields")?,
         },
+        "presented" if optional(v, "source")?.unwrap_or(false) => Operation::Source {
+            transfer_id: get(v, "transferId")?,
+        },
         "presented" => Operation::Presented {
             transfer_id: get(v, "transferId")?,
             ignore_selection: optional(v, "ignoreSelection")?.unwrap_or(false),
@@ -269,20 +272,4 @@ pub fn encode_response(session_id: u32, response: CoreResponse) -> Result<String
         session_id,
     })
     .map_err(|e| e.to_string())
-}
-
-#[cfg(test)]
-mod borrowed_request_tests {
-    use super::*;
-    #[test]
-    fn raw_input_field_borrows_the_owned_envelope_without_another_payload_copy() {
-        let raw = serde_json::value::to_raw_value(&json!({"input":{"rows":[{"id":"r","values":{"a":{"tag":"f64","value":7}}}]}})).unwrap();
-        let fields: Fields = serde_json::from_str(raw.get()).unwrap();
-        let field = fields["input"].get();
-        let start = raw.get().as_ptr() as usize;
-        let end = start + raw.get().len();
-        let pointer = field.as_ptr() as usize;
-        assert!(pointer >= start && pointer + field.len() <= end, "raw input must borrow the live owned request bytes");
-        assert_eq!(serde_json::from_str::<Value>(field).unwrap()["rows"][0]["id"], "r");
-    }
 }

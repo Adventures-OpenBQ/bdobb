@@ -19,8 +19,8 @@ in the library does not add a card at once: a dialog asks for the
 itself — and its button, **Create linked table** or **Create linked chart**,
 adds the card. With no such table it reads *No eligible table sources in this
 dashboard.* Neither can be double-clicked or dragged in the library. The same
-two items are on a source table's `⋯` menu, and a linked card's `⋯` menu has
-**Choose source** to repoint it. See **Linked widgets**.
+two items are on a source table's `⋯` menu. Choose **Choose source** from a linked
+table’s menu or from **Parameters** on a linked chart or metric. See **Linked widgets**.
 
 ## Note
 
@@ -85,6 +85,34 @@ than an error.
 
 Plenty of sites refuse to be framed. See **HTML and iframe widgets** for what
 the card does about that and what **Open externally ↗** is for.
+
+## Live TV
+
+The companion RSS backend's **Live TV** widget offers YouTube - Bloomberg Live, YouTube - Schwab Network Live, YouTube - Yahoo Finance 24/7 Stream, and **Picture in Picture grab** in one source picker. On macOS and Windows the grab choice fits Chrome's existing floating player over the card, which can also be added in **Settings ▸ Locked Widgets**. Switching sources releases the grabbed player. YouTube playback stays inline; Live TV has no outgoing Picture in Picture button. Parameters start hidden. The row 0 speaker button mutes or unmutes YouTube; Chrome grab uses Chrome's audio controls. **Start muted** and **Autoplay** are in Parameters. iPad and viewer windows play YouTube inline. See **Picture in Picture** in the guide for permission and platform limits.
+
+## Picture in Picture
+
+*A parking spot for Chrome's floating video player.* The card body is blank.
+In the macOS app, BDOBB moves and sizes Chrome's `Picture in Picture` window
+to sit over it, against the top of the card, and follows the card and BDOBB's
+window. The player is kept 16:9 and no larger than about 80% of the display
+(1388 × 781 on a 1736 × 1133 display). It needs **Accessibility** permission,
+which the card asks for. The card's height follows its width: resizing it
+snaps the height to the fewest rows that hold the video, so under one row of
+space is left below the player.
+
+When the card is scrolled out of view, on another dashboard or tab, BDOBB is
+minimized or not in front, or the card's own menu is open, the player moves
+off screen and comes back with the card. Removing the card or quitting BDOBB
+puts it back where it was. The 🔊 header button mutes by stepping the source
+tab's volume slider. Its parameters are **Source tab title contains**
+(optional, empty by default), **Volume slider label** (default
+`Volume Level`), which find that tab and slider, and **Mute while hidden**
+(*Off* by default), which silences the player while it is hidden and restores
+the volume when it returns. The stream's tab must be the selected tab in its
+Chrome window. On iPad the card is an empty space to drag a
+picture-in-picture video onto, with no mute button. On Windows, Linux and in
+the web preview it reads *Available in the macOS desktop app*.
 
 ## RSS feed
 

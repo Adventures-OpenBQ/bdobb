@@ -1,0 +1,1 @@
+Based on installed OpenBB FINRA 2.0.0 (Apache-2.0). directory.py is from openbq-org/OpenBB PR 7805, head 19547d30627631d49bbea42e3dc101cdae60ada1. Additional changes use the original provider's bundled security classification data when the retired search/lookup service returns unreadable data. The installed source, package notices, and asset retain their original attribution.

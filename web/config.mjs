@@ -76,13 +76,15 @@ export function readConfig(env = process.env) {
   if (env.PREVIEW_MCP !== undefined && !["true", "false"].includes(env.PREVIEW_MCP)) throw new Error("PREVIEW_MCP: true or false");
   const mcp = env.PREVIEW_MCP === "true";
   if (mcp && !backend) throw new Error("PREVIEW_MCP requires BACKEND_GATEWAY_ORIGIN");
+  const apiTimeoutMs = Number(env.API_TIMEOUT_MS ?? 170000);
+  if (!Number.isInteger(apiTimeoutMs) || apiTimeoutMs < 1000 || apiTimeoutMs > 170000) throw new Error("API_TIMEOUT_MS: expected 1000–170000 milliseconds");
   // Art's Charts through the door's /arts (funnel-gateway charts-policy.mjs, "charts": true there);
   // on only while the vendored policy admits the card's catalogue.
   if (env.PREVIEW_CHARTS !== undefined && !["true", "false"].includes(env.PREVIEW_CHARTS)) throw new Error("PREVIEW_CHARTS: true or false");
   const charts = env.PREVIEW_CHARTS === "true";
   if (charts && !backend) throw new Error("PREVIEW_CHARTS requires BACKEND_GATEWAY_ORIGIN");
   return {
-    temporalDB, rita, mcp, charts: charts && chartsRoute(new URL("/widgets.json", origin(env.APP_ORIGIN, "APP_ORIGIN")), "GET") !== null, tableRelayToken, ssrmRoutes, tableTimeoutMs, ssrmTimeoutMs,
+    temporalDB, rita, mcp, apiTimeoutMs, charts: charts && chartsRoute(new URL("/widgets.json", origin(env.APP_ORIGIN, "APP_ORIGIN")), "GET") !== null, tableRelayToken, ssrmRoutes, tableTimeoutMs, ssrmTimeoutMs,
     origin: origin(env.APP_ORIGIN, "APP_ORIGIN"), allowedIds: new Set(ids), feeds, backend, token,
     secret: env.AUTH_SECRET, githubId: env.AUTH_GITHUB_ID, githubSecret: env.AUTH_GITHUB_SECRET,
     epoch: env.SESSION_EPOCH,

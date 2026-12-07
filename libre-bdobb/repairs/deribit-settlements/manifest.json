@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "path": "openbb_deribit/utils/client.py",
+      "source": "client.py",
+      "before": "d0ec050670c6e8333ab45156428b843d477f1cd53c8c2b55081b198c1296be58",
+      "after": "3e8295ce9e9c9e52027d43f858d30f14cb6ad7d865576cfe1656cd2d2c3aec7b"
+    },
+    {
+      "path": "openbb_deribit/models/settlements.py",
+      "source": "settlements.py",
+      "before": "8bfa8efc20575a945960845f4ed607c67458d78fc2bd2c57acf92783e6836f3f",
+      "after": "42ac5b95b8709b76741f5fa7239137a36b5b917495d63d74a0996ea2935e886a"
+    }
+  ]
+}

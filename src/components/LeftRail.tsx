@@ -1060,6 +1060,7 @@ export function LeftRail({
         {railButton("library", "Widget Library", onOpenLibrary)}
         {railButton("ai", "AI Library", onOpenAI)}
         {railButton("apps", "Apps", onOpenApps)}
+        {import.meta.env.TAURI_ENV_PLATFORM === "ios" && railButton("open", "Open…", () => void importAppsFile())}
         <div
           // Scopes "the dashboard rows" for the e2e specs: .rail-item-label is
           // on every row now, fixed rows included, so a rail-wide query by that

@@ -5,6 +5,7 @@ import { DEFAULT_FUNCTION_ROUNDS, normalizeFunctionRounds } from "./agent/limits
 import { normalizeMcpUrl } from "./agent/mcp";
 import { mergeSeenTools } from "./agent/proxiedTools";
 import type { McpServerConfig } from "./agent/types";
+import { isValidCurrency } from "./format";
 import { isRecord } from "./isRecord";
 import { ABSENT, loadJson, saveJson } from "./jsonStore";
 import { safeUrl } from "./safeUrl";
@@ -79,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: "medium",
   matchDashboardSymbol: false,
   maxDecimalPlaces: 2,
+  defaultCurrency: "USD",
   minimizeButton: false,
   collapseWidgetControls: false,
   cornerDragHandles: false,
@@ -226,6 +228,9 @@ export function withDefaults(loaded: Partial<Settings>): Settings {
     )
       ? (merged.maxDecimalPlaces as Settings["maxDecimalPlaces"])
       : DEFAULT_SETTINGS.maxDecimalPlaces,
+    defaultCurrency: isValidCurrency(loaded.defaultCurrency)
+      ? loaded.defaultCurrency.toUpperCase()
+      : DEFAULT_SETTINGS.defaultCurrency,
     // Clamped, not downgraded: an out-of-range slider value is still the
     // user's intent, and the nearest legal width honours it. Non-finite
     // (which JSON cannot express, so only an in-process caller can supply)

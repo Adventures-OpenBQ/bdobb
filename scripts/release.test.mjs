@@ -49,7 +49,7 @@ function sandbox() {
     node: "echo 1.2.3",
     python3: `echo "python3 $*" >> "${log}"
 if [ "$1" = "security/gate.py" ]; then
-  if [ "$2" = "--exceptions" ]; then exit "\${FAKE_HISTORY_GATE_CODE:-0}"; fi
+  case "$*" in *"history --revision HEAD"*) exit "\${FAKE_HISTORY_GATE_CODE:-0}";; esac
   exit "\${FAKE_GATE_CODE:-0}"
 fi
 if [ "$1" = "scripts/public-release.py" ]; then
@@ -59,7 +59,7 @@ if [ "$1" = "scripts/public-release.py" ]; then
   exit 0
 fi
 exit 99`,
-    cargo: 'printf "%s\\n" "${FAKE_CARGO_GRAPH:-}"; exit "${FAKE_CARGO_CODE:-0}"',
+    cargo: `echo "cargo $*" >> "${log}"; printf '%s\\n' "\${FAKE_CARGO_GRAPH:-}"; exit "\${FAKE_CARGO_CODE:-0}"`,
     pnpm: `echo "pnpm $*" >> "${log}"`,
     xcrun: `echo "xcrun $1 $2" >> "${log}"
 if [ "$1 $2" = "stapler staple" ]; then printf 'stapled' >> "$3"; fi`,

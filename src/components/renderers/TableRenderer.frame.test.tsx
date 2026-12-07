@@ -48,3 +48,15 @@ it('sums measured pinned widths after the gutter exactly once and retains ordina
 it('does not offer ineffective pin actions for the forced report label',()=>{
  render(<TableRenderer data={[{[LABEL_FIELD]:'ACME',revenue:90}]} execution={view()}/>);fireEvent.contextMenu(screen.getByRole('columnheader',{name:'Company › Year'}));expect(screen.queryByRole('menuitem',{name:'Pin right'})).toBeNull();expect(screen.queryByRole('menuitem',{name:'Unpin'})).toBeNull();
 });
+it('does not feed subpixel selection-gutter measurements back into the measured column', () => {
+  const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+    const declared = parseFloat(this.closest('table')?.querySelector('col')?.style.width ?? '32');
+    const width = this.hasAttribute('data-selection-gutter') ? declared - 1 / 64 : 80;
+    return { width, height: 28, left: 0, right: width, top: 0, bottom: 28, x: 0, y: 0, toJSON: () => ({}) };
+  });
+  try {
+    const { container } = render(<TableRenderer data={[{ [LABEL_FIELD]: 'ACME', revenue: 90 }]} execution={view()} />);
+    expect(container.querySelector('.sized col')).toHaveStyle({ width: '32px' });
+    expect(container.querySelector('thead [data-field="'+LABEL_FIELD+'"]')).toHaveStyle({ left: '31.984375px' });
+  } finally { measure.mockRestore(); }
+});

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { useTableResult, TABLE_BLOCK_SIZE, TABLE_CACHE_BLOCKS } from './useTableResult';
 import { createTableExecutionStore } from '../stores/tableExecutionStore';
 import { createWorkerExecutor } from '../lib/tableExecution/workerClient';
@@ -11,6 +11,7 @@ import { input } from '../lib/tableExecution/fixtures';
 import { ExecutionProtocolError } from '../lib/tableExecution/validation';
 import type { Dashboard } from '../lib/types';
 import type { RowBlock, TotalResult } from '../lib/tableExecution/types';
+afterEach(() => vi.restoreAllMocks());
 async function setup(dataset = input) {
   const store = createTableExecutionStore({ executor: id => createWorkerExecutor(id, () => new Boundary() as unknown as Worker), source: () => ({ acquire: async () => ({ kind: 'dataset', dataset: structuredClone(dataset) }) }) });
   store.syncDashboard({ id: 'd', name: 'D', tabs: [{ id: 't', name: 'T', cards: [{ id: 'w', widgetId: 'local_table', backendId: 'builtin', params: { file: 'x' }, layout: { x: 0, y: 0, w: 1, h: 1 } }] }] } as Dashboard);
@@ -65,6 +66,8 @@ it('cache evicts old blocks and caps each read without materializing the full re
   expect(hook.result.current.view.ready?.topLevelCount).toBe(2000);
   act(() => hook.result.current.requestRows({ groupPath: [], offset: 0, limit: 100 }));
   await waitFor(() => expect(hook.result.current.blocks.some(b => b.offset === 0)).toBe(true));
+  act(() => hook.result.current.requestRows({ groupPath: [], offset: 100, limit: 100 }));
+  await waitFor(() => expect(hook.result.current.blocks.some(b => b.offset === 100)).toBe(true));
   hook.unmount(); store.disposeDashboard('d');
 });
 it('bounds outstanding scroll reads when the worker is slow', async () => {
@@ -101,8 +104,177 @@ it('a read superseded by a newer view shows no error', async () => {
   act(() => hook.result.current.requestRows({ groupPath: [], offset: 2, limit: 1 }));
   await new Promise(r => setTimeout(r, 20));
   expect(hook.result.current.view.error).toBeUndefined();
+  hook.unmount();
   store.disposeDashboard('d');
 });
+
+it('publishes width metadata without rereading rows or totals or discarding cached blocks', async () => {
+  const store = await setup(); const hook = renderHook(() => useTableResult('d', 'w', store));
+  try {
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    act(() => hook.result.current.requestRows({ groupPath: [], offset: 2, limit: 1 }));
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(2));
+    const before = hook.result.current, admitted = store.readView('d', 'w');
+    const executor = store.readExecutor('d', 'w')!;
+    const rows = vi.spyOn(executor, 'rows'), totals = vi.spyOn(executor, 'totals');
+    for (const widths of [{ revenue: 210 }, { revenue: 320 }, undefined]) {
+      await act(async () => { store.updateDefinition('d', 'w', { ...admitted.definition, table: widths ? { widths } : {} }, admitted.selection); });
+      const current = store.readView('d', 'w');
+      expect(current.active).toBe(admitted.active);
+      expect(hook.result.current.view.ready).toBe(current.ready);
+      expect(hook.result.current.view.ready!.inspection.definition.table.widths).toEqual(widths);
+      expect(hook.result.current.blocks).toBe(before.blocks);
+      expect(hook.result.current.totals).toBe(before.totals);
+    }
+    expect(rows).not.toHaveBeenCalled(); expect(totals).not.toHaveBeenCalled();
+    expect(admitted.ready!.inspection.definition.table.widths).toBeUndefined();
+  } finally { hook.unmount(); store.disposeDashboard('d'); }
+});
+
+it('keeps an in-flight scroll block valid across a width-only publication', async () => {
+  const store = await setup(); const hook = renderHook(() => useTableResult('d', 'w', store));
+  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+  try {
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    const executor = store.readExecutor('d', 'w')!, original = executor.rows.bind(executor);
+    let signal: AbortSignal | undefined;
+    const rows = vi.spyOn(executor, 'rows').mockImplementation(async (...args) => {
+      const block = await original(...args);
+      if (args[1].offset === 2) { signal = args[2]; await gate; }
+      return block;
+    });
+    const totals = vi.spyOn(executor, 'totals');
+    act(() => hook.result.current.requestRows({ groupPath: [], offset: 2, limit: 1 }));
+    await waitFor(() => expect(signal).toBeDefined());
+    const view = store.readView('d', 'w');
+    await act(async () => { store.updateDefinition('d', 'w', { ...view.definition, table: { widths: { revenue: 210 } } }, view.selection); });
+    expect(signal!.aborted).toBe(false);
+    await act(async () => release());
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(2));
+    expect(hook.result.current.blocks[1].offset).toBe(2);
+    expect(hook.result.current.view.ready!.inspection.definition.table.widths).toEqual({ revenue: 210 });
+    expect(rows).toHaveBeenCalledTimes(1); expect(totals).not.toHaveBeenCalled();
+  } finally { release(); hook.unmount(); store.disposeDashboard('d'); }
+});
+
+it('joins initial rows and delayed totals with the latest width metadata without restarting reads', async () => {
+  const store = await setup(), executor = store.readExecutor('d', 'w')!;
+  const original = executor.totals.bind(executor);
+  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+  const totals = vi.spyOn(executor, 'totals').mockImplementation(async (...args) => { const result = await original(...args); await gate; return result; });
+  const rows = vi.spyOn(executor, 'rows');
+  const hook = renderHook(() => useTableResult('d', 'w', store));
+  try {
+    await waitFor(() => expect(totals).toHaveBeenCalledTimes(1));
+    expect(hook.result.current.blocks).toHaveLength(0);
+    const view = store.readView('d', 'w');
+    await act(async () => { store.updateDefinition('d', 'w', { ...view.definition, table: { widths: { revenue: 250 } } }, view.selection); });
+    expect(hook.result.current.blocks).toHaveLength(0);
+    expect(rows).toHaveBeenCalledTimes(1); expect(totals).toHaveBeenCalledTimes(1);
+    await act(async () => release());
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    expect(hook.result.current.view.ready).toBe(store.readView('d', 'w').ready);
+    expect(hook.result.current.view.ready!.inspection.definition.table.widths).toEqual({ revenue: 250 });
+    expect(hook.result.current.totals!.revision).toEqual(hook.result.current.blocks[0].revision);
+  } finally { release(); hook.unmount(); store.disposeDashboard('d'); }
+});
+
+it('still joins fresh rows and totals after filters, selection, Refresh and source replacement', async () => {
+  const store = await setup(); const hook = renderHook(() => useTableResult('d', 'w', store));
+  try {
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    const executor = store.readExecutor('d', 'w')!;
+    const rows = vi.spyOn(executor, 'rows'), totals = vi.spyOn(executor, 'totals');
+    const changes = [
+      () => store.updateDefinition('d', 'w', { table: {}, search: 'A' }, { kind: 'none' }),
+      () => store.updateDefinition('d', 'w', store.readView('d', 'w').definition, { kind: 'allMatching', excludedIds: [] }),
+      () => store.refresh('d', 'w'),
+      () => store.syncDashboard({ id: 'd', name: 'D', tabs: [{ id: 't', name: 'T', cards: [{ id: 'w', widgetId: 'local_table', backendId: 'builtin', params: { file: 'replacement' }, layout: { x: 0, y: 0, w: 1, h: 1 }, tableDefinition: store.readView('d', 'w').definition, tableSelection: store.readView('d', 'w').selection }] }] } as Dashboard),
+    ];
+    for (const change of changes) {
+      const previous = hook.result.current;
+      rows.mockClear(); totals.mockClear();
+      await act(async () => { change(); await store.settled('d'); });
+      await waitFor(() => expect(hook.result.current.view.active).toBe(store.readView('d', 'w').active));
+      expect(hook.result.current.view.active).not.toEqual(previous.view.active);
+      expect(hook.result.current.blocks).not.toBe(previous.blocks);
+      expect(rows).toHaveBeenCalledTimes(1); expect(totals).toHaveBeenCalledTimes(1);
+      expect(hook.result.current.blocks[0].revision).toEqual(hook.result.current.view.active);
+      expect(hook.result.current.totals!.revision).toEqual(hook.result.current.view.active);
+    }
+    expect(hook.result.current.view.selection).toEqual({ kind: 'allMatching', excludedIds: [] });
+  } finally { hook.unmount(); store.disposeDashboard('d'); }
+});
+
+it('retains the last delivered width metadata while the next result is joining its rows and totals', async () => {
+  const store = await setup(); const hook = renderHook(() => useTableResult('d', 'w', store));
+  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+  try {
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    const view = store.readView('d', 'w');
+    await act(async () => { store.updateDefinition('d', 'w', { ...view.definition, table: { widths: { revenue: 250 } } }, view.selection); });
+    const old = hook.result.current;
+    const executor = store.readExecutor('d', 'w')!, original = executor.totals.bind(executor);
+    vi.spyOn(executor, 'totals').mockImplementation(async (...args) => { const result = await original(...args); await gate; return result; });
+    await act(async () => { store.updateDefinition('d', 'w', { ...store.readView('d', 'w').definition, search: 'A' }, view.selection); await store.settled('d'); });
+    expect(hook.result.current.view.status).toBe('updating');
+    expect(hook.result.current.blocks).toBe(old.blocks);
+    expect(hook.result.current.totals).toBe(old.totals);
+    expect(hook.result.current.view.ready!.inspection.definition.table.widths).toEqual({ revenue: 250 });
+    await act(async () => release());
+    await waitFor(() => expect(hook.result.current.view.status).toBe('ready'));
+    expect(hook.result.current.blocks[0].rows).toHaveLength(2);
+    expect(hook.result.current.view.ready!.inspection.definition.table.widths).toEqual({ revenue: 250 });
+  } finally { release(); hook.unmount(); store.disposeDashboard('d'); }
+});
+
+it('does not reread a completed block before React publishes its queued snapshot', async () => {
+  const store = await setup(); const hook = renderHook(() => useTableResult('d', 'w', store));
+  try {
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    const executor = store.readExecutor('d', 'w')!, original = executor.rows.bind(executor);
+    let completed!: () => void; const response = new Promise<void>(resolve => { completed = resolve; });
+    const rows = vi.spyOn(executor, 'rows').mockImplementation(async (...args) => {
+      const block = await original(...args); completed(); return block;
+    });
+    await act(async () => {
+      hook.result.current.requestRows({ groupPath: [], offset: 2, limit: 1 });
+      await response;
+      // Keep React's publication batched while the read's promise chain completes.
+      for (let i = 0; i < 8; i++) await Promise.resolve();
+      expect(hook.result.current.blocks).toHaveLength(1);
+      hook.result.current.requestRows({ groupPath: [], offset: 2, limit: 1 });
+    });
+    expect(rows).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(2));
+    expect(hook.result.current.blocks[1].offset).toBe(2);
+  } finally { hook.unmount(); store.disposeDashboard('d'); }
+});
+
+it('expands a completed short read when a larger range arrives before publication', async () => {
+  const store = await setup(); const hook = renderHook(() => useTableResult('d', 'w', store));
+  try {
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    const executor = store.readExecutor('d', 'w')!, original = executor.rows.bind(executor);
+    let completed!: () => void; const response = new Promise<void>(resolve => { completed = resolve; });
+    const rows = vi.spyOn(executor, 'rows').mockImplementation(async (...args) => {
+      const block = await original(...args); completed(); return block;
+    });
+    await act(async () => {
+      hook.result.current.requestRows({ groupPath: [], offset: 1, limit: 1 });
+      await response;
+      for (let i = 0; i < 8; i++) await Promise.resolve();
+      expect(hook.result.current.blocks).toHaveLength(1);
+      hook.result.current.requestRows({ groupPath: [], offset: 1, limit: 2 });
+    });
+    expect(rows).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(hook.result.current.blocks.find(b => b.offset === 1)?.rows).toHaveLength(2));
+  } finally { hook.unmount(); store.disposeDashboard('d'); }
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
 
 it('clears delivered row caches when privileged activation is evicted', async () => {
   const store = await setup(); const hook = renderHook(() => useTableResult('d', 'w', store));
@@ -111,4 +283,5 @@ it('clears delivered row caches when privileged activation is evicted', async ()
   expect(hook.result.current.blocks).toEqual([]);
   expect(hook.result.current.totals).toBeUndefined();
   expect(hook.result.current.view.active).toBeUndefined();
+});
 });

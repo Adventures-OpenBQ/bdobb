@@ -3,9 +3,9 @@
 import { expect, test } from "vitest";
 import { readBinding, type BaseTraits } from "./traits";
 
-const base = { data: 1, params: {}, theme: {}, config: {}, state: null, capabilities: ["bound:symbol"], boundParams: ["symbol"] } as BaseTraits;
+const base = { data: 1, widgetData: undefined, params: {}, theme: {}, config: {}, state: null, capabilities: ["bound:symbol"], boundParams: ["symbol"] } as BaseTraits;
 
-test("boundParams is not a trait binding; capabilities is", () => {
-  expect(readBinding("boundParams", base)).toBeUndefined();
+// main binds boundParams as a base trait too; a FINOS-valid manifest never names it and reads the bound:<param> capabilities.
+test("capabilities is a trait binding and carries bound:<param>", () => {
   expect(readBinding("capabilities", base)).toEqual(["bound:symbol"]);
 });

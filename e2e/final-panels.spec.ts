@@ -15,6 +15,18 @@ for(const v of [{name:'dark-desktop',theme:'dark',width:1280,height:800},{name:'
  await info.attach('measured-short-coarse-geometry',{body:JSON.stringify(geometry),contentType:'application/json'});await card.screenshot({path:info.outputPath('300-coarse-member-pager-bottom.png')});expect(geometry.height).toBe(initialHeight);for(const pager of geometry.pagers){expect(pager.visibleHeight).toBeGreaterThanOrEqual(pager.height-1);if(v.coarse)expect(pager.height).toBeGreaterThanOrEqual(44);}for(const name of ['Save formula','Delete formula','Done']){const action=card.getByRole('button',{name,exact:true});await expect(action).toBeVisible();if(v.coarse)expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);}
 
  for(const name of ['Measures','Result filters','Saved','Categories','Pages']){await card.getByRole('tab',{name,exact:true}).click();const active=card.getByRole('tabpanel',{name,exact:true});await active.screenshot({path:info.outputPath(name.replaceAll(' ','-')+'-panel.png')});await active.evaluate(async el=>{for(const node of [el,...el.querySelectorAll('.pivot-drawer-body')])if(['auto','scroll'].includes(getComputedStyle(node).overflowY))node.scrollTop=node.scrollHeight;await new Promise(requestAnimationFrame);});await active.screenshot({path:info.outputPath(name.replaceAll(' ','-')+'-true-bottom.png')});await expect(card.getByRole('button',{name:'Done',exact:true})).toBeVisible();}
+ if (v.coarse) {
+   const maximize = card.getByRole('button', {name: 'Maximize', exact: true});
+   await maximize.scrollIntoViewIfNeeded();
+   expect(await maximize.evaluate(button => {
+     const rect = button.getBoundingClientRect();
+     return rect.height >= 44 && rect.width >= 44 &&
+       button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+   })).toBe(true);
+   await card.getByRole('button', {name: 'Done', exact: true}).click();
+   await expect(card.getByRole('tabpanel')).toHaveCount(0);
+   expect(await card.evaluate(el => el.getBoundingClientRect().height)).toBe(initialHeight);
+ }
  });});
 
 test('panel footer actions persist stable duplicate identities and worker result qualification',async({page},info)=>{

@@ -1,8 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { isTableSnapshotEnvelope, parseTableSnapshot } from "./tableRowValues";
 import { detectTimeColumn, rowsOf } from "./chartShapes";
-import { isTableSnapshotEnvelope } from "./tableRowValues";
 
 /**
  * v5.3.0 §3 `data_bounds`: the first and last instant of the data a widget has
@@ -28,8 +28,11 @@ function instantOf(value: string): number {
 }
 
 export function dataBounds(data: unknown): { min: Date; max: Date } | undefined {
-  // Read the selected rows without discarding the snapshot's acquisition evidence.
-  const rows = rowsOf(data) ?? rowsOf(isTableSnapshotEnvelope(data) ? data.rows : (data as { results?: unknown } | null)?.results);
+  // Rows as they are, or OpenBB's `{ results: [...] }` envelope around them.
+  if (isTableSnapshotEnvelope(data)) {
+    try { data = parseTableSnapshot(data).data; } catch { return undefined; }
+  }
+  const rows = rowsOf(data) ?? rowsOf((data as { results?: unknown } | null)?.results);
   if (rows === null || rows.length === 0) return undefined;
   const column = detectTimeColumn(rows);
   if (column === null) return undefined;

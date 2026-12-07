@@ -73,6 +73,10 @@ pub enum Operation {
         transfer_id: String,
         ignore_selection: bool,
     },
+    /// The input rows as received, with per-row model values, for the Excel pivot export.
+    Source {
+        transfer_id: String,
+    },
     NextSubset {
         transfer_id: String,
         sequence: u64,

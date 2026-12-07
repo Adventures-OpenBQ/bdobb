@@ -8,12 +8,12 @@
 
 **Tech Stack:** FastAPI/Python chart server; Node (ESM) funnel gateway + Node (ESM) `web/` preview server (tested with `node --test`); React/TS Tauri host (plugin host in `src/lib/plugins`, browser shims in `src/browser-shim`); Rust (`src-tauri`, read-only here for the shell page/CSP source of truth); Playwright for the browser smoke.
 
-**Spec:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts/docs/superpowers/specs/2026-12-04-arts-charts-browser-mode-design.md` (builds on `2026-12-04-finos-valid-arts-charts-design.md`, whose work is already present on all three branches).
+**Spec:** `~/Developer/openbq-bdobb-main-arts-charts/docs/superpowers/specs/2026-12-04-arts-charts-browser-mode-design.md` (builds on `2026-12-04-finos-valid-arts-charts-design.md`, whose work is already present on all three branches).
 
 **Repos (every file path below is prefixed with one of these):**
-- **HOST** = `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts` — branch `claude/main-arts-charts-widget` (AGPL Tauri app; web preview in `web/`, plugin host in `src/lib/plugins`, browser shims in `src/browser-shim`). No `.codegraph/` in this worktree — use Read/Grep.
-- **WIDGET** = `/Users/artcashin/Developer/arts-charts-optional-plugin` — branch `codex/optional-arts-charts-plugin` (BUSL-1.1; chart server in `server/`, package build in `client/`).
-- **STACK** = `/Users/artcashin/Developer/openbq-docker-main-arts-charts` — branch `claude/main-arts-charts-backend` (gateway `funnel-gateway/`; vendors the chart server at `v12/arts-charts/source`; image at `v12/arts-charts/`).
+- **HOST** = `~/Developer/openbq-bdobb-main-arts-charts` — branch `claude/main-arts-charts-widget` (AGPL Tauri app; web preview in `web/`, plugin host in `src/lib/plugins`, browser shims in `src/browser-shim`). No `.codegraph/` in this worktree — use Read/Grep.
+- **WIDGET** = `~/Developer/arts-charts-optional-plugin` — branch `codex/optional-arts-charts-plugin` (BUSL-1.1; chart server in `server/`, package build in `client/`).
+- **STACK** = `~/Developer/openbq-docker-main-arts-charts` — branch `claude/main-arts-charts-backend` (gateway `funnel-gateway/`; vendors the chart server at `v12/arts-charts/source`; image at `v12/arts-charts/`).
 
 ## Global Constraints
 
@@ -87,7 +87,7 @@ Five inputs the spec implies but that no happy-path test exercises, most likely 
 - Produces: an image whose `ARTS_CHARTS_PLUGIN_ZIP` points at the built `arts-charts-2.0.0.zip` (the output of `client/plugin/package.py`, named `{id}-{version}.zip`), so Task 1's route serves it.
 
 - [ ] **Step 1: Grow `PATHS`** in `vendor.py` to include `'client/plugin'` and `'client/vite.plugin.config.ts'` (today it carries `client/render`, `client/src`, `client/vite.render.config.ts` etc. but omits the plugin build — verified at `vendor.py:24–27`). Keep the existing exclusions (tests, `*.test.ts(x)`).
-- [ ] **Step 2: Re-vendor** at the new WIDGET commit (from `STACK`): `uv run --no-project --python 3.12 python v12/arts-charts/vendor.py --repo /Users/artcashin/Developer/arts-charts-optional-plugin --commit <task-1-sha>` (match the flags the sibling `chore(stack): re-vendor` commits used). Confirm `v12/arts-charts.lock.json` names the new commit and that `source/client/plugin/` and `source/client/vite.plugin.config.ts` are present.
+- [ ] **Step 2: Re-vendor** at the new WIDGET commit (from `STACK`): `uv run --no-project --python 3.12 python v12/arts-charts/vendor.py --repo ~/Developer/arts-charts-optional-plugin --commit <task-1-sha>` (match the flags the sibling `chore(stack): re-vendor` commits used). Confirm `v12/arts-charts.lock.json` names the new commit and that `source/client/plugin/` and `source/client/vite.plugin.config.ts` are present.
 - [ ] **Step 3: Extend the Dockerfile** — in the existing `node:24` render stage (which already runs `pnpm install` and a vite build), also run `pnpm exec vite build -c vite.plugin.config.ts` to produce `client/dist/plugin`. Run `python3 plugin/package.py` to produce `client/dist/arts-charts-2.0.0.zip` (Ruling C: the final image is `python:3.12`, so run `package.py` there against the staged build output, or run it in a stage that has both Node output and python3 — builder's choice; `package.py` needs only python3 + stdlib). `COPY` the ZIP into the image and add `ENV ARTS_CHARTS_PLUGIN_ZIP=/srv/…/arts-charts-2.0.0.zip`.
 - [ ] **Step 4: Verify** the image builds and the vendored tree passes the repo's documented chart verification (`v12/verify/…` or the compose build). Build output stays under the checkout / `~/Developer/_builds/` (Global Constraints).
 - [ ] **Step 5: Stop for the user's word before committing.** If any newly vendored file must enter `security/reviewed-fixtures.json`, **stop and ask the user** first. Proposed message: `chore(stack): build plugin ZIP into the arts-charts image; re-vendor at <sha>` (+ trailer).

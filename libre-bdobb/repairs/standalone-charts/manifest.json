@@ -1,0 +1,10 @@
+{
+  "openbb_economy/economy_views.py": {
+    "before": "4541f60197db480085ce8814df1b7f2b7e1bf03571bdd2cb76752a9e2fda1f08",
+    "after": "31a8ac421bad802956238581e9d82586edf940516e803d233b69d09982877665"
+  },
+  "openbb_imf/imf_views.py": {
+    "before": "84d250aacb42ff15a8c6ab1f4c7f61e41773c92cd01032bbcb19f0fa8f6119a6",
+    "after": "93f16467753802d2ec3fc698e409ecdf25e0d42c3d921526de6e0213b87b5af5"
+  }
+}

@@ -1,44 +1,83 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { acquisitionConfiguration, acquisitionParams, type SourceGroups } from '../lib/widgetData/sources';
-import { isLinkedMetricCard } from '../lib/builtins';
-
+import { acquisitionConfiguration, acquisitionParams, type SourceGroups } from "../lib/widgetData/sources";
+import { isLinkedMetricCard, LOCAL_TABLE_ID } from "../lib/builtins";
+import { authHeaders, joinUrl } from "../lib/dataClient";
 import { filterDateContext, resolveDateFilters } from "../lib/dateFilters";
-import {categoryRecipe} from '../lib/tableModel/categories';
-import { resolvePivotParams,composePivotParams,type PivotGroupCandidate } from '../lib/pivotParamGroups';
-import { useDashboardStore } from './dashboardStore';
-import { validateTableModel as validateAnalyticalModel } from '../lib/tableModel/validation';
-import { activeRuntimeKeys, validateRuntimeParams, type RuntimeParams } from '../lib/tableExecution/runtimeParams';
-import { validateLinkedBindings } from '../lib/tableModel/linkedBindings';
-import type { TableCommitGuard } from './dashboardStore';
-import type { Dashboard, DashboardCard } from '../lib/types';
-import { fitsTableWorker, isBackendTable, isManagedTable, isTemporalTable, isWorkerTableProducer } from "../lib/tableExecution/eligibility";
-import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
-import { parseTableSnapshot } from "../lib/tableRowValues";
-import { datasetFromRows } from "../lib/localTableData";
+import { categoryRecipe } from "../lib/tableModel/categories";
+import { resolvePivotParams, composePivotParams, type PivotGroupCandidate } from "../lib/pivotParamGroups";
+import { useDashboardStore, type TableCommitGuard } from "./dashboardStore";
+import { validateTableModel as validateAnalyticalModel } from "../lib/tableModel/validation";
+import { activeRuntimeKeys, validateRuntimeParams, type RuntimeParams } from "../lib/tableExecution/runtimeParams";
+import { validateLinkedBindings } from "../lib/tableModel/linkedBindings";
+import { type BackendConfig, type Dashboard, type DashboardCard, type PivotConfig, type TableSort, type TableSpec, type WidgetDef } from "../lib/types";
+import { type TableModelV1 } from "../lib/tableModel/types";
+import { fitsTableWorker, isBackendTable, isManagedTable, isWorkerTableProducer, isTemporalTable } from "../lib/tableExecution/eligibility";
+import { type BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
+import { datasetFromRows, parseTableSnapshot } from "../lib/localTableData";
 import { tableColumns, tableRows } from "../lib/tableColumns";
 import { copyStatementSourceRow } from "../lib/statementFiscal";
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
-import { LOCAL_TABLE_ID } from '../lib/builtins';
-import { readLocalFile } from '../lib/localFiles';
-import { createTemporalClient,type TemporalClient } from '../lib/temporal/client';
-import type {AcquisitionRunHandle} from '../lib/temporal/generated';
-import {createTemporalPager,type TemporalPager,type TemporalPage} from '../lib/temporal/paging';
-import {createTemporalTableProvider} from '../lib/tableExecution/remote/temporalProvider';
-import { createTemporalSourceAdapter } from '../lib/temporal/sourceAdapter';
-import { parseQueryBinding } from '../lib/temporal/bindings';
-import { onTemporalScopeChange } from '../lib/temporal/security';
-import { useBackendsStore } from './backendsStore';
-import { useSharedQueryLibraryStore } from './sharedQueryLibraryStore';
-import { validateGraph } from '../lib/widgetData/graph';
-import type { SourceAdapter } from '../lib/widgetData/source';
-import type { ExecutionProvider, ProviderSession, LocalWorkerExecutor, TableDefinition, SelectionSpec, Revision, ViewReady } from '../lib/tableExecution/types';
-import { ExecutionProtocolError, validateTableModel } from '../lib/tableExecution/validation';
-import { createManagedTableProvider, createTableProvider, resolveTableEngine, type TableEngine } from '../lib/tableExecution/rust/providerFactory';
-import { statementYearEnds } from '../hooks/useStatementYearEnds';
-import { tableExecutorAdapter } from '../lib/tableExecution/rust/providerContract';
-import { beginSubset, appendSubset, commitSubset } from '../lib/tableExecution/subsetTransfer';
-import { until } from '../lib/tableExecution/workerClient';
+import { readLocalFile } from "../lib/localFiles";
+import { createTemporalClient, type TemporalClient } from "../lib/temporal/client";
+import { type AcquisitionRunHandle } from "../lib/temporal/generated";
+import { createTemporalPager, type TemporalPager, type TemporalPage } from "../lib/temporal/paging";
+import { createTemporalTableProvider } from "../lib/tableExecution/remote/temporalProvider";
+import { createTemporalSourceAdapter } from "../lib/temporal/sourceAdapter";
+import { parseQueryBinding } from "../lib/temporal/bindings";
+import { onTemporalScopeChange } from "../lib/temporal/security";
+import { useBackendsStore } from "./backendsStore";
+import { useSharedQueryLibraryStore } from "./sharedQueryLibraryStore";
+import { validateGraph } from "../lib/widgetData/graph";
+import { type SourceAdapter } from "../lib/widgetData/source";
+import { type ExecutionProvider, type ProviderSession, type LocalWorkerExecutor, type TableDefinition, type SelectionSpec, type Revision, type ViewReady } from "../lib/tableExecution/types";
+import { ExecutionProtocolError, validateTableModel } from "../lib/tableExecution/validation";
+import { createManagedTableProvider, createTableProvider, resolveTableEngine, type TableEngine } from "../lib/tableExecution/rust/providerFactory";
+import { statementYearEnds } from "../hooks/useStatementYearEnds";
+import { tableExecutorAdapter } from "../lib/tableExecution/rust/providerContract";
+import { beginSubset, appendSubset, commitSubset } from "../lib/tableExecution/subsetTransfer";
+import { until } from "../lib/tableExecution/workerClient";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /** Declarative model equality ignores object key insertion order. */
 function sameConfig(a: unknown, b: unknown, seen = new WeakMap<object, object>()): boolean {
   if (Object.is(a, b)) return true;
@@ -56,6 +95,7 @@ export type ViewState = {
   active?: Revision;
   /** Exact producer revision used by this completed linked result (charts mirror it). */
   sourceRevision?: Revision;
+  /** Calculated metadata; local widths may be overlaid without changing active. */
   ready?: ViewReady;
   definition: TableDefinition;
   selection: SelectionSpec;
@@ -101,60 +141,87 @@ export type ExecutionDependencies = {
   temporalManagedProvider?:(card:DashboardCard,identity:{executionId:string;resultHash:string})=>ExecutionProvider;
   executor?: (id: string) => LocalWorkerExecutor;
   engine?: TableEngine;
-  source: (card: DashboardCard, dashboardId?: string, scope?: SourceGroups) => SourceAdapter | undefined;
+  source?: (card: DashboardCard, dashboardId?: string, scope?: SourceGroups) => SourceAdapter | undefined;
   reconcileSelection?: (dashboardId: string, widgetId: string, definition: TableDefinition, selection: SelectionSpec, guard: TableCommitGuard) => Promise<boolean>;
 };
 /**
  * The rows each backend table card fetched, handed over by its WidgetCard so
  * the worker never fetches a second time. `ready` settles on the first rows.
  */
-export type BackendRowsRequest = {readonly cardId:string; readonly revision:number; readonly dashboardId?:string; readonly configuration?:unknown[]};
-const backendRows = new Map<string, { data?: unknown; acquisition?: BackendAcquisition; question?:string; request?:BackendRowsRequest; ready: Promise<void>; resolve: () => void }>();
-const rowsKey = (id: string, dashboardId?: string) => dashboardId === undefined ? id : JSON.stringify([dashboardId, id]);
-function rowsEntry(id: string, dashboardId?: string) {
-  const key = rowsKey(id, dashboardId);
-  let entry = backendRows.get(key);
-  // Legacy direct callers supplied no ticket; production hooks always publish an explicit scoped ticket.
-  const legacy = backendRows.get(id);
-  if (!entry && legacy && legacy.request?.dashboardId === undefined) {
-    entry = legacy;
-    backendRows.set(key, entry);
+export type BackendRequest = { readonly dashboardId: string; readonly cardId: string };
+// Table presentation settings do not change the backend request.
+function backendConfiguration(card: DashboardCard, scope?: SourceGroups, params = acquisitionParams(card, scope)) {
+  return [card.backendId, card.widgetId, params];
+}
+type BackendDefaults = { spec?: TableSpec; pivot?: PivotConfig; sorting?: TableSort[] };
+type BackendRows = BackendDefaults & {
+  configuration: ReturnType<typeof backendConfiguration>;
+  request?: BackendRequest;
+  data?: unknown;
+  acquisition?: BackendAcquisition;
+  ready: Promise<void>;
+  resolve: () => void;
+};
+// The question outlives its mounted or off-tab fetch hook. Each actual GET
+// still owns a distinct BackendRequest, and only that ticket can deliver rows.
+export type RunQuestion = {
+  params: Record<string, string>;
+  fiscalYearEnd?: Record<string, number>;
+  intent: string;
+  sourceParams?: Record<string, string>;
+  progress: { wire: string | null; held: boolean; bounds?: { min: Date; max: Date } };
+};
+type BackendProducer = { backendId: string; widgetId: string; identity: string; questionIdentity: string };
+type BackendOwner = { slots: BackendRows[]; producer?: BackendProducer; armed?: RunQuestion; wire?: string; revision: number };
+function canonicalHeaders(headers: Record<string, string>) {
+  return Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value])
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+}
+function canonicalRequestUrl(address: string) {
+  try {
+    const url = new URL(address);
+    url.searchParams.sort();
+    return url.href;
+  } catch {
+    // Preserve the configured address. The normal fetch path reports invalid URLs.
+    return address;
   }
-  if (!entry) {
-    let resolve!: () => void;
-    const ready = new Promise<void>(r => { resolve = r; });
-    entry = { ready, resolve };
-    backendRows.set(key, entry);
-  }
-  return entry;
+}
+function backendProducer(card: DashboardCard, backend: BackendConfig | undefined, widget: WidgetDef): BackendProducer {
+  const queryCredential = backend?.authLocation === 'query' && backend.headerName && backend.headerValue
+    ? [backend.headerName, backend.headerValue] : undefined;
+  const identity = JSON.stringify([widget.runButton === true, backend?.id, backend && canonicalRequestUrl(joinUrl(backend.baseUrl, widget.endpoint)), widget.dataKey,
+    queryCredential, backend && canonicalHeaders(authHeaders(backend))]);
+  // Refreshing transport authorization retires rows, but replays the last Run.
+  const questionIdentity = JSON.stringify([widget.runButton === true, backend?.id, widget.endpoint, widget.dataKey, widget.table]);
+  return { backendId: card.backendId, widgetId: card.widgetId, identity, questionIdentity };
+}
+function pendingRows(configuration: BackendRows['configuration']): BackendRows {
+  let resolve!: () => void;
+  const ready = new Promise<void>(done => { resolve = done; });
+  return { configuration: structuredClone(configuration), ready, resolve };
 }
 /**
- * A backend table the user never hid columns on hides its widgets.json
- * `hide: true` columns, as TableRenderer's hiddenFields does in-thread.
+ * A backend table the user never hid columns on hides its `hide: true`
+ * columns, as TableRenderer's hiddenFields does in-thread. The spec is passed
+ * in (the registry's for an ordinary table, the AG translator's carried spec
+ * for a translated widget) so a translated card hides its translated columns.
  */
-function defaultHidden(card: DashboardCard, table: TableDefinition['table']): TableDefinition['table'] {
+function defaultHidden(card: DashboardCard, table: TableDefinition['table'], spec: TableSpec | undefined): TableDefinition['table'] {
   if (table.hidden || !isBackendTable(card)) return table;
-  const hidden = useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table?.columns?.filter(c => c.hide === true).map(c => c.field) ?? [];
+  const hidden = spec?.columns?.filter(c => c.hide === true).map(c => c.field) ?? [];
   return hidden.length ? { ...table, hidden } : table;
 }
-export function backendTableSource(card: DashboardCard, dashboardId?: string, scope?: SourceGroups): SourceAdapter {
+function backendTableSource(card: DashboardCard, entry: BackendRows): SourceAdapter {
   return { async acquire() {
-    const entry = rowsEntry(card.id, dashboardId);
-    const request = entry.request;
     await entry.ready;
-    if (request && request !== entry.request) throw new DOMException("Backend question changed", "AbortError");
-    const completedRequest = entry.request;
-    if (completedRequest?.configuration && !sameConfig(completedRequest.configuration, [card.widgetId, card.backendId, acquisitionParams(card, scope)])) {
-      throw new Error('The source request has changed. Run the source card to use its new values.');
-    }
     // The card's own fetch failed: its children must not keep the previous rows.
     if (entry.data instanceof Error) throw entry.data;
-    const spec = useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table;
     const parsed = parseTableSnapshot(entry.data);
-    const sourceRows = tableRows(parsed.data, spec) ?? [];
-    if (!fitsTableWorker(sourceRows)) throw new Error('This table is too large for the table engine');
-    // Copied only after admission: datasetFromRows fills absent keys, and these rows are also on screen.
-    const rows = sourceRows.map(copyStatementSourceRow);
+    if (!fitsTableWorker(parsed.data)) throw new Error('This table is too large for the table engine');
+    const spec = entry.spec ?? useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table;
+    // Copied: datasetFromRows fills absent keys, and these rows are also on screen.
+    const rows = (tableRows(parsed.data, spec) ?? []).map(copyStatementSourceRow);
     // The provider's aggregation hint rides as column metadata, so a linked table's input keeps it for Rita's describe_table (V9-P2).
     const columns = spec ? tableColumns(rows, spec).map(c => ({ id: c.field, label: c.header, ...(c.cellDataType ? { dtype: c.cellDataType } : {}), ...(c.format ? { format: c.format } : {}), ...(c.hint ? { metadata: { aggregationHint: c.hint } } : {}) })) : [];
     return { kind: 'dataset', dataset: datasetFromRows(rows, card.id, 0, 'backend', undefined, columns, parsed.snapshot, entry.acquisition) };
@@ -162,6 +229,50 @@ export function backendTableSource(card: DashboardCard, dashboardId?: string, sc
 }
 /** Only this store owns acquisition and activation; UI caches consume exact active revisions. */
 export function createTableExecutionStore(deps: ExecutionDependencies) {
+  // A request can start before React synchronizes the new dashboard definition.
+  // Keep the source waiters keyed by definition until that handoff converges.
+  let wireRevision = 0;
+  const backendRows = new Map<string, Map<string, BackendOwner>>();
+  function ownerFor(d: string, id: string) {
+    let cards = backendRows.get(d);
+    if (!cards) {
+      cards = new Map();
+      backendRows.set(d, cards);
+    }
+    let owner = cards.get(id);
+    if (!owner) {
+      owner = { slots: [], revision: 0 };
+      cards.set(id, owner);
+    }
+    return owner;
+  }
+  function rowsEntry(owner: BackendOwner, configuration: BackendRows['configuration']) {
+    let entry = owner.slots.find(slot => sameConfig(slot.configuration, configuration));
+    if (!entry) {
+      entry = pendingRows(configuration);
+      owner.slots.push(entry);
+    }
+    return entry;
+  }
+  function backendSource(d: string, card: DashboardCard) {
+    return backendTableSource(card, rowsEntry(ownerFor(d, card.id), backendConfiguration(card, dashboards.get(d))));
+  }
+  function buildDefinition(d: string, card: DashboardCard): TableDefinition {
+    const base = card.table ?? card.tableDefinition?.table ?? {};
+    const rest = card.tableDefinition ?? { search: '' };
+    if (!isBackendTable(card)) return { ...rest, table: base };
+    const configuration = backendConfiguration(card, dashboards.get(d));
+    const entry = backendRows.get(d)?.get(card.id)?.slots.find(slot => sameConfig(slot.configuration, configuration));
+    const spec = entry?.spec ?? useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.table;
+    const table = defaultHidden(card, base, spec);
+    return { ...rest, table: { ...table,
+      ...(!table.pivot && entry?.pivot ? { pivot: entry.pivot } : {}),
+      ...(!table.sorting && entry?.sorting ? { sorting: entry.sorting } : {}),
+    } };
+  }
+  function backendSourceFor(d: string, card: DashboardCard) {
+    return deps.source?.(card, d, dashboards.get(d)) ?? (isBackendTable(card) ? backendSource(d, card) : undefined);
+  }
   const makeExecutor = deps.executor ?? ((id: string) => createTableProvider(id, deps.engine ?? resolveTableEngine()));
   const managedProvider = deps.managedProvider ?? ((card: DashboardCard) => {
     const backend=useBackendsStore.getState().backends.find(b=>b.id===card.backendId);
@@ -220,6 +331,8 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       },
       dispose,
     };
+    // An older server has no source export: without the method the card offers no pivot item.
+    if (session.capabilities.features.includes('sourceExport')) executor.sourceRows = (revision, signal) => executor.presented(revision, signal, false, true);
     node.managedOwners ??= new Map();
     node.managedOwners.set(executor, { dispose, retire: () => { retired = true; if (leases === 0) dispose(); } });
     return executor;
@@ -236,6 +349,27 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     for (const owner of node.managedOwners?.values() ?? []) owner.dispose();
   }
   const dashboards = new Map<string, Runtime>(), listeners = new Set<() => void>(), missingViews = new Map<string, ViewState>();
+  const viewSubscriptions = new Map<string, { dashboardId: string; widgetId: string; snapshot: ViewState; listeners: Set<() => void> }>();
+  // Only ViewState consumers use this cutoff. Coordinators and other runtime
+  // projections still receive every global notification.
+  const notifyViews = () => {
+    for (const entry of [...viewSubscriptions.values()]) {
+      const next = api.readView(entry.dashboardId, entry.widgetId);
+      if (next === entry.snapshot) continue;
+      entry.snapshot = next;
+      for (const listener of [...entry.listeners]) listener();
+    }
+  };
+  const parameterSubscriptions = new Map<string, { dashboardId: string; widgetId: string; runtime: RuntimeParams; candidates: readonly PivotGroupCandidate[]; listeners: Set<() => void> }>();
+  const notifyParameters = () => {
+    for (const entry of [...parameterSubscriptions.values()]) {
+      const runtime = api.readRuntimeParams(entry.dashboardId, entry.widgetId);
+      const candidates = api.readGroupCandidates(entry.dashboardId, entry.widgetId);
+      if (runtime === entry.runtime && candidates === entry.candidates) continue;
+      entry.runtime = runtime; entry.candidates = candidates;
+      for (const parameterListener of [...entry.listeners]) parameterListener();
+    }
+  };
   const emit = () => listeners.forEach(fn => fn());
   const get = (d: string, id: string) => dashboards.get(d)?.nodes.get(id);
   function pagingView(state:TemporalState,busy=false,error?:string):TemporalPagingView|undefined {
@@ -243,7 +377,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     return {pageNumber:page.pageNumber,offset:page.offset,loadedRows:page.page.rows.length,totalCount:page.page.total_count,countQuality:page.page.count_quality,hasPrevious:page.hasPrevious,hasNext:page.hasNext,busy,...(error?{error}:{})};
   }
   function sourceFor(node:Node,dashboardId?:string):SourceAdapter|undefined {
-    if(!deps.temporalClient||!isTemporalTable(node.card)||node.card.linkedSource)return deps.source(node.card,dashboardId,dashboardId ? dashboards.get(dashboardId) : undefined);
+    if(!deps.temporalClient||!isTemporalTable(node.card)||node.card.linkedSource)return dashboardId ? backendSourceFor(dashboardId, node.card) : deps.source?.(node.card);
     const binding=parseQueryBinding(node.card.queryBinding);
     if(!node.temporal){
       const client=deps.temporalClient(node.card);
@@ -280,14 +414,43 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
   const snapshotRuntime=(value:RuntimeParams):RuntimeParams=>{const copy=structuredClone(value);for(const entry of Object.values(copy)){if(entry.source==='viewer'&&entry.memberKeys)Object.freeze(entry.memberKeys);Object.freeze(entry);}return Object.freeze(copy);};
   const snapshotCandidates=(candidates:readonly PivotGroupCandidate[])=>{const copy=structuredClone(candidates);for(const candidate of copy){Object.freeze(candidate.entry);Object.freeze(candidate);}return Object.freeze(copy);};
   const viewer=()=>deps.viewerAuthority?.isViewer()===true;
-  function prune(node:Node,next:TableDefinition,sourceChanged=false):boolean {
-    const previous=validateAnalyticalModel(node.view.definition.analytical).model;
-    const model=validateAnalyticalModel(next.analytical).model;
+  function prune(node:Node,next:TableDefinition,model:TableModelV1|undefined,sourceChanged=false):boolean {
+    // Group baselines are resolved by the caller. Only session entries need pruning.
+    if (!Object.keys(node.runtimeParams).length) return false;
+    // The caller validates the next input once for pruning and group resolution.
+    // Identical raw inputs need the same validation result only within this call.
+    const previous=node.view.definition.analytical===next.analytical?model:validateAnalyticalModel(node.view.definition.analytical).model;
     const active=model?activeRuntimeKeys(model):new Map<string,string>();
     const prior=previous?activeRuntimeKeys(previous):new Map<string,string>();
     const retained=Object.fromEntries(Object.entries(node.runtimeParams).filter(([key])=>!sourceChanged&&active.has(key)&&active.get(key)===prior.get(key)&&categoryRecipe(model!.categories.find(c=>c.id===active.get(key))!)===categoryRecipe(previous!.categories.find(c=>c.id===prior.get(key))!)));
     if(sameConfig(node.runtimeParams,retained))return false;
     node.runtimeParams=snapshotRuntime(retained);return true;
+  }
+  /** Widths describe the local presentation, not the analytical result identity.
+   * Only a settled local result can retain its revision; all other edits still
+   * go through normal invalidation and provider validation. */
+  function updateWidths(runtime: Runtime, node: Node, definition: TableDefinition, selection: SelectionSpec): boolean {
+    const previous = node.view;
+    if (runtime.invalid || node.managed || isManagedTable(node.card) || !node.executor || !node.acquired
+      || node.promise || node.acquisition || previous.stale || previous.error
+      || !['ready', 'empty'].includes(previous.status) || !previous.active || !previous.ready
+      || !sameRevision(previous.active, previous.requested) || !sameRevision(previous.ready.revision, previous.active)
+      || !sameConfig(previous.selection, selection)) return false;
+    const analytical = (value: TableDefinition) => {
+      const table = { ...value.table }; delete table.widths;
+      return { ...value, table };
+    };
+    if (!sameConfig(analytical(previous.definition), analytical(definition))) return false;
+    try { validateTableModel(definition, selection); } catch { return false; }
+    // Keep resolved filters and all calculated inspection metadata. Overlay only
+    // the owned presentation field; do not mutate an admitted result snapshot.
+    const table = { ...previous.ready.inspection.definition.table }; delete table.widths;
+    if (Object.hasOwn(definition.table, 'widths')) table.widths = structuredClone(definition.table.widths);
+    node.view = { ...previous, definition: structuredClone(definition), ready: {
+      ...previous.ready, inspection: { ...previous.ready.inspection,
+        definition: { ...previous.ready.inspection.definition, table } },
+    } };
+    return true;
   }
   function invalidate(runtime: Runtime, id: string, acquire = false, visited = new Set<string>()) {
     if (visited.has(id))
@@ -455,7 +618,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
           }
         }
         else {
-          const source = sourceFor(node,d);
+          const source = sourceFor(node, d);
           if (!source) {
             unavailable(node, 'unavailable', 'Source unavailable; choose a source');
             return;
@@ -552,7 +715,66 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     runtime.jobs.add(job);
     return job;
   }
+  function retireBackendInput(d: string, cardId: string, owner: BackendOwner) {
+    owner.revision = ++wireRevision;
+    owner.wire = undefined;
+    owner.slots = owner.slots.filter(slot => !slot.request);
+    const runtime = dashboards.get(d);
+    if (runtime?.nodes.has(cardId)) {
+      invalidate(runtime, cardId, true);
+      // A replaced authenticated producer must not leave privileged output in
+      // the source or descendants while its replacement is still pending.
+      const clear = (id: string, seen = new Set<string>()) => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        const node = runtime.nodes.get(id);
+        if (!node) return;
+        node.sourceRevision = undefined;
+        node.view = { ...node.view, active: undefined, sourceRevision: undefined, ready: undefined, status: 'pending', stale: false, error: undefined };
+        for (const child of runtime.nodes.values()) if (child.card.linkedSource?.sourceWidgetId === id) clear(child.card.id, seen);
+      };
+      clear(cardId);
+      void ensure(d, cardId);
+    }
+    emit();
+  }
   const api = {
+    subscribeView(d: string, id: string, listener: () => void) {
+      const key = JSON.stringify([d, id]);
+      let entry = viewSubscriptions.get(key);
+      if (!entry) {
+        entry = { dashboardId: d, widgetId: id, snapshot: api.readView(d, id), listeners: new Set() };
+        viewSubscriptions.set(key, entry);
+        listeners.add(notifyViews);
+      }
+      entry.listeners.add(listener);
+      let subscribed = true;
+      return () => {
+        if (!subscribed) return;
+        subscribed = false;
+        entry.listeners.delete(listener);
+        if (!entry.listeners.size) viewSubscriptions.delete(key);
+        if (!viewSubscriptions.size) listeners.delete(notifyViews);
+      };
+    },
+    subscribeParameters(d: string, id: string, listener: () => void) {
+      const key = JSON.stringify([d, id]);
+      let entry = parameterSubscriptions.get(key);
+      if (!entry) {
+        entry = { dashboardId: d, widgetId: id, runtime: api.readRuntimeParams(d, id), candidates: api.readGroupCandidates(d, id), listeners: new Set() };
+        parameterSubscriptions.set(key, entry);
+        listeners.add(notifyParameters);
+      }
+      entry.listeners.add(listener);
+      let subscribed = true;
+      return () => {
+        if (!subscribed) return;
+        subscribed = false;
+        entry.listeners.delete(listener);
+        if (!entry.listeners.size) parameterSubscriptions.delete(key);
+        if (!parameterSubscriptions.size) listeners.delete(notifyParameters);
+      };
+    },
     subscribe(fn: () => void) {
       listeners.add(fn);
       return () => {
@@ -561,7 +783,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     },
     syncDashboard(dashboard: Dashboard) {
       const runtime: Runtime = dashboards.get(dashboard.id) ?? { nodes: new Map(), seen: new Set(), leases: 0, jobs: new Set() };
-      const previousGroups = {groups: runtime.groups, groupsDisabled: runtime.groupsDisabled};
+      const previousGroups = { groups: runtime.groups, groupsDisabled: runtime.groupsDisabled };
       dashboards.set(dashboard.id, runtime);runtime.groups=structuredClone(dashboard.groups);runtime.groupsDisabled=dashboard.groupsDisabled;runtime.exchange=dashboard.exchange;
       const cards = dashboard.tabs.flatMap(tab => tab.cards).filter(c => c.widgetId === LOCAL_TABLE_ID || c.linkedSource || isTemporalTable(c) || isBackendTable(c) || isManagedTable(c));
       const ids = new Set(cards.map(c => c.id));
@@ -593,21 +815,29 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
           node.acquisition = undefined;
           disposeNode(node);
           runtime.nodes.delete(id);
-          const entry=backendRows.get(rowsKey(id,dashboard.id));
-          backendRows.delete(rowsKey(id,dashboard.id));
-          if (entry && backendRows.get(id) === entry) backendRows.delete(id);
+          backendRows.get(dashboard.id)?.delete(id);
           for (const child of runtime.nodes.values())
             if (child.card.linkedSource?.sourceWidgetId === id)
               invalidate(runtime, child.card.id);
         }
       for (const card of cards) {
-        const existing = runtime.nodes.get(card.id), definition:TableDefinition = { ...(card.tableDefinition ?? { search: '' }), table: defaultHidden(card, card.table ?? card.tableDefinition?.table ?? {}) }, selection = card.tableSelection ?? { kind: 'none' };
-        const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
-        if (!existing)
+        // A registered node now supplies its own stable snapshot.
+        missingViews.delete(JSON.stringify([dashboard.id, card.id]));
+        const existing = runtime.nodes.get(card.id), definition:TableDefinition = buildDefinition(dashboard.id, card), selection = card.tableSelection ?? { kind: 'none' };
+        if (!existing) {
+          // Existing nodes resolve their live definition below; a persisted-card
+          // baseline is needed only when initializing a new node.
+          const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
           runtime.nodes.set(card.id, { card: structuredClone(card), runtimeParams:emptyRuntime, groupCandidates:snapshotCandidates(baseline.candidates),groupDiagnostics:baseline.diagnostics, acquired: false, version: 0, view: { status: 'pending', requested: { widgetId: card.id, input: 0, model: 1, output: 1 }, definition: structuredClone(definition), selection: structuredClone(selection), stale: false } });
-        else {
-          const sourceChanged = !sameConfig(acquisitionParams(existing.card,previousGroups), acquisitionParams(card,runtime)) || JSON.stringify([existing.card.params, existing.card.linkedSource, existing.card.managedSource, existing.card.queryBinding, existing.card.backendId, existing.card.widgetId]) !== JSON.stringify([card.params, card.linkedSource, card.managedSource, card.queryBinding, card.backendId, card.widgetId]) || isWorkerTableProducer(existing.card) !== isWorkerTableProducer(card);
+        } else {
+          const sourceChanged = !sameConfig(backendConfiguration(existing.card, previousGroups), backendConfiguration(card, runtime))
+            || !sameConfig(existing.card.linkedSource, card.linkedSource) || !sameConfig(existing.card.managedSource, card.managedSource)
+            || !sameConfig(existing.card.queryBinding, card.queryBinding)
+            || isWorkerTableProducer(existing.card) !== isWorkerTableProducer(card);
           // Compare against the last persisted card, separately from live runtime edits.
+          // A form-only edit still needs a post-sync notification for strict authoring
+          // guards. Reapply the registered input without awaiting another HTTP fetch.
+          const paramsChanged = !sameConfig(existing.card.params, card.params);
           const definitionChanged = !sameConfig(existing.card.tableDefinition, card.tableDefinition);
           const tableChanged = !sameConfig(existing.card.table, card.table);
           const selectionChanged = !sameConfig(existing.card.tableSelection, card.tableSelection);
@@ -615,17 +845,42 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             ? { ...existing.view.definition, table: definition.table } : existing.view.definition;
           const nextSelection = selectionChanged ? selection : existing.view.selection;
           const modelChanged = !sameConfig(existing.view.definition, nextDefinition) || !sameConfig(existing.view.selection, nextSelection);
-          const runtimeChanged=prune(existing,nextDefinition,sourceChanged);
-          const liveBaseline=resolvePivotParams(validateAnalyticalModel(nextDefinition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
-          const groupsChanged=!sameConfig(existing.groupCandidates,liveBaseline.candidates)||!sameConfig(existing.groupDiagnostics,liveBaseline.diagnostics);
-          existing.groupCandidates=snapshotCandidates(liveBaseline.candidates);existing.groupDiagnostics=liveBaseline.diagnostics;
+          const model=validateAnalyticalModel(nextDefinition.analytical).model;
+          const runtimeChanged=prune(existing,nextDefinition,model,sourceChanged);
+          const liveBaseline=resolvePivotParams(model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
+          // A hidden baseline must remain current for Reset, but only effective
+          // runtime inputs or diagnostics require a new calculated result.
+          const candidatesChanged = !sameConfig(existing.groupCandidates, liveBaseline.candidates);
+          const groupsChanged = !sameConfig(existing.groupDiagnostics, liveBaseline.diagnostics)
+            || (candidatesChanged && !sameConfig(
+              composePivotParams(existing.groupCandidates, existing.runtimeParams),
+              composePivotParams(liveBaseline.candidates, existing.runtimeParams)));
+          if (candidatesChanged) existing.groupCandidates=snapshotCandidates(liveBaseline.candidates);
+          existing.groupDiagnostics=liveBaseline.diagnostics;
+          if (sourceChanged) {
+            const owner = backendRows.get(dashboard.id)?.get(card.id);
+            if (owner) {
+              // The most recent Run owns its result while the user edits a draft.
+              // An incompatible draft waits separately. A new Run retires the old ticket.
+              const runButtonTable = isBackendTable(card) && useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.runButton === true;
+              const keepArmed = runButtonTable && existing.card.widgetId === card.widgetId && existing.card.backendId === card.backendId;
+              // The new hook may already have observed the replacement before sync.
+              if (!runButtonTable || owner.producer?.backendId !== card.backendId || owner.producer.widgetId !== card.widgetId) {
+                owner.armed = undefined;
+              }
+              owner.slots = owner.slots.filter(slot => (keepArmed && slot.request)
+                || sameConfig(slot.configuration, backendConfiguration(card, runtime)));
+            }
+          }
           existing.card = structuredClone(card);
-          if (modelChanged) {
+          const presentationOnly = modelChanged && !sourceChanged && !runtimeChanged && !groupsChanged
+            && updateWidths(runtime, existing, nextDefinition, nextSelection);
+          if (modelChanged && !presentationOnly) {
             existing.view = { ...existing.view, definition: structuredClone(nextDefinition), selection: structuredClone(nextSelection) };
           }
           if(sourceChanged)disposeTemporal(existing);
           if(sourceChanged && existing.managed){disposeNode(existing);existing.executor=undefined;existing.managed=undefined;}
-          if (sourceChanged || modelChanged || runtimeChanged || groupsChanged)
+          if (sourceChanged || paramsChanged || (modelChanged && !presentationOnly) || runtimeChanged || groupsChanged)
             invalidate(runtime, card.id, sourceChanged);
           if (!card.linkedChart && !isLinkedMetricCard(card) && !isWorkerTableProducer(card)) {
             disposeNode(existing);
@@ -655,58 +910,91 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         for (const card of cards)
           void ensure(dashboard.id, card.id);
     },
-    /** A question owns both its rows and receipt. Credentials stay private; consumers see only a numeric revision. */
-    observeBackendQuestion(id:string, question:string, dashboardId?:string, configuration?:unknown[]):BackendRowsRequest {
-      const entry=rowsEntry(id,dashboardId);
-      if(entry.question===question&&entry.request&&sameConfig(entry.request.configuration,configuration))return entry.request;
-      const replaced=entry.question!==undefined||Object.hasOwn(entry,'data');
-      entry.question=question;
-      entry.request={cardId:id,revision:(entry.request?.revision??0)+1,...(dashboardId === undefined ? {} : {dashboardId}),...(configuration === undefined ? {} : {configuration:structuredClone(configuration)})};
-      if(Object.hasOwn(entry,'data')) {
-        delete entry.data;
-        entry.ready=new Promise<void>(resolve=>{entry.resolve=resolve;});
+    /** A new producer may wait for a calendar or refuse validation before any URL is sent. */
+    observeBackendProducer(d: string, card: DashboardCard, backend: BackendConfig | undefined, widget: WidgetDef,
+      initialQuestion?: () => RunQuestion) {
+      const owner = ownerFor(d, card.id);
+      const producer = backendProducer(card, backend, widget);
+      if (!sameConfig(producer, owner.producer)) {
+        const replaced = owner.producer !== undefined;
+        const sameQuestion = owner.producer?.backendId === producer.backendId
+          && owner.producer.widgetId === producer.widgetId && owner.producer.questionIdentity === producer.questionIdentity;
+        owner.producer = producer;
+        if (!sameQuestion) owner.armed = undefined;
+        if (replaced) retireBackendInput(d, card.id, owner);
       }
-      entry.acquisition=undefined;
-      if(replaced)for(const runtime of dashboards.values()) {
-        if(!runtime.nodes.has(id) || dashboardId !== undefined && dashboards.get(dashboardId) !== runtime)continue;
-        invalidate(runtime,id,true);
-        const clear=(target:string,seen=new Set<string>())=>{
-          if(seen.has(target))return;seen.add(target);
-          const node=runtime.nodes.get(target);if(!node)return;
-          node.sourceRevision=undefined;
-          node.view={...node.view,active:undefined,sourceRevision:undefined,ready:undefined,status:'pending',stale:false,error:undefined};
-          for(const child of runtime.nodes.values())if(child.card.linkedSource?.sourceWidgetId===target)clear(child.card.id,seen);
-        };
-        clear(id);
+      return owner.armed ??= initialQuestion?.();
+    },
+    /** A reader can use an existing compatible question without arming one or acquiring rows. */
+    readArmedBackendRequest(d: string, card: DashboardCard, backend: BackendConfig | undefined, widget: WidgetDef) {
+      const owner = backendRows.get(d)?.get(card.id);
+      return owner?.armed && sameConfig(owner.producer, backendProducer(card, backend, widget)) ? owner.armed : undefined;
+    },
+    /** Commit a changed Run-button question even if its GET must wait for a calendar. */
+    replaceArmedBackendRequest(d: string, cardId: string, previous: RunQuestion, next: RunQuestion) {
+      const owner = backendRows.get(d)?.get(cardId);
+      if (owner?.armed !== previous) return false;
+      owner.armed = next;
+      if (owner.slots.some(slot => slot.request)) retireBackendInput(d, cardId, owner);
+      return true;
+    },
+    /** The source card owns the request; consumers only wait for this particular completion. */
+    beginBackendRequest(d: string, card: DashboardCard, scope: SourceGroups | undefined = dashboards.get(d), committedParams?: Record<string,string>): BackendRequest {
+      const owner = ownerFor(d, card.id);
+      const configuration = backendConfiguration(card, scope, committedParams);
+      const entry = rowsEntry(owner, configuration);
+      const request = { dashboardId: d, cardId: card.id };
+      const next = entry.request ? pendingRows(configuration) : entry;
+      // Supersede every earlier request, preserving waiters for an un-run draft.
+      owner.slots = [next, ...owner.slots.filter(slot => slot !== entry && !slot.request)];
+      next.request = request;
+      const runtime = dashboards.get(d), node = runtime?.nodes.get(card.id);
+      if (next !== entry && runtime && node && sameConfig(next.configuration, backendConfiguration(node.card, runtime))) {
+        invalidate(runtime, card.id, true);
+        emit();
+        void ensure(d, card.id);
       }
-      emit();
-      return entry.request;
+      return request;
     },
-    backendWireRevision(d:string,id:string|undefined) {
-      return id&&get(d,id)?(backendRows.get(rowsKey(id,d)) ?? backendRows.get(id))?.request?.revision??0:0;
+    identifyBackendRequest(request: BackendRequest, url: string, headers: Record<string, string>, selector?: string) {
+      const owner = backendRows.get(request.dashboardId)?.get(request.cardId);
+      if (!owner?.slots.some(slot => slot.request === request)) return;
+      // This hook only transports GETs with no body. Full private identity is
+      // available after calendar resolution; renderers receive only a generation.
+      const wire = JSON.stringify([canonicalRequestUrl(url), selector, canonicalHeaders(headers)]);
+      const changed = owner.wire !== undefined && owner.wire !== wire;
+      owner.wire = wire;
+      if (changed) {
+        owner.revision = ++wireRevision;
+        emit();
+      }
     },
-    /** A backend table card's newly fetched rows; a change re-acquires the table. */
-    setBackendRows(d: string, id: string, data: unknown, acquisition?: BackendAcquisition, request?:BackendRowsRequest) {
-      const entry = rowsEntry(id,request?.dashboardId ?? d);
-      if(entry.request!==request || request?.dashboardId !== undefined && request.dashboardId !== d)return;
-      if (request === undefined) backendRows.set(id,entry);
-      if (entry.data === data && entry.acquisition === acquisition) return;
+    backendWireRevision(d: string, id: string | undefined) {
+      return id ? backendRows.get(d)?.get(id)?.revision ?? 0 : 0;
+    },
+    /** Fiscal relabelling may deliver updated rows for the same completed request. */
+    setBackendRows(request: BackendRequest, data: unknown, acquisition?: BackendAcquisition, defaults?: BackendDefaults) {
+      const { dashboardId: d, cardId: id } = request;
+      const entry = backendRows.get(d)?.get(id)?.slots.find(slot => slot.request === request);
+      if (!entry) return;
+      const defaultsSame = sameConfig(entry.spec, defaults?.spec) && sameConfig(entry.pivot, defaults?.pivot) && sameConfig(entry.sorting, defaults?.sorting);
+      if (entry.data === data && entry.acquisition === acquisition && defaultsSame) return;
       const replaced = 'data' in entry;
       entry.data = data;
       entry.acquisition = data instanceof Error ? undefined : acquisition;
-      entry.resolve();
+      entry.spec = defaults?.spec; entry.pivot = defaults?.pivot; entry.sorting = defaults?.sorting;
       const runtime = dashboards.get(d), node = runtime?.nodes.get(id);
-      // A credential-only question change retires activation without a dashboard edit to restart it.
-      if(runtime&&node&&!replaced&&!node.promise&&node.view.status==='pending') {
-        void ensure(d,id);
-        return;
+      if (!defaultsSame && runtime && node && sameConfig(entry.configuration, backendConfiguration(node.card, runtime))) {
+        const rebuilt = buildDefinition(d, node.card);
+        if (!sameConfig(node.view.definition, rebuilt)) node.view = { ...node.view, definition: rebuilt };
       }
-      // A node that failed on the previous rows (too large, fetch error) retries on new ones.
-      if (!replaced || !runtime || !node || (!node.acquired && !node.acquisition && !node.view.error)) return;
+      entry.resolve();
+      if (!replaced || !runtime || !node || !sameConfig(entry.configuration, backendConfiguration(node.card, runtime))) return;
       invalidate(runtime, id, true);
       emit();
       void ensure(d, id);
     },
+    backendSource,
     ensureTable(d: string, id: string) {
       void ensure(d, id);
     },
@@ -733,11 +1021,17 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       if (!node || !runtime)
         return;
       if (durable) node.card = { ...node.card, table: structuredClone(definition.table), tableDefinition: structuredClone(definition), tableSelection: structuredClone(selection) };
-      const runtimeChanged=prune(node,definition);
-      const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,node.card.bindings,runtime.groups,runtime.groupsDisabled);
-      node.groupCandidates=snapshotCandidates(baseline.candidates);node.groupDiagnostics=baseline.diagnostics;
+      const model=validateAnalyticalModel(definition.analytical).model;
+      const runtimeChanged=prune(node,definition,model);
+      const baseline=resolvePivotParams(model,node.card.bindings,runtime.groups,runtime.groupsDisabled);
+      if (!sameConfig(node.groupCandidates, baseline.candidates)) node.groupCandidates=snapshotCandidates(baseline.candidates);
+      node.groupDiagnostics=baseline.diagnostics;
       if (!runtimeChanged && sameConfig(node.view.definition, definition) && sameConfig(node.view.selection, selection)) {
         void ensure(d, id);
+        return;
+      }
+      if (!runtimeChanged && updateWidths(runtime, node, definition, selection)) {
+        emit();
         return;
       }
       node.view = { ...node.view, definition: structuredClone(definition), selection: structuredClone(selection) };
@@ -809,7 +1103,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
           return preview.columns;
         }finally{session.result.dispose();}
       }
-      const source = sourceFor(node,d);
+      const source = sourceFor(node, d);
       if (!source) throw new Error('Source schema unavailable');
       const executor = makeExecutor(id);
       try {
@@ -832,8 +1126,8 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       while(currentId) {
         if(seen.has(currentId))return false;seen.add(currentId);
         const node=runtime.nodes.get(currentId),live=liveCards.find(card=>card.id===currentId);
-        if(!node||!live||!sameConfig(node.card.params,live.params)
-          || !sameConfig(acquisitionConfiguration(node.card,runtime),acquisitionConfiguration(live,liveScope)))return false;
+        if(!node||!live||!sameConfig(node.card.params, live.params)
+          ||!sameConfig(acquisitionConfiguration(node.card, runtime),acquisitionConfiguration(live, liveScope)))return false;
         // Only the coordinator's exact own activation may queue another functional
         // edit over already acquired input. Acquisition and every upstream stay strict.
         const ownRecalculation=currentId===id&&node.view.status==='updating'&&node.acquired&&!node.acquisition
@@ -902,13 +1196,11 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       emit();
     },
     disposeDashboard(d: string) {
-      const prefix = JSON.stringify([d]).slice(0,-1) + ',';
-      for (const [key, entry] of backendRows) if (key.startsWith(prefix)) {
-        backendRows.delete(key);
-        const [, cardId] = JSON.parse(key) as [string,string];
-        if (backendRows.get(cardId) === entry) backendRows.delete(cardId);
-      }
+      // Includes placeholders read before acquisition or for a missing owner.
+      const prefix = JSON.stringify([d]).slice(0, -1) + ',';
+      for (const key of missingViews.keys()) if (key.startsWith(prefix)) missingViews.delete(key);
       const runtime = dashboards.get(d);
+      backendRows.delete(d);
       if (!runtime)
         return;
       dashboards.delete(d);
@@ -917,9 +1209,6 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         node.acquisition?.controller.abort();
         node.acquisition = undefined;
         disposeNode(node);
-        const entry=backendRows.get(rowsKey(node.card.id,d));
-        backendRows.delete(rowsKey(node.card.id,d));
-        if (entry && backendRows.get(node.card.id) === entry) backendRows.delete(node.card.id);
       }
       runtime.nodes.clear();
       runtime.seen.clear();
@@ -948,14 +1237,14 @@ export const tableExecutionStore = createTableExecutionStore({
       const state=useBackendsStore.getState(),backend=state.backends.find(b=>b.id===card.backendId);
       if(!backend||state.services[backend.id]!=='TemporalDB')throw new Error(backend&&(state.statuses[backend.id]??'unknown')==='unknown'?'Waiting for backend discovery or startup credentials…':'TemporalDB source unavailable; reconnect the original service');
       return createTemporalClient(backend);
-    }, source: (card,dashboardId,scope) => card.widgetId === LOCAL_TABLE_ID && !card.linkedSource ? { async acquire(signal) {
+    }, source: (card) => card.widgetId === LOCAL_TABLE_ID && !card.linkedSource ? { async acquire(signal) {
       const bytes = await readLocalFile(card.params.file);
       if (signal.aborted)
         throw new DOMException('Aborted', 'AbortError');
       const backendId = card.params.fiscalYearEndBackend;
       const backend = backendId ? useBackendsStore.getState().backends.find(b => b.id === backendId) : undefined;
       return { kind: 'file', name: card.params.file, bytes, ...(backend ? { yearEnds: (symbols: string[]) => statementYearEnds(backend, symbols) } : {}) };
-    } } : isBackendTable(card) ? backendTableSource(card,dashboardId,scope) : undefined });
+    } } : undefined });
 onTemporalScopeChange(() => {
   useSharedQueryLibraryStore.getState().clear();
   tableExecutionStore.clearTemporalResults();

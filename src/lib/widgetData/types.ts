@@ -1,11 +1,12 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { RecipeOptions } from './chartRecipes/types';
-export type LinkedPresentation = 'table' | 'chart' | 'metric';
 
 import type { CellFormat } from "../format";
 import type { Row } from "../tableColumns";
 import type { AggName, Bucket, ColumnSpec } from "../types";
+import type { RecipeOptions } from "./chartRecipes/types";
+
+export type LinkedPresentation = "table" | "chart" | "metric";
 
 /** Structural group metadata preserves the source field and typed member value. */
 export type DatasetGroupMember = {

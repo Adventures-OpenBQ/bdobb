@@ -38,3 +38,28 @@ test("an unset SSRM_ROUTES_JSON admits the vendored list; a set one still wins",
   assert.deepEqual(readConfig(unset).ssrmRoutes, routes);
   assert.deepEqual(readConfig({ ...env, SSRM_ROUTES_JSON: "[]" }).ssrmRoutes, []);
 });
+
+test("the paired stack's default SSRM contract admits current paths and refuses retired paths", () => {
+  const unset = { ...env };
+  delete unset.SSRM_ROUTES_JSON;
+  const config = readConfig(unset);
+  const expected = [
+    ["/api/api/v1/commodity/petroleum_status_report/ssrm", true],
+    ["/api/api/v1/economy/shipping/chokepoint_volume/ssrm", true],
+    ["/api/api/v1/fixedincome/corporate/bond_prices/ssrm", true],
+    ["/api/api/v1/eia/petroleum_status_report/ssrm", false],
+    ["/api/api/v1/imf/chokepoint_volume/ssrm", false],
+    ["/api/api/v1/finra/fixedincome/bond_prices/ssrm", false],
+    ["/api/api/v1/tmx/fixedincome/prices/ssrm", false],
+  ];
+  const actual = expected.map(([path]) => [
+    path,
+    Boolean(tableRoute(new URL(path, "https://example.com"), "POST", config)),
+  ]);
+  assert.deepEqual(actual, expected);
+  for (const provider of ["finra", "tmx"]) {
+    const url = new URL("/api/api/v1/fixedincome/corporate/bond_prices/ssrm", "https://example.com");
+    url.searchParams.set("provider", provider);
+    assert.ok(tableRoute(url, "POST", config), provider);
+  }
+});

@@ -65,6 +65,10 @@ import type { ResolveContext } from "../../lib/dateExpressions";
 import { filterDateContext, resolveDateFilters } from "../../lib/dateFilters";
 import { tableCellValue, tableDateDay } from "../../lib/tableFiltering";
 
+// Keep layout input separate from its measured output: fractional transforms
+// can round a measured width down on every pass and create a render loop.
+const SELECTION_GUTTER_WIDTH = 32;
+
 /**
  * Shallow. `b` is always the null-prototype map built below, so a field named
  * "toString" reads as undefined rather than as an inherited function.
@@ -342,6 +346,7 @@ const PlainTable = memo(function PlainTable({
   columns: string[];
 }) {
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
+  const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   return (
     <div className="table-scroll">
       {/* `plain` only turns off what the toolkit's header offers -- the
@@ -370,6 +375,9 @@ const PlainTable = memo(function PlainTable({
                     Object.hasOwn(row, field) ? row[field] : undefined,
                     field,
                     maxDecimalPlaces,
+                    undefined,
+                    undefined,
+                    defaultCurrency,
                   )}
                 </td>
               ))}
@@ -445,6 +453,7 @@ type CellMeta = {
   column: TableColumn;
   name: string;
   maxDecimalPlaces: number;
+  defaultCurrency: string;
   rowMeta?: readonly PivotRowMeta[];
   rowFormats?: ExecutionTableView["rowFormats"];
 };
@@ -456,7 +465,7 @@ type CellMeta = {
  * Everything it needs that changes travels through `columnDef.meta`.
  */
 function TableCell(ctx: CellContext<Row, unknown>) {
-  const { column, name, maxDecimalPlaces, rowMeta, rowFormats } = ctx.column.columnDef.meta as CellMeta;
+  const { column, name, maxDecimalPlaces, defaultCurrency, rowMeta, rowFormats } = ctx.column.columnDef.meta as CellMeta;
   const value = ctx.getValue();
   // A pivot's group (or total) row: its cells are aggregates, not a real row's
   // values. An ABSENT value is a column with no aggregation yet (or a
@@ -496,7 +505,7 @@ function TableCell(ctx: CellContext<Row, unknown>) {
       />
     );
   }
-  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format);
+  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format, defaultCurrency);
   const titled = column.renderFn.includes("titleCase") ? titleCase(text) : text;
   // A percent companion decorates the value rather than replacing it, so
   // `change` reads "1.24 (3.40%)" in one cell. The row holds a fraction
@@ -811,6 +820,7 @@ function VirtualTable({
   // What the table filters by; the boxes show (and edits patch) the stored ones.
   const appliedFilters = useResolvedFilters(columnFilters, rows, dateContext);
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
+  const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   /**
    * The field a header drag started on. Kept here as well as on the event
    * because dataTransfer.getData() is not readable during dragover, which is
@@ -873,7 +883,8 @@ function VirtualTable({
   /** The sort table-core sees: the card's, less any entry naming a column not here. See useKnownSorting. */
   const sorting = useKnownSorting(tableState.sorting ?? NO_SORTING, byField);
   /** A split replaces the source columns outright; the filter row has nothing to line up with. */
-  const hasSplit = columns.some(c => (c.groupPath?.length ?? 0) > 0);
+  // A split leaf carries `source`; a static group (declared column) does not.
+  const hasSplit = columns.some(c => (c.groupPath?.length ?? 0) > 0 && c.source !== undefined);
 
   // showCellChange: flash a cell when its value changes, coloured by the sign
   // of the column's colorValueKey field, then clear it after the animation so
@@ -1079,15 +1090,17 @@ function VirtualTable({
               column,
               name: column.source ?? column.field,
               maxDecimalPlaces,
+              defaultCurrency,
               rowMeta: pivotResult?.meta,
               rowFormats: execution?.rowFormats,
             } satisfies CellMeta,
             cell: TableCell,
           };
-          return { def, path: column.groupPath ?? [] };
+          // A split's headers replace any static group path (worker path keeps declared columns' paths).
+          return { def, path: hasSplit && column.source === undefined ? [] : column.groupPath ?? [] };
         }),
       ),
-    [columns, filterKinds, maxDecimalPlaces, sorting, pivotResult, execution?.rowFormats],
+    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting, pivotResult, execution?.rowFormats, hasSplit],
   );
 
   const selectionRows = new Map(execution?.selection?.rows.map(row => [row.rowId, row]));
@@ -1155,6 +1168,17 @@ function VirtualTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const totalScrollRef = useRef<HTMLDivElement>(null);
   const modelRows = table.getRowModel().rows;
+  const executionMode = execution !== undefined;
+  const executionRows = useMemo(() => {
+    if (!executionMode) return undefined;
+    const index = new Map<string, (typeof modelRows)[number]>();
+    // Keep the old first-match semantics, including overlapping deliveries and
+    // arbitrary string IDs. The index lives only with this loaded row model.
+    for (const row of modelRows) {
+      if (!index.has(row.id)) index.set(row.id, row);
+    }
+    return index;
+  }, [modelRows, executionMode]);
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
     count: execution?.count ?? modelRows.length,
     getScrollElement: () => scrollRef.current,
@@ -1176,7 +1200,7 @@ function VirtualTable({
   /** field -> its sticky offset, in px, or empty when nothing was measurable. */
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const [totalWidths, setTotalWidths] = useState<Record<string, number>>(() => Object.create(null));
-  const [totalGutterWidth,setTotalGutterWidth]=useState(32);
+  const [totalGutterWidth,setTotalGutterWidth]=useState(SELECTION_GUTTER_WIDTH);
   const workerBacked = execution !== undefined;
   const [offscreenColumns, setOffscreenColumns] = useState(0);
   const measureOverflow = useCallback(() => {
@@ -1392,11 +1416,11 @@ function VirtualTable({
       </div> : null}
       {/* As wide as its columns (bdobb#10): widths are exact, a wide table
           scrolls in .table-scroll, a narrow one leaves space on the right. */}
-      <table className={`widget-table sized${execution?.statement ? " statement-model" : ""}`} ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? totalGutterWidth : 0) }}>
+      <table className={`widget-table sized${execution?.statement ? " statement-model" : ""}`} ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? SELECTION_GUTTER_WIDTH : 0) }}>
         {/* Fixed layout takes widths from the first row, which in a pivoted
             table is the group header row; the columns carry the leaf widths. */}
         <colgroup>
-          {execution?.selection ? <col style={{ width: totalGutterWidth }} /> : null}
+          {execution?.selection ? <col style={{ width: SELECTION_GUTTER_WIDTH }} /> : null}
           {leafHeaders.map((h) => (
             <col
               key={h.id}
@@ -1636,7 +1660,7 @@ function VirtualTable({
           ) : null}
           {virtualItems.map((item) => {
             const slot = execution?.slot(item.index);
-            const row = execution ? modelRows.find(r => r.id === slot?.rowId) : modelRows[item.index];
+            const row = execution ? (slot?.rowId === undefined ? undefined : executionRows?.get(slot.rowId)) : modelRows[item.index];
             if (!row) return <tr key={`loading-${item.index}`} data-index={item.index}><td colSpan={columnCount}>Loading rows…</td></tr>;
             // Manual sorting: table-core keeps the engine's order, and row.index
             // is the position in `rows`, i.e. in the engine's parallel `meta`.
@@ -1797,7 +1821,7 @@ function VirtualTable({
       <div className="table-total-scroll" ref={totalScrollRef}><table className="widget-table" style={{ width: leafHeaders.reduce((n,{column})=>n+(totalWidths[column.id]??column.getSize()),execution.selection?(totalGutterWidth):0) }}>
         <TotalRows columns={leafHeaders.map(({column}) => ({id:column.id,label:byField.get(column.id)?.header??column.id,pin:column.getIsPinned(),style:{width:totalWidths[column.id]??column.getSize(),minWidth:totalWidths[column.id]??column.getSize(),maxWidth:totalWidths[column.id]??column.getSize(),...pinStyle(column)}}))}
           values={execution.totals} cellErrors={execution.totalErrors} empty={execution.totalsEmpty} label={execution.totalLabel}
-          selectionGutter={!!execution.selection} selectionGutterWidth={totalGutterWidth} format={(value,id)=>formatCell(value,id,maxDecimalPlaces,undefined,byField.get(id)?.format)} />
+          selectionGutter={!!execution.selection} selectionGutterWidth={totalGutterWidth} format={(value,id)=>formatCell(value,id,maxDecimalPlaces,undefined,byField.get(id)?.format,defaultCurrency)} />
       </table></div>
     </div> : null}
     </div>

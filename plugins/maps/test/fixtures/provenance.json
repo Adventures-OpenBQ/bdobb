@@ -1,0 +1,24 @@
+{
+  "repository": "https://github.com/openbq-org/backends-for-openbb",
+  "commit": "f4feda902a60df9ef8b89ba8304d9bedcdbcb713",
+  "license": "MIT",
+  "description": "Synthetic map fixture responses only, captured from existing owned updated reference container; no provider credentials or calls.",
+  "cases": 59,
+  "widget_ids": [
+    "maps_density",
+    "maps_file",
+    "maps_flows",
+    "maps_footprints",
+    "maps_group_map",
+    "maps_layers",
+    "maps_marks",
+    "maps_points",
+    "maps_regions",
+    "maps_sources",
+    "maps_time"
+  ],
+  "sha256": "2410042ee61facf606bbcdeb3363f1eb6e77cfcefc2686278b0e2d8c2b8e81e9",
+  "dynamic_option_endpoints": [
+    "/maps_state_options"
+  ]
+}

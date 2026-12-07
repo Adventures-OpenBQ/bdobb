@@ -142,3 +142,20 @@ test("saveBinaryFile does not touch the DOM outside browser mode", async () => {
   await saveBinaryFile("chart.png", "chart.png", new Uint8Array([1]), "png");
   expect(create).not.toHaveBeenCalledWith("a");
 });
+
+test("downloads binary plugin exports in browser mode", async () => {
+  vi.stubEnv("MODE", "browser");
+  save.mockResolvedValue("/tmp/plugin-export.csv");
+  const click = vi.fn();
+  const anchor = { href: "", download: "", click, remove: vi.fn() } as unknown as HTMLAnchorElement;
+  vi.spyOn(document, "createElement").mockReturnValue(anchor);
+  vi.spyOn(document.body, "append").mockImplementation(() => undefined as never);
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:plugin-export");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+  const bytes = new Uint8Array([65, 44, 66]);
+  await expect(saveBinaryFile("plugin-export.csv", "CSV", bytes, "csv")).resolves.toBe(true);
+  expect(writeFile).toHaveBeenCalledWith("/tmp/plugin-export.csv", bytes, undefined);
+  expect(anchor.download).toBe("plugin-export.csv");
+  expect(anchor.href).toBe("blob:plugin-export");
+  expect(click).toHaveBeenCalledOnce();
+});

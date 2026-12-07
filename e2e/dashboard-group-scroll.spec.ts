@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test } from "@playwright/test";
-import { dashboardSeed, MOCK_URL, seedApp } from "./fixtures";
+import { MOCK_URL, dashboardSeed, seedApp } from "./fixtures";
 
 test.use({ browserName: process.env.HEADER_WEBKIT ? "webkit" : "chromium" });
 

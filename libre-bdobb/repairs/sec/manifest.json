@@ -1,0 +1,18 @@
+{
+  "openbb_sec/assets/sec_sic_snapshot.json": {
+    "before": null,
+    "after": "15703f9189815a3671f4ab50f54a7a2d3fa62fc5071c7b409dd9a75711c3a7d5"
+  },
+  "openbb_sec/models/institutions_search.py": {
+    "before": "7b956df6e68ad218c6ad64fc12e93795461ae603d058386feea8242dd6f78fb5",
+    "after": "d33ec06871a9ad79f7af2b8fe002b441e3a240a391d8c321b0a50f7dc15ea31d"
+  },
+  "openbb_sec/models/sic_search.py": {
+    "before": "22e4853050d815dc57db09081561a883b651ee7eb02872d95f7ab7b3c43bc96e",
+    "after": "14d6ac49f428860857e2328bcc17446ddbb85e72a45adc3e74814b35bdb33f90"
+  },
+  "openbb_sec/utils/helpers.py": {
+    "before": "1cbea71a042a06cb026444e0b58cee929e780d613dbca437b7d28627c0f9bdcd",
+    "after": "a77f3dae7a5ee5d2e15a1062f492287da294b702abc16b736b01dd6e1457a511"
+  }
+}

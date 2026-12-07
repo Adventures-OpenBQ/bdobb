@@ -1,0 +1,27 @@
+{
+  "name": "@bdobb/maps-addin",
+  "version": "0.2.3",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.34.4",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tmcw/togeojson": "7.1.4",
+    "fflate": "0.8.3",
+    "maplibre-gl": "6.20.0",
+    "proj4": "2.23.0",
+    "shpjs": "6.2.0"
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "26.11.0",
+    "esbuild": "0.25.12",
+    "sane-topojson": "4.0.0",
+    "topojson-client": "3.1.0",
+    "typescript": "5.9.3",
+    "us-atlas": "3.0.1"
+  }
+}

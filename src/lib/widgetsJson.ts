@@ -1,15 +1,16 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { AG_GRID_TYPES } from "./builtins";
 import { calendarSpelling } from "./calendars/catalogue";
 import { parseCron } from "./cron";
 import { isRangeType } from "./dateExpressions";
 import { asRecord, isRecord } from "./isRecord";
 import { toAggregationHint } from "./aggregationHint";
-import { getPluginVizTypes } from "./plugins/registry";
 import { safeUrl } from "./safeUrl";
 import { logOnce } from "./logger";
 import { parseFyEndMonth } from "./periods";
+import { RENDERED_TYPES } from "./widgetTypes";
 import { AGG_NAMES, BUCKETS, UDF_COLOR_KEYS } from "./types";
 import type {
   CandleColors,
@@ -301,7 +302,7 @@ function toParams(
   return { params, dropped: total - parsed.length, wrongShape: false, shadowed };
 }
 
-const CELL_DATA_TYPES = new Set(["text", "number", "boolean", "date", "dateString", "object"]);
+export const CELL_DATA_TYPES = new Set(["text", "number", "boolean", "date", "dateString", "object"]);
 
 const FORMATTER_FNS = new Set([
   "int",
@@ -403,7 +404,7 @@ function toTable(data: Record<string, unknown> | undefined): TableSpec | undefin
  *
  * `enabled` defaults to true: an author who wrote a preset meant it to show.
  */
-function toPivot(data: Record<string, unknown> | undefined): PivotConfig | undefined {
+export function toPivot(data: Record<string, unknown> | undefined): PivotConfig | undefined {
   const table = isRecord(data?.table) ? data.table : null;
   const raw = table && Object.hasOwn(table, "pivot") && isRecord(table.pivot) ? table.pivot : null;
   if (!raw) return undefined;
@@ -587,6 +588,7 @@ export function normalizeWidgets(
     }
 
     const data = asRecord(w.data);
+    const type = str(w.type, "table");
     const { params, dropped, wrongShape, shadowed } = toParams(w.params);
     if (wrongShape) issues.push({ id, reason: "params is not an array; all params dropped" });
     else if (dropped > 0) issues.push({ id, reason: `${dropped} malformed params dropped` });
@@ -628,8 +630,7 @@ export function normalizeWidgets(
       backendId,
       name: str(w.name, id),
       description: str(w.description, ""),
-      // query_data is self-acquiring through the temporal SourceAdapter, like local_table.
-      type: str(w.type, "table"),
+      type,
       provider: typeof w.provider === "string" ? w.provider : undefined,
       protocolVersion: typeof w.protocolVersion === "number" ? w.protocolVersion : undefined,
       ssrm: toSsrmCapabilities(w.ssrm),
@@ -649,7 +650,11 @@ export function normalizeWidgets(
       ...(pivot ? { pivot } : {}),
       chartView: toChartView(data),
       udfChart: w.type === "advanced_charting" ? toUdfChart(data) : undefined,
-      pluginData: data && getPluginVizTypes().has(str(w.type, "")) ? data : undefined,
+      // The two AG types keep their raw `data` block for the render-time
+      // translator; every other widget has its `data` parsed above and drops
+      // the rest (mirrors the udfChart gate).
+      agGridData: AG_GRID_TYPES.has(str(w.type, "table")) ? data : undefined,
+      pluginData: data && !RENDERED_TYPES.has(type) ? data : undefined,
       source: toStringArray(w.source),
       // safeUrl is the app's http/https boundary; anything else is dropped.
       imgUrl: typeof w.imgUrl === "string" ? (safeUrl(w.imgUrl) ?? undefined) : undefined,

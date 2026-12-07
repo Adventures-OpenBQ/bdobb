@@ -8,13 +8,13 @@
 
 **Tech Stack:** Rust/TypeScript/React Tauri host (TS plugin host under `src/lib/plugins`), React/TS widget (vite), FastAPI/Python chart server, Node (ESM) funnel gateway, GitHub Actions (new, in the widget repo), FINOS `scripts.plugin_check` (pydantic/defusedxml/jsonschema/httpx).
 
-**Spec:** `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts/docs/superpowers/specs/2026-12-04-finos-valid-arts-charts-design.md`
+**Spec:** `~/Developer/openbq-bdobb-main-arts-charts/docs/superpowers/specs/2026-12-04-finos-valid-arts-charts-design.md`
 
 **Repos (every file path below is prefixed with one of these):**
-- **HOST** = `/Users/artcashin/Developer/openbq-bdobb-main-arts-charts` — branch `claude/main-arts-charts-widget` (AGPL Tauri app; plugin host in `src/lib/plugins`).
-- **WIDGET** = `/Users/artcashin/Developer/arts-charts-optional-plugin` — branch `codex/optional-arts-charts-plugin` (BUSL-1.1; widget in `client/`, chart server in `server/`).
-- **STACK** = `/Users/artcashin/Developer/openbq-docker-main-arts-charts` — branch `claude/main-arts-charts-backend` (gateway `funnel-gateway/`; vendors the chart server at `v12/arts-charts/source`).
-- **FINOS** = `/Users/artcashin/Developer/_builds/finos-workspace-ref` — read-only, pinned at `688a52d` (authoritative contract; never edited).
+- **HOST** = `~/Developer/openbq-bdobb-main-arts-charts` — branch `claude/main-arts-charts-widget` (AGPL Tauri app; plugin host in `src/lib/plugins`).
+- **WIDGET** = `~/Developer/arts-charts-optional-plugin` — branch `codex/optional-arts-charts-plugin` (BUSL-1.1; widget in `client/`, chart server in `server/`).
+- **STACK** = `~/Developer/openbq-docker-main-arts-charts` — branch `claude/main-arts-charts-backend` (gateway `funnel-gateway/`; vendors the chart server at `v12/arts-charts/source`).
+- **FINOS** = `~/Developer/_builds/finos-workspace-ref` — read-only, pinned at `688a52d` (authoritative contract; never edited).
 
 ## Global Constraints
 
@@ -174,7 +174,7 @@ Five inputs the spec implies but that no happy-path test exercises, most likely 
 **Interfaces:**
 - Consumes: the WIDGET chart server at the commit produced by Tasks 1–3 (the server changes must be committed in WIDGET first).
 
-- [ ] **Step 1: Re-vendor** at the new WIDGET commit (from `STACK`): `uv run --no-project --python 3.12 python v12/arts-charts/vendor.py --repo /Users/artcashin/Developer/arts-charts-optional-plugin --commit <sha>`. (`vendor.py` excludes tests and `*.test.ts(x)`; it records `source_commit` and `source_tree_sha256` in `v12/arts-charts.lock.json`.)
+- [ ] **Step 1: Re-vendor** at the new WIDGET commit (from `STACK`): `uv run --no-project --python 3.12 python v12/arts-charts/vendor.py --repo ~/Developer/arts-charts-optional-plugin --commit <sha>`. (`vendor.py` excludes tests and `*.test.ts(x)`; it records `source_commit` and `source_tree_sha256` in `v12/arts-charts.lock.json`.)
 - [ ] **Step 2: Verify** the vendored tree builds / `python v12/verify/verify_charts.py` (or the repo's documented chart verification) passes; confirm `v12/arts-charts.lock.json` names the new commit.
 - [ ] **Step 3: Commit** (`chore(stack): re-vendor arts-charts at <sha>`). If any new file must enter `security/reviewed-fixtures.json`, **stop and ask the user** (Global Constraints).
 

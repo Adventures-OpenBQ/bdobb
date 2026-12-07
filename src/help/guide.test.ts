@@ -14,8 +14,8 @@ describe("the help guide", () => {
     const slugs = GUIDE_SECTIONS.flatMap((s) => s.pages.map((p) => p.slug));
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(slugs).toEqual(GUIDE_PAGES.map((p) => p.slug));
-    // Added v4 Calendar and v5 Workspace/Statement pages, v6's three Rita/AI pages, v7's two iPad pages, and v8's News and Locked and Pinned Widgets pages, are deliberate. v10 adds the kdb+ Tick Cache page; v11 adds TemporalDB Shared Queries. v11 also adds the TemporalDB Explorer and the ODP field to widget walkthrough, and v4's Linked Widgets page is carried forward.
-    expect(GUIDE_PAGES).toHaveLength(49);
+    // Added v4 Calendar and v5 Workspace/Statement pages, v6's three Rita/AI pages, v7's two iPad pages, and v8's News, Locked and Pinned Widgets and Picture in Picture pages, are deliberate; so is v4's Linked Widgets page.
+    expect(GUIDE_PAGES).toHaveLength(50); // Includes main TemporalDB, query source and table feeds pages.
   });
 
   it("gives every page a title from its own H1, with the frontmatter gone", () => {
@@ -294,19 +294,20 @@ describe("v8 guide pages", () => {
     for (const s of ["**Pin widget ▸**", "**Settings ▸ Locked Widgets**", "**OK**", "**Cancel**", "/pro/dash/sync/system/docks", "**Replace**", "**Keep mine**", "no shared example dashboard carries locked widgets", "`pin_card`"]) {
       expect(body).toContain(s);
     }
+    for (const s of ["**See-through where empty**", "under the tab bar", "while a workspace is shown"]) expect(body).toContain(s);
   });
   it("lists Live TV under Widgets and covers turning it on, connecting and off-air", () => {
     const widgets = GUIDE_SECTIONS.find((s) => s.title === "Widgets");
     expect(widgets?.pages.map((p) => p.slug)).toContain(`${GUIDE_PREFIX}live-tv`);
     const body = page("live-tv");
-    for (const s of ["`live_tv:`", "`rss-ticker-config/config.yaml`", "8088", "**Channel**", "*Select a video in the widget's parameters.*", "`127.0.0.1`"]) expect(body).toContain(s);
+    for (const s of ["`live_tv:`", "`rss-ticker-config/config.yaml`", "8088", "**Channel**", "*No video is currently available for the selected source.*", "`127.0.0.1`"]) expect(body).toContain(s);
   });
   it("lists pin_card among Rita's tools", () => {
     expect(page("rita-ai-agent-setup")).toContain("| `pin_card` |");
   });
-  it("describes openbq-docker v8's web profile and the vendoring source", () => {
+  it("describes the paired openbq-docker web profile and the vendoring source", () => {
     const stack = page("openbq-docker-stack");
-    for (const s of ["openbq-docker v8.0.0", "`web` compose profile", "funnel-gateway", "rss-ticker", "**`/api`**", "**`/news`**", "**`/state`**", "no `/ai`", "`OPENBQ_DOCKER_DIR`", "`openbqDocker`"]) {
+    for (const s of ["openbq-docker v10.0.0", "`web` compose profile", "funnel-gateway", "rss-ticker", "**`/api`**", "**`/news`**", "**`/state`**", "**`/grid`**", "`OPENBQ_DOCKER_DIR`", "`openbqDocker`"]) {
       expect(stack).toContain(s);
     }
     expect(stack).toContain("`docker compose up -d rss-ticker`");
@@ -315,7 +316,13 @@ describe("v8 guide pages", () => {
     expect(page("about-this-guide")).toContain("`scripts/gateway-vendor.mjs`");
     expect(page("about-this-guide")).not.toContain("There is no news wire");
     const preview = page("web-preview");
-    expect(preview).toContain("openbq-docker v8.0.0");
+    expect(preview).toContain("openbq-docker v10.0.0");
+    for (const guide of [stack, preview]) {
+      expect(guide).toContain("The paired gateway has no `/ai` or `/mcp` routes.");
+      expect(guide).toContain("private Tailscale endpoints");
+      expect(guide).not.toContain("PREVIEW_RITA=true");
+      expect(guide).not.toContain("PREVIEW_MCP=true");
+    }
     expect(preview).not.toContain("no socket route yet");
     expect(preview).not.toContain("exactly one origin");
     expect(preview).not.toContain("openbb-api");
@@ -368,6 +375,83 @@ describe("the v9 EODHD guide page", () => {
   });
 });
 
+describe("the Picture in Picture page", () => {
+  it("is listed under Widgets and states what the card says and needs on each platform", () => {
+    const widgets = GUIDE_SECTIONS.find((s) => s.title === "Widgets");
+    expect(widgets?.pages.map((p) => p.slug)).toContain(`${GUIDE_PREFIX}picture-in-picture`);
+    const body = GUIDE_PAGES.find((p) => p.slug === `${GUIDE_PREFIX}picture-in-picture`)!.body;
+    for (const s of [
+      "**Picture in Picture**",
+      "`Picture in Picture`",
+      "**Accessibility**",
+      "**Source tab title contains**",
+      "**Volume slider label**",
+      "`Volume Level`",
+      "*Pop the video out in Chrome*",
+      "*Park a picture-in-picture video here*",
+      "*Available in the macOS desktop app*",
+    ]) expect(body).toContain(s);
+    const manual = TOPICS.find((t) => t.slug === "built-in-widgets")!.body;
+    expect(manual).toContain("## Picture in Picture");
+  });
+});
+
+describe("the TemporalDB Explorer", () => {
+  const page = (slug: string) => GUIDE_PAGES.find((p) => p.slug === `${GUIDE_PREFIX}${slug}`)!.body;
+  it("names the card, panes, both modes, the actions and the coverage caveat", () => {
+    const body = page("temporaldb-explorer");
+    for (const s of ["**Open explorer**", "**Load more**", "**Schema**", "**Coverage**", "`unknown`", "Gold has no identity coverage",
+      "**Dataset**", "**SQL**", "**Add as source**", "`$name`", "**Validate**", "**Save to library**", "**Run**", "**Open as query widget**", "request ID"]) {
+      expect(body).toContain(s);
+    }
+  });
+  it("names the uncheckable schema types and profiles only the preview page", () => {
+    const body = page("temporaldb-explorer");
+    for (const s of ["column type TemporalDB cannot check", "such a query runs without a schema expectation", "the query keeps no schema expectation",
+      "**Column profile**", "*Not profiled. Run a saved revision to profile this page.*", "**1,000+**", "It is exact over that preview page only, not over the accepted cache."]) {
+      expect(body).toContain(s);
+    }
+  });
+  it("is linked from Shared Queries and lists the TemporalDB example", () => {
+    expect(page("temporaldb-queries")).toContain("(#guide/temporaldb-explorer)");
+    const examples = page("example-dashboards");
+    for (const s of ["## Example Dashboard - Version 11.0.0 - TemporalDB", "`temporaldb_explorer`", "`temporaldb-examples`", "11.0.0 or later"]) expect(examples).toContain(s);
+    // An execution with no accepted inputs is an error, never an empty table.
+    expect(examples).toContain("*accepted cached inputs unavailable*");
+    expect(examples).not.toContain("stay empty");
+  });
+});
+
+// Recovered named main/V10 regression cases; identical existing tests are reused.
+import { describe as retainedMainSuite } from "vitest";
+retainedMainSuite("Preserved walk-public/main feature regressions", () => {
+
+describe("v8 guide pages", () => {
+  const page = (slug: string) => GUIDE_PAGES.find((p) => p.slug === `${GUIDE_PREFIX}${slug}`)?.body ?? "";
+
+
+
+
+
+  it("describes openbq-docker v8's web profile and the vendoring source", () => {
+    const stack = page("openbq-docker-stack");
+    for (const s of ["openbq-docker v8.0.0", "`web` compose profile", "funnel-gateway", "rss-ticker", "**`/api`**", "**`/news`**", "**`/state`**", "no `/ai`", "`OPENBQ_DOCKER_DIR`", "`openbqDocker`"]) {
+      expect(stack).toContain(s);
+    }
+    expect(stack).toContain("`docker compose up -d rss-ticker`");
+    expect(stack).toContain("`serve-v3-keys.json`");
+    expect(stack).toContain("**`/ref`**");
+    expect(page("about-this-guide")).toContain("`scripts/gateway-vendor.mjs`");
+    expect(page("about-this-guide")).not.toContain("There is no news wire");
+    const preview = page("web-preview");
+    expect(preview).toContain("openbq-docker v8.0.0");
+    expect(preview).not.toContain("no socket route yet");
+    expect(preview).not.toContain("exactly one origin");
+    expect(preview).not.toContain("openbb-api");
+  });
+
+});
+
 describe("the v10 live grid in the guide", () => {
   const page = (slug: string) => GUIDE_PAGES.find((p) => p.slug === `${GUIDE_PREFIX}${slug}`)!.body;
   it("Tables documents the live grid and the three new declarations as this line behaves", () => {
@@ -417,29 +501,4 @@ describe("the v10 live grid in the guide", () => {
     }
   });
 });
-
-describe("the TemporalDB Explorer", () => {
-  const page = (slug: string) => GUIDE_PAGES.find((p) => p.slug === `${GUIDE_PREFIX}${slug}`)!.body;
-  it("names the card, panes, both modes, the actions and the coverage caveat", () => {
-    const body = page("temporaldb-explorer");
-    for (const s of ["**Open explorer**", "**Load more**", "**Schema**", "**Coverage**", "`unknown`", "Gold has no identity coverage",
-      "**Dataset**", "**SQL**", "**Add as source**", "`$name`", "**Validate**", "**Save to library**", "**Run**", "**Open as query widget**", "request ID"]) {
-      expect(body).toContain(s);
-    }
-  });
-  it("names the uncheckable schema types and profiles only the preview page", () => {
-    const body = page("temporaldb-explorer");
-    for (const s of ["column type TemporalDB cannot check", "such a query runs without a schema expectation", "the query keeps no schema expectation",
-      "**Column profile**", "*Not profiled. Run a saved revision to profile this page.*", "**1,000+**", "It is exact over that preview page only, not over the accepted cache."]) {
-      expect(body).toContain(s);
-    }
-  });
-  it("is linked from Shared Queries and lists the TemporalDB example", () => {
-    expect(page("temporaldb-queries")).toContain("(#guide/temporaldb-explorer)");
-    const examples = page("example-dashboards");
-    for (const s of ["## Example Dashboard - Version 11.0.0 - TemporalDB", "`temporaldb_explorer`", "`temporaldb-examples`", "11.0.0 or later"]) expect(examples).toContain(s);
-    // An execution with no accepted inputs is an error, never an empty table.
-    expect(examples).toContain("*accepted cached inputs unavailable*");
-    expect(examples).not.toContain("stay empty");
-  });
 });

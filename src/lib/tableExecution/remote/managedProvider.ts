@@ -36,7 +36,7 @@ function parseCapabilities(raw:unknown):ProviderCapabilities {
  const c=object(raw);
  const list=(key:string,allowed:readonly unknown[])=>{if(!Array.isArray(c[key])||(c[key] as unknown[]).some(x=>!allowed.includes(x)))invalid('Malformed managed capabilities');};
  list('protocolVersions',[1]);list('definitionVersions',[1,2]);list('aggregations',AGG_NAMES);list('formulaFunctions',[...AGG_NAMES,'IF','LN','SQRT']);
- list('features',['grouping','splits','sourceFormulas','aggregateFormulas','memberScope','runtimeParams','checklists','resultFilters','statement','preview','bindFormula','memberDomain','columnProfile','chart','export']);
+ list('features',['grouping','splits','sourceFormulas','aggregateFormulas','memberScope','runtimeParams','checklists','resultFilters','statement','preview','bindFormula','memberDomain','columnProfile','chart','export','sourceExport']);
  for(const name of ['fiscal','inspection','selection','identityWitness','remoteAcquisition'])if(typeof c[name]!=='boolean')invalid('Malformed managed capabilities');
  if(c.linkedDerivation!==undefined&&typeof c.linkedDerivation!=='boolean')invalid('Malformed managed capabilities');
  if(c.safeExactCountAdmission!==undefined&&typeof c.safeExactCountAdmission!=='boolean')invalid('Malformed managed capabilities');
@@ -149,9 +149,9 @@ export function createManagedProvider(config:RemoteProviderConfig):ExecutionProv
    async bindFormula(revision,query,signal){inert(query);requireFeature(capabilities,'bindFormula');capabilityPreflight(capabilities,query.definition,{kind:'none'});return await sourceRead(revision,{...query,kind:'bindFormula'},signal) as Awaited<ReturnType<NonNullable<ProviderResultExecutor['bindFormula']>>>;},
    async memberDomain(revision,query,signal){inert(query);requireFeature(capabilities,'memberDomain');capabilityPreflight(capabilities,query.definition,{kind:'none'});return await sourceRead(revision,{...query,kind:'memberDomain'},signal) as Awaited<ReturnType<NonNullable<ProviderResultExecutor['memberDomain']>>>;},
    async columnProfile(revision,query,signal){inert(query);requireFeature(capabilities,'columnProfile');capabilityPreflight(capabilities,query.definition,{kind:'none'});return await sourceRead(revision,{...query,kind:'columnProfile'},signal) as Awaited<ReturnType<NonNullable<ProviderResultExecutor['columnProfile']>>>;},
-   async *presented(revision,signal,ignoreSelection){
-    requireFeature(capabilities,'export');check(signal);const pinned=identity(revision),shape=active!.shape;
-    const q=request(revision,{kind:'presented',transferId:crypto.randomUUID(),ignoreSelection}) as Extract<ExecutionRequest,{kind:'presented'}>;
+   async *presented(revision,signal,ignoreSelection,source){
+    requireFeature(capabilities,'export');if(source)requireFeature(capabilities,'sourceExport');check(signal);const pinned=identity(revision),shape=active!.shape;
+    const q=request(revision,{kind:'presented',transferId:crypto.randomUUID(),ignoreSelection,...(source?{source:true}:{})}) as Extract<ExecutionRequest,{kind:'presented'}>;
     let exportId:string|undefined,closing:Promise<void>|undefined;
     const close=():Promise<void>=>{if(!exportId)return Promise.resolve();return closing??=transport.json('DELETE',`exports/${encodeURIComponent(exportId)}`).then(()=>{},()=>{});};
     const abort=()=>{void close();void transport.json('POST',`${sessionPath}/cancel`,{targetRequestId:q.requestId}).catch(()=>{});};

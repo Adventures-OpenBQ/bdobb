@@ -1,8 +1,9 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
 import RGL, { WidthProvider } from "react-grid-layout";
+import { useAgTranslation } from "../hooks/useAgTranslation";
 import { useCardRequest } from "../hooks/useCardRequest";
 import { useStatementRows } from "../hooks/useStatementRows";
 import { useWidgetData } from "../hooks/useWidgetData";
@@ -36,6 +37,13 @@ const MIN_DOCK_ROWS = 2;
  */
 const DOCK_MAX_SHARE = 0.4;
 
+/** Parent grid edits may replace its element list without changing a card. */
+const GridCard = memo(function GridCard({ card, dashboardId, viewer, onRemove }: {
+  card: DashboardCard; dashboardId: string; viewer: boolean; onRemove: (id: string) => Promise<void>;
+}) {
+  return <WidgetCard card={card} dashboardId={dashboardId} viewer={viewer} onRemove={() => void onRemove(card.id)} />;
+});
+
 export function DashboardGrid({
   dashboardId: explicitDashboardId,
   onOpenLibrary,
@@ -64,6 +72,10 @@ export function DashboardGrid({
   const maximizedCardId = useDashboardStore((s) => s.maximizedCardId);
   const updateLayouts = useDashboardStore((s) => s.updateLayouts);
   const removeCard = useDashboardStore((s) => s.removeCard);
+  const remove = useCallback(async (cardId: string): Promise<void> => {
+    try { await removeCard(cardId); }
+    catch (err) { await logError(`failed to remove card ${cardId}: ${err}`); }
+  }, [removeCard]);
   const cornerDragHandles = useSettingsStore((s) => s.settings.cornerDragHandles);
   const widgetGap = useSettingsStore((s) => selectEffective(s).widgetGap);
   /** A pinned band mid-drag: its card id and the row count under the pointer. */
@@ -170,16 +182,20 @@ export function DashboardGrid({
       </>
     );
     return (
+      <>
       <div
         className={`card-dock card-dock-${edge}${maximized ? " card-maximized" : ""}`}
         style={height === undefined ? undefined : { height }}
       >
         {edge === "bottom" ? handle : null}
         <ErrorBoundary label={c.widgetId}>
-          <WidgetCard card={c} dashboardId={dashboardId} viewer={viewer} onRemove={() => void remove(c.id)} />
+          <GridCard card={c} dashboardId={dashboardId} viewer={viewer} onRemove={remove} />
         </ErrorBoundary>
         {edge === "top" ? handle : null}
       </div>
+        {/* Preserve the background scroll range while the dock is fixed. */}
+        {maximized && <div aria-hidden="true" className={`card-dock-space card-dock-space-${edge}`} style={{ height }} />}
+      </>
     );
   }
 
@@ -238,14 +254,6 @@ export function DashboardGrid({
       await updateLayouts(next.map((l) => ({ i: l.i, x: l.x, y: l.y, w: l.w, h: l.h })));
     } catch (err) {
       await logError(`failed to persist layout change: ${err}`);
-    }
-  }
-
-  async function remove(cardId: string): Promise<void> {
-    try {
-      await removeCard(cardId);
-    } catch (err) {
-      await logError(`failed to remove card ${cardId}: ${err}`);
     }
   }
 
@@ -333,11 +341,11 @@ export function DashboardGrid({
                 blank every card. Labelled with the widget id, WidgetCard's
                 own fallback label -- never the user's free-text title. */}
             <ErrorBoundary label={card.widgetId}>
-              <WidgetCard
+              <GridCard
                 card={card}
                 dashboardId={dashboard.id}
                 viewer={viewer}
-                onRemove={() => void remove(card.id)}
+                onRemove={remove}
               />
             </ErrorBoundary>
           </div>
@@ -389,14 +397,27 @@ function BackendSourceRunner({ card, dashboard }: { card: DashboardCard; dashboa
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
   const backend = useBackendsStore((s) => s.backends.find((b) => b.id === (widget?.backendId ?? card.backendId)));
   const { fiscalYearEnd, hold, query, exchange } = useCardRequest(card, widget, backend, dashboard);
-  const { status, data: rawData, acquisition, backendRequest, error } = useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, dashboard);
+  const { status, data: rawData, acquisition, completedRequest, error } = useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, dashboard);
   // The card's fiscal relabelling too: the rows it hands over are corrected ones.
-  const { data } = useStatementRows(widget, backend, query, rawData);
-  // WidgetCard's hand-over, unchanged: every outcome reaches the store.
+  const fiscalRows = useStatementRows(widget, backend, query, rawData);
+  // WidgetCard's own AG translation, so an off-tab AG source feeds its linked
+  // children the translated rows and the carried {spec,pivot,sorting} -- not the
+  // raw envelope. OffTabSources already selected this card by isBackendTable
+  // (true for AG types), so agOk is the only extra gate: an unmappable AG
+  // response feeds nothing, exactly as the mounted card would.
+  const { ag, agOk, data } = useAgTranslation(widget, fiscalRows.data);
+  // WidgetCard's hand-over: every outcome reaches the store. OffTabSources only
+  // mounts this for a backend table, so a failure always propagates (so the
+  // linked child learns the source failed); only the ready-rows hand-over waits
+  // on a successful AG translation (an unmappable AG response feeds nothing).
   const failed = status === "error" || status === "incomplete";
   useEffect(() => {
-    if (failed) tableExecutionStore.setBackendRows(dashboard.id, card.id, new Error(error ?? "Request failed"), undefined, backendRequest);
-    else if (status === "ready" && data !== null) tableExecutionStore.setBackendRows(dashboard.id, card.id, data, acquisition, backendRequest);
-  }, [dashboard.id, card.id, data, acquisition, backendRequest, status, failed, error]);
+    if (!completedRequest) return;
+    if (failed) tableExecutionStore.setBackendRows(completedRequest, new Error(error ?? "Request failed"));
+    else if (agOk && status === "ready" && data !== null) {
+      if (ag) tableExecutionStore.setBackendRows(completedRequest, data, acquisition, { spec: ag.table, pivot: ag.pivot, sorting: ag.sorting });
+      else tableExecutionStore.setBackendRows(completedRequest, data, acquisition);
+    }
+  }, [completedRequest, data, acquisition, status, failed, error, ag, agOk]);
   return null;
 }

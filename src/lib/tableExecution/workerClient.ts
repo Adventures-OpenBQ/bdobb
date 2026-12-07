@@ -216,7 +216,11 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     inspect: (revision, request, signal) => {runtimePlainData(request);return read(revision, { kind: 'inspect', ...request }, 'inspect', signal) as Promise<InspectionResult>;},
     totals: (revision, signal) => read(revision, { kind: 'totals' }, 'totals', signal) as Promise<TotalResult>,
     chartData: (revision, fields, signal) => read(revision, { kind: 'chartData', fields }, 'chartData', signal) as Promise<ChartResult>,
-    async *presented(revision, signal, ignoreSelection) {
+    presented: (revision, signal, ignoreSelection) => subset(revision, signal, ignoreSelection ? { ignoreSelection } : {}),
+    sourceRows: (revision, signal) => subset(revision, signal, { source: true }),
+    dispose() { disposed = true; ++operation; reset(new Error('Table executor disposed')); source = undefined; model = undefined; },
+  };
+  async function* subset(revision: Revision, signal: AbortSignal, flags: { ignoreSelection?: boolean; source?: boolean }): AsyncIterable<SubsetBatch> {
       await ensure(signal, true);
       const id = requestId(); const transferId = `transfer-${id}`; const current = generation;
       let sequence = 0;
@@ -230,7 +234,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
       try {
         for (;;) {
           if (current !== generation) throw aborted();
-          const command: ExecutionRequest = sequence === 0 ? { kind: 'presented', transferId, requestId: id, revision, ...(ignoreSelection ? { ignoreSelection } : {}) } : { kind: 'nextSubset', transferId, sequence, requestId: id, revision };
+          const command: ExecutionRequest = sequence === 0 ? { kind: 'presented', transferId, requestId: id, revision, ...flags } : { kind: 'nextSubset', transferId, sequence, requestId: id, revision };
           const batch = await send(command, 'subset', signal) as SubsetBatch;
           if (batch.sequence !== sequence || batch.transferId !== transferId) throw new ExecutionProtocolError('INVALID_RESPONSE', 'Unexpected subset sequence');
           sequence++;
@@ -239,7 +243,5 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
           if (batch.final) return;
         }
       } finally { cancel(); }
-    },
-    dispose() { disposed = true; ++operation; reset(new Error('Table executor disposed')); source = undefined; model = undefined; },
-  };
+  }
 }

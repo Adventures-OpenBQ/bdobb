@@ -68,8 +68,9 @@ export function reduceChartStream(state: ChartStreamState, message: unknown): Ch
       if (new Set(stage.items.map(key)).size !== stage.items.length) return reset(state);
       return bounded({ ...initialChartStream(), generation: f.generation, cursor: f.cursor, view: stage.view, view_key: stage.view_key, view_floor: stage.view_floor }, stage.items);
     }
+    // A refused resume arrives under the new socket's generation, before this state has one.
+    if (f.type === 'resync_required' && (!state.generation || f.generation === state.generation)) return reset(state);
     if (f.type !== 'resumed' && f.generation !== state.generation) return state;
-    if (f.type === 'resync_required') return reset(state);
     if (f.type === 'candle_status' || f.type === 'resumed') {
       if (f.type === 'resumed' && (!state.cursor || f.cursor.epoch !== state.cursor.epoch || seq(f.cursor.seq) !== seq(state.cursor.seq) || f.view_key !== state.view_key)) return reset(state);
       if (f.type === 'candle_status' && seq(f.status_seq) <= seq(state.status_seq)) return state;

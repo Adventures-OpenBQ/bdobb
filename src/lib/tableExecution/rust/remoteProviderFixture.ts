@@ -41,9 +41,9 @@ export function createRemoteProviderFixture(config:{runtime:RustRuntime;sourceId
    memberDomain:async(revision,request,signal)=>call<MemberDomainResult>(revision,{kind:'memberDomain',...request},signal),
    columnProfile:async(revision,request,signal)=>call<ColumnProfileResult>(revision,{kind:'columnProfile',...request},signal),
    identityWitness:async(revision,path,ids,signal)=>call<IdentityWitnessResult>(revision,{kind:'identityWitness',path,ids},signal),
-   async *presented(revision,signal,ignoreSelection){
+   async *presented(revision,signal,ignoreSelection,source){
     const transferId=`fixture-transfer-${++transferSequence}`,requestId=`fixture-export-${transferSequence}`;let sequence=0;
-    try{for(;;){const batch=call<SubsetBatch>(revision,sequence===0?{kind:'presented',requestId,transferId,ignoreSelection}:{kind:'nextSubset',requestId,transferId,sequence},signal);yield batch;if(batch.final)return;sequence++;}}
+    try{for(;;){const batch=call<SubsetBatch>(revision,sequence===0?{kind:'presented',requestId,transferId,ignoreSelection,...(source?{source:true}:{})}:{kind:'nextSubset',requestId,transferId,sequence},signal);yield batch;if(batch.final)return;sequence++;}}
     finally{if(!closed&&!expired)config.runtime.dispatch(handle,{kind:'cancel',requestId:`fixture-cancel-${++requestSequence}`,targetRequestId:requestId,revision});}
    },
    dispose(){if(closed)return;closed=true;config.runtime.close_session(handle);}
@@ -131,9 +131,9 @@ export function createProviderSession(executor:Omit<TableExecutor,'registerInput
   async memberDomain(revision,request,signal){requireFeature(capabilities,'memberDomain');if(!executor.memberDomain)refusal('memberDomain');capabilityPreflight(capabilities,request.definition,{kind:'none'});return sourceRead(revision,signal,()=>executor.memberDomain!(revision,request,signal));},
   async columnProfile(revision,request,signal){requireFeature(capabilities,'columnProfile');if(!executor.columnProfile)refusal('columnProfile');capabilityPreflight(capabilities,request.definition,{kind:'none'});return sourceRead(revision,signal,()=>executor.columnProfile!(revision,request,signal));},
   async identityWitness(revision,path,ids,signal){if(!capabilities.identityWitness||!executor.identityWitness)refusal('identityWitness');path.forEach(d=>capabilityPreflight(capabilities,d,{kind:'none'}));return read(revision,signal,()=>executor.identityWitness!(revision,path,ids,signal));},
-  async *presented(revision,signal,ignoreSelection){
-   requireFeature(capabilities,'export');check(signal);const id=identity(revision);
-   const iterator=executor.presented(revision,signal,ignoreSelection)[Symbol.asyncIterator]();
+  async *presented(revision,signal,ignoreSelection,source){
+   requireFeature(capabilities,'export');if(source)requireFeature(capabilities,'sourceExport');check(signal);const id=identity(revision);
+   const iterator=executor.presented(revision,signal,ignoreSelection,source)[Symbol.asyncIterator]();
    try{for(;;){check(signal);if(identity(revision).resultId!==id.resultId)throw new ProviderContractError({code:'REVISION_MISMATCH',message:'Result changed while exporting'});const next=await iterator.next();check(signal);if(next.done)return;if(identity(revision).resultId!==id.resultId)throw new ProviderContractError({code:'REVISION_MISMATCH',message:'Result changed while exporting'});yield {...next.value,...id};}}
    finally{await iterator.return?.();}
   },

@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vitest';
-import { backendTableSource, createTableExecutionStore } from './tableExecutionStore';
+import { createTableExecutionStore } from './tableExecutionStore';
 import { card, widget } from '../test/fixtures';
 import { useWidgetRegistryStore } from './widgetRegistryStore';
 import { createWorkerExecutor } from '../lib/tableExecution/workerClient';
@@ -9,19 +9,21 @@ import { Boundary } from '../test/tableWorkerBoundary';
 it('pairs backend rows with their dashboard and refuses an un-run draft source configuration', async () => {
  const source = card({ id: crypto.randomUUID(), widgetId: 'run-owned', params: { symbol: 'AAPL' } });
  useWidgetRegistryStore.setState({ widgets: [widget({ id: source.widgetId, type: 'table', runButton: true })] });
- const store = createTableExecutionStore({ source: backendTableSource, executor: id => createWorkerExecutor(id, () => new Boundary() as unknown as Worker) });
- const waiting = backendTableSource(source, 'first-dashboard').acquire(new AbortController().signal);
- const config = [source.widgetId, source.backendId, { symbol: 'AAPL' }];
- const first = store.observeBackendQuestion(source.id, 'first question', 'first-dashboard', config);
- const other = store.observeBackendQuestion(source.id, 'other question', 'other-dashboard', config);
- store.setBackendRows('first-dashboard', source.id, [{ price: 10 }], undefined, first);
- store.setBackendRows('other-dashboard', source.id, [{ price: 20 }], undefined, other);
- const read = (dashboardId: string, c = source) => backendTableSource(c, dashboardId).acquire(new AbortController().signal);
+ const store = createTableExecutionStore({ executor: id => createWorkerExecutor(id, () => new Boundary() as unknown as Worker) });
+ const waiting = store.backendSource('first-dashboard',source).acquire(new AbortController().signal);
+ const first = store.beginBackendRequest('first-dashboard',source);
+ const other = store.beginBackendRequest('other-dashboard',source);
+ store.setBackendRows(first, [{ price: 10 }]);
+ store.setBackendRows(other, [{ price: 20 }]);
+ const read = (dashboardId: string, c = source) => store.backendSource(dashboardId,c).acquire(new AbortController().signal);
  expect((await waiting).kind).toBe('dataset');
  const a = await read('first-dashboard'), b = await read('other-dashboard');
  expect(a.kind === 'dataset' && a.dataset.rows[0].values.price).toBe(10);
  expect(b.kind === 'dataset' && b.dataset.rows[0].values.price).toBe(20);
- await expect(read('first-dashboard', { ...source, params: { symbol: 'MSFT' } })).rejects.toThrow(/Run the source card/);
+ let draftResolved=false;
+ void read('first-dashboard', { ...source, params: { symbol: 'MSFT' } }).then(()=>{draftResolved=true;});
+ await Promise.resolve();
+ expect(draftResolved).toBe(false);
  store.disposeDashboard('first-dashboard');store.disposeDashboard('other-dashboard');
 });
 

@@ -1,0 +1,35 @@
+# Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Translate the two Libre quote boards' display hints in the Views catalog."""
+
+
+def adapt_views_widgets(widgets):
+    if not isinstance(widgets, dict):
+        return widgets
+    adapted = dict(widgets)
+    for widget_id in ("x_watchlist", "x_board"):
+        widget = widgets.get(widget_id)
+        if not isinstance(widget, dict) or widget.get("type") != "table":
+            continue
+        data = widget.get("data")
+        table = data.get("table") if isinstance(data, dict) else None
+        columns = table.get("columnsDefs") if isinstance(table, dict) else None
+        if not isinstance(columns, list):
+            continue
+        updated = []
+        has_spark = False
+        has_fmt = False
+        for col in columns:
+            if isinstance(col, dict):
+                if col.get("field") == "spark" and col.get("renderFn") == "sparkline":
+                    has_spark = True
+                    if "sparkline" not in col:
+                        col = dict(col, sparkline={"type": "line"})
+                if col.get("field") == "_fmt":
+                    has_fmt = True
+            updated.append(col)
+        if has_spark:
+            if not has_fmt:
+                updated.append({"field": "_fmt", "headerName": "Row formatting", "hide": True})
+            adapted[widget_id] = dict(widget, data=dict(data, table=dict(table, columnsDefs=updated)))
+    return adapted

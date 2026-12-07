@@ -86,3 +86,54 @@ it.each(['typescript','rust'] as const)('%s activated store output retains rende
   expect([...container.querySelectorAll('tbody [data-field="revenue"]')].map(cell=>cell.textContent)).toEqual(['90','20']);
  }finally{store.disposeDashboard('renderer');vi.unstubAllGlobals();}
 });
+
+it('statement section headings span all value columns and fold from the full row button', async () => {
+ const {LABEL_FIELD}=await import('../../lib/pivotTable');
+ const user=(await import('@testing-library/user-event')).default.setup();
+ const toggle=vi.fn();
+ const execution:ExecutionTableView={statement:true,columns:[LABEL_FIELD,'fy24','fy25'].map(field=>({field,header:field,cellDataType:'text',renderFn:[],colorRules:[],hiddenByDefault:false})),count:2,rowIds:['income','revenue'],slot:i=>({rowId:i?'revenue':'income',groupPath:[],offset:i,group:{path:i?['income','revenue']:['income'],childCount:1,open:true}}),requestRange:()=>{},toggle,totals:{},showTotals:false};
+ const {container,rerender}=render(<TableRenderer data={[{[LABEL_FIELD]:'Income'},{[LABEL_FIELD]:'Revenue',fy24:1000,fy25:2000}]} execution={execution}/>);
+ const heading=screen.getByRole('button',{name:'Collapse Income'});
+ expect(heading).toHaveTextContent('Income');
+ expect(container.querySelector('col')).toHaveStyle({width:'auto'});
+ expect(container.querySelector('th[data-field]')).toHaveStyle({width:'auto'});
+ expect(heading.closest('td')).toHaveAttribute('colspan','3');
+ expect(heading.closest('tr')).toHaveClass('statement-section');
+ expect(heading.closest('tr')?.querySelectorAll('td')).toHaveLength(1);
+ await user.click(heading);
+ expect(toggle).toHaveBeenCalledWith(['income']);
+ expect(screen.getByText('1K')).toBeInTheDocument();
+ expect(screen.getByText('2K')).toBeInTheDocument();
+ rerender(<TableRenderer data={[{[LABEL_FIELD]:'Income'},{[LABEL_FIELD]:'Revenue',fy24:1000,fy25:2000}]} execution={{...execution,statement:false}}/>);
+ expect(container.querySelector('tr.statement-section')).toBeNull();
+});
+
+function lookupView(rowIds: string[], visible: (string | undefined)[]): ExecutionTableView {
+  return { columns: [{ field: 'label', header: 'Label', cellDataType: 'text', renderFn: [], colorRules: [], hiddenByDefault: false }], count: visible.length, rowIds, slot: index => ({ rowId: visible[index], groupPath: [], offset: index }), requestRange: () => {}, toggle: () => {}, totals: {} };
+}
+
+it('resolves cached slots by row identity and replaces values without remounting stable IDs', () => {
+  const execution = lookupView(['a', 'b', 'c'], ['c', 'a', undefined]);
+  const { container, rerender } = render(<TableRenderer data={[{ label: 'A' }, { label: 'B' }, { label: 'C' }]} execution={execution} />);
+  const labels = () => [...container.querySelectorAll('tbody [data-field="label"]')].map(cell => cell.textContent);
+  expect(labels()).toEqual(['C', 'A']);
+  expect(screen.getByText('Loading rows…')).toBeInTheDocument();
+  const c = container.querySelector('tr[data-row-id="c"]');
+  rerender(<TableRenderer data={[{ label: 'Fresh A' }, { label: 'Fresh B' }, { label: 'Fresh C' }]} execution={execution} />);
+  expect(labels()).toEqual(['Fresh C', 'Fresh A']);
+  expect(container.querySelector('tr[data-row-id="c"]')).toBe(c);
+});
+
+it('keeps prototype-like row IDs separate from missing cached slots', () => {
+  const execution = lookupView(['__proto__', 'constructor', 'toString'], ['toString', '__proto__', 'constructor', 'original', undefined]);
+  const { container } = render(<TableRenderer data={[{ label: 'Prototype row', id: 'original' }, { label: 'Constructor row' }, { label: 'String row' }]} execution={execution} />);
+  expect([...container.querySelectorAll('tbody [data-field="label"]')].map(cell => cell.textContent)).toEqual(['String row', 'Prototype row', 'Constructor row']);
+  expect(screen.getAllByText('Loading rows…')).toHaveLength(2);
+});
+
+it('preserves the first cached match when a row ID occurs in overlapping deliveries', () => {
+  const execution = lookupView(['same', 'same'], ['same']);
+  render(<TableRenderer data={[{ label: 'First delivery' }, { label: 'Later delivery' }]} execution={execution} />);
+  expect(screen.getByText('First delivery')).toBeInTheDocument();
+  expect(screen.queryByText('Later delivery')).not.toBeInTheDocument();
+});

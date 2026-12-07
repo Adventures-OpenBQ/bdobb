@@ -34,6 +34,21 @@ describe("tableRows", () => {
     expect(tableRows([])).toEqual([]);
   });
 
+  it("accepts one model record only when its exact keys are declared table fields", () => {
+    const record = { date: "2026-11-19", USD: 1.0992 };
+    const spec: TableSpec = { columns: [{ field: "date" }, { field: "USD" }, { field: "EUR" }] };
+    expect(tableRows(record, spec)).toEqual([record]);
+    expect(tableRows(record)).toBeNull();
+    expect(tableRows(record, { columns: [{ field: "date" }, { field: "usd" }] })).toBeNull();
+  });
+
+  it("keeps unexpected objects and empty records in raw view even with declared columns", () => {
+    const spec: TableSpec = { columns: [{ field: "date" }, { field: "USD" }] };
+    expect(tableRows({ error: "unexpected" }, spec)).toBeNull();
+    expect(tableRows({ date: "2026-11-19", unexpected: 3 }, spec)).toBeNull();
+    expect(tableRows({}, spec)).toBeNull();
+  });
+
   it("refuses anything else, so the caller can fall back to the raw view", () => {
     expect(tableRows({ error: "nope" })).toBeNull();
     expect(tableRows([1, 2])).toBeNull();
@@ -676,6 +691,19 @@ describe("showCellChange parsing", () => {
     );
     expect(price.cellChange).toEqual({ colorValueKey: "change", enabled: true });
     expect(volume.cellChange?.enabled).toBe(false);
+  });
+});
+
+describe("colorValueKey", () => {
+  it("resolves a non-empty renderFnParams.colorValueKey onto the column, and drops an empty or non-string one", () => {
+    const cols = tableColumns([{ a: 1, b: 2, c: 3 }], {
+      columns: [
+        { field: "a", renderFnParams: { colorValueKey: "b" } },
+        { field: "b", renderFnParams: { colorValueKey: "" } },
+        { field: "c", renderFnParams: { colorValueKey: 7 } },
+      ],
+    });
+    expect(cols.map((c) => c.colorValueKey)).toEqual(["b", undefined, undefined]);
   });
 });
 

@@ -25,7 +25,7 @@ describe("the Art's Charts 2.0.0 manifest", () => {
   });
 
   test("binds only traits the host serves, and writes only what it declares", () => {
-    const base: BaseTraits = { data: {}, params: { symbol: "AAPL" }, theme: {}, config: {}, state: {}, capabilities: [] };
+    const base: BaseTraits = { data: {}, widgetData: undefined, params: { symbol: "AAPL" }, theme: {}, config: {}, state: {}, capabilities: [] };
     const { state, writable } = buildTraitState(widget, base);
     const traits = widget.model?.traits ?? {};
     expect(Object.keys(traits).filter((t) => state[t] === undefined)).toEqual([]);

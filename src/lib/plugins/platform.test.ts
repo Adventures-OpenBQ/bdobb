@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const tauri = vi.hoisted(() => ({ on: false }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => tauri.on }));
 
-import { canInstallPlugins, canRunPlugins } from "./platform";
+import { canInstallPlugins, canRunPlugins, isPluginHostPlatform } from "./platform";
 import { pluginFrameSrc } from "./frame";
 
 beforeEach(() => { tauri.on = false; });
@@ -42,4 +42,21 @@ describe("pluginFrameSrc", () => {
     expect(pluginFrameSrc()).toBe("https://x.test/plugin-shell");
   });
   test("is the Tauri scheme otherwise", () => expect(pluginFrameSrc()).toMatch(/^bdobb-plugin:\/\/localhost\/$|^http:\/\/bdobb-plugin\.localhost\/$/));
+});
+
+describe("packaged extension platforms", () => {
+  test.each(["ios", "macos", "windows", "linux"])("allows the packaged %s scheme", platform => {
+    tauri.on = true;
+    vi.stubEnv("TAURI_ENV_PLATFORM", platform);
+    expect(isPluginHostPlatform()).toBe(true);
+  });
+  test("does not enable an unimplemented Android scheme", () => {
+    tauri.on = true;
+    vi.stubEnv("TAURI_ENV_PLATFORM", "android");
+    expect(isPluginHostPlatform()).toBe(false);
+  });
+  test("does not enable native packages in a browser", () => {
+    vi.stubEnv("TAURI_ENV_PLATFORM", "ios"); tauri.on = false;
+    expect(isPluginHostPlatform()).toBe(false);
+  });
 });

@@ -29,6 +29,7 @@ const fs = vi.hoisted(() => {
 });
 vi.mock("@tauri-apps/plugin-fs", () => ({
   exists: async (p: string) => fs.files.has(p) || fs.dirs.has(p),
+  stat: async (p: string) => ({ size: fs.files.get(p)?.length ?? 0 }),
   readFile: async (p: string) => {
     const bytes = fs.files.get(p);
     if (!bytes) throw new Error(`ENOENT: ${p}`);
@@ -74,6 +75,7 @@ let finosChecksum: Packages["finosChecksum"];
 let installPackageFromFolder: Packages["installPackageFromFolder"];
 let installPackageFromZipBytes: Packages["installPackageFromZipBytes"];
 let installBundledPlugin: Packages["installBundledPlugin"];
+let installPackageFromZip: Packages["installPackageFromZip"];
 let listInstalledPlugins: Packages["listInstalledPlugins"];
 let loadAsset: Packages["loadAsset"];
 let loadBundle: Packages["loadBundle"];
@@ -110,7 +112,7 @@ const destFiles = () => [...fs.files.keys()].filter((k) => k.startsWith("/app/")
 beforeEach(async () => {
   fs.reset();
   vi.resetModules();
-  ({ BundleIntegrityError, finosChecksum, installPackageFromFolder, installPackageFromZipBytes, installBundledPlugin, listInstalledPlugins, loadAsset, loadBundle, refreshInstalledPlugins, removePlugin } =
+  ({ BundleIntegrityError, finosChecksum, installPackageFromFolder, installPackageFromZip, installPackageFromZipBytes, installBundledPlugin, listInstalledPlugins, loadAsset, loadBundle, refreshInstalledPlugins, removePlugin } =
     await import("./packages"));
   ({ usePluginRegistryStore } = await import("./registry"));
 });
@@ -373,5 +375,25 @@ describe("browser install", () => {
     await expect(installBundledPlugin("/z", reply(new Uint8Array(), false) as unknown as typeof fetch)).resolves.toBeUndefined();
     await expect(installBundledPlugin("/y", vi.fn(async () => { throw new Error("net"); }) as unknown as typeof fetch)).resolves.toBeUndefined();
     expect(usePluginRegistryStore.getState().plugins).toEqual([]);
+  });
+});
+
+describe("installPackageFromZip", () => {
+  test("a Files archive installs and loads the exact verified entry and styles", async () => {
+    seedSource();
+    const archive = Object.fromEntries([...fs.files].filter(([p]) => p.startsWith("/src/")).map(([p, bytes]) => [p.slice(5), bytes]));
+    fs.put("/picked/maps.zip", zipSync(archive));
+    const plugin = await installPackageFromZip("/picked/maps.zip");
+    expect(plugin.id).toBe("plotly");
+    expect(await listInstalledPlugins()).toEqual([plugin]);
+    const bundle = await loadBundle(plugin);
+    expect(new TextDecoder().decode(bundle.entry)).toBe("export default {}");
+    expect(bundle.styles).toEqual(["a{color:red}"]);
+    expect(fs.files.has(`${DEST}/bdobb-package.json`)).toBe(true);
+  });
+  test("a ZIP with no root manifest cannot leave installed files", async () => {
+    fs.put("/picked/bad.zip", zipSync({ "entry.js": new TextEncoder().encode("export default {}") }));
+    await expect(installPackageFromZip("/picked/bad.zip")).rejects.toThrow(/plugin.json at its root/);
+    expect(destFiles()).toEqual([]);
   });
 });

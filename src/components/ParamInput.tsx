@@ -136,8 +136,12 @@ export function ParamInput({
 }: Props) {
   if (kind === "multi" || kind === "select" || kind === "endpoint") {
     const multi = kind === "multi";
+    // Populate the native select off-DOM on first load. Adding thousands of options
+    // individually to an attached select blocks WebKit. Later refreshes keep focus.
+    const pendingEndpoint = kind === "endpoint" && disabled && options.length === 0;
     return (
       <select
+        key={pendingEndpoint ? "pending" : "ready"}
         id={id}
         multiple={multi}
         disabled={disabled}
@@ -222,14 +226,23 @@ export function ParamInput({
     return <WeekPicker label={name} value={value} disabled={disabled} onChange={onChange} relative={relative} stored={stored} />;
   }
 
-  return (
+  const unsetDate = kind === "date" && value === "";
+  const input = (
     <input
       id={id}
+      aria-describedby={unsetDate ? id + "-unset" : undefined}
       type={kind === "date" ? "date" : kind === "number" ? "number" : "text"}
       disabled={disabled}
       onBlur={onBlur}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />
+  );
+  if (kind !== "date") return input;
+  return (
+    <span className="param-date">
+      {input}
+      {unsetDate && <span className="param-date-unset" id={id + "-unset"}>Unset</span>}
+    </span>
   );
 }

@@ -24,8 +24,9 @@ import { fetch as pluginFetch } from "@tauri-apps/plugin-http";
 import { startMockServer, type MockServer } from "../test/mockServer";
 import { useSettingsStore } from "../stores/settingsStore";
 import { DEFAULT_SETTINGS } from "./settingsFile";
+import { withRequestSlot } from "./requestQueue";
 import type { AuthLocation, BackendConfig, WidgetDef } from "./types";
-import { backend as makeBackend, widget as makeWidget } from "../test/fixtures";
+import { backend as makeBackend, card as makeCard, widget as makeWidget } from "../test/fixtures";
 import cmes from "./calendars/vendor/conformance/CMES-2026-01.json";
 import { bundledCalendar } from "./calendar";
 import { clearCalendarBundles } from "./calendars/bundles";
@@ -52,6 +53,7 @@ import {
   postForm,
   putProviderKey,
   putSettings,
+  retryAfterSeconds,
   testProviderKey,
 } from "./dataClient";
 
@@ -288,6 +290,27 @@ describe("describeHttpError", () => {
     expect(msg.endsWith("…")).toBe(true);
     expect(msg.startsWith("HTTP 500: xxx")).toBe(true);
   });
+
+  it("keeps a trailing 'Retry after N s.' when it truncates", () => {
+    const msg = describeHttpError(502, JSON.stringify({ detail: `EODHD bars: HTTP 429 — ${"x".repeat(300)}. Retry after 60 s.` }));
+    expect(msg.length).toBeLessThanOrEqual(200);
+    expect(msg).toContain("…");
+    expect(retryAfterSeconds(msg)).toBe(60);
+  });
+});
+
+describe("retryAfterSeconds", () => {
+  it("reads the wait from the end of the message", () => {
+    expect(retryAfterSeconds("HTTP 502: EODHD bars for 'AAPL.US': HTTP 429 — Too many. Retry after 42 s.")).toBe(42);
+  });
+  it("returns nothing without the sentence, or when it is not at the end", () => {
+    expect(retryAfterSeconds("HTTP 502: EODHD bars: upstream unavailable")).toBeUndefined();
+    expect(retryAfterSeconds("Retry after 42 s. Then something else")).toBeUndefined();
+  });
+  it("ignores a wait outside 1–300", () => {
+    expect(retryAfterSeconds("x. Retry after 0 s.")).toBeUndefined();
+    expect(retryAfterSeconds("x. Retry after 99999 s.")).toBeUndefined();
+  });
 });
 
 describe("fetchWidgetData over real HTTP", () => {
@@ -338,6 +361,43 @@ describe("fetchWidgetData over real HTTP", () => {
       now: new Date("2026-01-05T15:00:00Z"), calendars: {},
     })).rejects.toThrow();
     expect(server.requests.filter((r) => r.path === "/equity/price")).toHaveLength(0);
+  });
+
+  it("keeps a declared snapshot receipt when a table selects its rows", async () => {
+    const envelope = { completeness: "paged", receipt: { interval: "1d" }, rows: [{ adjusted_close: 9 }] };
+    server = await startMockServer({ "/equity/price": envelope });
+    const b = { ...backend, baseUrl: server.url };
+    expect(await fetchWidgetData(b, widget({ type: "table", dataKey: "rows" }), {})).toEqual(envelope);
+  });
+
+  it.each(["paged", "plain", "unreceipted-page", "unreceipted-complete", "complete", "bounded"] as const)("uses the %s yield-curve scope when a table selects results.rows", async kind => {
+    const rows = [{ date: "2026-01-09", maturity: "year_2", rate: 0.03 }];
+    const results = kind === "plain" ? { rows } : kind.startsWith("unreceipted") ? { rows, completeness: kind === "unreceipted-page" ? "paged" : "complete" }
+      : { rows, completeness: kind, receipt: { start_date: "2026-01-01", end_date: "2026-01-31" } };
+    server = await startMockServer({ "/equity/price": { results } });
+    const selected = await fetchWidgetData({ ...backend, baseUrl: server.url }, widget({ type: "table", dataKey: "results.rows" }), {});
+    const { tableExecutionStore } = await import("../stores/tableExecutionStore");
+    const { buildYieldCurve } = await import("./widgetData/chartRecipes/yieldCurve");
+    const card = makeCard({ id: "yield-source" });
+    const dashboard = { id: "yield-example", name: "Example", tabs: [{ id: "tab", name: "Tab", cards: [card] }] };
+    tableExecutionStore.syncDashboard(dashboard);
+    try {
+      tableExecutionStore.setBackendRows(tableExecutionStore.beginBackendRequest(dashboard.id, card), selected);
+      const acquired = await tableExecutionStore.backendSource(dashboard.id, card).acquire(new AbortController().signal);
+      if (acquired.kind !== "dataset") throw new Error("Expected a backend dataset");
+      const recipe = buildYieldCurve(acquired.dataset, {
+        version: 1, kind: "yield-curve", fields: { date: "date", maturity: "maturity", rate: "rate" },
+      }, { theme: "light", maxDecimals: 2, today: "2026-02-01" });
+      const eligible = kind === "complete" || kind === "bounded";
+      expect(acquired.dataset.rows.map(row => row.values)).toEqual(rows);
+      expect(recipe).toMatchObject(eligible ? { ok: true, figure: { data: [{ x: [24], y: [0.03] }] } }
+        : { ok: false, refused: true, message: expect.stringContaining(kind === "plain" || kind === "unreceipted-complete" ? "unknown" : "paged") });
+      if (!eligible) expect(acquired.dataset.completeness.totalRowCount).toBeUndefined();
+      if (kind.startsWith("unreceipted")) expect(acquired.dataset.provenance.receipt).toBeUndefined();
+      if (kind === "plain") expect(selected).toEqual(rows);
+    } finally {
+      tableExecutionStore.disposeDashboard(dashboard.id);
+    }
   });
 
   it("hands a keys-type widget the whole envelope even when it declares a dataKey", async () => {
@@ -1415,4 +1475,234 @@ describe("obbjectWarnings", () => {
     expect(obbjectWarnings([1, 2])).toEqual([]);
     expect(obbjectWarnings(null)).toEqual([]);
   });
+});
+
+it('dotted_selector_retains_envelope_evidence', async () => {
+  const { dividendEvidence, dividendRow } = await import('../test/fixtures/financialEvidence');
+  const path = '/api/v1/eodhd/equity/fundamental/dividends';
+  const results = { rows: [dividendRow] };
+  const body = { results, extra: { results_metadata: { chart_evidence: dividendEvidence } } };
+  const server = await startMockServer({ [path]: body });
+  try {
+    const b = { ...backend, baseUrl: server.url };
+    const w = widget({ type: 'table', endpoint: path, dataKey: 'results.rows' });
+    const params = { chart_source: 'true', symbol: 'SHEL', exchange: 'LSE', start_date: '2026-01-01', end_date: '2026-06-30' };
+    const context = vi.fn();
+    expect(await fetchWidgetData(b, w, params, undefined, undefined, undefined, context)).toEqual([dividendRow]);
+    expect(context.mock.lastCall?.[0]).toMatchObject({ financialEvidence: dividendEvidence });
+    await fetchWidgetData(b, w, { ...params, start_date: '2026-01-02' }, undefined, undefined, undefined, context);
+    expect(context.mock.lastCall?.[0]).not.toHaveProperty('financialEvidence');
+    await fetchWidgetData(b, w, { ...params, chart_source: 'false' }, undefined, undefined, undefined, context);
+    expect(context.mock.lastCall?.[0]).not.toHaveProperty('financialEvidence');
+    Object.assign(results, { completeness: 'paged' });
+    expect(await fetchWidgetData(b, w, params, undefined, undefined, undefined, context)).toEqual(results);
+    expect(context.mock.lastCall?.[0]).not.toHaveProperty('financialEvidence');
+  } finally {
+    await server.close();
+  }
+});
+
+it.each([
+  [4, 3, []],
+  [4, 4, []],
+  [4, 3, ['unassignable_identity']],
+  [3, 3, ['unassignable_identity']],
+  [3, 3, ['unit_conflict']],
+  [3, 3, ['mixed_denomination']],
+] as const)('withholds a request-bound screener receipt with inconsistent cohort facts (raw_count=%d, normalized_count=%d, diagnostics=%j)', async (raw_count, normalized_count, diagnostics) => {
+  const { screenerEvidence } = await import('../test/fixtures/financialEvidence');
+  const rows = ['FIRST.US', 'SECOND.US', 'THIRD.US'].map(symbol => ({
+    symbol, exchange: 'US', currency_symbol: '$', last_day_data_date: '2026-08-28',
+  }));
+  const chart_evidence = { ...screenerEvidence, raw_count, normalized_count, delivered_count: 3, diagnostics,
+    cohorts: [{ ...screenerEvidence.cohorts[0], raw_count }] };
+  const path = '/api/v1/eodhd/equity/screener';
+  const server = await startMockServer({ [path]: { results: rows, extra: { results_metadata: { chart_evidence } } } });
+  try {
+    const context = vi.fn();
+    const b = { ...backend, baseUrl: server.url };
+    const w = widget({ type: 'table', endpoint: path, dataKey: 'results' });
+    expect(await fetchWidgetData(b, w, { chart_source: 'true', exchange: 'us' }, undefined, undefined, undefined, context)).toEqual(rows);
+    expect(context.mock.lastCall?.[0]).not.toHaveProperty('financialEvidence');
+  } finally {
+    await server.close();
+  }
+});
+
+vi.mock('./widgetData/chartRecipes/chartSourceRegistry', async () => ({
+  chartSourceRegistry: (await import('../test/fixtures/chartSources')).fixtureSources,
+}));
+it('dotted_selection_keeps_matched_receipt', async () => {
+  const { sourcePath, sourceResponse, sourceRows, sourceReceipt } = await import('../test/fixtures/chartSources');
+  const server = await startMockServer({ [sourcePath]: sourceResponse, '/other': sourceResponse, '/legacy': { results: {rows: sourceRows} } });
+  const acquired = vi.fn();
+  const get = (endpoint: string, params: Record<string,string>, b = { ...backend, baseUrl: server.url }) =>
+    fetchWidgetData(b, widget({ type: 'table', endpoint, dataKey: 'results.rows' }), params, undefined, undefined, undefined, acquired);
+  try {
+    const params = {symbol:'A', chart_source:'true'};
+    expect(await get(sourcePath, params)).toEqual(sourceRows);
+    expect(acquired.mock.lastCall?.[0].chartSources).toEqual({ metric: sourceReceipt });
+    for (const [path, options] of [['/other',params],[sourcePath,{...params, chart_source:'false'}],
+      [sourcePath,{...params, unexpected_scope:'subset'}], ['/legacy',params]] as const) {
+      expect(await get(path, options)).toEqual(sourceRows);
+      expect(acquired.mock.lastCall?.[0]).not.toHaveProperty('chartSources');
+    }
+    await get(sourcePath, params, { ...backend, baseUrl: server.url, authLocation:'query', headerName:'symbol', headerValue:'A' });
+    expect(acquired.mock.lastCall?.[0]).not.toHaveProperty('chartSources');
+  } finally { await server.close(); }
+});
+
+it('refuses a chart receipt when a matched URL redirected to a different source', async () => {
+  const {sourcePath,sourceResponse,sourceRows} = await import('../test/fixtures/chartSources');
+  const server = await startMockServer({[sourcePath]:{__status:302,__headers:{location:'/other'}}, '/other':sourceResponse});
+  try {
+    const context = vi.fn();
+    expect(await fetchWidgetData({...backend,baseUrl:server.url},widget({type:'table',endpoint:sourcePath,dataKey:'results.rows'}),
+      { chart_source:'true',symbol:'A' },undefined,undefined,undefined,context)).toEqual(sourceRows);
+    expect(context.mock.lastCall?.[0]).not.toHaveProperty('chartSources');
+  } finally { await server.close(); }
+});
+describe('dashboard bursts through one bounded gateway', () => {
+  it('loads fourteen cards across API/reference paths without overflowing eight upstream slots', async () => {
+    let active=0, peak=0;
+    vi.mocked(pluginFetch).mockImplementation(async (input) => {
+      active++;peak=Math.max(peak,active);
+      const overflow=active>8;
+      await new Promise(resolve=>setTimeout(resolve,5));
+      active--;
+      return new Response(JSON.stringify(overflow?{error:'busy'}:[new URL(String(input)).searchParams.get('n')]),{status:overflow?429:200,headers:{'Content-Type':'application/json'}});
+    });
+    try {
+      const result=await Promise.allSettled(Array.from({length:14},(_,n)=>fetchWidgetData(makeBackend({baseUrl:`https://gateway.example/${n%2?'api':'ref'}`}),widget({endpoint:'data'}),{n:String(n)})));
+      expect(result.filter(r=>r.status==='fulfilled')).toHaveLength(14);
+      expect(peak).toBeLessThanOrEqual(8);
+      expect(result.map(r=>r.status==='fulfilled'?r.value:null)).toEqual(Array.from({length:14},(_,n)=>[String(n)]));
+    } finally {
+      vi.mocked(pluginFetch).mockImplementation((...args)=>globalThis.fetch(...args));
+    }
+  });
+});
+
+it('holds optional 404 discovery slots until their response bodies drain', async () => {
+  let drain!: () => void;
+  const gate = new Promise<void>(resolve => { drain = resolve; });
+  let active = 0;
+  let peak = 0;
+  const mock = vi.mocked(pluginFetch);
+  mock.mockImplementation(async () => {
+    active++;
+    peak = Math.max(peak, active);
+    return { status: 404, ok: false, headers: new Headers(),
+      text: async () => { await gate; active--; return 'No apps'; },
+    } as Response;
+  });
+  const requests = Array.from({ length: 14 }, () => fetchAppsJson(makeBackend({ baseUrl: 'https://optional-drain.example' })));
+  try {
+    await vi.waitFor(() => expect(mock.mock.calls.length).toBeGreaterThanOrEqual(4));
+    expect(peak).toBeLessThanOrEqual(4);
+  } finally {
+    drain();
+    await Promise.all(requests);
+    mock.mockImplementation((...args: Parameters<typeof globalThis.fetch>) => globalThis.fetch(...args));
+  }
+  expect(active).toBe(0);
+});
+
+it('preserves another chart family receipt under the daily-price transport restriction', async () => {
+  const { sourcePath, sourceResponse, sourceRows, sourceReceipt } = await import('../test/fixtures/chartSources');
+  const server = await startMockServer({
+    [sourcePath]: { __status: 206, __headers: { 'Content-Range': 'items 0-1/10' }, __body: sourceResponse },
+  });
+  try {
+    const acquired = vi.fn();
+    const result = await fetchWidgetData({ ...backend, baseUrl: server.url },
+      widget({ type: 'table', endpoint: sourcePath, dataKey: 'results.rows' }),
+      { chart_source: 'true', symbol: 'A' }, undefined, undefined, undefined, acquired);
+    expect(result).toEqual(sourceRows);
+    expect(acquired.mock.lastCall?.[0].chartSources).toEqual({ metric: sourceReceipt });
+    expect(acquired.mock.lastCall?.[0]).not.toHaveProperty('dailyPriceRejected');
+  } finally { await server.close(); }
+});
+
+describe("ordinary request lifetime", () => {
+  it.each(["queued", "running", "reading body"] as const)(
+    "releases a %s widget request when the caller aborts",
+    async (phase) => {
+      const source = makeBackend({ baseUrl: "https://cancel-widget.test" });
+      const controller = new AbortController();
+      const transport = vi.mocked(pluginFetch);
+      let finish!: () => void;
+      const stalled = new Promise<void>((resolve) => { finish = resolve; });
+      const bodyRead = vi.fn(async () => { await stalled; return []; });
+      const body = new Response("[]", { headers: { "content-type": "application/json" } });
+      vi.spyOn(body, "json").mockImplementation(bodyRead);
+      transport.mockClear().mockImplementation(async (input) => {
+        if (!new URL(String(input)).searchParams.has("stalled")) return new Response("fresh");
+        if (phase === "running") {
+          await stalled;
+          return new Response("old");
+        }
+        return body;
+      });
+      const held = phase === "queued"
+        ? Array.from({ length: 4 }, () => withRequestSlot(source.baseUrl, undefined, () => stalled))
+        : [];
+      const outcomes: unknown[] = [];
+      const request = fetchWidgetData(source, widget(), { stalled: "true" }, undefined, controller.signal).then((value) => outcomes.push(value), (err: unknown) => outcomes.push(err));
+
+      try {
+        if (phase === "running") await vi.waitFor(() => expect(transport).toHaveBeenCalledTimes(1));
+        if (phase === "reading body") await vi.waitFor(() => expect(bodyRead).toHaveBeenCalledTimes(1));
+        controller.abort();
+        await vi.waitFor(() => expect(outcomes).toEqual([expect.objectContaining({ name: "AbortError" })]));
+        if (phase === "queued") expect(transport).not.toHaveBeenCalled();
+        else expect(transport.mock.calls[0][1]?.signal?.aborted).toBe(true);
+      } finally {
+        finish();
+        await Promise.all([...held, request]);
+        transport.mockImplementation((...args) => globalThis.fetch(...args));
+      }
+      if (phase === "queued") expect(transport).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["queued", "running", "reading body"] as const)(
+    "enforces an end-to-end deadline on a %s option request",
+    async (phase) => {
+      vi.useFakeTimers();
+      const source = makeBackend({ baseUrl: "https://deadline-options.test" });
+      const transport = vi.mocked(pluginFetch);
+      let finish!: () => void;
+      const stalled = new Promise<void>((resolve) => { finish = resolve; });
+      const bodyRead = vi.fn(async () => { await stalled; return []; });
+      const body = new Response("[]", { headers: { "content-type": "application/json" } });
+      vi.spyOn(body, "json").mockImplementation(bodyRead);
+      transport.mockClear().mockImplementation(async () => {
+        if (phase === "running") await stalled;
+        return body;
+      });
+      const held = phase === "queued"
+        ? Array.from({ length: 4 }, () => withRequestSlot(source.baseUrl, undefined, () => stalled))
+        : [];
+      const outcomes: unknown[] = [];
+      const request = fetchParamOptions(source, "options", {}).then(
+        (value) => outcomes.push(value), (err: unknown) => outcomes.push(err),
+      );
+      try {
+        await vi.advanceTimersByTimeAsync(170_000);
+        expect(outcomes).toEqual([]);
+        if (phase === "reading body") expect(bodyRead).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(outcomes).toEqual([expect.objectContaining({ name: "TimeoutError" })]);
+        if (phase === "queued") expect(transport).not.toHaveBeenCalled();
+        else expect(transport.mock.calls[0][1]?.signal?.aborted).toBe(true);
+      } finally {
+        finish();
+        await Promise.all([...held, request]);
+        transport.mockImplementation((...args) => globalThis.fetch(...args));
+        vi.useRealTimers();
+      }
+      if (phase === "queued") expect(transport).not.toHaveBeenCalled();
+    },
+  );
 });

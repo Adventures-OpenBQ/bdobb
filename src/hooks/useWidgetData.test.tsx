@@ -4,19 +4,26 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@tauri-apps/plugin-http", () => ({ fetch: globalThis.fetch }));
+vi.mock("@tauri-apps/plugin-http", () => ({
+  fetch: vi.fn((...args: Parameters<typeof globalThis.fetch>) => globalThis.fetch(...args)),
+}));
+
+import { fetch } from "@tauri-apps/plugin-http";
 
 import { startMockServer, type MockServer } from "../test/mockServer";
 import { __resetLoggerForTests } from "../lib/logger";
 import { __read } from "../test/memfs";
 import { DEFAULT_SETTINGS } from "../lib/settingsFile";
-import type { DashboardCard, WidgetDef } from "../lib/types";
+import type { Dashboard, DashboardCard, WidgetDef } from "../lib/types";
 import { backend, card as makeCard, widget as makeWidget } from "../test/fixtures";
 import { useBackendsStore } from "../stores/backendsStore";
 import { useDashboardStore } from "../stores/dashboardStore";
+import { tableExecutionStore } from "../stores/tableExecutionStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useWidgetRegistryStore } from "../stores/widgetRegistryStore";
 import { UNRESOLVED_BACKEND_ID } from "../lib/appsJson";
+import { fetchWidgetData } from "../lib/dataClient";
+import { cardRequestSync } from "./useCardRequest";
 import { armedRequestOf, refreshIntervalMs, useWidgetData } from "./useWidgetData";
 import { useBundleCalendars, withOvernight } from "./useBundleCalendars";
 import { useTradingCalendar } from "./useTradingCalendar";
@@ -74,6 +81,35 @@ async function serve(routes: Record<string, unknown>) {
 }
 
 describe("useWidgetData", () => {
+  it.each(["unmount", "parameter change"])("releases all stalled widget slots on %s", async (trigger) => {
+    const transport = vi.mocked(fetch);
+    transport.mockClear().mockImplementation(async (input) => {
+      const symbol = new URL(String(input)).searchParams.get("symbol");
+      if (symbol === "AAPL") return new Promise<Response>(() => {});
+      return new Response('{"results":[{"close":2}]}', { headers: { "content-type": "application/json" } });
+    });
+    const baseUrl = `https://widget-${trigger === "unmount" ? "unmount" : "supersession"}.test`;
+    useBackendsStore.setState({ backends: [backend({ baseUrl })] });
+    registerWidget();
+
+    const mount = () => renderHook(({ symbol }) => useWidgetData(card, { symbol }), {
+      initialProps: { symbol: "AAPL" },
+    });
+    const previous = Array.from({ length: 4 }, mount);
+    try {
+      await waitFor(() => expect(transport).toHaveBeenCalledTimes(4));
+      const staleSignals = transport.mock.calls.map(([, init]) => init?.signal);
+      if (trigger === "unmount") previous.forEach((view) => view.unmount());
+      else previous.forEach((view) => view.rerender({ symbol: "MSFT" }));
+      const next = renderHook(() => useWidgetData(card, { symbol: "NVDA" }));
+      await waitFor(() => expect(next.result.current.data).toEqual([{ close: 2 }]));
+      expect(staleSignals.every((signal) => signal?.aborted)).toBe(true);
+    } finally {
+      transport.mockImplementation((...args) => globalThis.fetch(...args));
+    }
+  });
+
+
   /** A bound card as WidgetCard wires it: useCardRequest hands useWidgetData the bundle hook's calendars. */
   function useBoundCard(c: DashboardCard, params: Record<string, string> = c.params, runButton = false) {
     const w = useWidgetRegistryStore((st) => st.find(c.backendId, c.widgetId));
@@ -181,6 +217,45 @@ describe("useWidgetData", () => {
     vi.unstubAllGlobals();
   });
 
+  it("reads an unmounted table on its committed bundle calendar and refuses a moved date", async () => {
+    vi.stubGlobal("crypto", webcrypto);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-29T12:00:00Z"));
+    clearCalendarBundles();
+    const server = await serve({
+      "/api/v1/calendar/trading/v1/bundle": (url: URL) => url.searchParams.get("calendar_id") === "exchange:XLON" ? xlon : xnysYearEnd,
+      "/prices": (url: URL) => ({ results: [{ date: url.searchParams.get("d") }] }),
+    });
+    registerBound();
+    const w = { ...useWidgetRegistryStore.getState().widgets[0], runButton: true };
+    useWidgetRegistryStore.setState({ widgets: [w] });
+    const be = useBackendsStore.getState().backends[0];
+    const dashboard: Dashboard = { id: "rita-calendar", name: "Calendar", tabs: [] };
+    const initial = { ...card, params: { d: "T-1bd(XLON)" } };
+    const draft = { ...card, params: { d: "T-1bd" } };
+    const agent = async () => {
+      const armed = armedRequestOf(draft, w, be, dashboard.id);
+      const { query, ctx } = cardRequestSync(draft, w, be, dashboard, armed);
+      return fetchWidgetData(be, w, query, ctx);
+    };
+    try {
+      const hook = renderHook(({ c }) => {
+        const calendars = useBundleCalendars(w, c.params, be);
+        return useWidgetData(c, c.params, true, undefined, calendars, undefined, dashboard);
+      }, { initialProps: { c: initial } });
+      await waitFor(() => expect(hook.result.current.data).toEqual([{ date: "2026-12-24" }]));
+      hook.rerender({ c: draft });
+      hook.unmount();
+      await expect(agent()).resolves.toEqual([{ date: "2026-12-24" }]);
+      vi.setSystemTime(new Date("2026-12-30T12:00:00Z"));
+      await expect(agent()).rejects.toThrow(/Run/);
+      expect(server.requests.filter(r => r.path === "/prices").map(r => r.search)).toEqual(["?d=2026-12-24", "?d=2026-12-24"]);
+    } finally {
+      tableExecutionStore.disposeDashboard(dashboard.id);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("re-sends a legacy run-button card's armed CMES value after an un-run edit (review I2, 2026-10-24)", async () => {
     vi.stubGlobal("crypto", webcrypto);
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -228,6 +303,21 @@ describe("useWidgetData", () => {
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(result.current.data).toEqual([{ close: 1 }]);
+  });
+
+  it.each(["iframe", "linked"])("retires answer provenance when the card becomes %s content", async (kind) => {
+    await serve({ "/equity/price": { results: [{ close: 1 }], status: "ok", sources: [{ name: "Original answer" }], as_of: "2026-12-01" } });
+    registerWidget();
+    const view = renderHook(({ selected }) => useWidgetData(selected, selected.params), { initialProps: { selected: card } });
+    await waitFor(() => expect(view.result.current.provenance).toEqual({ sources: [{ name: "Original answer" }], asOf: "2026-12-01" }));
+    if (kind === "iframe") {
+      act(() => useWidgetRegistryStore.setState({ widgets: [makeWidget({ id: "w1", type: "iframe", endpoint: "https://iframe.example/" })] }));
+    } else {
+      view.rerender({ selected: { ...card, linkedSource: { kind: "widget", sourceWidgetId: "other-card" } } });
+    }
+    await waitFor(() => expect(view.result.current.data).toBeNull());
+    expect(view.result.current.status).toBe("ready");
+    expect(view.result.current.provenance).toBeUndefined();
   });
 
   it("sends the card's params", async () => {
@@ -987,6 +1077,153 @@ describe("useWidgetData auto-refresh", () => {
     });
     expect(result.current.dataStale).toBe(false);
   });
+
+  /**
+   * The provider's retry wait (openbq-eodhd 9.0.2): a refusal that ends with
+   * "Retry after N s." holds this card's AUTOMATIC triggers for N seconds. A
+   * press and a new question still send; nothing is sent when the wait ends.
+   */
+  describe("the provider's retry wait", () => {
+    const refused = { __status: 502, __body: { detail: "EODHD bars: HTTP 429 — Too many. Retry after 90 s." } };
+
+    async function refusedCard(runButton = false) {
+      const s = await serve({ "/equity/price": refused });
+      registerWidget();
+      useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, autoRefreshMinutes: 1 } });
+      // useFakeClock's body, not the call: its name makes the hooks lint rule
+      // read a call from a helper as a React Hook called outside a component.
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const hook = renderHook(({ params }) => useWidgetData(card, params, runButton), {
+        initialProps: { params: card.params },
+      });
+      await waitFor(() => expect(hook.result.current.status).toBe("error"));
+      await waitFor(() => expect(hook.result.current.retryIn).toBeGreaterThan(85));
+      expect(priceRequests(s)).toBe(1);
+      return { s, ...hook };
+    }
+
+    const advance = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+
+    it("a card holding a wait skips interval ticks until it passes, then the next tick sends", async () => {
+      const { s, result } = await refusedCard();
+
+      await advance(60_000);
+      expect(priceRequests(s)).toBe(1);
+      expect(result.current.status).toBe("error");
+
+      // The wait ended at 90 s; the skipped tick re-armed for 120 s.
+      await advance(60_000);
+      await waitFor(() => expect(priceRequests(s)).toBe(2));
+    });
+
+    it("a suppressed automatic refresh preserves the backend table request ticket", async () => {
+      const s = await serve({ "/equity/price": refused });
+      registerWidget();
+      useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, autoRefreshMinutes: 1 } });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const dashboard: Dashboard = { id: "retry-owned-ticket", name: "Retry ownership", tabs: [] };
+      const begin = vi.spyOn(tableExecutionStore, "beginBackendRequest");
+      try {
+        const { result, unmount } = renderHook(() => useWidgetData(card, card.params, false, undefined, undefined, undefined, dashboard));
+        await waitFor(() => expect(result.current.status).toBe("error"));
+        const completed = result.current.completedRequest;
+        expect(completed).toBeDefined();
+        expect(begin).toHaveBeenCalledTimes(1);
+        act(() => useDashboardStore.getState().refreshAll());
+        await advance(1_000);
+        expect(priceRequests(s)).toBe(1);
+        expect(begin).toHaveBeenCalledTimes(1);
+        expect(result.current.completedRequest).toBe(completed);
+        unmount();
+      } finally {
+        begin.mockRestore();
+        tableExecutionStore.disposeDashboard(dashboard.id);
+      }
+    });
+
+    it("refresh-all during the wait sends nothing", async () => {
+      const { s } = await refusedCard();
+      act(() => useDashboardStore.getState().refreshAll());
+      await advance(1_000);
+      expect(priceRequests(s)).toBe(1);
+    });
+
+    it("becoming visible after an interval elapsed during the wait sends nothing", async () => {
+      const { s } = await refusedCard();
+      setHidden(true);
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await advance(70_000);
+      setHidden(false);
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await advance(1_000);
+      expect(priceRequests(s)).toBe(1);
+    });
+
+    it("a changed backend request configuration is a new question during the wait", async () => {
+      await refusedCard();
+      let replacement!: MockServer;
+      await act(async () => { replacement = await serve({ "/equity/price": { results: [{ close: 2 }] } }); });
+      await waitFor(() => expect(priceRequests(replacement)).toBe(1));
+    });
+
+    it("a parameter edit during the wait still sends", async () => {
+      const { s, rerender } = await refusedCard();
+      rerender({ params: { symbol: "MSFT" } });
+      await waitFor(() => expect(priceRequests(s)).toBe(2));
+    });
+
+    it("Run during the wait still sends", async () => {
+      const { s, result } = await refusedCard(true);
+      act(() => result.current.run());
+      await waitFor(() => expect(priceRequests(s)).toBe(2));
+    });
+
+    it("retryIn counts down each second and clears when the wait ends, without sending", async () => {
+      const { s, result } = await refusedCard();
+      const start = result.current.retryIn!;
+      await advance(1_000);
+      expect(result.current.retryIn).toBe(start - 1);
+      // Short of the 60 s interval tick, so the only thing that could send is the wait ending.
+      useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, autoRefreshMinutes: undefined } });
+      await advance(90_000);
+      expect(result.current.retryIn).toBeUndefined();
+      expect(priceRequests(s)).toBe(1);
+    });
+
+    it("a card that stopped showing the refusal is not held by its wait", async () => {
+      // The backend drops out during the wait, so the card now says so; the
+      // wait belonged to the refusal it no longer shows. When the backend is
+      // back the card must ask again, not sit on "Backend is offline".
+      const { s, result } = await refusedCard();
+      const widgets = useWidgetRegistryStore.getState().widgets;
+      act(() => {
+        useWidgetRegistryStore.setState({ widgets: [] });
+        useBackendsStore.setState((st) => ({ statuses: { ...st.statuses, b1: "offline" } }));
+      });
+      await waitFor(() => expect(result.current.error).toBe("Backend is offline"));
+
+      act(() => {
+        useBackendsStore.setState((st) => ({ statuses: { ...st.statuses, b1: "online" } }));
+        useWidgetRegistryStore.setState({ widgets });
+      });
+      await waitFor(() => expect(priceRequests(s)).toBe(2));
+    });
+
+    it("an error without a wait sets no retryIn", async () => {
+      await serve({ "/equity/price": { __status: 500 } });
+      registerWidget();
+      const { result } = renderHook(() => useWidgetData(card, card.params));
+      await waitFor(() => expect(result.current.status).toBe("error"));
+      expect(result.current.retryIn).toBeUndefined();
+    });
+  });
 });
 
 /**
@@ -1207,13 +1444,14 @@ describe("useWidgetData with a run button", () => {
 
     const { result, rerender, unmount } = renderRunButton();
     await waitFor(() => expect(result.current.status).toBe("ready"));
-    expect(armedRequestOf(card.id)?.params).toEqual({ symbol: "AAPL" });
+    const read = () => armedRequestOf(card, { ...useWidgetRegistryStore.getState().widgets[0], runButton: true }, useBackendsStore.getState().backends[0]);
+    expect(read()?.params).toEqual({ symbol: "AAPL" });
     rerender({ params: { symbol: "MSFT" } });
-    expect(armedRequestOf(card.id)?.params).toEqual({ symbol: "AAPL" });
+    expect(read()?.params).toEqual({ symbol: "AAPL" });
     act(() => result.current.run());
-    await waitFor(() => expect(armedRequestOf(card.id)?.params).toEqual({ symbol: "MSFT" }));
+    await waitFor(() => expect(read()?.params).toEqual({ symbol: "MSFT" }));
     unmount();
-    expect(armedRequestOf(card.id)).toBeUndefined();
+    expect(read()).toBeUndefined();
   });
 
   it("run() with nothing edited re-asks the same question, bumping attempt", async () => {
@@ -1343,120 +1581,189 @@ it.each(['linked_table', 'linked_chart'])('ordinary external %s IDs still fetch 
   expect(server.requests).toHaveLength(1);
 });
 
-  describe("the provider's retry wait", () => {
-    const priceRequests = (s: MockServer) => s.requests.filter(r => r.path === "/equity/price").length;
-    const refused = { __status: 502, __body: { detail: "EODHD bars: HTTP 429 — Too many. Retry after 90 s." } };
-
-    async function refusedCard(runButton = false) {
-      const s = await serve({ "/equity/price": refused });
-      registerWidget();
-      useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, autoRefreshMinutes: 1 } });
-      // useFakeClock's body, not the call: its name makes the hooks lint rule
-      // read a call from a helper as a React Hook called outside a component.
-      vi.useFakeTimers({ shouldAdvanceTime: true });
-      const hook = renderHook(({ params }) => useWidgetData(card, params, runButton), {
-        initialProps: { params: card.params },
-      });
-      await waitFor(() => expect(hook.result.current.status).toBe("error"));
-      await waitFor(() => expect(hook.result.current.retryIn).toBeGreaterThan(85));
-      expect(priceRequests(s)).toBe(1);
-      return { s, ...hook };
-    }
-
-    const advance = (ms: number) =>
-      act(async () => {
-        await vi.advanceTimersByTimeAsync(ms);
-      });
-
-    it("a card holding a wait skips interval ticks until it passes, then the next tick sends", async () => {
-      const { s, result } = await refusedCard();
-
-      await advance(60_000);
-      expect(priceRequests(s)).toBe(1);
-      expect(result.current.status).toBe("error");
-
-      // The wait ended at 90 s; the skipped tick re-armed for 120 s.
-      await advance(60_000);
-      await waitFor(() => expect(priceRequests(s)).toBe(2));
-    });
-
-    it("refresh-all during the wait sends nothing", async () => {
-      const { s } = await refusedCard();
-      act(() => useDashboardStore.getState().refreshAll());
-      await advance(1_000);
-      expect(priceRequests(s)).toBe(1);
-    });
-
-    it("becoming visible after an interval elapsed during the wait sends nothing", async () => {
-      const { s } = await refusedCard();
-      setHidden(true);
-      act(() => {
-        document.dispatchEvent(new Event("visibilitychange"));
-      });
-      await advance(70_000);
-      setHidden(false);
-      act(() => {
-        document.dispatchEvent(new Event("visibilitychange"));
-      });
-      await advance(1_000);
-      expect(priceRequests(s)).toBe(1);
-    });
-
-    it("a changed backend request configuration is a new question during the wait", async () => {
-      await refusedCard();
-      let replacement!: MockServer;
-      await act(async () => { replacement = await serve({ "/equity/price": { results: [{ close: 2 }] } }); });
-      await waitFor(() => expect(priceRequests(replacement)).toBe(1));
-    });
-
-    it("a parameter edit during the wait still sends", async () => {
-      const { s, rerender } = await refusedCard();
-      rerender({ params: { symbol: "MSFT" } });
-      await waitFor(() => expect(priceRequests(s)).toBe(2));
-    });
-
-    it("Run during the wait still sends", async () => {
-      const { s, result } = await refusedCard(true);
-      act(() => result.current.run());
-      await waitFor(() => expect(priceRequests(s)).toBe(2));
-    });
-
-    it("retryIn counts down each second and clears when the wait ends, without sending", async () => {
-      const { s, result } = await refusedCard();
-      const start = result.current.retryIn!;
-      await advance(1_000);
-      expect(result.current.retryIn).toBe(start - 1);
-      // Short of the 60 s interval tick, so the only thing that could send is the wait ending.
-      useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, autoRefreshMinutes: undefined } });
-      await advance(90_000);
-      expect(result.current.retryIn).toBeUndefined();
-      expect(priceRequests(s)).toBe(1);
-    });
-
-    it("a card that stopped showing the refusal is not held by its wait", async () => {
-      // The backend drops out during the wait, so the card now says so; the
-      // wait belonged to the refusal it no longer shows. When the backend is
-      // back the card must ask again, not sit on "Backend is offline".
-      const { s, result } = await refusedCard();
-      const widgets = useWidgetRegistryStore.getState().widgets;
-      act(() => {
-        useWidgetRegistryStore.setState({ widgets: [] });
-        useBackendsStore.setState((st) => ({ statuses: { ...st.statuses, b1: "offline" } }));
-      });
-      await waitFor(() => expect(result.current.error).toBe("Backend is offline"));
-
-      act(() => {
-        useBackendsStore.setState((st) => ({ statuses: { ...st.statuses, b1: "online" } }));
-        useWidgetRegistryStore.setState({ widgets });
-      });
-      await waitFor(() => expect(priceRequests(s)).toBe(2));
-    });
-
-    it("an error without a wait sets no retryIn", async () => {
-      await serve({ "/equity/price": { __status: 500 } });
-      registerWidget();
-      const { result } = renderHook(() => useWidgetData(card, card.params));
-      await waitFor(() => expect(result.current.status).toBe("error"));
-      expect(result.current.retryIn).toBeUndefined();
-    });
+it('keeps ETF evidence bound to the completed request', async () => {
+  const path = '/api/v1/eodhd/etf/holdings';
+  const server = await serve({ [path]: (url: URL) => ({
+    __status: 200, __delayMs: 120, __body: { results: [{ requested: url.searchParams.get('symbol') }] },
+  }) });
+  useWidgetRegistryStore.setState({ widgets: [makeWidget({ id: card.widgetId, endpoint: path + '?private=query', dataKey: 'results' })] });
+  const { result, rerender } = renderHook(({ symbol }) => useWidgetData(card, { symbol, token: 'private-param' }, true), {
+    initialProps: { symbol: 'FUND_A.US' },
   });
+  await waitFor(() => expect(server.requests).toHaveLength(1));
+  rerender({ symbol: 'FUND_B.US' });
+  await waitFor(() => expect(result.current.status).toBe('ready'));
+  expect(result.current.data).toEqual([{ requested: 'FUND_A.US' }]);
+  expect(result.current.acquisition).toEqual({
+    endpoint: path, parameters: { symbol: 'FUND_A.US' }, retrievedAt: expect.any(Number),
+  });
+  act(() => result.current.run());
+  await waitFor(() => expect(result.current.data).toEqual([{ requested: 'FUND_B.US' }]));
+  expect(result.current.acquisition?.parameters.symbol).toBe('FUND_B.US');
+  rerender({ symbol: 'FUND_C.US' });
+  expect(result.current.acquisition?.parameters.symbol).toBe('FUND_B.US');
+});
+
+it('excludes a query credential using the symbol key and clears acquisition on failure', async () => {
+  const path = '/eodhd/etf/holdings';
+  let failing = false;
+  const server = await serve({ [path]: () => failing ? { __status: 500 } : [] });
+  useBackendsStore.setState({ backends: [backend({ baseUrl: server.url, authLocation: 'query', headerName: 'symbol', headerValue: 'private-key' })] });
+  useWidgetRegistryStore.setState({ widgets: [makeWidget({ id: card.widgetId, endpoint: path + '?private=token' })] });
+  const { result } = renderHook(() => useWidgetData(card, { symbol: 'FUND_A.US', exchange: 'US', provider: 'eodhd' }));
+  await waitFor(() => expect(result.current.status).toBe('ready'));
+  expect(result.current.acquisition).toEqual({ endpoint: path, retrievedAt: expect.any(Number), parameters: { exchange: 'US', provider: 'eodhd' } });
+  failing = true;
+  act(() => result.current.retry());
+  await waitFor(() => expect(result.current.status).toBe('error'));
+  expect(result.current.acquisition).toBeUndefined();
+});
+
+it('stale_request_cannot_attach_receipt', async () => {
+  const { dividendEvidence, dividendRow } = await import('../test/fixtures/financialEvidence');
+  const path = '/api/v1/eodhd/equity/fundamental/dividends';
+  const server = await serve({ [path]: (url: URL) => {
+    const first = url.searchParams.get('symbol') === 'SHEL.LSE';
+    const qualified_symbol = first ? 'SHEL.LSE' : 'HSBA.LSE';
+    return { __status: 200, __delayMs: first ? 150 : 0, __body: {
+      results: [{ ...dividendRow, symbol: qualified_symbol }],
+      extra: { results_metadata: { chart_evidence: { ...dividendEvidence, qualified_symbol } } },
+    } };
+  } });
+  useWidgetRegistryStore.setState({ widgets: [makeWidget({ id: card.widgetId, endpoint: path, dataKey: 'results' })] });
+  const { result, rerender } = renderHook(({ symbol }) => useWidgetData(card, {
+    symbol, chart_source: 'true', start_date: '2026-01-01', end_date: '2026-06-30',
+  }), { initialProps: { symbol: 'SHEL.LSE' } });
+  await waitFor(() => expect(server.requests).toHaveLength(1));
+  rerender({ symbol: 'HSBA.LSE' });
+  await waitFor(() => expect(result.current.status).toBe('ready'));
+  expect(result.current.data).toMatchObject([{ symbol: 'HSBA.LSE' }]);
+  expect(result.current.acquisition).toMatchObject({ financialEvidence: { qualified_symbol: 'HSBA.LSE' } });
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 170)); });
+  expect(result.current.data).toMatchObject([{ symbol: 'HSBA.LSE' }]);
+  expect(result.current.acquisition).toMatchObject({ financialEvidence: { qualified_symbol: 'HSBA.LSE' } });
+});
+
+vi.mock('../lib/widgetData/chartRecipes/chartSourceRegistry', async () => ({
+  chartSourceRegistry: (await import('../test/fixtures/chartSources')).fixtureSources,
+}));
+it('late_request_cannot_attach_context', async () => {
+  const { sourcePath, sourceResponse } = await import('../test/fixtures/chartSources');
+  const server = await serve({ [sourcePath]: (url: URL) => url.searchParams.get('symbol') === 'A'
+    ? { __delayMs: 150, __status: 200, __body: sourceResponse } : { results: { rows: [{ id: 'replacement' }] } } });
+  useWidgetRegistryStore.setState({ widgets: [makeWidget({ id: card.widgetId, endpoint: sourcePath, dataKey: 'results.rows' })] });
+  const { result, rerender } = renderHook(({ symbol }) => useWidgetData(card, { symbol, chart_source:'true' }), { initialProps:{symbol:'A'} });
+  await waitFor(() => expect(server.requests).toHaveLength(1));
+  rerender({symbol:'B'});
+  await waitFor(() => expect(result.current.status).toBe('ready'));
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 170)); });
+  expect(result.current.data).toEqual([{ id:'replacement' }]);
+  expect(result.current.acquisition).not.toHaveProperty('chartSources');
+});
+
+it('clears a previously matched chart context when its refresh fails', async () => {
+  const { sourcePath, sourceResponse, sourceReceipt } = await import('../test/fixtures/chartSources');
+  let failed = false;
+  await serve({[sourcePath]: () => failed ? {__status:500} : sourceResponse});
+  useWidgetRegistryStore.setState({widgets:[makeWidget({id:card.widgetId,endpoint:sourcePath,dataKey:'results.rows'})]});
+  const {result} = renderHook(() => useWidgetData(card,{symbol:'A',chart_source:'true'}));
+  await waitFor(() => expect(result.current.acquisition?.chartSources).toEqual({metric:sourceReceipt}));
+  failed = true;
+  act(() => result.current.retry());
+  await waitFor(() => expect(result.current.status).toBe('error'));
+  expect(result.current.acquisition).toBeUndefined();
+});
+
+it.each([true, false])("releases a transferred fiscal hold only for the committed intent (matching=%s)", async matching => {
+  const server = await serve({ "/equity/price": { results: [] } });
+  useWidgetRegistryStore.setState({ widgets: [makeWidget({ id: "w1", endpoint: "equity/price", runButton: true,
+    params: [{ paramName: "symbol", type: "text" }, { paramName: "quarter", type: "quarter" }] })] });
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 7, 26, 12));
+  const dashboard: Dashboard = { id: "fiscal-handoff", name: "Fiscal", tabs: [] };
+  const mount = (symbol: string, pending: boolean) => renderHook(() => {
+    const params = { symbol, quarter: "T" };
+    return useWidgetData({ ...card, params }, params, true, { quarter: pending ? 12 : 9 },
+      { calendars: {}, pending, key: pending ? "waiting" : "ready", intent: symbol }, undefined, dashboard);
+  });
+  const agent = (symbol: string) => {
+    const source = { ...card, params: { symbol, quarter: "T" } };
+    const widget = useWidgetRegistryStore.getState().widgets[0], backend = useBackendsStore.getState().backends[0];
+    return cardRequestSync(source, widget, backend, dashboard, armedRequestOf(source, widget, backend, dashboard.id));
+  };
+  const sent = () => server.requests.map(r => {
+    const query = new URLSearchParams(r.search);
+    return [query.get("symbol"), query.get("quarter")];
+  });
+  try {
+    const initial = mount("AAPL", true);
+    await waitFor(() => expect(initial.result.current.status).toBe("loading"));
+    initial.unmount();
+    const symbol = matching ? "AAPL" : "TSLA";
+    expect(() => agent(symbol)).toThrow(/Run|waiting/i);
+    const successor = mount(symbol, false);
+    if (!matching) {
+      await waitFor(() => expect(successor.result.current.status).toBe("incomplete"));
+      expect(sent()).toEqual([]);
+      successor.unmount();
+      expect(() => agent(symbol)).toThrow(/Run/i);
+      const retry = mount(symbol, false);
+      await waitFor(() => expect(retry.result.current.status).toBe("incomplete"));
+      expect(sent()).toEqual([]);
+      act(() => retry.result.current.run());
+      await waitFor(() => expect(retry.result.current.status).toBe("ready"));
+      retry.unmount();
+    } else {
+      await waitFor(() => expect(successor.result.current.status).toBe("ready"));
+      successor.unmount();
+    }
+    expect(sent()).toEqual([[symbol, "2026-Q4"]]);
+    expect(agent("EDIT").ctx.fiscalYearEnd).toEqual({ quarter: 9 });
+    vi.setSystemTime(new Date(2026, 10, 26, 12));
+    expect(() => agent("EDIT")).toThrow(/Run/i);
+  } finally {
+    tableExecutionStore.disposeDashboard(dashboard.id);
+  }
+});
+
+it("isolates backend Run questions by dashboard, card, producer and disposal", async () => {
+  const server = await serve({ "/first": { results: [] }, "/replacement": { results: [] } });
+  const register = (endpoint: string) => useWidgetRegistryStore.setState({ widgets: [
+    makeWidget({ id: "w1", endpoint, runButton: true, params: [{ paramName: "symbol", type: "text" }] }),
+  ] });
+  register("/first");
+  const mount = async (dashboardId: string, cardId: string, symbol: string) => {
+    const params = { symbol };
+    const dashboard = { id: dashboardId, name: dashboardId, tabs: [] };
+    const hook = renderHook(() => useWidgetData({ ...card, id: cardId, params }, params, true, undefined, undefined, undefined, dashboard));
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+    hook.unmount();
+  };
+  const read = (dashboardId: string, cardId: string, change: Partial<WidgetDef> = {}) => {
+    const w = { ...useWidgetRegistryStore.getState().widgets[0], ...change };
+    return armedRequestOf({ ...card, id: cardId }, w, useBackendsStore.getState().backends[0], dashboardId)?.params.symbol;
+  };
+  try {
+    await mount("one", "source", "AAPL");
+    await mount("one", "source", "TSLA");
+    await mount("two", "source", "MSFT");
+    await mount("one", "sibling", "NVDA");
+    expect([read("one", "source"), read("two", "source"), read("one", "sibling")]).toEqual(["AAPL", "MSFT", "NVDA"]);
+    expect(read("one", "source", { dataKey: "other.rows" })).toBeUndefined();
+    register("/replacement");
+    expect(read("one", "source")).toBeUndefined();
+    await mount("one", "source", "TSLA");
+    register("/first");
+    await mount("one", "source", "AMD");
+    tableExecutionStore.disposeDashboard("one");
+    expect(read("one", "source")).toBeUndefined();
+    await mount("one", "source", "INTC");
+    expect(server.requests.map(r => [r.path, new URLSearchParams(r.search).get("symbol")])).toEqual([
+      ["/first", "AAPL"], ["/first", "AAPL"], ["/first", "MSFT"], ["/first", "NVDA"],
+      ["/replacement", "TSLA"], ["/first", "AMD"], ["/first", "INTC"],
+    ]);
+  } finally {
+    tableExecutionStore.disposeDashboard("one");
+    tableExecutionStore.disposeDashboard("two");
+  }
+});

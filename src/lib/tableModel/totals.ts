@@ -13,7 +13,7 @@ export type CalculatedTotals = {
     };
 };
 /** Only explicit definition bindings establish chronology. Ambiguous bindings never pick a first field. */
-export function temporalContext(model: CompiledModel): CalculationScope['temporalContext'] {
+export function temporalContext(model: Pick<CompiledModel, 'categories'>): CalculationScope['temporalContext'] {
     const dates = new Set(model.categories.filter(c => c.transform !== 'native' || c.legacyBucket).map(c => c.sourceFieldId));
     const companies = new Set(model.categories.flatMap(c => c.fiscalBinding ? [c.fiscalBinding.companyFieldId] : []));
     return { ...(dates.size === 1 ? { dateFieldId: [...dates][0] } : {}), ...(companies.size === 1 ? { companyFieldId: [...companies][0] } : {}) };

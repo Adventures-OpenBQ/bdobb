@@ -183,7 +183,7 @@ describe("SettingsDialog", () => {
   // five sections, Locked Widgets before Logs; every other assertion in this
   // file that counts or lists the tabs gains it the same way (+1, inserted
   // after Layout), and nothing else about them changed.
-  it("renders the five app tabs on the shell, in order, Locked Widgets before Logs", async () => {
+  it("renders the six app tabs on the shell, with Locked Widgets and Plugins before Logs", async () => {
     render(<SettingsDialog onClose={vi.fn()} />);
     await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(6));
     expect(screen.getByRole("dialog", { name: "Settings" })).toHaveClass("bd-dialog-backdrop");

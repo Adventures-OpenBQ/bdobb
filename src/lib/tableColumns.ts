@@ -21,6 +21,7 @@ export const read = (row: Row, field: string): unknown =>
 export const COLUMN_DRAG_TYPE = "application/x-bdobb-column";
 
 /**
+
  * A column's `renderFn: "cellOnClick"` with `actionType: "groupBy"`, already
  * validated. Clicking such a cell assigns the cell's value to `paramName`.
  *
@@ -82,6 +83,8 @@ export type TableColumn = {
   /** columnsDefs `align`: which edge the cell's content (and its header) sits against. */
   align?: "left" | "right" | "center";
   field: string;
+  /** Static column-group headers, outermost first; a pivot split sets its own on PivotColumn. */
+  groupPath?: string[];
   /** headerName ?? field, wrapped in the spec's prefix and suffix. */
   header: string;
   tooltip?: string;
@@ -267,6 +270,7 @@ function declared(column: ColumnSpec, spec: TableSpec): TableColumn {
   const colorValueKey = column.renderFnParams?.colorValueKey;
   return {
     field: column.field,
+    groupPath: column.groupPath,
     header: `${column.prefix ?? ""}${column.headerName ?? column.field}${column.suffix ?? ""}`,
     tooltip: column.headerTooltip,
     cellDataType: column.cellDataType,
@@ -327,7 +331,9 @@ export function tableColumns(rows: Row[], spec: TableSpec | undefined): TableCol
     // keys of the row (lowKey/highKey/valueKey), so no row carries its own
     // field, and the "does the payload have it" test would drop the column
     // the manifest asked for.
-    if (!present.has(column.field) && rangeBarOf(column) === undefined) continue;
+    // An empty response has no rows to infer a schema from. Its declared
+    // columns still describe the table and its saved sort.
+    if (rows.length > 0 && !present.has(column.field) && rangeBarOf(column) === undefined) continue;
     taken.add(column.field);
     out.push(declared(column, spec));
   }

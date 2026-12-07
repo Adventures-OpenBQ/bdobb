@@ -792,10 +792,14 @@ function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
       const paramName = typeof rawGroup.paramName === "string" ? rawGroup.paramName : "";
       if (paramName === "" || reservedPivotName(paramName)) continue;
       const name = typeof rawGroup.name === "string" ? rawGroup.name : paramName;
-      // A member the import renamed (widgetIdRenames) is listed here by its old id too.
+      // Follow exactly the id chosen for imported cards. If the backend still serves
+      // the old id, its group must not acquire an unrelated new-id card.
       const widgetIds = (Array.isArray(rawGroup.widgetIds)
         ? rawGroup.widgetIds.filter((x): x is string => typeof x === "string")
-        : []).flatMap((id) => [id, renamedWidgetId(id) ?? id]);
+        : []).map((id) => {
+          const renamed = servedById.has(id) ? undefined : renamedWidgetId(id);
+          return renamed !== undefined && servedById.has(renamed) ? renamed : id;
+        });
       // The union of both sources: the entry's own claim (what Workspace
       // writes) and widgetIds (what some hand-written files carry).
       const members = appCards.filter(

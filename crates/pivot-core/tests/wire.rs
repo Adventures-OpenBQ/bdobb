@@ -360,3 +360,11 @@ fn recipe_equivalence_normalizes_zero_sign_but_keeps_typed_literal_and_refuses_f
     model["formulas"][0]["ast"]["value"] = serde_json::json!(1.0);
     assert!(pivot_core::validation::validate_recipe_source(&tagged(&model), &typed).is_err());
 }
+#[test]
+fn cell_format_carries_currency_and_still_rejects_unknown_keys() {
+    let raw = r#"{"formatterFn":"currency","decimalPlaces":2,"currency":"EUR"}"#;
+    let format: CellFormat = serde_json::from_str(raw).unwrap();
+    assert_eq!(format.currency.as_deref(), Some("EUR"));
+    assert_eq!(serde_json::to_string(&format).unwrap(), raw);
+    assert!(serde_json::from_str::<CellFormat>(r#"{"currency":"EUR","bogus":1}"#).is_err());
+}

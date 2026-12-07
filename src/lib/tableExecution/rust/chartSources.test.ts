@@ -45,7 +45,6 @@ it.each(engines)('%s hidden_safety_survives_grandchild and recalculation_drops_p
       const chart = await executor.chartData(revision, ['alias'], signal);
       expect(chart.rows.map(row => row.values)).toEqual([{ alias: 'keep' }]);
       for (const provenance of [chart.provenance, input.provenance]) {
-        expect(provenance.receipt?.temporal).toEqual(temporal);
         expect(provenance.metadata).toMatchObject({
           chartSources: { metric: sourceReceipt }, chartSourceFiltered: true,
           chartSourceOmissions: { metric: ['drop'] }

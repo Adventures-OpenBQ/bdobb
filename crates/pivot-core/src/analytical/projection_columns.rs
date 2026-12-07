@@ -136,6 +136,7 @@ pub(super) fn finish_columns(v: &mut CalculatedView) {
                 formatter_fn: Some("none".into()),
                 decimal_places: None,
                 abbreviate: None,
+                currency: None,
             });
         }
         if let Some(f) = format {
@@ -158,6 +159,7 @@ pub(super) fn finish_columns(v: &mut CalculatedView) {
                     formatter_fn: Some(formatter.into()),
                     decimal_places: None,
                     abbreviate: None,
+                    currency: None,
                 });
             }
         }
