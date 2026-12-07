@@ -52,6 +52,9 @@
     "table-ingest:build": "node scripts/build-table-ingest.mjs",
     "table-ingest:typecheck": "tsc --noEmit -p server/table-ingest/tsconfig.json",
     "table-ingest:test": "vitest run server/table-ingest",
+    "agent-relay:build": "node scripts/build-agent-relay.mjs",
+    "agent-relay:typecheck": "tsc --noEmit -p server/agent-relay/tsconfig.json",
+    "agent-relay:test": "vitest run server/agent-relay src/stores/agentRelay.endToEnd.test.ts",
     "test:ssrm:browser": "node scripts/run-ssrm-browser.mjs"
   },
   "dependencies": {

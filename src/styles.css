@@ -4095,3 +4095,7 @@ body {
   }
   .tab-bar-tabs, .tab-bar-groups, .card-chips:not(:empty) { min-height: 44px; }
 }
+/* An outside agent asking to be let in: the Undo bar's row, with emphasis. */
+.agent-access-prompt {
+  border-left: 3px solid var(--accent, var(--border));
+}

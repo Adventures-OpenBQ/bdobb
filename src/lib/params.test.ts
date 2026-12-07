@@ -307,6 +307,7 @@ describe("resolveSymbolOverride", () => {
     railWidth: 48,
     widgetGap: 10,
     ritaUrl: "",
+    agentRelayUrl: "",
     ritaHoverDelayMs: 500,
     ritaMaxFunctionRounds: 40,
     contextSharing: false,
