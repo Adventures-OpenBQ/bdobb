@@ -51,6 +51,27 @@ describe("isSkillSlug", () => {
   );
 });
 
+describe("the always-on flag", () => {
+  const ALWAYS = "---\nname: s\ndescription: d\nenabled: true\nalways: true\nupdated: 2026-09-19T20:00:00.000Z\n---\n\nbody\n";
+
+  it("round-trips `always: true`, between enabled and updated", () => {
+    const parsed = parseSkillFile("s", ALWAYS)!;
+    expect(parsed.always).toBe(true);
+    expect(parsed.extra).toEqual({});
+    expect(formatSkillFile(parsed)).toBe(ALWAYS);
+  });
+
+  it("reads anything but `true` as off and writes no key for it, so an existing file is unchanged", () => {
+    for (const value of ["false", "yes", "TRUE", ""]) {
+      const parsed = parseSkillFile("s", ALWAYS.replace("always: true", `always: ${value}`))!;
+      expect(parsed.always).toBeUndefined();
+      expect(formatSkillFile(parsed)).not.toContain("always");
+    }
+    const plain = "---\nname: s\ndescription: d\nenabled: true\nupdated: 2026-09-19T20:00:00.000Z\n---\n\nbody\n";
+    expect(formatSkillFile(parseSkillFile("s", plain)!)).toBe(plain);
+  });
+});
+
 describe("parseSkillFile / formatSkillFile", () => {
   it("round-trips, keeping unknown frontmatter keys", () => {
     expect(parseSkillFile("my-skill", FILE)).toEqual(skill);
