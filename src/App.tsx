@@ -15,6 +15,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { SettingsDialog } from "./components/dialogs/SettingsDialog";
 import { WorkspaceDialog } from "./components/dialogs/WorkspaceDialog";
 import { LeftRail } from "./components/LeftRail";
+import { AgentAccessPrompt } from "./components/rita/AgentAccessPrompt";
 import { AgentEditBar } from "./components/rita/AgentEditBar";
 import { RitaPane } from "./components/rita/RitaPane";
 import { WidgetLibrary, type LibraryTarget } from "./components/WidgetLibrary";
@@ -29,6 +30,7 @@ import { bootstrap, viewerIdFromLocation } from "./lib/bootstrap";
 import { onDashboardChanged } from "./lib/dashboardSync";
 import { logError, logInfo } from "./lib/logger";
 import { firstDashboardInReadingOrder, focusDashboardInWorkspace } from "./lib/workspaceFocus";
+import { useAgentRelay } from "./hooks/useAgentRelay";
 import { useAgentDiscovery } from "./stores/agentDiscoveryStore";
 import { useChatStore } from "./stores/chatStore";
 import { heldTab, useDashboardStore } from "./stores/dashboardStore";
@@ -191,6 +193,8 @@ export default function App() {
   // above the viewer's early return, because hooks must not be conditional;
   // "" is the idle, never-fetch URL.
   useAgentDiscovery(viewerId === null ? ritaUrl : "");
+  // Outside agents through the relay: the main window only, like discovery.
+  useAgentRelay(viewerId === null);
   const ritaPinned = useChatStore((s) => s.pinned);
   const dashboardArea = useRef<HTMLElement | null>(null);
   // Only for the effect below: the tab bar it measures does not exist until a
@@ -625,6 +629,7 @@ export default function App() {
             {/* Above the grid, inside the area that scrolls with it: the
                 dashboards that DID load are the point of the window, and this
                 is what a user reads past to reach them. */}
+            <AgentAccessPrompt />
             <AgentEditBar />
             <StartupErrorBanner labels={startupErrors} />
             <ErrorBoundary label="the dashboard">

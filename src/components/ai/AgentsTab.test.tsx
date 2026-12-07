@@ -219,3 +219,12 @@ describe("AgentsTab — Context sharing", () => {
     expect(screen.getByRole("switch", { name: "Context sharing" })).toHaveAttribute("aria-checked", "true");
   });
 });
+
+describe("AgentsTab — outside agents", () => {
+  it("carries the Outside agents section, off by default", () => {
+    render(<AgentsTab />);
+    const section = screen.getByRole("region", { name: "Outside agents" });
+    expect(section).toHaveTextContent("Let an MCP client such as Claude Code or Codex use this app's tools");
+    expect(screen.getByLabelText("Agent relay address")).toHaveValue("");
+  });
+});
