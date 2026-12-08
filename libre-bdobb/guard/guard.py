@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import BoundedSemaphore, Thread
 
 import eodhd_quote
+import etf_holdings
 import fiscal_reports
 import catalog
 from watchlist import adapt_views_widgets
@@ -371,6 +372,7 @@ def handler_for(config: Config, target_port: int):
                         document = catalog.data_widgets(document, manual)
                         ecb_rates.bind_widget(document)
                         eodhd_quote.bind_widget(document)
+                        etf_holdings.bind_widget(document)
                         if config.yahoo_history:
                             from cboe_table_metadata import add_alternate_source_column
                             add_alternate_source_column(document)
@@ -466,6 +468,26 @@ def handler_for(config: Config, target_port: int):
                 return self._reply(503, "Libre's built-in card information is unavailable.")
             if held:
                 return self._reply(409, held)
+            if target_port == config.data_port and path == etf_holdings.WIDGET_ROUTE:
+                if self.command not in {"GET", "HEAD"}:
+                    return self._reply(405, "Holdings require GET.")
+                params = parse_qs(urlsplit(upstream_path).query, keep_blank_values=True)
+                symbols = params.get("symbol", [])
+                cache = params.get("use_cache", ["true"])
+                if (set(params) - {"provider", "symbol", "use_cache"} or params.get("provider", ["tmx"]) != ["tmx"]
+                        or len(symbols) != 1 or not symbols[0].strip() or len(symbols[0]) > 100
+                        or len(cache) != 1 or cache[0].lower() not in {"true", "false"}):
+                    return self._reply(400, "Choose one ETF symbol and a valid cache setting.")
+                symbol = symbols[0].strip().upper()
+                try:
+                    holdings = self._json_get(target_port, etf_holdings.route(symbol, cache[0].lower()),
+                                              {"Host": headers["Host"], "Accept-Encoding": "identity"})
+                    data = etf_holdings.project(holdings, symbol)
+                except CatalogUnavailable as error:
+                    return self._reply(error.status, "The ETF holdings provider is unavailable.")
+                except (OSError, http.client.HTTPException, ValueError, AttributeError, TypeError):
+                    return self._reply(502, "Libre could not read the ETF holdings.")
+                return self._earnings_response("application/json", json.dumps(data).encode())
             upstream = http.client.HTTPConnection(config.upstream_host, target_port, timeout=config.timeout)
             try:
                 upstream.request(self.command, upstream_path, body=body, headers=headers)
