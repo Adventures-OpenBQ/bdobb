@@ -1,8 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { StatusTrail } from "./StatusTrail";
 
 describe("StatusTrail", () => {
@@ -53,5 +53,18 @@ describe("StatusTrail", () => {
     expect(screen.getByText("openbq-mcp · equity_price_historical (via call_tool)").tagName).toBe("CODE");
     expect(screen.getByText("openbq-mcp · pipeline: a → b → c (via run_pipeline)")).toBeInTheDocument();
     expect(screen.queryByText("call_tool")).toBeNull();
+  });
+
+  it("offers Copy trace only with a handler and a finished turn", () => {
+    const trail = [{ eventType: "INFO" as const, message: "step" }];
+    const onCopy = vi.fn();
+    const { rerender } = render(<StatusTrail trail={trail} running={false} />);
+    expect(screen.queryByRole("button", { name: "Copy trace" })).toBeNull();
+    rerender(<StatusTrail trail={trail} running={true} onCopy={onCopy} />);
+    expect(screen.queryByRole("button", { name: "Copy trace" })).toBeNull();
+    rerender(<StatusTrail trail={trail} running={false} onCopy={onCopy} />);
+    // The trail is collapsed once a turn ends; the button is inside it.
+    fireEvent.click(screen.getByRole("button", { name: "Copy trace", hidden: true }));
+    expect(onCopy).toHaveBeenCalledTimes(1);
   });
 });

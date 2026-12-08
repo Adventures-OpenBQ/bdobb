@@ -69,6 +69,7 @@ export async function commitSkills(
       orig.description !== e.description ||
       orig.content !== e.content ||
       orig.enabled !== e.enabled ||
+      (orig.always === true) !== (e.always === true) ||
       JSON.stringify(orig.extra) !== JSON.stringify(e.extra)
     );
   };
@@ -331,6 +332,9 @@ export function AILibrary({ onClose }: Props) {
           onRemove={(entry) => setEntries((es) => es.filter((e) => e !== entry))}
           onSetEnabled={(entry, enabled) =>
             setEntries((es) => es.map((e) => (e === entry ? { ...e, enabled } : e)))
+          }
+          onSetAlways={(entry, always) =>
+            setEntries((es) => es.map((e) => (e === entry ? { ...e, always } : e)))
           }
         />
       ) : null}

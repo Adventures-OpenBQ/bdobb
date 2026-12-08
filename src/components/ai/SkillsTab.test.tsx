@@ -25,6 +25,7 @@ function renderTab(props: Partial<Parameters<typeof SkillsTab>[0]> = {}) {
   const onEdit = vi.fn();
   const onRemove = vi.fn();
   const onSetEnabled = vi.fn();
+  const onSetAlways = vi.fn();
   render(
     <SkillsTab
       entries={props.entries ?? []}
@@ -32,9 +33,10 @@ function renderTab(props: Partial<Parameters<typeof SkillsTab>[0]> = {}) {
       onEdit={props.onEdit ?? onEdit}
       onRemove={props.onRemove ?? onRemove}
       onSetEnabled={props.onSetEnabled ?? onSetEnabled}
+      onSetAlways={props.onSetAlways ?? onSetAlways}
     />,
   );
-  return { onCreate, onEdit, onRemove, onSetEnabled };
+  return { onCreate, onEdit, onRemove, onSetEnabled, onSetAlways };
 }
 
 describe("SkillsTab", () => {
@@ -88,5 +90,23 @@ describe("SkillsTab", () => {
     const { onSetEnabled } = renderTab({ entries: [e] });
     await userEvent.click(screen.getByRole("switch", { name: "Enabled openbb-html-table" }));
     expect(onSetEnabled).toHaveBeenCalledWith(e, false);
+  });
+
+  it("shows Always on per skill and reports a change; a disabled skill cannot be switched", async () => {
+    const on = entry({ slug: "a-prefs", always: true });
+    const offSkill = entry({ slug: "b-off", enabled: false });
+    const { onSetAlways } = renderTab({ entries: [on, offSkill] });
+    const always = screen.getByRole("switch", { name: "Always on a-prefs" });
+    expect(always).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(always);
+    expect(onSetAlways).toHaveBeenCalledWith(on, false);
+    expect(screen.getByRole("switch", { name: "Always on b-off" })).toBeDisabled();
+  });
+
+  it("says which always-on skill is past the size limit", () => {
+    renderTab({ entries: [entry({ slug: "a-big", always: true, content: "x".repeat(8_001) }), entry({ slug: "b-small", always: true })] });
+    const rows = document.querySelectorAll(".bd-list-row");
+    expect(within(rows[0] as HTMLElement).getByRole("note")).toHaveTextContent("Over the always-on limit");
+    expect(within(rows[1] as HTMLElement).queryByRole("note")).toBeNull();
   });
 });

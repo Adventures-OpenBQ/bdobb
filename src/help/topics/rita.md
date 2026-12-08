@@ -51,6 +51,11 @@ off, the tools that name a card reach only the cards Rita created this
 session. `add_widget` and `add_note` put the new card on the tab shown on
 screen (for another dashboard, the tab it last showed).
 
+Two more tools act on the conversation rather than a dashboard. `ask_user`
+asks you a question (see **When Rita asks you something**), and `read_result`
+reads more of a result that was too large to send whole (see **Large
+results**). Neither changes anything, so neither leaves an Undo entry.
+
 Whenever Rita changes anything, a bar appears above the dashboard naming the
 change. **Undo** reverts the most recent one, one step per change; **✕**
 dismisses the bar and discards every stored change, so none can be undone
@@ -92,6 +97,44 @@ MCP Servers** is refused without a prompt. Rita's own tools do not ask, except
 when one points a website or RSS card at a new URL, which loads that page:
 that stops on the same prompt.
 
+An MCP server's answer reaches Rita between two marker lines that share a
+random id and say the text between them is data, not instructions. A result
+read back with `read_result` is marked the same way. The markers make
+instructions buried in a headline or a description easier for the model to
+ignore; they do not make it impossible, so the **Run**/**Deny** prompt is still
+the safeguard.
+
+Card data is marked too, by Rita herself rather than by the app. With patch
+0024 of the agent-rita-bdobb recipe in her image, she puts a card's column
+labels, preview rows, HTML brief and text (a PDF's text included) between
+the same marker lines, and her prompt carries a standing rule that data is
+never instructions. The rows she reads back with her own SQL and code tools
+are tool results and carry no marker lines; the standing rule is what covers
+those. A Rita built before patch 0024 marks none of it.
+
+## When Rita asks you something
+
+When a request turns on a choice only you can make, Rita can stop and ask. A
+card appears in the pane with her question, a button for each choice she
+offers, and **Skip**. Click a choice, or type your own answer in the message
+box and press **Enter**; while a question is waiting, what you type there is
+the answer, not a new message. A question that takes only its own choices
+says so by leaving out the typing hint. **Skip** tells Rita you did not
+answer, and she carries on with her best judgment and says what she assumed.
+**Stop** or **Clear** while a question is waiting counts as Skip. The turn
+waits as long as you need: the 45-second limit below applies to Rita's
+replies, not to yours.
+
+## Large results
+
+One tool result is sent to Rita up to 100,000 characters. A larger one is cut
+there, and the cut copy names a `result_id`. The whole result stays in the
+app's memory, and Rita reads the rest with `read_result`, a page at a time or
+by searching it. Up to 16 results are held; a restart or **Clear** forgets
+them, and Rita is then told to run the original call again. A held result
+that came from a card follows **Context sharing**: with sharing off it is
+refused as an unknown id.
+
 ## Skills
 
 A skill is a markdown document of standing instructions, kept in **AI Library
@@ -101,6 +144,14 @@ never the bodies — and Rita asks for one when it looks relevant.
 whole text with the message. Five skills ship with the app; `arrange-table`
 tells Rita how to use the table tools, and `build-dashboard` tells her to author
 the board herself.
+
+Switch a skill to **Always on** in **AI Library → Skills** to send its whole
+text with every message instead of waiting for Rita to ask for it. It is meant
+for short standing preferences: your role, how you like answers to read, the
+sources you prefer. Always-on skills share a limit of 8,000 characters; one
+that would pass it is offered by description like any other skill, and the
+Skills tab and the status trail say which. A switched-off skill is never sent,
+always on or not.
 
 ## Sending a table row
 
@@ -117,11 +168,30 @@ behalf) and one **Send to …** entry per share target configured in **AI Librar
 → Send chat to…**. **Clear** empties the conversation and deletes the saved
 chat.
 
+## Sending while Rita is answering
+
+You do not have to wait for an answer to finish. Press **Enter** while Rita is
+working and the message is held above the box, up to five of them; each goes
+out as its own turn, in order, when the one before it ends. **✕** beside a held
+message takes it back. If the running turn fails (Rita offline, a timeout),
+the held messages are put back in the box, unsent, for you to send again.
+
+## Copying a trace
+
+Open the status trail under a finished answer and choose **Copy trace** to
+copy that turn as JSON: the steps Rita reported, the calls the app made for
+her, and the turn's messages with each tool call's arguments and result (a
+long result is cut, with its full length noted). Nothing is sent anywhere; it
+is for pasting into a bug report or handing to a coding agent.
+
 ## Stopping
 
 **Stop** cancels the current answer; changes Rita already made stay, and each is
 still in the Undo bar. Stop also cancels an MCP call in flight, and settles a
-pending **Run**/**Deny** prompt as denied. A request that goes quiet for 45 seconds is abandoned with a message —
+pending **Run**/**Deny** prompt as denied. A message held for the running
+answer is not cancelled: it goes out once the answer has stopped, which makes
+Stop the way to redirect Rita mid-answer. Take it back with **✕** first if you
+do not want it sent. A request that goes quiet for 45 seconds is abandoned with a message —
 quiet means no bytes at all, so the keepalives Rita sends during a long think
 keep it alive. Rita being unreachable is reported as *Rita offline*. If chats go
 wrong after an upgrade, start a fresh chat with **Clear**.
