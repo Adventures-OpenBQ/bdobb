@@ -51,7 +51,7 @@ test('refuses reuse of an evidence directory before launching anything',t=>{
 
 // These are real filesystem controls, not mocks of the removal operations.
 import { symlinkSync,chmodSync } from 'node:fs';
-import { closeStorage } from './test-storage.mjs';
+import { closeStorage,nativeIdentity,freeBytes } from './test-storage.mjs';
 function contextFixture(t) {
   const f=fixture(t);mkdirSync(f.evidence);
   const owned=join(f.root,'owned');mkdirSync(owned);const scratch=join(owned,'scratch');mkdirSync(scratch);
@@ -91,8 +91,20 @@ function nativeFixture(t) {
     writeFileSync(join(base,'deps','unneeded.o'),'compiler cache');writeFileSync(join(base,'bdobb.exe'),'qualified native');`);
   return f;
 }
+// These synthetic files are a few bytes, not a native compilation. When the
+// runner lacks the real build reserve, test the filesystem engine directly;
+// separately prove that the production native-launch guard still refuses it.
+function runNativeFixture(f) {
+  if(freeBytes(f.root)>=30*1024**3&&freeBytes(tmpdir())>=30*1024**3)return spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});
+  const root=join(f.root,'synthetic-storage');mkdirSync(root);const scratch=join(root,'scratch');mkdirSync(scratch);mkdirSync(f.evidence);
+  const context={run_id:'synthetic-native-files',nonce:'owned-synthetic-files',pid:process.pid,owner:join(root,'owner.json'),scratch,evidence:f.evidence,native:nativeIdentity(f.root),free_before:freeBytes(f.root)};
+  writeFileSync(context.owner,JSON.stringify(context));writeFileSync(join(f.evidence,'RUNNING.json'),JSON.stringify(context));
+  const result=spawnSync(process.execPath,[f.child,f.root],{encoding:'utf8',env:cleanEnv()});assert.equal(result.status,0,result.stderr);
+  writeFileSync(join(f.evidence,'test.log'),result.stdout+result.stderr);context.children_closed=true;context.test_exit_code=0;
+  const receipt=closeStorage(context);return {status:receipt.status==='VERIFIED'?0:70,stderr:JSON.stringify(receipt.held)};
+}
 test('native teardown removes compiler cache and preserves the build executable',t=>{
-  const f=nativeFixture(t);const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});
+  const f=nativeFixture(t);const r=runNativeFixture(f);
   assert.equal(r.status,0,r.stderr);assert.equal(existsSync(join(f.root,'src-tauri/target/debug/deps')),false);
   assert.equal(readFileSync(join(f.root,'src-tauri/target/debug/bdobb.exe'),'utf8'),'qualified native');
   const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');
@@ -115,13 +127,13 @@ test('cancellation escalates an owned child that ignores SIGTERM',{skip:process.
 });
 test('unregistered pre-existing native deps and qualified executable are held',t=>{
  const f=nativeFixture(t);const prior=join(f.root,'src-tauri/target/release/deps');mkdirSync(prior,{recursive:true});writeFileSync(join(prior,'qualified-test.exe'),'retained qualified test');
- const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});
+ const r=runNativeFixture(f);
  assert.equal(r.status,70,r.stderr);assert.equal(readFileSync(join(prior,'qualified-test.exe'),'utf8'),'retained qualified test');
  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'INCOMPLETE');assert.deepEqual(receipt.removed,[]);
 });
 test('native closeout hashes the complete retained app bundle',t=>{
  const f=nativeFixture(t);writeFileSync(f.child,`import{mkdirSync,writeFileSync}from'node:fs';import{join}from'node:path';const app=join(process.argv[2],'src-tauri/target/debug/BDOBB.app/Contents');for(const n of ['MacOS','Resources','_CodeSignature'])mkdirSync(join(app,n),{recursive:true});writeFileSync(join(app,'MacOS/bdobb'),'binary');writeFileSync(join(app,'Resources/icon.icns'),'qualified icon');writeFileSync(join(app,'_CodeSignature/CodeResources'),'signature');`);
- const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});assert.equal(r.status,0,r.stderr);
+ const r=runNativeFixture(f);assert.equal(r.status,0,r.stderr);
  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));for(const suffix of ['MacOS/bdobb','Resources/icon.icns','_CodeSignature/CodeResources'])assert.ok(receipt.keep.some(x=>x.path.endsWith(suffix.split('/').join(sep))),suffix);
 });
 
@@ -163,4 +175,11 @@ test('final output is drained after command exit before the log is sealed',{skip
  tailPid=Number(readFileSync(join(f.evidence,'tail-pid')));assert.equal(r.status,0,r.stderr);
  const actual=readFileSync(join(f.evidence,'test.log'),'utf8');assert.equal(actual.length,('BEGIN\n'+payload).length,'All final bytes must be retained');assert.equal(hash(actual),hash('BEGIN\n'+payload));
  assert.equal(JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json'))).status,'VERIFIED');
+});
+
+
+test('native launch preserves the 30 GiB reserve on a low-space host',t=>{
+ if(freeBytes(tmpdir())>=30*1024**3){t.skip('Actual temporary volume has the native reserve');return;}
+ const f=nativeFixture(t);const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});
+ assert.equal(r.status,70);assert.match(r.stderr,/30 GiB/);assert.equal(existsSync(f.evidence),false);assert.equal(existsSync(join(f.root,'src-tauri/target/debug/bdobb.exe')),false);
 });
