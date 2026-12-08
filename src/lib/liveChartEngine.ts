@@ -1,15 +1,15 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isTauri } from "@tauri-apps/api/core";
+import { isPluginHostPlatform } from "./plugins/platform";
 import { useMemo } from "react";
 import { useDelegatedAddIn } from "./plugins/delegatedAddIn";
 import type { ResolvedPluginWidget } from "./plugins/manifest";
 
 /**
- * What draws the Live Chart. In the native app it is the installed add-in that
+ * What draws the Live Chart. On supported packaged plugin hosts it is the installed add-in that
  * handles `live_chart` (bdobb-kline-charts, from charting-plugins, 2026-12-06),
  * like Maps and Vega: without it the card says how to install it and draws
- * nothing. Browser mode has no plugin host and draws with the KLineChart
+ * nothing. Browser and Android fallbacks draw with the KLineChart
  * library the app bundles (klineChart.ts), so both editions draw alike.
  */
 export const LIVE_CHART_TYPE = "live_chart";
@@ -28,7 +28,7 @@ export type LiveChartEngineChoice = {
 export function useLiveChartEngine(): LiveChartEngineChoice {
   const native = useDelegatedAddIn(LIVE_CHART_TYPE);
   return useMemo(() => {
-    if (!isTauri()) return { key: "klinecharts", missing: false };
+    if (!isPluginHostPlatform()) return { key: "klinecharts", missing: false };
     return native.missing ? { key: "live-chart-missing", missing: true } : native;
   }, [native]);
 }

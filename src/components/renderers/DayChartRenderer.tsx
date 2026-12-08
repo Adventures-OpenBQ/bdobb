@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isTauri } from "@tauri-apps/api/core";
+import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { DayChartAddIn } from "./DayChartAddIn";
 import { DayChartStrip } from "./DayChartStrip";
 import { useDayQuotes } from "../../hooks/useDayQuotes";
@@ -22,8 +22,8 @@ const finosTokens: Record<string,string> = {background:"--bg", card:"--bg-card",
 
 /**
  * The Day Chart. The card fetches in both editions: tiles for the symbols near
- * the viewport (`day_charts`), quotes over `live_grid_ws`, logos. Browser mode
- * draws them with the SVG strip. The native app hands them to the installed
+ * the viewport (`day_charts`), quotes over `live_grid_ws`, logos. Browser and Android fallback modes
+ * draw them with the SVG strip. Supported packaged plugin hosts hand them to the installed
  * KLineChart add-in's `day_chart` widget (charting-plugins 0.3.0, 2026-12-06);
  * without it the card says how to install it, and with no strip asking for
  * tiles nothing is fetched.
@@ -41,7 +41,7 @@ export function DayChartRenderer({backend,params,refreshKey=0,onSnapshot,onSelec
   const {tiles,fetchedAt} = useDayCharts(backend,symbols,nearby,refreshKey,params.days);
   useEffect(() => { onSnapshot?.(fetchedAt); }, [fetchedAt,onSnapshot]);
   const {quotes,status:quoteStatus} = useDayQuotes(backend,nearby.filter(s => tiles[s] && tiles[s].status !== "error"));
-  const native = isTauri();
+  const native = isPluginHostPlatform();
   const logos = useDayLogos(backend,nearby.filter(s => tiles[s]?.logo_path === `/symbol_logo?symbol=${encodeURIComponent(s)}`),native);
   const mode = useResolvedTheme();
   const engine = useDelegatedAddIn(DAY_CHART_TYPE);
