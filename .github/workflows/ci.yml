@@ -224,4 +224,4 @@ jobs:
         with:
           node-version: 24
       - name: Verify owned descendant teardown
-        run: node --test --test-name-pattern "Windows descendants" scripts/test-runner.node.mjs
+        run: node --test scripts/test-runner.node.mjs

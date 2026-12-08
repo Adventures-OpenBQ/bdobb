@@ -9,3 +9,7 @@ Unknown ownership, changed protected hashes, busy trees or deletion failures pro
 The runner does not delete source trees, root native executables, personal profiles, old qualified evidence, shared runtime rollback state or arbitrary caches. Required evidence stays retained; there is no age-based pruning.
 
 Run `pnpm test:storage` for real subprocess success/failure/cancellation and filesystem protection controls. Commands launched directly outside these entrypoints must explicitly use the supervisor or the begin/finish API.
+
+Native caches present before a run are held as unregistered existing artifacts; their names alone do not make them disposable. Review those exact paths separately. Newly created owned caches can be removed after shutdown. Complete retained app bundles, including resources/signatures and internal symlink targets, are checked. External or ambiguous bundle links fail closed.
+
+On Windows the test command enters a private, hidden Job Object at process creation. Closeout requires a matching OS accounting proof with zero active processes. Missing proof preserves scratch and reports incomplete. On Unix, cancellation escalates if the owned group ignores its first signal. Logs are sealed after process-tree shutdown and output-pipe closure; a pipe timeout is incomplete. Forced supervisor termination or power loss still requires reconciliation of the retained RUNNING record.
