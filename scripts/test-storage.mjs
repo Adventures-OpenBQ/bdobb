@@ -84,11 +84,15 @@ export function nativeBusy(source) {
   if(process.platform==='linux') {
     // Linux ps comm contains only a basename. Read executable identity for our
     // own UID; vanished/zombie PIDs have no executable and are not active apps.
-    return readdirSync('/proc').filter(p=>/^\d+$/.test(p)).some(pid=>{
+    return readdirSync('/proc').filter(p=>/^\d+$/.test(p)).sort((a,b)=>(a===String(process.pid)?-1:b===String(process.pid)?1:0)).some(pid=>{
       try {
         if(statSync('/proc/'+pid).uid!==process.getuid())return false;
         const exe=readlinkSync('/proc/'+pid+'/exe');return isAbsolute(exe)&&inside(source,exe);
-      } catch(error){if(['ENOENT','ESRCH'].includes(error.code))return false;throw error;}
+      } catch(error){
+        if(['ENOENT','ESRCH'].includes(error.code))return false;
+        if(['EACCES','EPERM'].includes(error.code)&&/^\/proc\/\d+(?:\/exe)?$/.test(error.path||''))error.nativeProcessVisibility={status:'INCOMPLETE',platform:'linux',code:error.code,path:error.path,syscall:error.syscall};
+        throw error;
+      }
     });
   }
   return execFileSync('ps',['-ww','-axo','comm='],{encoding:'utf8'}).split('\n').some(x=>isAbsolute(x.trim())&&inside(source,x.trim()));
@@ -145,6 +149,6 @@ export function closeStorage(context) {
     unlinkSync(context.owner);
     try{rmdirSync(ownedRoot);}catch(error){writeJson(context.owner,owner);throw error;}
     receipt.removed.push(ownedRoot);receipt.status='VERIFIED';
-  } catch(error) {receipt.held.push({reason:String(error.message)});}
+  } catch(error) {if(error.nativeProcessVisibility)receipt.native_process_visibility=error.nativeProcessVisibility;receipt.held.push({reason:String(error.message)});}
   receipt.free_after=freeBytes(context.evidence);writeJson(output,receipt);return receipt;
 }
