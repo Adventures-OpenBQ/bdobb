@@ -54,10 +54,13 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
-          import os,json,subprocess
+          import os,json,subprocess,shutil
           from pathlib import Path
           allowed=json.loads(Path('harness/scripts/official-build/sources.json').read_text())
           s=os.environ['EXPECTED_SOURCE'];v=os.environ['EXPECTED_VERSION']
+          free=shutil.disk_usage('.').free
+          print('Native build free bytes:',free)
+          assert free>=30*1024**3,'Native build requires30GiB free before dependency/build allocation'
           assert allowed[v]==s and subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==s
           assert json.loads(Path('package.json').read_text())['version']==v
           PY
