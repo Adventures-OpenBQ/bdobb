@@ -1,6 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isTauri } from "@tauri-apps/api/core";
+import { isPluginHostPlatform } from "./plugins/platform";
 import { KLINE_MISSING_MESSAGE } from "./liveChartEngine";
 import { mountKlineCandleChart } from "./klineChart";
 import type { CandleChartHandle, CandleChartOptions } from "./candleChart";
@@ -45,7 +45,7 @@ function configOf(options: CandleChartOptions, config?: Record<string, unknown>)
 export async function mountLiveChart(el: HTMLElement, options: CandleChartOptions,
   symbol: string, signal: AbortSignal, onRuntimeError: () => void, addIn?: ResolvedPluginWidget,
   config?: Record<string, unknown>): Promise<CandleChartHandle> {
-  if (!isTauri()) return mountKlineCandleChart(el, {theme:options.theme, colors:options.colors, showVolume:options.showVolume, barSeconds:options.barSeconds, symbol});
+  if (!isPluginHostPlatform()) return mountKlineCandleChart(el, {theme:options.theme, colors:options.colors, showVolume:options.showVolume, barSeconds:options.barSeconds, symbol});
   if (!addIn) throw new Error(KLINE_MISSING_MESSAGE);
   const bundle = await addInPackage(addIn);
   signal.throwIfAborted();
