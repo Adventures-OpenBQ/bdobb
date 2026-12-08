@@ -1,0 +1,4 @@
+SEC company-concept filing selection
+The two provider modules are from openbq-org/OpenBB PR 7899, commit 688f7f230c5afd37ddd6e0e5d0466f8ea3f16f64.
+Upstream retains its copyright and Apache-2.0 license. See ../providers/licenses/Apache-2.0.txt.
+This packaging change carries the symbol-specific selection guard and first-reported option. The SEC's aggregate calendar frames are supplied directly by the publisher.
