@@ -1,7 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 // Reads a plugin.json (untrusted JSON) into the shapes the host uses. Hand-written; every problem is collected as a readable string.
-import { RENDERED_TYPES } from "../widgetTypes";
+import { DELEGATED_TYPES, RENDERED_TYPES } from "../widgetTypes";
+import type { Schema } from "./definition";
 
 export type TraitBinding = { bind: string; access: "read" | "readwrite" };
 export type SettingsProperty = {
@@ -14,13 +15,16 @@ export type SettingsProperty = {
   maximum?: number;
 };
 export type SettingsSchema = { properties: Record<string, SettingsProperty>; required?: string[] };
+export type PluginHandle = { type: string; definition?: Schema };
 export type PluginWidgetDef = {
   id: string;
   name: string;
   description: string;
   category?: string;
-  handles: { type: string }[];
+  handles: PluginHandle[];
   permissions: string[];
+  /** Backend routes the widget may call with core:backend:call (upstream widget.server.routes). */
+  routes?: string[];
   settings?: { schema: SettingsSchema; defaults: Record<string, unknown> };
   model?: { traits: Record<string, TraitBinding> };
   params: unknown[];
@@ -36,6 +40,9 @@ export type InstalledPlugin = {
   files: Record<string, { size: number; sha256: string }>;
   digest: string;
   csp: Record<string, string[]>;
+  publisher?: { name: string; url?: string };
+  /** FINOS's `sha256-<base64url>` over every file but plugin.json; checked against the files when present. */
+  checksum?: string;
   widgets: PluginWidgetDef[];
 };
 export type ResolvedPluginWidget = { plugin: InstalledPlugin; widget: PluginWidgetDef };
@@ -43,7 +50,14 @@ export type ManifestResult = { ok: true; plugin: Omit<InstalledPlugin, "files" |
 
 const PLUGIN_ID = /^[a-z][a-z0-9-]{1,47}$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
-const VIZ_TYPE = /^[a-z][a-z0-9-]{0,47}$/;
+const CHECKSUM = /^sha256-[A-Za-z0-9_-]{43}$/;
+const PUBLISHER_URL = /^https:\/\/\S{1,200}$/;
+// Upstream VIZ_TYPE_PATTERN allows "_" (live_chart); the 48-character bound is this host's own, kept for installed add-ins.
+const VIZ_TYPE = /^[a-z][a-z0-9_-]{0,47}$/;
+// Upstream route and data source ids (manifest.py RouteSpec / DataSource), and its schema_lint size cap.
+const ROUTE_ID = /^[a-z][a-z0-9-]{0,47}$/;
+const MAX_DEFINITION_BYTES = 64 * 1024;
+const MAX_SENTENCE = 300;
 // Widget id, trait bind length and settings property names follow the upstream host schema (host/types.ts) and the settings paragraph of package-and-manifest.
 const WIDGET_ID = /^[a-z][a-z0-9_-]{0,47}$/;
 const SETTING_NAME = /^[A-Za-z0-9_]+$/;
@@ -51,7 +65,7 @@ const MAX_BIND = 80;
 const SKILL_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TOP_KEYS = new Set([
   "manifestVersion", "id", "version", "name", "description", "publisher", "icon", "host", "checksum",
-  "entry", "csp", "cspNotes", "secrets", "server", "adminSettings", "contributes",
+  "entry", "csp", "cspNotes", "secrets", "dataSources", "identity", "server", "adminSettings", "contributes",
 ]);
 const SETTING_TYPES = new Set(["string", "number", "integer", "boolean"]);
 
@@ -82,7 +96,15 @@ function readSettings(v: unknown, at: string, errs: string[]): PluginWidgetDef["
   return { schema: { ...schema, properties: rawProps } as SettingsSchema, defaults };
 }
 
-function readWidget(w: unknown, at: string, errs: string[]): PluginWidgetDef | null {
+// The handle's definition schema; its keywords are checked when a value is validated (definition.ts), so here only its shape and size.
+function readDefinition(v: unknown, at: string, errs: string[]): Schema | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (!isObj(v) || (v.type !== "object" && !isObj(v.properties))) { errs.push(`${at} must be an object schema`); return undefined; }
+  if (JSON.stringify(v).length > MAX_DEFINITION_BYTES) { errs.push(`${at} must be at most 64 KiB`); return undefined; }
+  return v;
+}
+
+function readWidget(w: unknown, at: string, errs: string[], backendRoutes: ReadonlySet<string>): PluginWidgetDef | null {
   if (!isObj(w)) { errs.push(`${at} must be an object`); return null; }
   const before = errs.length;
   if (!isStr(w.id) || !WIDGET_ID.test(w.id)) errs.push(`${at}.id must match ${WIDGET_ID}`);
@@ -91,14 +113,25 @@ function readWidget(w: unknown, at: string, errs: string[]): PluginWidgetDef | n
   if (w.category != null && !isStr(w.category)) errs.push(`${at}.category must be a string`);
   if ("exports" in w) errs.push(`${at}.exports is not supported`);
 
-  const handles: { type: string }[] = [];
+  const handles: PluginHandle[] = [];
   if (w.handles !== undefined && !Array.isArray(w.handles)) errs.push(`${at}.handles must be an array`);
   else (w.handles ?? []).forEach((h: unknown, i: number) => {
     const t = isObj(h) ? h.type : undefined;
-    if (!isStr(t) || !VIZ_TYPE.test(t)) errs.push(`${at}.handles[${i}].type must match ${VIZ_TYPE}`);
-    else if (RENDERED_TYPES.has(t)) errs.push(`${at}.handles[${i}].type "${t}" is a built-in type`);
-    else handles.push({ type: t });
+    if (!isStr(t) || !VIZ_TYPE.test(t)) return void errs.push(`${at}.handles[${i}].type must match ${VIZ_TYPE}`);
+    if (RENDERED_TYPES.has(t) && !DELEGATED_TYPES.has(t)) return void errs.push(`${at}.handles[${i}].type "${t}" is a built-in type`);
+    const definition = readDefinition((h as Obj).definition, `${at}.handles[${i}].definition`, errs);
+    handles.push({ type: t, ...(definition && { definition }) });
   });
+
+  let routes: string[] | undefined;
+  if (w.server != null) {
+    const r = isObj(w.server) ? (w.server.routes ?? []) : undefined;
+    if (!isStrArray(r)) errs.push(`${at}.server.routes must be an array of route ids`);
+    else {
+      for (const id of r) if (!backendRoutes.has(id)) errs.push(`${at}.server.routes names "${id}", which server.backend does not declare`);
+      if (r.length) routes = r;
+    }
+  }
 
   if (!isStrArray(w.permissions)) errs.push(`${at}.permissions must be an array of strings`);
 
@@ -139,6 +172,7 @@ function readWidget(w: unknown, at: string, errs: string[]): PluginWidgetDef | n
     ...(isStr(w.category) && { category: w.category }),
     handles,
     permissions: w.permissions as string[],
+    ...(routes && { routes }),
     ...(settings && { settings }),
     ...(model && { model }),
     params: (w.params as unknown[] | undefined) ?? [],
@@ -168,6 +202,28 @@ export function readManifest(json: unknown, fallbackVersion?: string): ManifestR
   if (!isStr(json.name)) errs.push("name must be a string");
   if (json.description !== undefined && !isStr(json.description)) errs.push("description must be a string");
 
+  const pub = json.publisher;
+  if (pub !== undefined && !(isObj(pub) && isStr(pub.name) && pub.name.length >= 1 && pub.name.length <= 100 && (pub.url === undefined || (isStr(pub.url) && PUBLISHER_URL.test(pub.url)))))
+    errs.push("publisher must be { name: 1 to 100 characters, url?: an https URL }");
+  if (json.checksum !== undefined && !(isStr(json.checksum) && CHECKSUM.test(json.checksum))) errs.push(`checksum must match ${CHECKSUM}`);
+
+  // Declared for review (upstream DataSource); this host shows nothing from them but refuses a malformed list.
+  if (json.dataSources !== undefined && !(Array.isArray(json.dataSources) && json.dataSources.every((d) =>
+    isObj(d) && isStr(d.id) && ROUTE_ID.test(d.id) && isStr(d.purpose) && d.purpose.length <= MAX_SENTENCE)))
+    errs.push(`dataSources must be an array of { id, purpose: at most ${MAX_SENTENCE} characters }`);
+
+  // Only the route ids are kept: this host answers routes itself (commands.ts), it runs no plugin backend.
+  const backendRoutes = new Set<string>();
+  if (json.server !== undefined) {
+    const backend = isObj(json.server) ? json.server.backend : undefined;
+    if (!isObj(json.server) || (backend !== undefined && !(isObj(backend) && backend.protocol === 1 && Array.isArray(backend.routes ?? []))))
+      errs.push("server must be { backend?: { protocol: 1, routes: [...] } }");
+    else if (isObj(backend)) (backend.routes as unknown[] ?? []).forEach((r, i) => {
+      if (!isObj(r) || !isStr(r.id) || !ROUTE_ID.test(r.id)) errs.push(`server.backend.routes[${i}].id must match ${ROUTE_ID}`);
+      else backendRoutes.add(r.id);
+    });
+  }
+
   const entry = json.entry;
   if (!isObj(entry) || !isStr(entry.module) || (entry.styles !== undefined && !isStrArray(entry.styles))) errs.push("entry must be { module: string, styles?: string[] }");
 
@@ -185,7 +241,7 @@ export function readManifest(json: unknown, fallbackVersion?: string): ManifestR
     else {
       const seen = new Set<string>();
       c.widgets.forEach((raw: unknown, i: number) => {
-        const w = readWidget(raw, `contributes.widgets[${i}]`, errs);
+        const w = readWidget(raw, `contributes.widgets[${i}]`, errs, backendRoutes);
         if (!w) return;
         if (seen.has(w.id)) errs.push(`contributes.widgets[${i}].id "${w.id}" is duplicated`);
         seen.add(w.id);
@@ -215,6 +271,8 @@ export function readManifest(json: unknown, fallbackVersion?: string): ManifestR
       description: (json.description as string | undefined) ?? "",
       entry: { module: e.module, styles: e.styles ?? [] },
       csp,
+      ...(pub !== undefined && { publisher: pub as { name: string; url?: string } }),
+      ...(json.checksum !== undefined && { checksum: json.checksum as string }),
       widgets,
     },
   };

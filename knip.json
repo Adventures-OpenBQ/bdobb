@@ -19,7 +19,6 @@
         "scripts/pivot-qualification/**/*.{ts,mjs}",
         "scripts/sort-reuse-benchmark/*.mjs",
         "scripts/applymodel-profile/**/*.{ts,mjs}",
-        "plugins/vega/render.mjs",
         "src-tauri/src/video_player.js",
         "src/browser-shim/dialog.ts",
         "src/browser-shim/fs.ts",
@@ -29,7 +28,8 @@
         "docs/releases/validation/v9/next-charts/reproduce/market-map-2-renderer.mjs",
         "docs/releases/validation/v9/next-charts/reproduce/overlay-2-native-probe.mjs",
         "docs/releases/validation/v9/next-charts/reproduce/overlay-2-renderer.mjs",
-        "docs/releases/validation/v9/next-charts/reproduce/revision-2-renderer.mjs"
+        "docs/releases/validation/v9/next-charts/reproduce/revision-2-renderer.mjs",
+        "web/browser-smoke.mjs"
       ],
       "ignore": [
         "LICENSES/**",
@@ -38,7 +38,9 @@
         "src-tauri/plugin-shell/**"
       ],
       "ignoreBinaries": [
-        "openssl"
+        "openssl",
+        "tasklist",
+        "powershell.exe"
       ],
       "ignoreDependencies": [
         "@blocknote/core",
@@ -47,16 +49,6 @@
         "profile-artifact",
         "stock-artifact",
         "before-artifact"
-      ]
-    },
-    "plugins/maps": {
-      "entry": [
-        "src/render.ts",
-        "test/*.test.ts"
-      ],
-      "ignoreDependencies": [
-        "sane-topojson",
-        "us-atlas"
       ]
     }
   },

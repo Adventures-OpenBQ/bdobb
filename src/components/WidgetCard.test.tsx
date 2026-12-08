@@ -63,6 +63,10 @@ vi.mock("./renderers/NewsRenderer", () => ({
   ),
 }));
 
+// Whether the add-in host runs here (desktop/iOS). Off by default, as on the web; the Vega tests switch it on.
+const hostPlatform = vi.hoisted(() => ({ on: false }));
+vi.mock("../lib/plugins/platform", () => ({ isPluginHostPlatform: () => hostPlatform.on }));
+
 const useWidgetData = vi.fn();
 vi.mock("../hooks/useWidgetData", () => ({
   // The third argument is forwarded so a test can assert WHAT the card told
@@ -98,8 +102,9 @@ const CELL_CLICK_DEFAULT = { ...cellClick };
 // The renderer's protocol has its own tests; expose a map selection here to
 // exercise the real card/store/group path rather than jsdom iframe isolation.
 vi.mock("./renderers/PluginRenderer", () => ({
-  PluginRenderer: (props: { params: Record<string, string>; onApplyParams: (edits: Record<string, string>) => Promise<void> }) => (
+  PluginRenderer: (props: { handleType?: string; widget?: { type: string }; params: Record<string, string>; onApplyParams: (edits: Record<string, string>) => Promise<void> }) => (
     <div>
+      <span data-testid="map-handle-type">{props.handleType ?? props.widget?.type}</span>
       <span data-testid="map-effective-params">{JSON.stringify(props.params)}</span>
       <button aria-label="Select map point" onClick={() => void props.onApplyParams({ symbol: "MSFT", undeclared: "ignored" })} />
       <button aria-label="Select and clear map point" onClick={() => {
@@ -378,6 +383,7 @@ beforeEach(() => {
   postForm.mockResolvedValue(undefined);
   useWidgetData.mockReturnValue({ status: "ready", data: [], retry: vi.fn() });
   Object.assign(cellClick, CELL_CLICK_DEFAULT);
+  hostPlatform.on = false;
 });
 
 describe("WidgetCard", () => {
@@ -6012,5 +6018,57 @@ describe("WidgetCard plugin parameter groups", () => {
     await userEvent.click(screen.getByRole("button", { name: "Select and clear map point" }));
     await waitFor(() => expect(__writes().filter(f => f.startsWith("dashboards/"))).toHaveLength(2));
     expect(useDashboardStore.getState().dashboards[0].groups![0].value).toBe("AAPL");
+  });
+});
+
+describe("WidgetCard Vega-Lite (a delegated type)", () => {
+  const spec = { data: { values: [{ a: "x", b: 1 }] }, mark: "bar", encoding: { x: { field: "a", type: "nominal" }, y: { field: "b", type: "quantitative" } } };
+  beforeEach(() => {
+    register({ type: "chart-vegalite", params: [] });
+    useWidgetData.mockReturnValue({ status: "ready", data: spec, retry: vi.fn() });
+  });
+  afterEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([]);
+  });
+  it("where the add-in host runs, the installed Vega add-in draws it", async () => {
+    hostPlatform.on = true;
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([{
+      id: "bdobb-vega", version: "1.0.0", name: "Vega", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+      widgets: [{ id: "vega", name: "Vega", description: "", params: [], handles: [{ type: "chart-vegalite" }], permissions: ["core:data:read"], grid: { w: 20, h: 12 } }],
+    }]);
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByTestId("map-effective-params")).toBeInTheDocument();
+  });
+  it("where the add-in host runs without Vega installed, the card asks for it", () => {
+    hostPlatform.on = true;
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByText(/Install the Vega add-in/)).toBeInTheDocument();
+    expect(screen.queryByTestId("map-effective-params")).toBeNull();
+  });
+  it("without the add-in host (web, Android) the Plotly conversion draws it", () => {
+    const { container } = render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.queryByText(/Install the Vega add-in/)).toBeNull();
+    expect(screen.queryByTestId("map-effective-params")).toBeNull();
+    expect(container.querySelector(".chart-plot, .raw-json")).not.toBeNull();
+  });
+});
+
+
+describe("WidgetCard delegated IMF shipping type", () => {
+  it("sends the shipping handle type rather than the provider chart type", async () => {
+    const id = "economy_shipping_port_info_imf_obb_chart";
+    register({id, type: "chart", params: []});
+    const {usePluginRegistryStore} = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([{
+      id: "bdobb-maps", version: "0.3.0", name: "Maps", description: "", entry: {module: "entry.js", styles: []}, files: {}, digest: "", csp: {},
+      widgets: [{id: "map", name: "Map", description: "", params: [], handles: [{type: "imf-shipping-map"}], permissions: [], grid: {w: 20, h: 9}}],
+    }]);
+    useWidgetData.mockReturnValue({status: "ready", retry: vi.fn(), data: {data: [{type: "scattermap", lat: [2], lon: [3], customdata: [["Port QA"]]}], layout: {}}});
+    try {
+      render(<WidgetCard card={{...card, widgetId: id}} onRemove={vi.fn()}/>);
+      expect(await screen.findByTestId("map-handle-type")).toHaveTextContent("imf-shipping-map");
+    } finally {usePluginRegistryStore.getState().setInstalled([]);}
   });
 });

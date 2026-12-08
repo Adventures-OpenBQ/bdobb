@@ -7,6 +7,8 @@ export type BaseTraits = {
   data: unknown;
   /** Raw widget declarations only; never a backend configuration or credential. */
   widgetData: unknown;
+  /** The widget's `data[type]` for the handle being drawn, `{}` when absent (upstream "definition" binding). */
+  definition: unknown;
   params: Record<string, unknown>;
   theme: unknown;
   config: Record<string, unknown>;
@@ -14,7 +16,7 @@ export type BaseTraits = {
   capabilities: unknown;
 };
 
-const BASE_NAMES = ["data", "widgetData", "params", "theme", "config", "state", "capabilities"] as const;
+const BASE_NAMES = ["data", "widgetData", "definition", "params", "theme", "config", "state", "capabilities"] as const;
 // Only these may be written by the module; everything else is read-only whatever the manifest says.
 const WRITABLE = /^(params|param:.+|state|config|config:.+)$/;
 

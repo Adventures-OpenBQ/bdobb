@@ -245,9 +245,16 @@ export function ChatPane({ onInputFocus }: { onInputFocus: (focused: boolean) =>
           }}
         />
         {running ? (
-          <button type="button" onClick={abort}>
-            Stop
-          </button>
+          <>
+            {pendingQuestion === null || pendingQuestion.allowText ? (
+              <button type="button" disabled={draft.trim() === "" || (pendingQuestion === null && queueFull)} onClick={submit}>
+                {pendingQuestion === null ? "Queue" : "Answer"}
+              </button>
+            ) : null}
+            <button type="button" onClick={abort}>
+              Stop
+            </button>
+          </>
         ) : (
           <button type="button" disabled={draft.trim() === ""} onClick={submit}>
             Send

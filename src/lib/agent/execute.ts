@@ -16,7 +16,7 @@ import { normalizeMcpUrl } from "./mcp";
 import { hostnameOf } from "./mcpAuth";
 import { McpError, toolErrorOf } from "./mcpError";
 import { PROXY_TOOLS, disabledEffective, effectiveToolNames } from "./proxiedTools";
-import { holdResult, isHeldPage, type HeldOrigin } from "./heldResults";
+import { heldResultsGeneration, holdResult, isHeldPage, type HeldOrigin } from "./heldResults";
 import { fenceItems } from "./untrusted";
 import type { WidgetRef } from "./request";
 import type { AgentCall, AgentMessage, McpServerConfig } from "./types";
@@ -162,7 +162,7 @@ function heldNote(id: string): string {
  * With `hold`, a result that is cut is also kept whole in the result store,
  * and the cut copy names the `result_id` to read the rest by.
  */
-export function capContent(data: unknown, hold?: HoldSpec): string {
+export function capContent(data: unknown, hold?: HoldSpec, generation?: number): string {
   const text = typeof data === "string" ? data : JSON.stringify(data) ?? "null";
   if (text.length <= MAX_RESULT_CHARS) return text;
   let value = data;
@@ -175,7 +175,7 @@ export function capContent(data: unknown, hold?: HoldSpec): string {
   }
   const rows = rowsOf(value);
   if (rows) {
-    const id = hold ? holdResult({ kind: "rows", ...hold, rows }) : undefined;
+    const id = hold ? holdResult({ kind: "rows", ...hold, rows }, generation) : undefined;
     const held = id === undefined ? {} : { result_id: id, note: heldNote(id) };
     const wrap = (n: number) => JSON.stringify({ truncated: true, total_rows: rows.length, returned_rows: n, ...held, rows: rows.slice(0, n) });
     // Binary search for the most leading rows that fit.
@@ -188,7 +188,7 @@ export function capContent(data: unknown, hold?: HoldSpec): string {
     }
     return wrap(lo);
   }
-  const id = hold ? holdResult({ kind: "text", ...hold, text }) : undefined;
+  const id = hold ? holdResult({ kind: "text", ...hold, text }, generation) : undefined;
   const marker = `\n[truncated: showing ${MAX_RESULT_CHARS} of ${text.length} characters${id === undefined ? "" : `. ${heldNote(id)}`}]`;
   return text.slice(0, MAX_RESULT_CHARS - marker.length) + marker;
 }
@@ -216,19 +216,22 @@ function rowCount(data: unknown): number {
   return rowsOf(data)?.length ?? 0;
 }
 
-async function widgetDataResults(sources: unknown, deps: ExecuteDeps, signal: AbortSignal): Promise<unknown[]> {
+async function widgetDataResults(sources: unknown, deps: ExecuteDeps, signal: AbortSignal, generation: number): Promise<unknown[]> {
   const list = Array.isArray(sources) ? sources.filter(isRecord) : [];
   const out: unknown[] = [];
   for (const source of list) {
     const started = Date.now();
     try {
+      signal.throwIfAborted();
       const { data, url, params, pdf, name } = await deps.fetchWidget(source, signal);
+      signal.throwIfAborted();
       const item = pdf
         ? pdfItem(data, name ?? String(source.widget_uuid ?? ""))
-        : { content: capContent(data, { origin: "widget", label: name ?? String(source.widget_uuid ?? "") }), data_format: { data_type: "object", parse_as: "table" }, citable: true };
+        : { content: capContent(data, { origin: "widget", label: name ?? String(source.widget_uuid ?? "") }, generation), data_format: { data_type: "object", parse_as: "table" }, citable: true };
       deps.onCall?.({ kind: "widget_data", url, params, ok: true, durationMs: Date.now() - started, rows: rowCount(data) });
       out.push({ items: [item] });
     } catch (err) {
+      if (signal.aborted) throw err;
       const message = err instanceof Error ? err.message : String(err);
       deps.onCall?.({
         kind: "widget_data",
@@ -301,17 +304,17 @@ function ritaTypedError(result: Record<string, unknown>): { code: string; messag
  * bracketed as untrusted data (untrusted.ts) and a cut item is held for
  * read_result. A local tool's own answer is the app's and is sent as is.
  */
-function toolResultData(result: unknown, failure?: { code: string; message: string } | null, fence?: { source: string; hold?: HoldSpec }): unknown[] {
+function toolResultData(result: unknown, failure?: { code: string; message: string } | null, fence?: { source: string; hold?: HoldSpec }, generation?: number): unknown[] {
   const raw = isRecord(result) && Array.isArray(result.content) ? result.content : [{ type: "text", text: JSON.stringify(result ?? null) }];
   // Each item within MAX_RESULT_CHARS; a non-text item is capped as its JSON.
   const capped = raw.map((item: unknown) => {
     if (isRecord(item) && typeof item.text === "string") {
-      const text = item.text.length > MAX_RESULT_CHARS ? capContent(item.text, fence?.hold) : item.text;
+      const text = item.text.length > MAX_RESULT_CHARS ? capContent(item.text, fence?.hold, generation) : item.text;
       // openbb-ai's SingleDataContent reads `content`; Rita reads `text` or `content` (conformance Q2).
       return { ...item, text, content: text };
     }
     if (JSON.stringify(item ?? null).length <= MAX_RESULT_CHARS) return item;
-    const cut = capContent(item, fence?.hold);
+    const cut = capContent(item, fence?.hold, generation);
     return { type: "text", text: cut, content: cut };
   });
   const items = fence ? fenceItems(capped, fence.source) : capped;
@@ -345,11 +348,13 @@ export async function executeFunction(
   deps: ExecuteDeps,
   signal: AbortSignal,
 ): Promise<AgentMessage> {
+  signal.throwIfAborted();
+  const generation = heldResultsGeneration();
   const fn = payload.function;
   const args = isRecord(payload.input_arguments) ? payload.input_arguments : {};
   let data: unknown = { error_type: "unsupported" };
   if (fn === "get_widget_data") {
-    data = await widgetDataResults(args.data_sources, deps, signal);
+    data = await widgetDataResults(args.data_sources, deps, signal, generation);
   } else if (fn === "execute_agent_tool") {
     const serverId = String(args.server_id ?? "");
     const tool = String(args.tool_name ?? args.tool ?? "");
@@ -360,6 +365,7 @@ export async function executeFunction(
     let failure: { code: string; message: string } | null = null;
     try {
       result = await deps.runAgentTool(serverId, tool, input, signal);
+      signal.throwIfAborted();
       if (result === null) result = { error_type: "unsupported" };
     } catch (err) {
       // Stop ended the turn mid-call: report it as stopped and let the abort
@@ -399,7 +405,7 @@ export async function executeFunction(
       : tool === "read_result" && isHeldPage(result)
         ? { source: "an earlier tool result held by the app" }
         : undefined;
-    data = toolResultData(result, failure, fence);
+    data = toolResultData(result, failure, fence, generation);
   } else if (fn === "get_skill_content") {
     // agent-rita's extractSkillContent reads data[0].status, then
     // data[0].data.skill.contentMarkdown on success or data[0].message on
