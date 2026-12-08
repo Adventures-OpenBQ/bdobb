@@ -47,7 +47,10 @@
     "table-ingest:typecheck": "tsc --noEmit -p server/table-ingest/tsconfig.json",
     "table-ingest:test": "node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run server/table-ingest",
     "test:ssrm:browser": "node scripts/test-runner.mjs -- node scripts/run-ssrm-browser.mjs",
-    "test:storage": "node scripts/test-runner.mjs -- node --test scripts/test-runner.node.mjs"
+    "test:storage": "node scripts/test-runner.mjs -- node --test scripts/test-runner.node.mjs",
+    "agent-relay:build": "node scripts/build-agent-relay.mjs",
+    "agent-relay:typecheck": "tsc --noEmit -p server/agent-relay/tsconfig.json",
+    "agent-relay:test": "node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run server/agent-relay src/stores/agentRelay.endToEnd.test.ts"
   },
   "dependencies": {
     "@auth/core": "0.41.3",
