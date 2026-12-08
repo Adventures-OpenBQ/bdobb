@@ -90,8 +90,9 @@ export function setAgentRelayDeps(next: Partial<Deps> | null): void {
   deps = next === null ? defaults : { ...defaults, ...next };
 }
 
-let controller: AbortController | null = null;
-let token = "";
+type Connection = { base: string; token: string; controller: AbortController };
+let connection: Connection | null = null;
+const isCurrent = (candidate: Connection) => connection === candidate && !candidate.controller.signal.aborted;
 const allowed = new Set<string>();
 /** Calls run one at a time, in arrival order: each edits the same stores. */
 let queue: Promise<void> = Promise.resolve();
@@ -102,7 +103,8 @@ export const useAgentRelayStore = create<State>((set, get) => {
   /** What this app holds for a session: the relay's word is not an approval. */
   const local = (s: RelaySession): RelaySession => ({ ...s, state: allowed.has(s.id) ? "allowed" : s.state === "denied" ? "denied" : "pending" });
 
-  async function answer(call: RelayCall, base: string): Promise<void> {
+  async function answer(call: RelayCall, candidate: Connection): Promise<void> {
+    if (!isCurrent(candidate)) return;
     let text: string;
     let isError = false;
     if (!allowed.has(call.session)) {
@@ -121,8 +123,9 @@ export const useAgentRelayStore = create<State>((set, get) => {
         text = `The tool failed: ${err instanceof Error ? err.message : String(err)}`;
       }
     }
+    if (!isCurrent(candidate)) return;
     try {
-      await relayResult(base, token, call.id, text, isError, deps.fetchImpl);
+      await relayResult(candidate.base, candidate.token, call.id, text, isError, deps.fetchImpl);
     } catch (err) {
       // The relay stopped waiting (a timeout, a revoke) or is gone. The tool
       // has run either way; its change is in the Undo bar.
@@ -130,8 +133,15 @@ export const useAgentRelayStore = create<State>((set, get) => {
     }
   }
 
-  function onEvent(event: RelayEvent, base: string): "stop" | void {
-    if (event.type === "replaced") return "stop";
+  function onEvent(event: RelayEvent, candidate: Connection): "stop" | void {
+    if (!isCurrent(candidate)) return "stop";
+    if (event.type === "replaced") {
+      connection = null;
+      allowed.clear();
+      candidate.controller.abort();
+      set({ status: "error", message: "Another BDOBB connected to this relay. Turn Outside agents off and on to take over here.", sessions: [] });
+      return "stop";
+    }
     if (event.type === "ready") {
       const ids = new Set(event.sessions.map((s) => s.id));
       for (const id of [...allowed]) if (!ids.has(id)) allowed.delete(id);
@@ -143,37 +153,33 @@ export const useAgentRelayStore = create<State>((set, get) => {
       set({ sessions: get().sessions.filter((s) => s.id !== event.id) });
     } else {
       const call = event.call;
-      queue = queue.then(() => answer(call, base));
+      queue = queue.then(() => answer(call, candidate));
     }
   }
 
-  async function run(base: string, signal: AbortSignal): Promise<void> {
+  async function run(candidate: Connection): Promise<void> {
+    const { base, token, controller } = candidate;
+    const signal = controller.signal;
     let attempt = 0;
-    while (!signal.aborted) {
-      let replaced = false;
+    while (isCurrent(candidate)) {
       try {
         set({ status: "connecting" });
         await relayHello(base, token, relayTools(RELAY_READ_TOOLS), deps.fetchImpl, signal);
+        if (!isCurrent(candidate)) return;
         await readRelayEvents(
           base,
           token,
           (event) => {
             attempt = 0;
-            if (onEvent(event, base) === "stop") replaced = true;
+            onEvent(event, candidate);
           },
           signal,
           deps.fetchImpl,
         );
-        if (signal.aborted) return;
-        if (replaced) {
-          // Another BDOBB connected with the same token. Reconnecting would
-          // take the stream back and the two would trade it forever.
-          set({ status: "error", message: "Another BDOBB connected to this relay. Turn Outside agents off and on to take over here.", sessions: [] });
-          return;
-        }
+        if (!isCurrent(candidate)) return;
         set({ status: "error", message: "The relay closed the connection. Reconnecting…" });
       } catch (err) {
-        if (signal.aborted) return;
+        if (!isCurrent(candidate)) return;
         const refused = err instanceof RelayHttpError && err.status === 401;
         set({ status: "error", message: err instanceof RelayHttpError ? err.message : `Cannot reach the relay. ${err instanceof Error ? err.message : String(err)}`, sessions: [] });
         // A wrong token will not become right by asking again.
@@ -192,38 +198,38 @@ export const useAgentRelayStore = create<State>((set, get) => {
 
     start: (url, nextToken) => {
       const base = relayBase(url);
-      if (base === get().url && nextToken === token && controller !== null) return;
+      if (base === get().url && nextToken === connection?.token && connection !== null) return;
       get().stop();
       if (base === "") return;
       if (nextToken === "") {
         set({ status: "error", message: "Enter the relay's app token.", url: base });
         return;
       }
-      token = nextToken;
-      controller = new AbortController();
+      const candidate = { base, token: nextToken, controller: new AbortController() };
+      connection = candidate;
       set({ url: base, status: "connecting", message: null, sessions: [] });
-      void run(base, controller.signal);
+      void run(candidate);
     },
 
     stop: () => {
-      controller?.abort();
-      controller = null;
-      token = "";
+      connection?.controller.abort();
+      connection = null;
       allowed.clear();
       set({ status: "off", message: null, sessions: [], url: "" });
     },
 
     decide: async (id, allow) => {
-      const base = get().url;
-      if (base === "" || !get().sessions.some((s) => s.id === id)) return;
+      const candidate = connection;
+      if (candidate === null || !isCurrent(candidate) || !get().sessions.some((s) => s.id === id)) return;
       // Locally first: from this line on, a call for the session is answered
       // by this decision whether or not the relay hears it.
       if (allow) allowed.add(id);
       else allowed.delete(id);
       set({ sessions: get().sessions.map((s) => (s.id === id ? { ...s, state: allow ? "allowed" : "denied" } : s)) });
       try {
-        await relayDecide(base, token, id, allow, deps.fetchImpl);
+        await relayDecide(candidate.base, candidate.token, id, allow, deps.fetchImpl);
       } catch (err) {
+        if (!isCurrent(candidate)) return;
         if (allow) {
           // The relay never heard the yes, so it will not forward anything:
           // show the session as still waiting rather than as allowed.

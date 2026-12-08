@@ -4139,3 +4139,6 @@ body {
 .agent-access-prompt {
   border-left: 3px solid var(--accent, var(--border));
 }
+
+/* Rita submission and queued removal remain touchable while a turn is running. */
+.chat-footer > button, .chat-queued button { min-width: 44px; min-height: 44px; }
