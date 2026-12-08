@@ -127,8 +127,8 @@ vi.mock("./renderers/RawRequestView", () => ({
 
 // REPLACED, for the same reason as RssRenderer: the real one issues its own
 // UDF request and draws on canvas. What is under test is what the CARD hands it.
-vi.mock("./renderers/TradingViewRenderer", () => ({
-  TradingViewRenderer: (props: { spec: unknown; refreshKey: unknown }) => (
+vi.mock("./renderers/AdvancedChartRenderer", () => ({
+  AdvancedChartRenderer: (props: { spec: unknown; refreshKey: unknown }) => (
     <span data-testid="tv-props">{JSON.stringify({ spec: props.spec, refreshKey: props.refreshKey })}</span>
   ),
 }));
@@ -3897,7 +3897,7 @@ describe("a chart's zoom follows the card's params", () => {
 describe("advanced_charting", () => {
   const spec = { defaultSymbol: "AAPL", updateFrequency: 60000, colors: {}, showVolume: true };
 
-  it("hands the widget's UDF spec and the Refresh key to the TradingView renderer", () => {
+  it("hands the widget's UDF spec and the Refresh key to the advanced chart renderer", () => {
     register({ type: "advanced_charting", endpoint: "/udf", udfChart: spec });
     useBackendsStore.setState({ backends: [backend()] });
     useWidgetData.mockReturnValue({ status: "ready", data: null, retry: vi.fn(), attempt: 2 });

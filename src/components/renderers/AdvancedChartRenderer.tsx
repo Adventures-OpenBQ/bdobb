@@ -1,16 +1,11 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchWidgetData } from "../../lib/dataClient";
 import { logOnce } from "../../lib/logger";
-import {
-  mountCandleChart,
-  TRADINGVIEW_CREDIT_LABEL,
-  TRADINGVIEW_CREDIT_URL,
-  type CandleChartHandle,
-} from "../../lib/lwChart";
+import type { CandleChartHandle } from "../../lib/candleChart";
+import { mountKlineCandleChart } from "../../lib/klineChart";
 import type { BackendConfig, UdfChartSpec, WidgetDef } from "../../lib/types";
 import { hasOhlc, parseUdfHistory, udfHistoryEndpoint, udfHistoryParams, type UdfBar } from "../../lib/udf";
 import { useSettingsStore } from "../../stores/settingsStore";
@@ -25,22 +20,12 @@ type Props = {
 };
 
 /**
- * Never lets the webview navigate: the opener hands the page to the system
- * browser. A plain browser build whose opener is missing or refuses falls back
- * to a new tab, with no opener reference back into the app.
- */
-function openCredit(event: MouseEvent<HTMLAnchorElement>): void {
-  event.preventDefault();
-  openUrl(TRADINGVIEW_CREDIT_URL).catch(() => {
-    window.open(TRADINGVIEW_CREDIT_URL, "_blank", "noopener,noreferrer");
-  });
-}
-
-/**
- * OpenBB's `advanced_charting` widget -- the reference backend's "TradingView
- * Chart" -- drawn as daily candles and volume for its `defaultSymbol` on
- * lightweight-charts. Not TradingView's proprietary Charting Library: no
- * drawing tools, indicators, symbol search or resolution picker.
+ * OpenBB's `advanced_charting` widget -- the one the reference backend titles
+ * "TradingView Chart" -- drawn as daily candles and volume for its
+ * `defaultSymbol` with the KLineChart library the app bundles, in both
+ * editions (user ruling 2026-12-08: nothing is drawn with TradingView's
+ * libraries; a chart is KLineChart or Plotly). No drawing tools, indicators,
+ * symbol search or resolution picker.
  *
  * This renderer owns its request, like LiveGridRenderer: fetchesData is false
  * for the type, so the card's generic fetch never asks `/udf` itself (which
@@ -54,7 +39,7 @@ function openCredit(event: MouseEvent<HTMLAnchorElement>): void {
  * refetch that fails while bars are on screen keeps them and logs once; only
  * a card with nothing to show turns into an error.
  */
-export function TradingViewRenderer({ widget, backend, spec, refreshKey }: Props) {
+export function AdvancedChartRenderer({ widget, backend, spec, refreshKey }: Props) {
   const theme = useSettingsStore((s) => s.settings.theme);
   const [bars, setBars] = useState<UdfBar[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,8 +77,8 @@ export function TradingViewRenderer({ widget, backend, spec, refreshKey }: Props
         const message = err instanceof Error ? err.message : String(err);
         if (hasBars.current) {
           void logOnce(
-            `tradingview-refetch:${widget.id}`,
-            `TradingView ${spec.defaultSymbol}: refetch failed, keeping the last bars: ${message}`,
+            `advanced-chart-refetch:${widget.id}`,
+            `Advanced chart ${spec.defaultSymbol}: refetch failed, keeping the last bars: ${message}`,
           );
         } else {
           setError(message);
@@ -122,7 +107,7 @@ export function TradingViewRenderer({ widget, backend, spec, refreshKey }: Props
     if (!plotEl) return;
     let disposed = false;
     let handle: CandleChartHandle | null = null;
-    mountCandleChart(plotEl, { theme: themeRef.current, colors: spec.colors, showVolume: spec.showVolume, ...(closeOnly ? { closeOnly: true } : {}) }).then(
+    mountKlineCandleChart(plotEl, { theme: themeRef.current, colors: spec.colors, showVolume: spec.showVolume, symbol: spec.defaultSymbol, ...(closeOnly ? { closeOnly: true } : {}) }).then(
       (h) => {
         if (disposed) {
           h.dispose();
@@ -133,7 +118,7 @@ export function TradingViewRenderer({ widget, backend, spec, refreshKey }: Props
       },
       (err: unknown) => {
         void logOnce(
-          "lightweight-charts-load",
+          "klinecharts-load",
           `chart library failed to load: ${err instanceof Error ? err.message : String(err)}`,
         );
         if (!disposed) setLoadFailed(true);
@@ -155,12 +140,9 @@ export function TradingViewRenderer({ widget, backend, spec, refreshKey }: Props
   if (bars === null) return <p className="empty-state">Loading…</p>;
   if (bars.length === 0) return <p className="empty-state">{`No bars for ${spec.defaultSymbol}`}</p>;
   return (
-    <div className="tv-chart">
-      <div className="tv-chart-plot" ref={setPlotEl} data-testid="tv-chart-plot" />
+    <div className="candle-chart">
+      <div className="candle-chart-plot" ref={setPlotEl} data-testid="advanced-chart-plot" />
       {closeOnly ? <p className="card-notice">Close prices (OHLC not supplied).</p> : null}
-      <a className="tv-credit" href={TRADINGVIEW_CREDIT_URL} onClick={openCredit}>
-        {TRADINGVIEW_CREDIT_LABEL}
-      </a>
     </div>
   );
 }

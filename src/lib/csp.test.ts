@@ -32,7 +32,7 @@ describe("packaged-app CSP", () => {
   });
 
   // Tauri stamps a nonce into style-src, and a nonce cancels 'unsafe-inline':
-  // every style a library injects (Plotly, lightweight-charts) would be refused.
+  // every style a library injects (Plotly, KLineChart) would be refused.
   it("keeps Tauri from adding a style nonce", () => {
     expect(conf.app?.security?.dangerousDisableAssetCspModification).toEqual(["style-src"]);
   });

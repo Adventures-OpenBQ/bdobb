@@ -52,16 +52,17 @@ If none of that applies, the card says *Nothing chartable in this payload.*
 The bundled Plotly draws scatter, candlestick, bar and heatmap traces. A ready-made
 figure asking for anything else says so and names the trace type it wanted.
 
-## Highcharts, Vega-Lite and TradingView
+## Highcharts, Vega-Lite and advanced charting
 
 The native app opens `chart-vegalite` cards with the Vega add-in (`bdobb-vega`, from charting-plugins), which you install like any other add-in. Download it from the [charting-plugins releases page](https://github.com/Adventures-OpenBQ/charting-plugins/releases), which also has the Maps add-in. It renders inline Vega-Lite and Vega specifications, including layers, facets and transforms. Chart data travels with the card, and the add-in works offline. Until it is installed, the card asks for it. In the web edition, simple Vega-Lite charts use the Plotly conversion.
 
 Highcharts cards use the Plotly conversion for line, area, bar, column and scatter charts. Unsupported Highcharts specifications open in the Raw view.
 
-An `advanced_charting` widget is drawn with TradingView Lightweight Charts
-rather than Plotly: daily candles when OHLC data is supplied, or a close-price
-line when the feed supplies only closes. The chart uses the widget's default
-symbol, with optional volume bars underneath, a *Rendered by TradingView* credit, and the light/dark theme.
+An `advanced_charting` widget (the reference backend titles it **TradingView
+Chart**) is drawn with KLineChart rather than Plotly: daily candles when OHLC
+data is supplied, or a close-price line when the feed supplies only closes. The
+chart uses the widget's default symbol, with optional volume bars underneath,
+and the light/dark theme. It carries no credit line, and the app ships no TradingView library.
 The mouse wheel scrolls the card rather than zooming the chart.
 
 ## Zoom, pan and reset

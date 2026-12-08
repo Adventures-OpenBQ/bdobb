@@ -111,7 +111,7 @@ timestamp, a level and a message:
 Almost everything written is `ERROR` — the app logs what went wrong, not what
 went right. The `INFO` lines are a viewer window refusing an edit it is not
 allowed to make; an unsupported parameter type or date token; a frame or a cell
-click naming a parameter its widget does not declare; a TradingView chart whose
+click naming a parameter its widget does not declare; an advanced charting card whose
 refetch or chart library failed; and each dashboard Workspace sync uploads or
 deletes. All but the sync lines and the refusal are written once per session,
 so a repeating cause does not fill the file.

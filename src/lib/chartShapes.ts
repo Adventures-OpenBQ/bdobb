@@ -106,12 +106,11 @@ export function detectChartAxis(rows: Array<Record<string, unknown>>): string | 
 // invisible against this app's dark cards without an override. Values must
 // stay in sync with --bg-card/--text (both light and dark) in styles.css by
 // hand: this module has no access to CSS custom properties.
-// Exported for src/lib/lwChart.ts, so a lightweight-charts card and a Plotly
+// Exported for src/lib/klineChart.ts, so a KLineChart card and a Plotly
 // card share one background and one text colour per theme.
 export const CARD_BG = { dark: "#1e242e", light: "#ffffff" };
 export const TEXT = { dark: "#dfe4ec", light: "#1a1f28" };
-// --border, for grid lines and axis borders (lightweight-charts' defaults are
-// near-white on the dark card).
+// --border, for grid lines and axis borders.
 export const GRID = { dark: "#2b323d", light: "#d7dce3" };
 
 /**

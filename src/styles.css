@@ -1480,12 +1480,11 @@ body {
     pointer-events: none;
   }
 }
-/* The TradingView card: lightweight-charts' autoSize fills whatever the
-   credit line below it leaves, so the plot box must be the flexible one and
-   be allowed to shrink (min-height: 0) when the card does. */
-.tv-chart { display: flex; flex-direction: column; width: 100%; height: 100%; }
-.tv-chart-plot { flex: 1; min-height: 0; }
-.tv-credit { align-self: flex-end; padding: 2px 4px 0; font-size: var(--font-size-11); color: var(--text-muted); }
+/* The advanced charting card: the chart fills whatever a note below it
+   leaves, so the plot box must be the flexible one and be allowed to shrink
+   (min-height: 0) when the card does. */
+.candle-chart { display: flex; flex-direction: column; width: 100%; height: 100%; }
+.candle-chart-plot { flex: 1; min-height: 0; }
 
 /* The header's view dropdown. A native select inherits the platform's
    chrome, so the same tokens .card-action uses are restated for the parts

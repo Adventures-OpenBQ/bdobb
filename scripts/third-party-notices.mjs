@@ -107,7 +107,7 @@ function render() {
     "are original BDOBB art. Interface icons drawn from third-party artwork are credited under Icons below. The interface uses",
     "the operating system's fonts for its UI; the PDF viewer separately bundles PDFium/Foxit fonts (BSD-3-Clause) and Liberation fonts (OFL-1.1). OpenBB and the OpenBB \"BB\" mark are trademarks of OpenBB Inc.,",
     "used only to identify OpenBB connections.",
-    "Charts drawn with TradingView Lightweight Charts carry the visible credit \"Rendered by TradingView\".",
+    "The advanced charting card is drawn with KLineChart. No TradingView library is shipped: KLineChart's own NOTICE, below, names the code it derives from Lightweight Charts.",
     "",
     "A package marked \"(no license file shipped)\" publishes only its license identifier; the standard text of that license",
     "appears below under License texts, printed for another package under the same license.",
