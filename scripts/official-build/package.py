@@ -15,7 +15,8 @@ assert len({p.name for p in files})==len(files)
 h=lambda p:hashlib.file_digest(p.open('rb'),'sha256').hexdigest();out=C/'encrypted-stage';out.mkdir();cert=C/'harness/scripts/official-build/delivery-certificate.pem';assert cert.is_file()
 locks=subprocess.check_output(['git','ls-files','pnpm-lock.yaml','*Cargo.lock'],text=True).splitlines()
 lock_hashes={p:h(C/p) for p in locks}
-receipt={'lock_sha256':lock_hashes,'source':S,'target':T,'version':V,'runner_os':platform.system(),'runner_arch':platform.machine(),'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'packages':{p.name:{'sha256':h(p),'bytes':p.stat().st_size} for p in files},'raw_privacy':'NOT_YET_QUALIFIED_ENCRYPTED_TRANSFER_ONLY','smoke':'built native executable stayed running10s on dedicated hosted runner'}
+native=C/'src-tauri/target'/T/'release'/('bdobb.exe' if 'windows' in T else 'bdobb');assert native.is_file()
+receipt={'native_executable_sha256':h(native),'lock_sha256':lock_hashes,'source':S,'target':T,'version':V,'runner_os':platform.system(),'runner_arch':platform.machine(),'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'packages':{p.name:{'sha256':h(p),'bytes':p.stat().st_size} for p in files},'raw_privacy':'NOT_YET_QUALIFIED_ENCRYPTED_TRANSFER_ONLY','smoke_evidence':'Successful native startup step in the bound dedicated Actions run; native executable digest recorded above'}
 with tempfile.TemporaryDirectory(prefix='bdobb-installer-transfer-',dir=os.environ['RUNNER_TEMP']) as td:
  archive=Path(td)/'packages.tar';r=Path(td)/'BUILD.json';r.write_text(json.dumps(receipt,indent=2)+'\n')
  with tarfile.open(archive,'w') as tar:

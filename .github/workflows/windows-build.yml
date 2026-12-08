@@ -68,6 +68,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Register owned native storage
+        shell: bash
+        run: |
+          context=$(node scripts/test-storage-cli.mjs begin --source "$GITHUB_WORKSPACE" --evidence "$RUNNER_TEMP/bdobb-native-storage")
+          echo "BDOBB_STORAGE_CONTEXT=$context" >> "$GITHUB_ENV"
       - name: Linux system prerequisites
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf libfuse2 xvfb
@@ -126,4 +131,20 @@ jobs:
             encrypted-stage/packages.cms
             encrypted-stage/TRANSFER.json
           if-no-files-found: error
+          retention-days: 14
+      - name: Close owned test storage
+        if: ${{ always() && env.BDOBB_STORAGE_CONTEXT != '' }}
+        shell: bash
+        env:
+          BUILD_JOB_STATUS: ${{ job.status }}
+        run: python harness/scripts/official-build/cleanup.py
+      - name: Retain bounded storage closeout
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storage-${{ inputs.version }}-${{ matrix.target }}
+          path: |
+            diagnostics/STORAGE-CLOSEOUT.json
+            diagnostics/NATIVE-STORAGE-CLOSEOUT.json
+          if-no-files-found: warn
           retention-days: 14
