@@ -32,7 +32,8 @@
         "src/browser-shim/path.ts",
         "src/browser-shim/window.ts",
         "web/config.d.mts",
-        "web/server.d.mts"
+        "web/server.d.mts",
+        "web/browser-smoke.mjs"
       ],
       "ignore": [
         "LICENSES/**",
@@ -42,7 +43,9 @@
         "src-tauri/plugin-shell/shell.js"
       ],
       "ignoreBinaries": [
-        "openssl"
+        "openssl",
+        "tasklist",
+        "powershell.exe"
       ],
       "ignoreDependencies": [
         "@blocknote/core",
