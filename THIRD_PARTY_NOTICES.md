@@ -9,7 +9,7 @@ Art and fonts: the application icons (`src-tauri/icons`), the favicons and web-a
 are original BDOBB art. Interface icons drawn from third-party artwork are credited under Icons below. The interface uses
 the operating system's fonts for its UI; the PDF viewer separately bundles PDFium/Foxit fonts (BSD-3-Clause) and Liberation fonts (OFL-1.1). OpenBB and the OpenBB "BB" mark are trademarks of OpenBB Inc.,
 used only to identify OpenBB connections.
-Charts drawn with TradingView Lightweight Charts carry the visible credit "Rendered by TradingView".
+Candle charts are drawn with KLineChart; the app credits it under Help > Credits and notices. No TradingView library is shipped: KLineChart's own NOTICE, below, names the code it derives from Lightweight Charts.
 
 A package marked "(no license file shipped)" publishes only its license identifier; the standard text of that license
 appears below under License texts, printed for another package under the same license.
@@ -248,7 +248,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## JavaScript packages (530)
+## JavaScript packages (461)
 
 | Package | Version | License | Copyright |
 |---|---|---|---|
@@ -341,8 +341,6 @@ SOFTWARE.
 | @ungap/structured-clone | 1.3.3 | ISC | Copyright (c) 2021, Andrea Giammarchi, @WebReflection |
 | abs-svg-path | 0.1.1 | MIT | (no license file shipped) |
 | acorn | 7.4.1 | MIT | Copyright (C) 2012-2018 by various contributors (see AUTHORS) |
-| ansi-regex | 6.6.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
-| ansi-styles | 6.2.3 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | aria-hidden | 1.2.6 | MIT | Copyright (c) 2017 Anton Korzunov |
 | array-bounds | 1.0.1 | MIT | (no license file shipped) |
 | array-find-index | 1.0.2 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
@@ -362,7 +360,6 @@ SOFTWARE.
 | character-reference-invalid | 2.0.1 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | clamp | 1.0.1 | MIT | Copyright (c) 2013 Hugh Kennedy |
 | client-only | 0.0.1 | MIT | (no license file shipped) |
-| cliui | 9.0.1 | ISC | Copyright (c) 2015, Contributors |
 | clsx | 2.1.1 | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | color-alpha | 1.1.3 | MIT | (no license file shipped) |
 | color-id | 1.1.0 | MIT | (no license file shipped) |
@@ -376,7 +373,6 @@ SOFTWARE.
 | color-space | 2.3.2 | Unlicense | (none stated in its license file) |
 | comma-separated-tokens | 2.0.3 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 | commander | 2.20.3 | MIT | Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca> |
-| commander | 7.2.0 | MIT | Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca> |
 | concat-stream | 1.6.2 | MIT | Copyright (c) 2013 Max Ogden |
 | core-util-is | 1.0.3 | MIT | Copyright Node.js contributors. All rights reserved. |
 | country-regex | 1.1.0 | MIT | Copyright (c) 2017 Étienne Tétreault-Pinard |
@@ -391,44 +387,26 @@ SOFTWARE.
 | csstype | 3.2.3 | MIT | Copyright (c) 2017-2018 Fredrik Nicol |
 | d | 1.0.2 | ISC | Copyright (c) 2013-2024, Mariusz Nowak, @medikoo, medikoo.com |
 | d3-array | 1.2.4 | BSD-3-Clause | Copyright 2010-2016 Mike Bostock |
-| d3-array | 3.2.4 | ISC | Copyright 2010-2023 Mike Bostock |
-| d3-array | 3.2.5 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-collection | 1.0.7 | BSD-3-Clause | Copyright 2010-2016, Mike Bostock |
 | d3-color | 3.1.0 | ISC | Copyright 2010-2022 Mike Bostock |
-| d3-delaunay | 6.0.6 | ISC | Copyright 2018-2026 Observable, Inc.; Copyright 2021 Mapbox |
 | d3-dispatch | 1.0.6 | BSD-3-Clause | Copyright 2010-2016 Mike Bostock |
-| d3-dsv | 3.0.2 | ISC | Copyright 2013-2026 Mike Bostock |
-| d3-ease | 3.0.2 | BSD-3-Clause | Copyright 2010-2026 Mike Bostock; Copyright 2001 Robert Penner |
 | d3-force | 1.2.1 | BSD-3-Clause | Copyright 2010-2016 Mike Bostock |
-| d3-force | 3.0.1 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-format | 1.4.5 | BSD-3-Clause | Copyright 2010-2015 Mike Bostock |
-| d3-format | 3.1.3 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-geo | 1.12.1 | BSD-3-Clause | Copyright 2010-2016 Mike Bostock; Copyright (c) 2008-2012, Charles Karney |
-| d3-geo | 3.1.2 | ISC | Copyright 2010-2026 Mike Bostock; Copyright 2008-2012 Charles Karney |
 | d3-geo-projection | 2.9.0 | BSD-3-Clause | Copyright 2013-2016 Mike Bostock; Copyright (c) 2015 Ricky Reusser |
-| d3-geo-projection | 4.0.1 | ISC | Copyright 2013-2026 Mike Bostock; Copyright 2015 Ricky Reusser |
 | d3-hierarchy | 1.1.9 | BSD-3-Clause | Copyright 2010-2016 Mike Bostock |
-| d3-hierarchy | 3.1.3 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-interpolate | 3.0.1 | ISC | Copyright 2010-2021 Mike Bostock |
 | d3-path | 1.0.9 | BSD-3-Clause | Copyright 2015-2016 Mike Bostock |
-| d3-path | 3.1.1 | ISC | Copyright 2015-2026 Mike Bostock |
 | d3-quadtree | 1.0.7 | BSD-3-Clause | Copyright 2010-2016 Mike Bostock |
-| d3-scale | 4.0.3 | ISC | Copyright 2010-2026 Mike Bostock |
-| d3-scale-chromatic | 3.1.1 | ISC | Copyright 2010-2026 Mike Bostock; Copyright 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State University |
 | d3-shape | 1.3.7 | BSD-3-Clause | Copyright 2010-2015 Mike Bostock |
-| d3-shape | 3.2.1 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-time | 1.1.0 | BSD-3-Clause | Copyright 2010-2016 Mike Bostock |
-| d3-time | 3.1.1 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-time-format | 2.3.0 | BSD-3-Clause | Copyright 2010-2017 Mike Bostock |
-| d3-time-format | 4.1.1 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-timer | 1.0.10 | BSD-3-Clause | Copyright 2010-2016 Mike Bostock |
-| d3-timer | 3.0.2 | ISC | Copyright 2010-2026 Mike Bostock |
 | debug | 2.6.9 | MIT | Copyright (c) 2014 TJ Holowaychuk <tj@vision-media.ca> |
 | debug | 3.2.7 | MIT | Copyright (c) 2014 TJ Holowaychuk <tj@vision-media.ca> |
 | debug | 4.4.3 | MIT | Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>; Copyright (c) 2018-2021 Josh Junon |
 | decode-named-character-reference | 1.3.0 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | defined | 1.0.1 | MIT | (none stated in its license file) |
-| delaunator | 5.1.0 | ISC | Copyright (c) 2026, Mapbox |
 | dequal | 2.0.3 | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | detect-kerning | 2.1.2 | MIT | (no license file shipped) |
 | detect-node-es | 1.1.0 | MIT | Copyright (c) 2017 Ilya Kantor |
@@ -441,14 +419,12 @@ SOFTWARE.
 | earcut | 3.2.3 | ISC | Copyright (c) 2026, Mapbox |
 | elementary-circuits-directed-graph | 1.3.1 | MIT | Copyright (c) 2019 Antoine Roy-Gobeil |
 | emoji-mart | 5.6.0 | MIT | Copyright (c) Missive. |
-| emoji-regex | 10.6.0 | MIT | Copyright Mathias Bynens <https://mathiasbynens.be/> |
 | end-of-stream | 1.4.5 | MIT | Copyright (c) 2014 Mathias Buus |
 | es-errors | 1.3.0 | MIT | Copyright (c) 2024 Jordan Harband |
 | es5-ext | 0.10.64 | ISC | Copyright (c) 2011-2024, Mariusz Nowak, @medikoo, medikoo.com |
 | es6-iterator | 2.0.3 | MIT | Copyright (C) 2013-2017 Mariusz Nowak (www.medikoo.com) |
 | es6-symbol | 3.1.4 | ISC | Copyright (c) 2013-2024, Mariusz Nowak, @medikoo, medikoo.com |
 | es6-weak-map | 2.0.3 | ISC | Copyright (c) 2013-2018, Mariusz Nowak, @medikoo, medikoo.com |
-| escalade | 3.2.0 | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | escape-string-regexp | 5.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | escodegen | 2.1.0 | BSD-2-Clause | Copyright (C) 2012 Yusuke Suzuki (twitter: @Constellation) and other contributors. |
 | esniff | 2.0.1 | ISC | Copyright (c) 2013-2024, Mariusz Nowak, @medikoo, medikoo.com |
@@ -461,7 +437,6 @@ SOFTWARE.
 | ext | 1.7.0 | ISC | Copyright (c) 2011-2022, Mariusz Nowak, @medikoo, medikoo.com |
 | extend | 3.0.2 | MIT | Copyright (c) 2014 Stefan Thomas |
 | falafel | 2.2.5 | MIT | Copyright (c) 2012 James Halliday |
-| fancy-canvas | 2.1.0 | MIT | (no license file shipped) |
 | fast-deep-equal | 3.1.3 | MIT | Copyright (c) 2017 Evgeny Poberezkin |
 | fast-equals | 4.0.3 | MIT | Copyright (c) 2017 Tony Quetano |
 | fast-equals | 5.4.1 | MIT | Copyright (c) 2025 Tony Quetano |
@@ -473,9 +448,7 @@ SOFTWARE.
 | from2 | 2.3.0 | MIT | Copyright (c) 2014 Hugh Kennedy |
 | function-bind | 1.1.2 | MIT | Copyright (c) 2013 Raynos. |
 | geojson-vt | 3.2.1 | ISC | Copyright (c) 2015, Mapbox |
-| get-caller-file | 2.0.5 | ISC | Copyright 2018 Stefan Penner |
 | get-canvas-context | 1.0.2 | MIT | Copyright (c) 2015 Jam3 |
-| get-east-asian-width | 1.7.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | get-nonce | 1.0.1 | MIT | Copyright (c) 2020 Anton Korzunov |
 | get-stream | 6.0.1 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | gl-mat4 | 1.2.0 | Zlib | Copyright (c) 2013 Brandon Jones, Colin MacKenzie IV |
@@ -506,11 +479,9 @@ SOFTWARE.
 | hast-util-whitespace | 3.0.0 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 | html-url-attributes | 3.0.1 | MIT | Copyright (c) Titus Wormer |
 | iconv-lite | 0.4.24 | MIT | Copyright (c) 2011 Alexander Shtuchkin |
-| iconv-lite | 0.6.3 | MIT | Copyright (c) 2011 Alexander Shtuchkin |
 | ieee754 | 1.2.1 | BSD-3-Clause | Copyright 2008 Fair Oaks Labs, Inc. |
 | inherits | 2.0.4 | ISC | Copyright (c) Isaac Z. Schlueter |
 | inline-style-parser | 0.2.7 | MIT | Copyright (c) 2012 TJ Holowaychuk <tj@vision-media.ca> |
-| internmap | 2.0.3 | ISC | Copyright 2021 Mike Bostock |
 | is-alphabetical | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 | is-alphanumerical | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 | is-browser | 2.1.0 | MIT | Copyright (c) 2013 Forbes Lindesay |
@@ -533,8 +504,8 @@ SOFTWARE.
 | json-stringify-pretty-compact | 4.0.0 | MIT | Copyright (c) 2014, 2016, 2017, 2019, 2021, 2022 Simon Lydell |
 | kdbush | 3.0.0 | ISC | Copyright (c) 2018, Vladimir Agafonkin |
 | kdbush | 4.1.0 | ISC | Copyright (c) 2026, Vladimir Agafonkin |
+| klinecharts | 10.1.1 | Apache-2.0 | Copyright lihu; Copyright (c) 2019 lihu; Copyright (с) 2019 TradingView, Inc. https://www.tradingview.com |
 | lib0 | 1.0.0-rc.22 | MIT | Copyright (c) 2019 Kevin Jahns <kevin.jahns@protonmail.com>. |
-| lightweight-charts | 5.0.8 | Apache-2.0 | Copyright 2023 TradingView, Inc. |
 | lodash.merge | 4.6.2 | MIT | Copyright OpenJS Foundation and other contributors <https://openjsf.org/> |
 | longest-streak | 3.1.0 | MIT | Copyright (c) 2015 Titus Wormer <mailto:tituswormer@gmail.com> |
 | loose-envify | 1.4.0 | MIT | Copyright (c) 2015 Andres Suarez <zertosh@gmail.com> |
@@ -673,7 +644,6 @@ SOFTWARE.
 | resolve | 0.6.3 | MIT | (none stated in its license file) |
 | resolve | 1.22.12 | MIT | Copyright (c) 2012 James Halliday |
 | resolve-protobuf-schema | 2.1.0 | MIT | Copyright (c) 2014 Mathias Buus |
-| robust-predicates | 3.0.3 | Unlicense | (none stated in its license file) |
 | rope-sequence | 1.3.4 | MIT | Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> |
 | rw | 1.3.3 | BSD-3-Clause | Copyright (c) 2014-2016, Michael Bostock |
 | safe-buffer | 5.1.2 | MIT | Copyright (c) Feross Aboukhadijeh |
@@ -691,10 +661,7 @@ SOFTWARE.
 | string_decoder | 0.10.31 | MIT | Copyright Joyent, Inc. and other Node contributors. |
 | string_decoder | 1.1.1 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. |
 | string-split-by | 1.0.0 | MIT | (no license file shipped) |
-| string-width | 7.2.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
-| string-width | 8.3.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | stringify-entities | 4.0.4 | MIT | Copyright (c) 2015 Titus Wormer <mailto:tituswormer@gmail.com> |
-| strip-ansi | 7.2.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | strongly-connected-components | 1.0.1 | MIT | Copyright (c) 2013 Mikola Lysenko |
 | style-to-js | 1.1.21 | MIT | Copyright (c) 2020 Menglin "Mark" Xu <mark@remarkablemark.org> |
 | style-to-object | 1.0.14 | MIT | Copyright (c) 2017 Menglin "Mark" Xu <mark@remarkablemark.org> |
@@ -732,38 +699,6 @@ SOFTWARE.
 | use-sidecar | 1.1.3 | MIT | Copyright (c) 2017 Anton Korzunov |
 | use-sync-external-store | 1.6.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | util-deprecate | 1.0.2 | MIT | Copyright (c) 2014 Nathan Rajlich <nathan@tootallnate.net> |
-| vega | 6.4.0 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-canvas | 2.0.0 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-crossfilter | 5.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-dataflow | 6.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-encode | 5.2.2 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-event-selector | 4.0.0 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-expression | 6.2.2 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-force | 5.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-format | 2.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-functions | 6.2.1 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-geo | 5.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-hierarchy | 5.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-interpreter | 2.3.2 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-label | 2.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-lite | 6.5.0 | BSD-3-Clause | Copyright (c) 2015, University of Washington Interactive Data Lab. |
-| vega-loader | 5.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-parser | 7.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-projection | 2.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-regression | 2.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-runtime | 7.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-scale | 8.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-scenegraph | 5.3.0 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-selections | 6.1.5 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-statistics | 2.0.0 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-time | 3.3.0 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-transforms | 5.2.2 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-typings | 2.3.0 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-util | 2.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-view | 6.2.0 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-view-transforms | 5.2.2 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-voronoi | 5.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
-| vega-wordcloud | 5.1.3 | BSD-3-Clause | Copyright (c) 2015-2023, University of Washington Interactive Data Lab |
 | vfile | 6.0.3 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | vfile-message | 4.0.3 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | vt-pbf | 3.1.3 | MIT | Copyright (c) 2015 Anand Thakker; Copyright (c) 2014, Mapbox |
@@ -771,15 +706,11 @@ SOFTWARE.
 | weak-map | 1.0.8 | Apache-2.0 | (no license file shipped) |
 | webgl-context | 2.2.0 | MIT | Copyright (c) 2014 Matt DesLauriers |
 | world-calendars | 1.0.4 | MIT | Copyright (c) 2016 alexcjohnson |
-| wrap-ansi | 9.0.2 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | wrappy | 1.0.2 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors |
 | ws | 8.23.1 | MIT | Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>; Copyright (c) 2013 Arnout Kazemier and contributors; Copyright (c) 2016 Luigi Pinca and contributors |
 | xlsx | 0.20.3 | Apache-2.0 | Copyright (C) 2012-present SheetJS LLC |
 | xtend | 2.2.0 | MIT | Copyright (c) 2012 Raynos. |
 | xtend | 4.0.2 | MIT | Copyright (c) 2012-2014 Raynos. |
-| y18n | 5.0.8 | ISC | Copyright (c) 2015, Contributors |
-| yargs | 18.2.0 | MIT | Copyright 2010 James Halliday (mail@substack.net); Modified work Copyright 2014 Contributors (ben@npmjs.com) |
-| yargs-parser | 22.0.0 | ISC | Copyright (c) 2016, Contributors |
 | zustand | 5.0.15 | MIT | Copyright (c) 2019 Paul Henschel |
 | zwitch | 2.0.4 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 
@@ -1313,7 +1244,7 @@ SOFTWARE.
 
 ### Text 1 (ISC)
 
-Used by: @auth/core@0.41.3, @mapbox/whoots-js@3.1.0, @ungap/structured-clone@1.3.3, d@1.0.2, delaunator@5.1.0, earcut@2.2.4, earcut@3.2.3, es5-ext@0.10.64, es6-symbol@3.1.4, es6-weak-map@2.0.3, esniff@2.0.1, ext@1.7.0, geojson-vt@3.2.1, kdbush@3.0.0, kdbush@4.1.0, next-tick@1.1.0, potpack@1.0.2, potpack@2.1.0, quickselect@2.0.0, quickselect@3.0.0, supercluster@7.1.5, tinyqueue@2.0.3, tinyqueue@3.0.0, type@2.7.3
+Used by: @auth/core@0.41.3, @mapbox/whoots-js@3.1.0, @ungap/structured-clone@1.3.3, d@1.0.2, earcut@2.2.4, earcut@3.2.3, es5-ext@0.10.64, es6-symbol@3.1.4, es6-weak-map@2.0.3, esniff@2.0.1, ext@1.7.0, geojson-vt@3.2.1, kdbush@3.0.0, kdbush@4.1.0, next-tick@1.1.0, potpack@1.0.2, potpack@2.1.0, quickselect@2.0.0, quickselect@3.0.0, supercluster@7.1.5, tinyqueue@2.0.3, tinyqueue@3.0.0, type@2.7.3
 
 ````text
 ISC License
@@ -1713,7 +1644,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ### Text 3 (MIT)
 
-Used by: @emoji-mart/data@1.2.1, @floating-ui/core@1.8.0, @floating-ui/dom@1.8.0, @floating-ui/react@0.27.20, @floating-ui/react-dom@2.1.9, @floating-ui/utils@0.2.12, @handlewithcare/prosemirror-inputrules@0.1.4, @mantine/core@9.6.0, @mantine/hooks@9.6.0, @mapbox/geojson-types@1.0.2, @mapbox/jsonlint-lines-primitives@2.0.3, @napi-rs/canvas@0.1.100, @plotly/d3-sankey-circular@0.33.1, @shikijs/types@4.4.3, @tanstack/react-table@8.21.3, @tanstack/react-virtual@3.14.10, @tanstack/table-core@8.21.3, @tanstack/virtual-core@3.17.8, @tauri-apps/api@2.12.4, @tiptap/core@3.31.0, @tiptap/extension-bold@3.31.0, @tiptap/extension-bubble-menu@3.31.0, @tiptap/extension-code@3.31.0, @tiptap/extension-floating-menu@3.31.0, @tiptap/extension-italic@3.31.0, @tiptap/extension-strike@3.31.0, @tiptap/extension-text@3.31.0, @tiptap/extension-underline@3.31.0, @tiptap/extensions@3.31.0, @tiptap/pm@3.31.0, @tiptap/react@3.31.0, acorn@7.4.1, ansi-regex@6.6.0, ansi-styles@6.2.3, aria-hidden@1.2.6, buffer-from@1.1.2, clsx@2.1.1, detect-node-es@1.1.0, emoji-mart@5.6.0, es-errors@1.3.0, escalade@3.2.0, escape-string-regexp@5.0.0, falafel@2.2.5, fast-deep-equal@3.1.3, fast-equals@4.0.3, fast-equals@5.4.1, fflate@0.8.3, get-east-asian-width@1.7.0, get-nonce@1.0.1, get-stream@6.0.1, hasown@2.0.4, is-finite@1.1.0, is-plain-obj@4.1.0, isarray@2.0.5, node-readable-to-web-readable-stream@0.4.2, plotly.js@3.7.0, prop-types@15.8.1, prosemirror-highlight@0.15.3, react@19.2.8, react-dom@19.2.8, react-is@16.13.1, react-number-format@5.4.5, react-remove-scroll@2.7.2, react-style-singleton@2.2.3, resolve@1.22.12, safer-buffer@2.1.2, scheduler@0.27.0, static-eval@2.1.1, string-width@7.2.0, string-width@8.3.0, strip-ansi@7.2.0, supports-preserve-symlinks-flag@1.0.0, tagged-tag@1.0.0, type-fest@5.9.0, use-callback-ref@1.3.3, use-sidecar@1.1.3, use-sync-external-store@1.6.0, world-calendars@1.0.4, wrap-ansi@9.0.2, yargs@18.2.0, zustand@5.0.15, bs58@0.5.1, cfb@0.14.0, cookie_store@0.22.1, crc32fast@1.5.0, darling@0.23.0, darling_core@0.23.0, darling_macro@0.23.0, embed_plist@1.2.2, fdeflate@0.3.7, field-offset@0.3.6, ico@0.6.0, ident_case@1.0.1, infer@0.22.0, is-docker@0.2.0, is-wsl@0.4.0, json-patch@4.2.0, jsonptr@0.7.1, libappindicator@0.9.0, libredox@0.1.19, miniz_oxide@0.8.9, muda@0.20.0, precomputed-hash@0.1.1, proc-macro-error@1.0.4, proc-macro-error-attr@1.0.4, psl-types@2.0.11, publicsuffix@2.3.0, raw-window-handle@0.6.2, redox_syscall@0.5.18, rfd@0.16.0, schemars@0.8.22, schemars@0.9.0, schemars@1.2.2, schemars_derive@0.8.22, serialize-to-javascript@0.1.2, serialize-to-javascript-impl@0.1.2, simd-adler32@0.3.10, tao-macros@0.1.4, tauri@2.12.5, tauri-codegen@2.7.4, tauri-macros@2.7.4, tauri-plugin-dialog@2.7.2, tauri-plugin-fs@2.5.1, tauri-plugin-http@2.5.9, tauri-plugin-opener@2.5.4, tauri-runtime@2.12.2, tauri-runtime-wry@2.12.3, tauri-utils@2.10.2, tinyvec_macros@0.1.1, tokio@1.53.1, tokio-macros@2.7.2, tokio-util@0.7.19, tray-icon@0.25.1, urlpattern@0.3.0, urlpattern@0.6.0, web-time@1.1.0, window-vibrancy@0.8.1, wry@0.57.2
+Used by: @emoji-mart/data@1.2.1, @floating-ui/core@1.8.0, @floating-ui/dom@1.8.0, @floating-ui/react@0.27.20, @floating-ui/react-dom@2.1.9, @floating-ui/utils@0.2.12, @handlewithcare/prosemirror-inputrules@0.1.4, @mantine/core@9.6.0, @mantine/hooks@9.6.0, @mapbox/geojson-types@1.0.2, @mapbox/jsonlint-lines-primitives@2.0.3, @napi-rs/canvas@0.1.100, @plotly/d3-sankey-circular@0.33.1, @shikijs/types@4.4.3, @tanstack/react-table@8.21.3, @tanstack/react-virtual@3.14.10, @tanstack/table-core@8.21.3, @tanstack/virtual-core@3.17.8, @tauri-apps/api@2.12.4, @tiptap/core@3.31.0, @tiptap/extension-bold@3.31.0, @tiptap/extension-bubble-menu@3.31.0, @tiptap/extension-code@3.31.0, @tiptap/extension-floating-menu@3.31.0, @tiptap/extension-italic@3.31.0, @tiptap/extension-strike@3.31.0, @tiptap/extension-text@3.31.0, @tiptap/extension-underline@3.31.0, @tiptap/extensions@3.31.0, @tiptap/pm@3.31.0, @tiptap/react@3.31.0, acorn@7.4.1, aria-hidden@1.2.6, buffer-from@1.1.2, clsx@2.1.1, detect-node-es@1.1.0, emoji-mart@5.6.0, es-errors@1.3.0, escape-string-regexp@5.0.0, falafel@2.2.5, fast-deep-equal@3.1.3, fast-equals@4.0.3, fast-equals@5.4.1, fflate@0.8.3, get-nonce@1.0.1, get-stream@6.0.1, hasown@2.0.4, is-finite@1.1.0, is-plain-obj@4.1.0, isarray@2.0.5, node-readable-to-web-readable-stream@0.4.2, plotly.js@3.7.0, prop-types@15.8.1, prosemirror-highlight@0.15.3, react@19.2.8, react-dom@19.2.8, react-is@16.13.1, react-number-format@5.4.5, react-remove-scroll@2.7.2, react-style-singleton@2.2.3, resolve@1.22.12, safer-buffer@2.1.2, scheduler@0.27.0, static-eval@2.1.1, supports-preserve-symlinks-flag@1.0.0, tagged-tag@1.0.0, type-fest@5.9.0, use-callback-ref@1.3.3, use-sidecar@1.1.3, use-sync-external-store@1.6.0, world-calendars@1.0.4, zustand@5.0.15, bs58@0.5.1, cfb@0.14.0, cookie_store@0.22.1, crc32fast@1.5.0, darling@0.23.0, darling_core@0.23.0, darling_macro@0.23.0, embed_plist@1.2.2, fdeflate@0.3.7, field-offset@0.3.6, ico@0.6.0, ident_case@1.0.1, infer@0.22.0, is-docker@0.2.0, is-wsl@0.4.0, json-patch@4.2.0, jsonptr@0.7.1, libappindicator@0.9.0, libredox@0.1.19, miniz_oxide@0.8.9, muda@0.20.0, precomputed-hash@0.1.1, proc-macro-error@1.0.4, proc-macro-error-attr@1.0.4, psl-types@2.0.11, publicsuffix@2.3.0, raw-window-handle@0.6.2, redox_syscall@0.5.18, rfd@0.16.0, schemars@0.8.22, schemars@0.9.0, schemars@1.2.2, schemars_derive@0.8.22, serialize-to-javascript@0.1.2, serialize-to-javascript-impl@0.1.2, simd-adler32@0.3.10, tao-macros@0.1.4, tauri@2.12.5, tauri-codegen@2.7.4, tauri-macros@2.7.4, tauri-plugin-dialog@2.7.2, tauri-plugin-fs@2.5.1, tauri-plugin-http@2.5.9, tauri-plugin-opener@2.5.4, tauri-runtime@2.12.2, tauri-runtime-wry@2.12.3, tauri-utils@2.10.2, tinyvec_macros@0.1.1, tokio@1.53.1, tokio-macros@2.7.2, tokio-util@0.7.19, tray-icon@0.25.1, urlpattern@0.3.0, urlpattern@0.6.0, web-time@1.1.0, window-vibrancy@0.8.1, wry@0.57.2
 
 ````text
 MIT License
@@ -1740,7 +1671,7 @@ SOFTWARE.
 
 ### Text 4 (Apache-2.0)
 
-Used by: @internationalized/date@3.12.4, @internationalized/number@3.6.8, @internationalized/string@3.2.10, @react-types/shared@3.36.1, @swc/helpers@0.5.23, lightweight-charts@5.0.8, react-aria@3.52.1, react-aria-components@1.21.1, react-stately@3.50.0, async-channel@2.5.0, async-executor@1.14.0, async-io@2.6.0, async-lock@3.4.2, async-process@2.5.0, async-recursion@1.1.1, async-signal@0.2.14, async-task@4.7.1, atomic-waker@1.1.2, base64@0.21.7, base64@0.22.1, base64@0.23.1, bit-set@0.8.0, bit-set@0.11.1, bit-vec@0.8.0, bit-vec@0.10.2, bitflags@1.3.2, bitflags@2.13.1, block-buffer@0.10.4, blocking@1.6.2, bs58@0.5.1, bumpalo@3.20.3, bytemuck@1.25.2, camino@1.2.5, cfg-if@1.0.4, cfg-if@1.0.5, chacha20@0.10.1, concurrent-queue@2.5.0, cookie@0.18.3, core-foundation@0.9.4, core-foundation@0.10.1, core-foundation-sys@0.8.7, core-graphics@0.25.0, core-graphics-types@0.2.0, cpufeatures@0.2.17, cpufeatures@0.3.0, crossbeam-channel@0.5.16, crossbeam-utils@0.8.22, crypto-common@0.1.7, data-url@0.3.2, defmt@1.1.1, defmt-macros@1.1.1, deranged@0.5.8, digest@0.10.7, displaydoc@0.2.7, document-features@0.2.12, embed_plist@1.2.2, encoding_rs@0.8.35, equivalent@1.0.2, errno@0.3.14, event-listener@5.4.2, event-listener-strategy@0.5.4, fastrand@2.5.0, flate2@1.1.9, fnv@1.0.7, form_urlencoded@1.2.2, futures-channel@0.3.34, futures-core@0.3.34, futures-executor@0.3.34, futures-io@0.3.34, futures-lite@2.6.1, futures-macro@0.3.34, futures-sink@0.3.34, futures-task@0.3.34, futures-util@0.3.34, glob@0.3.4, hashbrown@0.12.3, hashbrown@0.17.1, heck@0.4.1, heck@0.5.0, hermit-abi@0.5.2, html5ever@0.39.0, html5ever@0.40.1, http@1.5.0, httparse@1.10.1, hyper-rustls@0.27.9, iana-time-zone@0.1.65, iana-time-zone-haiku@0.1.2, idna@1.1.0, idna_adapter@1.2.2, indexmap@1.9.3, indexmap@2.14.0, jni@0.21.1, js-sys@0.3.104, jsonptr@0.7.1, keyboard-types@0.8.3, libappindicator@0.9.0, linux-raw-sys@0.12.1, lock_api@0.4.14, log@0.4.33, lru-slab@0.1.2, markup5ever@0.39.0, markup5ever@0.40.0, mime@0.3.17, muda@0.20.0, num-traits@0.2.19, once_cell@1.21.4, ordered-stream@0.2.0, parking@2.2.1, parking_lot@0.12.5, parking_lot_core@0.9.12, percent-encoding@2.3.2, piper@0.2.5, png@0.18.1, polling@3.11.0, powerfmt@0.2.0, proc-macro-error@1.0.4, proc-macro-error-attr@1.0.4, psl-types@2.0.11, publicsuffix@2.3.0, quinn@0.11.11, quinn-proto@0.11.16, quinn-udp@0.5.15, regex@1.13.1, regex-automata@0.4.18, regex-syntax@0.8.11, reqwest@0.12.28, reqwest@0.13.4, rustix@1.1.4, rustls@0.23.46, rustls-pki-types@1.15.1, scopeguard@1.2.0, serde_with@3.22.0, serde_with_macros@3.22.0, serialize-to-javascript@0.1.2, serialize-to-javascript-impl@0.1.2, servo_arc@0.4.3, servo_arc@0.5.0, sha2@0.10.9, signal-hook-registry@1.4.8, smallvec@1.15.2, socket2@0.6.5, stable_deref_trait@1.2.1, string_cache@0.9.0, string_cache@0.11.0, syn@1.0.109, system-configuration@0.7.0, system-configuration-sys@0.6.0, tao-macros@0.1.4, tempfile@3.27.0, tendril@0.5.1, tinyvec@1.12.0, tinyvec_macros@0.1.1, tokio-rustls@0.26.4, toml_datetime@0.6.3, tray-icon@0.25.1, typenum@1.20.1, unicode-segmentation@1.13.3, url@2.5.8, utf8_iter@1.0.4, uuid@1.24.0, wasi@0.11.1+wasi-snapshot-preview1, wasip2@1.0.4+wasi-0.2.12, wasm-bindgen@0.2.127, wasm-bindgen@0.2.128, wasm-bindgen-futures@0.4.77, wasm-bindgen-macro@0.2.127, wasm-bindgen-macro@0.2.128, wasm-bindgen-macro-support@0.2.127, wasm-bindgen-macro-support@0.2.128, wasm-bindgen-shared@0.2.127, wasm-bindgen-shared@0.2.128, web_atoms@0.2.6, web_atoms@0.3.0, web-sys@0.3.104, web-time@1.1.0, window-vibrancy@0.8.1, windows@0.61.3, windows@0.62.2, windows_aarch64_gnullvm@0.42.2, windows_aarch64_gnullvm@0.52.6, windows_aarch64_gnullvm@0.53.1, windows_aarch64_msvc@0.42.2, windows_aarch64_msvc@0.52.6, windows_aarch64_msvc@0.53.1, windows_i686_gnu@0.42.2, windows_i686_gnu@0.52.6, windows_i686_gnu@0.53.1, windows_i686_gnullvm@0.52.6, windows_i686_gnullvm@0.53.1, windows_i686_msvc@0.42.2, windows_i686_msvc@0.52.6, windows_i686_msvc@0.53.1, windows_x86_64_gnu@0.42.2, windows_x86_64_gnu@0.52.6, windows_x86_64_gnu@0.53.1, windows_x86_64_gnullvm@0.42.2, windows_x86_64_gnullvm@0.52.6, windows_x86_64_gnullvm@0.53.1, windows_x86_64_msvc@0.42.2, windows_x86_64_msvc@0.52.6, windows_x86_64_msvc@0.53.1, windows-collections@0.2.0, windows-collections@0.3.2, windows-core@0.61.2, windows-core@0.62.2, windows-future@0.2.1, windows-future@0.3.2, windows-implement@0.60.2, windows-interface@0.59.3, windows-link@0.1.3, windows-link@0.2.1, windows-numerics@0.2.0, windows-numerics@0.3.1, windows-registry@0.6.1, windows-result@0.3.4, windows-result@0.4.1, windows-strings@0.4.2, windows-strings@0.5.1, windows-sys@0.45.0, windows-sys@0.52.0, windows-sys@0.60.2, windows-sys@0.61.2, windows-targets@0.42.2, windows-targets@0.52.6, windows-targets@0.53.5, windows-threading@0.1.0, windows-threading@0.2.1, windows-version@0.1.7, wit-bindgen@0.57.1, wry@0.57.2, zeroize@1.9.0
+Used by: @internationalized/date@3.12.4, @internationalized/number@3.6.8, @internationalized/string@3.2.10, @react-types/shared@3.36.1, @swc/helpers@0.5.23, klinecharts@10.1.1, react-aria@3.52.1, react-aria-components@1.21.1, react-stately@3.50.0, async-channel@2.5.0, async-executor@1.14.0, async-io@2.6.0, async-lock@3.4.2, async-process@2.5.0, async-recursion@1.1.1, async-signal@0.2.14, async-task@4.7.1, atomic-waker@1.1.2, base64@0.21.7, base64@0.22.1, base64@0.23.1, bit-set@0.8.0, bit-set@0.11.1, bit-vec@0.8.0, bit-vec@0.10.2, bitflags@1.3.2, bitflags@2.13.1, block-buffer@0.10.4, blocking@1.6.2, bs58@0.5.1, bumpalo@3.20.3, bytemuck@1.25.2, camino@1.2.5, cfg-if@1.0.4, cfg-if@1.0.5, chacha20@0.10.1, concurrent-queue@2.5.0, cookie@0.18.3, core-foundation@0.9.4, core-foundation@0.10.1, core-foundation-sys@0.8.7, core-graphics@0.25.0, core-graphics-types@0.2.0, cpufeatures@0.2.17, cpufeatures@0.3.0, crossbeam-channel@0.5.16, crossbeam-utils@0.8.22, crypto-common@0.1.7, data-url@0.3.2, defmt@1.1.1, defmt-macros@1.1.1, deranged@0.5.8, digest@0.10.7, displaydoc@0.2.7, document-features@0.2.12, embed_plist@1.2.2, encoding_rs@0.8.35, equivalent@1.0.2, errno@0.3.14, event-listener@5.4.2, event-listener-strategy@0.5.4, fastrand@2.5.0, flate2@1.1.9, fnv@1.0.7, form_urlencoded@1.2.2, futures-channel@0.3.34, futures-core@0.3.34, futures-executor@0.3.34, futures-io@0.3.34, futures-lite@2.6.1, futures-macro@0.3.34, futures-sink@0.3.34, futures-task@0.3.34, futures-util@0.3.34, glob@0.3.4, hashbrown@0.12.3, hashbrown@0.17.1, heck@0.4.1, heck@0.5.0, hermit-abi@0.5.2, html5ever@0.39.0, html5ever@0.40.1, http@1.5.0, httparse@1.10.1, hyper-rustls@0.27.9, iana-time-zone@0.1.65, iana-time-zone-haiku@0.1.2, idna@1.1.0, idna_adapter@1.2.2, indexmap@1.9.3, indexmap@2.14.0, jni@0.21.1, js-sys@0.3.104, jsonptr@0.7.1, keyboard-types@0.8.3, libappindicator@0.9.0, linux-raw-sys@0.12.1, lock_api@0.4.14, log@0.4.33, lru-slab@0.1.2, markup5ever@0.39.0, markup5ever@0.40.0, mime@0.3.17, muda@0.20.0, num-traits@0.2.19, once_cell@1.21.4, ordered-stream@0.2.0, parking@2.2.1, parking_lot@0.12.5, parking_lot_core@0.9.12, percent-encoding@2.3.2, piper@0.2.5, png@0.18.1, polling@3.11.0, powerfmt@0.2.0, proc-macro-error@1.0.4, proc-macro-error-attr@1.0.4, psl-types@2.0.11, publicsuffix@2.3.0, quinn@0.11.11, quinn-proto@0.11.16, quinn-udp@0.5.15, regex@1.13.1, regex-automata@0.4.18, regex-syntax@0.8.11, reqwest@0.12.28, reqwest@0.13.4, rustix@1.1.4, rustls@0.23.46, rustls-pki-types@1.15.1, scopeguard@1.2.0, serde_with@3.22.0, serde_with_macros@3.22.0, serialize-to-javascript@0.1.2, serialize-to-javascript-impl@0.1.2, servo_arc@0.4.3, servo_arc@0.5.0, sha2@0.10.9, signal-hook-registry@1.4.8, smallvec@1.15.2, socket2@0.6.5, stable_deref_trait@1.2.1, string_cache@0.9.0, string_cache@0.11.0, syn@1.0.109, system-configuration@0.7.0, system-configuration-sys@0.6.0, tao-macros@0.1.4, tempfile@3.27.0, tendril@0.5.1, tinyvec@1.12.0, tinyvec_macros@0.1.1, tokio-rustls@0.26.4, toml_datetime@0.6.3, tray-icon@0.25.1, typenum@1.20.1, unicode-segmentation@1.13.3, url@2.5.8, utf8_iter@1.0.4, uuid@1.24.0, wasi@0.11.1+wasi-snapshot-preview1, wasip2@1.0.4+wasi-0.2.12, wasm-bindgen@0.2.127, wasm-bindgen@0.2.128, wasm-bindgen-futures@0.4.77, wasm-bindgen-macro@0.2.127, wasm-bindgen-macro@0.2.128, wasm-bindgen-macro-support@0.2.127, wasm-bindgen-macro-support@0.2.128, wasm-bindgen-shared@0.2.127, wasm-bindgen-shared@0.2.128, web_atoms@0.2.6, web_atoms@0.3.0, web-sys@0.3.104, web-time@1.1.0, window-vibrancy@0.8.1, windows@0.61.3, windows@0.62.2, windows_aarch64_gnullvm@0.42.2, windows_aarch64_gnullvm@0.52.6, windows_aarch64_gnullvm@0.53.1, windows_aarch64_msvc@0.42.2, windows_aarch64_msvc@0.52.6, windows_aarch64_msvc@0.53.1, windows_i686_gnu@0.42.2, windows_i686_gnu@0.52.6, windows_i686_gnu@0.53.1, windows_i686_gnullvm@0.52.6, windows_i686_gnullvm@0.53.1, windows_i686_msvc@0.42.2, windows_i686_msvc@0.52.6, windows_i686_msvc@0.53.1, windows_x86_64_gnu@0.42.2, windows_x86_64_gnu@0.52.6, windows_x86_64_gnu@0.53.1, windows_x86_64_gnullvm@0.42.2, windows_x86_64_gnullvm@0.52.6, windows_x86_64_gnullvm@0.53.1, windows_x86_64_msvc@0.42.2, windows_x86_64_msvc@0.52.6, windows_x86_64_msvc@0.53.1, windows-collections@0.2.0, windows-collections@0.3.2, windows-core@0.61.2, windows-core@0.62.2, windows-future@0.2.1, windows-future@0.3.2, windows-implement@0.60.2, windows-interface@0.59.3, windows-link@0.1.3, windows-link@0.2.1, windows-numerics@0.2.0, windows-numerics@0.3.1, windows-registry@0.6.1, windows-result@0.3.4, windows-result@0.4.1, windows-strings@0.4.2, windows-strings@0.5.1, windows-sys@0.45.0, windows-sys@0.52.0, windows-sys@0.60.2, windows-sys@0.61.2, windows-targets@0.42.2, windows-targets@0.52.6, windows-targets@0.53.5, windows-threading@0.1.0, windows-threading@0.2.1, windows-version@0.1.7, wit-bindgen@0.57.1, wry@0.57.2, zeroize@1.9.0
 
 ````text
 Apache License
@@ -1947,7 +1878,7 @@ Apache License
 
 ### Text 5 (ISC)
 
-Used by: @mapbox/geojson-rewind@0.5.2, @mapbox/point-geometry@0.1.0, @mapbox/point-geometry@1.1.0, cliui@9.0.1, d3-array@3.2.4, d3-array@3.2.5, d3-color@3.1.0, d3-delaunay@6.0.6, d3-dsv@3.0.2, d3-force@3.0.1, d3-format@3.1.3, d3-hierarchy@3.1.3, d3-interpolate@3.0.1, d3-path@3.1.1, d3-scale@4.0.3, d3-shape@3.2.1, d3-time@3.1.1, d3-time-format@4.1.1, d3-timer@3.0.2, grid-index@1.1.0, internmap@2.0.3, topojson-client@3.1.0, y18n@5.0.8, yargs-parser@22.0.0, libloading@0.7.4, ring@0.17.14
+Used by: @mapbox/geojson-rewind@0.5.2, @mapbox/point-geometry@0.1.0, @mapbox/point-geometry@1.1.0, d3-color@3.1.0, d3-interpolate@3.0.1, grid-index@1.1.0, topojson-client@3.1.0, libloading@0.7.4, ring@0.17.14
 
 ````text
 Permission to use, copy, modify, and/or distribute this software for any
@@ -2610,7 +2541,7 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### Text 17 (BSD-3-Clause)
 
-Used by: @plotly/d3-sankey@0.7.2, d3-array@1.2.4, d3-collection@1.0.7, d3-dispatch@1.0.6, d3-ease@3.0.2, d3-force@1.2.1, d3-format@1.4.5, d3-hierarchy@1.1.9, d3-path@1.0.9, d3-quadtree@1.0.7, d3-shape@1.3.7, d3-time@1.1.0, d3-time-format@2.3.0, d3-timer@1.0.10
+Used by: @plotly/d3-sankey@0.7.2, d3-array@1.2.4, d3-collection@1.0.7, d3-dispatch@1.0.6, d3-force@1.2.1, d3-format@1.4.5, d3-hierarchy@1.1.9, d3-path@1.0.9, d3-quadtree@1.0.7, d3-shape@1.3.7, d3-time@1.1.0, d3-time-format@2.3.0, d3-timer@1.0.10
 
 ````text
 All rights reserved.
@@ -2994,7 +2925,7 @@ MIT License
 
 ### Text 23 (MIT)
 
-Used by: bail@2.0.2, ccount@2.0.1, character-entities@2.0.2, character-entities-html4@2.1.0, character-entities-legacy@3.0.0, character-reference-invalid@2.0.1, comma-separated-tokens@2.0.3, commander@2.20.3, commander@7.2.0, debug@2.6.9, debug@3.2.7, debug@4.4.3, decode-named-character-reference@1.3.0, devlop@1.1.0, estree-util-is-identifier-name@3.0.0, hast-util-to-jsx-runtime@2.3.6, hast-util-whitespace@3.0.0, inline-style-parser@0.2.7, is-alphabetical@2.0.1, is-alphanumerical@2.0.1, is-decimal@2.0.1, is-hexadecimal@2.0.1, longest-streak@3.1.0, markdown-table@3.0.4, mdast-util-find-and-replace@3.0.2, mdast-util-from-markdown@2.0.3, mdast-util-gfm@3.1.0, mdast-util-gfm-autolink-literal@2.0.1, mdast-util-gfm-footnote@2.1.0, mdast-util-gfm-strikethrough@2.0.0, mdast-util-gfm-table@2.0.0, mdast-util-gfm-task-list-item@2.0.0, mdast-util-mdx-expression@2.0.1, mdast-util-mdx-jsx@3.2.0, mdast-util-mdxjs-esm@2.0.1, mdast-util-phrasing@4.1.0, mdast-util-to-hast@13.2.1, mdast-util-to-markdown@2.1.2, mdast-util-to-string@4.0.0, micromark@4.0.2, micromark-core-commonmark@2.0.3, micromark-extension-gfm@3.0.0, micromark-extension-gfm-autolink-literal@2.1.0, micromark-extension-gfm-footnote@2.1.0, micromark-extension-gfm-strikethrough@2.1.0, micromark-extension-gfm-table@2.1.2, micromark-extension-gfm-tagfilter@2.0.0, micromark-extension-gfm-task-list-item@2.1.0, micromark-factory-destination@2.0.1, micromark-factory-label@2.0.1, micromark-factory-space@2.0.1, micromark-factory-title@2.0.1, micromark-factory-whitespace@2.0.1, micromark-util-character@2.1.1, micromark-util-chunked@2.0.1, micromark-util-classify-character@2.0.1, micromark-util-combine-extensions@2.0.1, micromark-util-decode-numeric-character-reference@2.0.2, micromark-util-decode-string@2.0.1, micromark-util-encode@2.0.1, micromark-util-html-tag-name@2.0.1, micromark-util-normalize-identifier@2.0.1, micromark-util-resolve-all@2.0.1, micromark-util-sanitize-uri@2.0.1, micromark-util-subtokenize@2.1.0, micromark-util-symbol@2.0.1, micromark-util-types@2.0.2, parse-entities@4.0.2, property-information@7.2.0, remark-gfm@4.0.1, remark-rehype@11.1.2, space-separated-tokens@2.0.2, stringify-entities@4.0.4, trim-lines@3.0.1, unist-util-position@5.0.0, unist-util-stringify-position@4.0.0, unist-util-visit@5.1.0, unist-util-visit-parents@6.0.2, vfile-message@4.0.3, zwitch@2.0.4
+Used by: bail@2.0.2, ccount@2.0.1, character-entities@2.0.2, character-entities-html4@2.1.0, character-entities-legacy@3.0.0, character-reference-invalid@2.0.1, comma-separated-tokens@2.0.3, commander@2.20.3, debug@2.6.9, debug@3.2.7, debug@4.4.3, decode-named-character-reference@1.3.0, devlop@1.1.0, estree-util-is-identifier-name@3.0.0, hast-util-to-jsx-runtime@2.3.6, hast-util-whitespace@3.0.0, inline-style-parser@0.2.7, is-alphabetical@2.0.1, is-alphanumerical@2.0.1, is-decimal@2.0.1, is-hexadecimal@2.0.1, longest-streak@3.1.0, markdown-table@3.0.4, mdast-util-find-and-replace@3.0.2, mdast-util-from-markdown@2.0.3, mdast-util-gfm@3.1.0, mdast-util-gfm-autolink-literal@2.0.1, mdast-util-gfm-footnote@2.1.0, mdast-util-gfm-strikethrough@2.0.0, mdast-util-gfm-table@2.0.0, mdast-util-gfm-task-list-item@2.0.0, mdast-util-mdx-expression@2.0.1, mdast-util-mdx-jsx@3.2.0, mdast-util-mdxjs-esm@2.0.1, mdast-util-phrasing@4.1.0, mdast-util-to-hast@13.2.1, mdast-util-to-markdown@2.1.2, mdast-util-to-string@4.0.0, micromark@4.0.2, micromark-core-commonmark@2.0.3, micromark-extension-gfm@3.0.0, micromark-extension-gfm-autolink-literal@2.1.0, micromark-extension-gfm-footnote@2.1.0, micromark-extension-gfm-strikethrough@2.1.0, micromark-extension-gfm-table@2.1.2, micromark-extension-gfm-tagfilter@2.0.0, micromark-extension-gfm-task-list-item@2.1.0, micromark-factory-destination@2.0.1, micromark-factory-label@2.0.1, micromark-factory-space@2.0.1, micromark-factory-title@2.0.1, micromark-factory-whitespace@2.0.1, micromark-util-character@2.1.1, micromark-util-chunked@2.0.1, micromark-util-classify-character@2.0.1, micromark-util-combine-extensions@2.0.1, micromark-util-decode-numeric-character-reference@2.0.2, micromark-util-decode-string@2.0.1, micromark-util-encode@2.0.1, micromark-util-html-tag-name@2.0.1, micromark-util-normalize-identifier@2.0.1, micromark-util-resolve-all@2.0.1, micromark-util-sanitize-uri@2.0.1, micromark-util-subtokenize@2.1.0, micromark-util-symbol@2.0.1, micromark-util-types@2.0.2, parse-entities@4.0.2, property-information@7.2.0, remark-gfm@4.0.1, remark-rehype@11.1.2, space-separated-tokens@2.0.2, stringify-entities@4.0.4, trim-lines@3.0.1, unist-util-position@5.0.0, unist-util-stringify-position@4.0.0, unist-util-visit@5.1.0, unist-util-visit-parents@6.0.2, vfile-message@4.0.3, zwitch@2.0.4
 
 ````text
 (The MIT License)
@@ -3022,7 +2953,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### Text 24 (MIT)
 
-Used by: base64-arraybuffer@1.0.2, core-util-is@1.0.3, csstype@3.2.3, dtype@2.0.0, emoji-regex@10.6.0, event-emitter@0.3.5, function-bind@1.1.2, gl-matrix@3.4.4, iconv-lite@0.4.24, iconv-lite@0.6.3, is-browser@2.1.0, needle@2.9.1, orderedmap@2.1.1, performance-now@2.1.0, probe-image-size@7.4.0, prosemirror-changeset@2.4.2, prosemirror-commands@1.7.2, prosemirror-dropcursor@1.8.3, prosemirror-gapcursor@1.4.1, prosemirror-history@1.5.0, prosemirror-inputrules@1.5.1, prosemirror-keymap@1.2.3, prosemirror-model@1.25.11, prosemirror-schema-list@1.5.1, prosemirror-state@1.4.4, prosemirror-tables@1.8.5, prosemirror-transform@1.12.1, prosemirror-view@1.42.3, raf@3.4.1, readable-stream@1.0.34, rope-sequence@1.3.4, stack-trace@0.0.9, string_decoder@0.10.31, tinycolor2@1.6.0, w3c-keyname@2.2.8, ws@8.23.1, xtend@2.2.0, adler2@2.0.1, anyhow@1.0.104, async-channel@2.5.0, async-executor@1.14.0, async-io@2.6.0, async-lock@3.4.2, async-process@2.5.0, async-recursion@1.1.1, async-signal@0.2.14, async-task@4.7.1, async-trait@0.1.92, atk@0.18.2, atk-sys@0.18.2, atomic-waker@1.1.2, bit-set@0.8.0, bit-set@0.11.1, bit-vec@0.8.0, bit-vec@0.10.2, bitflags@1.3.2, bitflags@2.13.1, block-buffer@0.10.4, blocking@1.6.2, brotli@9.1.1, bumpalo@3.20.3, bytes@1.12.1, cairo-rs@0.18.5, cairo-sys-rs@0.18.2, camino@1.2.5, cargo_metadata@0.19.2, cargo-platform@0.1.9, cfg-if@1.0.4, cfg-if@1.0.5, chacha20@0.10.1, concurrent-queue@2.5.0, cookie@0.18.3, core-foundation@0.9.4, core-foundation@0.10.1, core-foundation-sys@0.8.7, core-graphics@0.25.0, core-graphics-types@0.2.0, cpufeatures@0.2.17, cpufeatures@0.3.0, crypto-common@0.1.7, ctor@1.0.13, data-url@0.3.2, dbus@0.9.12, defmt@1.1.1, defmt-macros@1.1.1, deranged@0.5.8, digest@0.10.7, dirs@7.0.0, dirs-sys@0.5.0, displaydoc@0.2.7, document-features@0.2.12, dtoa@1.0.11, dyn-clone@1.0.20, encoding_rs@0.8.35, endi@1.1.1, enumflags2@0.7.12, enumflags2_derive@0.7.12, equivalent@1.0.2, erased-serde@0.4.10, errno@0.3.14, event-listener@5.4.2, event-listener-strategy@0.5.4, fastrand@2.5.0, flate2@1.1.9, fnv@1.0.7, foreign-types@0.5.0, foreign-types-macros@0.2.4, foreign-types-shared@0.3.1, form_urlencoded@1.2.2, futures-channel@0.3.34, futures-core@0.3.34, futures-executor@0.3.34, futures-io@0.3.34, futures-lite@2.6.1, futures-macro@0.3.34, futures-sink@0.3.34, futures-task@0.3.34, futures-util@0.3.34, gdk@0.18.2, gdk-pixbuf@0.18.5, gdk-pixbuf-sys@0.18.0, gdk-sys@0.18.2, gdkwayland-sys@0.18.2, gdkx11@0.18.2, gdkx11-sys@0.18.2, getrandom@0.2.17, getrandom@0.3.4, getrandom@0.4.3, gio@0.18.4, gio-sys@0.18.1, glib@0.18.5, glib-macros@0.18.5, glib-sys@0.18.1, glob@0.3.4, gobject-sys@0.18.0, gtk@0.18.2, gtk-sys@0.18.2, gtk3-macros@0.18.2, h2@0.4.16, hashbrown@0.12.3, hashbrown@0.17.1, heck@0.4.1, heck@0.5.0, hermit-abi@0.5.2, hex@0.4.3, html5ever@0.39.0, html5ever@0.40.1, http@1.5.0, http-body@1.1.0, http-body-util@0.1.5, httparse@1.10.1, hyper@1.11.0, hyper-rustls@0.27.9, hyper-util@0.1.20, iana-time-zone@0.1.65, iana-time-zone-haiku@0.1.2, idna@1.1.0, idna_adapter@1.2.2, indexmap@1.9.3, indexmap@2.14.0, ipnet@2.12.1, itoa@1.0.18, jni-sys@0.3.1, jni-sys@0.4.1, js-sys@0.3.104, keyboard-types@0.8.3, libc@0.2.189, libdbus-sys@0.2.7, linux-raw-sys@0.12.1, litrs@1.0.0, lock_api@0.4.14, log@0.4.33, lru-slab@0.1.2, markup5ever@0.39.0, markup5ever@0.40.0, memoffset@0.9.1, mime@0.3.17, mio@1.2.2, new_debug_unreachable@1.0.6, num_enum@0.7.6, num_enum_derive@0.7.6, num-conv@0.2.2, num-traits@0.2.19, once_cell@1.21.4, ordered-stream@0.2.0, pango@0.18.3, pango-sys@0.18.0, parking@2.2.1, parking_lot@0.12.5, parking_lot_core@0.9.12, percent-encoding@2.3.2, pin-project-lite@0.2.17, piper@0.2.5, plist@1.10.0, png@0.18.1, polling@3.11.0, portable-atomic@1.15.0, portable-atomic-util@0.2.7, powerfmt@0.2.0, proc-macro-crate@1.3.1, proc-macro-crate@2.0.2, proc-macro-crate@3.5.0, proc-macro2@1.0.107, quinn@0.11.11, quinn-proto@0.11.16, quinn-udp@0.5.15, quote@1.0.47, rand@0.10.2, rand_core@0.10.1, rand_pcg@0.10.2, ref-cast@1.0.26, ref-cast-impl@1.0.26, regex@1.13.1, regex-automata@0.4.18, regex-syntax@0.8.11, reqwest@0.12.28, reqwest@0.13.4, rustc-hash@2.1.3, rustix@1.1.4, rustls@0.23.46, rustls-pki-types@1.15.1, rustversion@1.0.23, scopeguard@1.2.0, semver@1.0.28, serde@1.0.229, serde_core@1.0.229, serde_derive@1.0.229, serde_derive_internals@0.29.1, serde_json@1.0.151, serde_repr@0.1.21, serde_spanned@0.6.9, serde_spanned@1.1.1, serde_urlencoded@0.7.1, serde_with@3.22.0, serde_with_macros@3.22.0, serde-untagged@0.1.9, servo_arc@0.4.3, servo_arc@0.5.0, sha2@0.10.9, signal-hook-registry@1.4.8, slab@0.4.12, smallvec@1.15.2, socket2@0.6.5, softbuffer@0.4.8, stable_deref_trait@1.2.1, string_cache@0.9.0, string_cache@0.11.0, swift-rs@1.0.9, syn@1.0.109, syn@2.0.119, syn@3.0.3, syn@3.0.6, synstructure@0.13.2, system-configuration@0.7.0, system-configuration-sys@0.6.0, tempfile@3.27.0, tendril@0.5.1, thiserror@1.0.69, thiserror@2.0.20, thiserror-impl@1.0.69, thiserror-impl@2.0.20, time@0.3.55, time-core@0.1.9, time-macros@0.2.32, tinyvec@1.12.0, tokio-rustls@0.26.4, toml@1.1.4+spec-1.1.0, toml_datetime@0.6.3, toml_datetime@1.1.1+spec-1.1.0, toml_edit@0.19.15, toml_edit@0.20.2, toml_edit@0.25.13+spec-1.1.0, toml_parser@1.1.3+spec-1.1.0, toml_writer@1.1.2+spec-1.1.0, tower@0.5.3, tower-http@0.6.11, tower-layer@0.3.3, tower-service@0.3.3, tracing@0.1.44, tracing-attributes@0.1.31, tracing-core@0.1.36, try-lock@0.2.5, typeid@1.0.3, unicode-ident@1.0.24, unicode-ident@1.0.26, unicode-segmentation@1.13.3, url@2.5.8, utf8_iter@1.0.4, uuid@1.24.0, want@0.3.1, wasi@0.11.1+wasi-snapshot-preview1, wasip2@1.0.4+wasi-0.2.12, wasm-bindgen@0.2.127, wasm-bindgen@0.2.128, wasm-bindgen-futures@0.4.77, wasm-bindgen-macro@0.2.127, wasm-bindgen-macro@0.2.128, wasm-bindgen-macro-support@0.2.127, wasm-bindgen-macro-support@0.2.128, wasm-bindgen-shared@0.2.127, wasm-bindgen-shared@0.2.128, wasm-streams@0.5.0, web_atoms@0.2.6, web_atoms@0.3.0, web-sys@0.3.104, webkit2gtk@2.0.2, webkit2gtk-sys@2.0.2, winapi@0.3.9, winnow@0.5.40, winnow@1.0.4, wit-bindgen@0.57.1, x11@2.21.0, x11-dl@2.21.0, zbus@5.19.0, zbus_macros@5.19.0, zbus_names@4.3.4, zcheapstr@1.1.0, zeroize@1.9.0, zmij@1.0.23, zvariant@5.14.0, zvariant_derive@5.14.0, zvariant_utils@4.0.0
+Used by: base64-arraybuffer@1.0.2, core-util-is@1.0.3, csstype@3.2.3, dtype@2.0.0, event-emitter@0.3.5, function-bind@1.1.2, gl-matrix@3.4.4, iconv-lite@0.4.24, is-browser@2.1.0, needle@2.9.1, orderedmap@2.1.1, performance-now@2.1.0, probe-image-size@7.4.0, prosemirror-changeset@2.4.2, prosemirror-commands@1.7.2, prosemirror-dropcursor@1.8.3, prosemirror-gapcursor@1.4.1, prosemirror-history@1.5.0, prosemirror-inputrules@1.5.1, prosemirror-keymap@1.2.3, prosemirror-model@1.25.11, prosemirror-schema-list@1.5.1, prosemirror-state@1.4.4, prosemirror-tables@1.8.5, prosemirror-transform@1.12.1, prosemirror-view@1.42.3, raf@3.4.1, readable-stream@1.0.34, rope-sequence@1.3.4, stack-trace@0.0.9, string_decoder@0.10.31, tinycolor2@1.6.0, w3c-keyname@2.2.8, ws@8.23.1, xtend@2.2.0, adler2@2.0.1, anyhow@1.0.104, async-channel@2.5.0, async-executor@1.14.0, async-io@2.6.0, async-lock@3.4.2, async-process@2.5.0, async-recursion@1.1.1, async-signal@0.2.14, async-task@4.7.1, async-trait@0.1.92, atk@0.18.2, atk-sys@0.18.2, atomic-waker@1.1.2, bit-set@0.8.0, bit-set@0.11.1, bit-vec@0.8.0, bit-vec@0.10.2, bitflags@1.3.2, bitflags@2.13.1, block-buffer@0.10.4, blocking@1.6.2, brotli@9.1.1, bumpalo@3.20.3, bytes@1.12.1, cairo-rs@0.18.5, cairo-sys-rs@0.18.2, camino@1.2.5, cargo_metadata@0.19.2, cargo-platform@0.1.9, cfg-if@1.0.4, cfg-if@1.0.5, chacha20@0.10.1, concurrent-queue@2.5.0, cookie@0.18.3, core-foundation@0.9.4, core-foundation@0.10.1, core-foundation-sys@0.8.7, core-graphics@0.25.0, core-graphics-types@0.2.0, cpufeatures@0.2.17, cpufeatures@0.3.0, crypto-common@0.1.7, ctor@1.0.13, data-url@0.3.2, dbus@0.9.12, defmt@1.1.1, defmt-macros@1.1.1, deranged@0.5.8, digest@0.10.7, dirs@7.0.0, dirs-sys@0.5.0, displaydoc@0.2.7, document-features@0.2.12, dtoa@1.0.11, dyn-clone@1.0.20, encoding_rs@0.8.35, endi@1.1.1, enumflags2@0.7.12, enumflags2_derive@0.7.12, equivalent@1.0.2, erased-serde@0.4.10, errno@0.3.14, event-listener@5.4.2, event-listener-strategy@0.5.4, fastrand@2.5.0, flate2@1.1.9, fnv@1.0.7, foreign-types@0.5.0, foreign-types-macros@0.2.4, foreign-types-shared@0.3.1, form_urlencoded@1.2.2, futures-channel@0.3.34, futures-core@0.3.34, futures-executor@0.3.34, futures-io@0.3.34, futures-lite@2.6.1, futures-macro@0.3.34, futures-sink@0.3.34, futures-task@0.3.34, futures-util@0.3.34, gdk@0.18.2, gdk-pixbuf@0.18.5, gdk-pixbuf-sys@0.18.0, gdk-sys@0.18.2, gdkwayland-sys@0.18.2, gdkx11@0.18.2, gdkx11-sys@0.18.2, getrandom@0.2.17, getrandom@0.3.4, getrandom@0.4.3, gio@0.18.4, gio-sys@0.18.1, glib@0.18.5, glib-macros@0.18.5, glib-sys@0.18.1, glob@0.3.4, gobject-sys@0.18.0, gtk@0.18.2, gtk-sys@0.18.2, gtk3-macros@0.18.2, h2@0.4.16, hashbrown@0.12.3, hashbrown@0.17.1, heck@0.4.1, heck@0.5.0, hermit-abi@0.5.2, hex@0.4.3, html5ever@0.39.0, html5ever@0.40.1, http@1.5.0, http-body@1.1.0, http-body-util@0.1.5, httparse@1.10.1, hyper@1.11.0, hyper-rustls@0.27.9, hyper-util@0.1.20, iana-time-zone@0.1.65, iana-time-zone-haiku@0.1.2, idna@1.1.0, idna_adapter@1.2.2, indexmap@1.9.3, indexmap@2.14.0, ipnet@2.12.1, itoa@1.0.18, jni-sys@0.3.1, jni-sys@0.4.1, js-sys@0.3.104, keyboard-types@0.8.3, libc@0.2.189, libdbus-sys@0.2.7, linux-raw-sys@0.12.1, litrs@1.0.0, lock_api@0.4.14, log@0.4.33, lru-slab@0.1.2, markup5ever@0.39.0, markup5ever@0.40.0, memoffset@0.9.1, mime@0.3.17, mio@1.2.2, new_debug_unreachable@1.0.6, num_enum@0.7.6, num_enum_derive@0.7.6, num-conv@0.2.2, num-traits@0.2.19, once_cell@1.21.4, ordered-stream@0.2.0, pango@0.18.3, pango-sys@0.18.0, parking@2.2.1, parking_lot@0.12.5, parking_lot_core@0.9.12, percent-encoding@2.3.2, pin-project-lite@0.2.17, piper@0.2.5, plist@1.10.0, png@0.18.1, polling@3.11.0, portable-atomic@1.15.0, portable-atomic-util@0.2.7, powerfmt@0.2.0, proc-macro-crate@1.3.1, proc-macro-crate@2.0.2, proc-macro-crate@3.5.0, proc-macro2@1.0.107, quinn@0.11.11, quinn-proto@0.11.16, quinn-udp@0.5.15, quote@1.0.47, rand@0.10.2, rand_core@0.10.1, rand_pcg@0.10.2, ref-cast@1.0.26, ref-cast-impl@1.0.26, regex@1.13.1, regex-automata@0.4.18, regex-syntax@0.8.11, reqwest@0.12.28, reqwest@0.13.4, rustc-hash@2.1.3, rustix@1.1.4, rustls@0.23.46, rustls-pki-types@1.15.1, rustversion@1.0.23, scopeguard@1.2.0, semver@1.0.28, serde@1.0.229, serde_core@1.0.229, serde_derive@1.0.229, serde_derive_internals@0.29.1, serde_json@1.0.151, serde_repr@0.1.21, serde_spanned@0.6.9, serde_spanned@1.1.1, serde_urlencoded@0.7.1, serde_with@3.22.0, serde_with_macros@3.22.0, serde-untagged@0.1.9, servo_arc@0.4.3, servo_arc@0.5.0, sha2@0.10.9, signal-hook-registry@1.4.8, slab@0.4.12, smallvec@1.15.2, socket2@0.6.5, softbuffer@0.4.8, stable_deref_trait@1.2.1, string_cache@0.9.0, string_cache@0.11.0, swift-rs@1.0.9, syn@1.0.109, syn@2.0.119, syn@3.0.3, syn@3.0.6, synstructure@0.13.2, system-configuration@0.7.0, system-configuration-sys@0.6.0, tempfile@3.27.0, tendril@0.5.1, thiserror@1.0.69, thiserror@2.0.20, thiserror-impl@1.0.69, thiserror-impl@2.0.20, time@0.3.55, time-core@0.1.9, time-macros@0.2.32, tinyvec@1.12.0, tokio-rustls@0.26.4, toml@1.1.4+spec-1.1.0, toml_datetime@0.6.3, toml_datetime@1.1.1+spec-1.1.0, toml_edit@0.19.15, toml_edit@0.20.2, toml_edit@0.25.13+spec-1.1.0, toml_parser@1.1.3+spec-1.1.0, toml_writer@1.1.2+spec-1.1.0, tower@0.5.3, tower-http@0.6.11, tower-layer@0.3.3, tower-service@0.3.3, tracing@0.1.44, tracing-attributes@0.1.31, tracing-core@0.1.36, try-lock@0.2.5, typeid@1.0.3, unicode-ident@1.0.24, unicode-ident@1.0.26, unicode-segmentation@1.13.3, url@2.5.8, utf8_iter@1.0.4, uuid@1.24.0, want@0.3.1, wasi@0.11.1+wasi-snapshot-preview1, wasip2@1.0.4+wasi-0.2.12, wasm-bindgen@0.2.127, wasm-bindgen@0.2.128, wasm-bindgen-futures@0.4.77, wasm-bindgen-macro@0.2.127, wasm-bindgen-macro@0.2.128, wasm-bindgen-macro-support@0.2.127, wasm-bindgen-macro-support@0.2.128, wasm-bindgen-shared@0.2.127, wasm-bindgen-shared@0.2.128, wasm-streams@0.5.0, web_atoms@0.2.6, web_atoms@0.3.0, web-sys@0.3.104, webkit2gtk@2.0.2, webkit2gtk-sys@2.0.2, winapi@0.3.9, winnow@0.5.40, winnow@1.0.4, wit-bindgen@0.57.1, x11@2.21.0, x11-dl@2.21.0, zbus@5.19.0, zbus_macros@5.19.0, zbus_names@4.3.4, zcheapstr@1.1.0, zeroize@1.9.0, zmij@1.0.23, zvariant@5.14.0, zvariant_derive@5.14.0, zvariant_utils@4.0.0
 
 ````text
 Permission is hereby granted, free of charge, to any person
@@ -3207,45 +3138,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 30 (ISC)
-
-Used by: d3-geo@3.1.2
-
-````text
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-This license applies to GeographicLib, versions 1.12 and later.
-
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-````
-
-### Text 31 (BSD-3-Clause)
+### Text 30 (BSD-3-Clause)
 
 Used by: d3-geo-projection@2.9.0
 
@@ -3304,80 +3197,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### Text 32 (ISC)
-
-Used by: d3-geo-projection@4.0.1
-
-````text
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-MIT License for https://github.com/scijs/integrate-adaptive-simpson
-
-The MIT License (MIT)
-
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-````
-
-### Text 33 (ISC)
-
-Used by: d3-scale-chromatic@3.1.1
-
-````text
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-Apache-Style Software License for ColorBrewer software and ColorBrewer Color Schemes
-
-
-Licensed under the Apache License, Version 2.0 (the "License"); you may not use
-this file except in compliance with the License. You may obtain a copy of the
-License at
-
-http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software distributed
-under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
-CONDITIONS OF ANY KIND, either express or implied. See the License for the
-specific language governing permissions and limitations under the License.
-````
-
-### Text 34 (MIT)
+### Text 31 (MIT)
 
 Used by: defined@1.0.1, font-atlas@2.1.0, minimist@1.2.8, resolve@0.6.3, shallow-copy@0.0.1
 
@@ -3402,7 +3222,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 35 (BSD-2-Clause)
+### Text 32 (BSD-2-Clause)
 
 Used by: escodegen@2.1.0, esprima@4.0.1, estraverse@5.3.0, esutils@2.0.3
 
@@ -3428,7 +3248,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### Text 36 (MIT)
+### Text 33 (MIT)
 
 Used by: events@3.3.0
 
@@ -3456,19 +3276,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 37 (ISC)
-
-Used by: get-caller-file@2.0.5, hyper-rustls@0.27.9, rustls@0.23.46
-
-````text
-ISC License (ISC)
-
-Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-````
-
-### Text 38 (Zlib)
+### Text 34 (Zlib)
 
 Used by: gl-mat4@1.2.0
 
@@ -3492,7 +3300,7 @@ freely, subject to the following restrictions:
  3. This notice may not be removed or altered from any source distribution.
 ````
 
-### Text 39 (MIT)
+### Text 35 (MIT)
 
 Used by: glsl-inject-defines@1.0.3, glsl-token-assignments@2.0.2, glsl-token-defines@1.0.0, glsl-token-depth@1.1.2, glsl-token-descope@1.0.2, glsl-token-properties@1.0.1, glsl-token-scope@1.1.2, glsl-token-string@1.0.1, glslify-bundle@5.1.1
 
@@ -3510,7 +3318,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 40 (MIT)
+### Text 36 (MIT)
 
 Used by: glsl-tokenizer@2.1.5
 
@@ -3526,7 +3334,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 41 (MIT)
+### Text 37 (MIT)
 
 Used by: glslify@7.1.1
 
@@ -3558,7 +3366,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 ````
 
-### Text 42 (ISC)
+### Text 38 (ISC)
 
 Used by: graceful-fs@4.2.11, inherits@2.0.4, once@1.3.3, once@1.4.0, wrappy@1.0.2
 
@@ -3579,7 +3387,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ````
 
-### Text 43 (MIT)
+### Text 39 (MIT)
 
 Used by: html-url-attributes@3.0.1, remark-parse@11.0.0, remark-stringify@11.0.0, stream-parser@0.3.1, trough@2.2.0, unified@11.0.5, util-deprecate@1.0.2, vfile@6.0.3
 
@@ -3606,7 +3414,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### Text 44 (BSD-3-Clause)
+### Text 40 (BSD-3-Clause)
 
 Used by: ieee754@1.2.1, encoding_rs@0.8.35, subtle@2.6.1
 
@@ -3622,7 +3430,17 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### Text 45 (MIT)
+### Text 41 (Apache-2.0)
+
+Used by: klinecharts@10.1.1
+
+````text
+KLineChart
+
+TradingView Lightweight Charts
+````
+
+### Text 42 (MIT)
 
 Used by: lodash.merge@4.6.2
 
@@ -3674,7 +3492,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ````
 
-### Text 46 (MIT)
+### Text 43 (MIT)
 
 Used by: normalize-svg-path@1.1.0, parse-svg-path@0.1.2
 
@@ -3702,7 +3520,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 47 (BSD-3-Clause)
+### Text 44 (BSD-3-Clause)
 
 Used by: pbf@3.3.0, pbf@4.0.2, pbf@5.2.1
 
@@ -3735,7 +3553,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### Text 48 (MIT)
+### Text 45 (MIT)
 
 Used by: process-nextick-args@2.0.1
 
@@ -3761,7 +3579,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.**
 ````
 
-### Text 49 (MIT)
+### Text 46 (MIT)
 
 Used by: react-draggable@4.7.1
 
@@ -3788,7 +3606,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 50 (MIT)
+### Text 47 (MIT)
 
 Used by: readable-stream@2.3.8, string_decoder@1.1.1
 
@@ -3840,38 +3658,7 @@ IN THE SOFTWARE.
 """
 ````
 
-### Text 51 (Unlicense)
-
-Used by: robust-predicates@3.0.3
-
-````text
-This is free and unencumbered software released into the public domain.
-
-Anyone is free to copy, modify, publish, use, compile, sell, or
-distribute this software, either in source code form or as a compiled
-binary, for any purpose, commercial or non-commercial, and by any
-means.
-
-In jurisdictions that recognize copyright laws, the author or authors
-of this software dedicate any and all copyright interest in the
-software to the public domain. We make this dedication for the benefit
-of the public at large and to the detriment of our heirs and
-successors. We intend this dedication to be an overt act of
-relinquishment in perpetuity of all present and future rights to this
-software under copyright law.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
-OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
-ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE.
-
-For more information, please refer to <http://unlicense.org>
-````
-
-### Text 52 (BlueOak-1.0.0)
+### Text 48 (BlueOak-1.0.0)
 
 Used by: sax@1.6.1
 
@@ -3932,7 +3719,7 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ````
 
-### Text 53 (BSD-3-Clause)
+### Text 49 (BSD-3-Clause)
 
 Used by: source-map@0.6.1
 
@@ -3965,7 +3752,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### Text 54 (ISC)
+### Text 50 (ISC)
 
 Used by: svg-arc-to-cubic-bezier@3.2.0
 
@@ -3987,7 +3774,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ````
 
-### Text 55 (MIT)
+### Text 51 (MIT)
 
 Used by: through2@0.6.5
 
@@ -4032,7 +3819,7 @@ programs and associated documentation files created by the
 Original Author, when distributed with the Software.
 ````
 
-### Text 56 (MIT)
+### Text 52 (MIT)
 
 Used by: through2@2.0.5
 
@@ -4048,7 +3835,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 57 (0BSD)
+### Text 53 (0BSD)
 
 Used by: tslib@2.8.1, adler2@2.0.1
 
@@ -4065,7 +3852,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ````
 
-### Text 58 ((MIT OR CC0-1.0))
+### Text 54 ((MIT OR CC0-1.0))
 
 Used by: type-fest@5.9.0, dunce@1.0.5
 
@@ -4193,7 +3980,7 @@ express Statement of Purpose.
  this CC0 or use of the Work.
 ````
 
-### Text 59 (MIT)
+### Text 55 (MIT)
 
 Used by: typedarray@0.0.6
 
@@ -4233,7 +4020,7 @@ Used by: typedarray@0.0.6
 // * Allows typed_array.get/set() as alias for subscripts (typed_array[])
 ````
 
-### Text 60 (MIT)
+### Text 56 (MIT)
 
 Used by: unist-util-is@6.0.1
 
@@ -4261,7 +4048,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 61 (MIT)
+### Text 57 (MIT)
 
 Used by: unquote@1.1.1
 
@@ -4291,40 +4078,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 62 (BSD-3-Clause)
-
-Used by: vega@6.4.0, vega-canvas@2.0.0, vega-crossfilter@5.1.3, vega-dataflow@6.1.3, vega-encode@5.2.2, vega-event-selector@4.0.0, vega-expression@6.2.2, vega-force@5.1.3, vega-format@2.1.3, vega-functions@6.2.1, vega-geo@5.1.3, vega-hierarchy@5.1.3, vega-interpreter@2.3.2, vega-label@2.1.3, vega-lite@6.5.0, vega-loader@5.1.3, vega-parser@7.1.3, vega-projection@2.1.3, vega-regression@2.1.3, vega-runtime@7.1.3, vega-scale@8.1.3, vega-scenegraph@5.3.0, vega-selections@6.1.5, vega-statistics@2.0.0, vega-time@3.3.0, vega-transforms@5.2.2, vega-typings@2.3.0, vega-util@2.1.3, vega-view@6.2.0, vega-view-transforms@5.2.2, vega-voronoi@5.1.3, vega-wordcloud@5.1.3
-
-````text
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
- list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
- this list of conditions and the following disclaimer in the documentation
- and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its contributors
- may be used to endorse or promote products derived from this software
- without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-````
-
-### Text 63 (Apache-2.0)
+### Text 58 (Apache-2.0)
 
 Used by: xlsx@0.20.3, cookie_store@0.22.1, crc32fast@1.5.0, ctor@1.0.13, dbus@0.9.12, dpi@0.1.2, foreign-types@0.5.0, foreign-types-macros@0.2.4, foreign-types-shared@0.3.1, hex@0.4.3, ipnet@2.12.1, jni-sys@0.3.1, jni-sys@0.4.1, json-patch@4.2.0, libdbus-sys@0.2.7, serde_spanned@0.6.9, serde_spanned@1.1.1, softbuffer@0.4.8, swift-rs@1.0.9, tao@0.37.2, toml@1.1.4+spec-1.1.0, toml_datetime@1.1.1+spec-1.1.0, toml_edit@0.19.15, toml_edit@0.20.2, toml_edit@0.25.13+spec-1.1.0, toml_parser@1.1.3+spec-1.1.0, toml_writer@1.1.2+spec-1.1.0, winapi@0.3.9
 
@@ -4531,7 +4285,7 @@ Apache License
  limitations under the License.
 ````
 
-### Text 64 (0BSD OR MIT OR Apache-2.0)
+### Text 59 (0BSD OR MIT OR Apache-2.0)
 
 Used by: adler2@2.0.1, cargo-platform@0.1.9, proc-macro-crate@1.3.1, proc-macro-crate@2.0.2, proc-macro-crate@3.5.0
 
@@ -4738,7 +4492,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### Text 65 (Unlicense OR MIT)
+### Text 60 (Unlicense OR MIT)
 
 Used by: aho-corasick@1.1.5, byteorder@1.5.0, jiff@0.2.35, jiff-core@0.1.0, jiff-static@0.2.35, jiff-tzdb@0.1.8, jiff-tzdb-platform@0.1.3, memchr@2.8.3, same-file@1.0.6, walkdir@2.5.0, winapi-util@0.1.11
 
@@ -4748,7 +4502,7 @@ This project is dual-licensed under the Unlicense and MIT licenses.
 You may use this code under the terms of either license.
 ````
 
-### Text 66 (BSD-3-Clause)
+### Text 61 (BSD-3-Clause)
 
 Used by: alloc-no-stdlib@3.0.0, brotli@9.1.1, brotli-decompressor@6.3.1
 
@@ -4766,7 +4520,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### Text 67 (MIT OR Apache-2.0)
+### Text 62 (MIT OR Apache-2.0)
 
 Used by: android_system_properties@0.1.6
 
@@ -4784,7 +4538,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### Text 68 (MIT OR Apache-2.0)
+### Text 63 (MIT OR Apache-2.0)
 
 Used by: async-broadcast@0.7.2
 
@@ -4980,7 +4734,7 @@ Apache License
  limitations under the License.
 ````
 
-### Text 69 (Apache-2.0 OR MIT)
+### Text 64 (Apache-2.0 OR MIT)
 
 Used by: atomic-waker@1.1.2, futures-lite@2.6.1
 
@@ -5028,7 +4782,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 70 (Zlib OR Apache-2.0 OR MIT)
+### Text 65 (Zlib OR Apache-2.0 OR MIT)
 
 Used by: bytemuck@1.25.2
 
@@ -5043,7 +4797,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 71 (Zlib OR Apache-2.0 OR MIT)
+### Text 66 (Zlib OR Apache-2.0 OR MIT)
 
 Used by: bytemuck@1.25.2, foldhash@0.2.0, lru-slab@0.1.2, miniz_oxide@0.8.9, raw-window-handle@0.6.2, tinyvec@1.12.0
 
@@ -5059,7 +4813,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ````
 
-### Text 72 (MIT OR Apache-2.0)
+### Text 67 (MIT OR Apache-2.0)
 
 Used by: chrono@0.4.45
 
@@ -5303,7 +5057,7 @@ limitations under the License.
 ~~~~
 ````
 
-### Text 73 (MIT OR Apache-2.0)
+### Text 68 (MIT OR Apache-2.0)
 
 Used by: crossbeam-channel@0.5.16
 
@@ -5901,7 +5655,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### Text 74 (MIT OR Apache-2.0)
+### Text 69 (MIT OR Apache-2.0)
 
 Used by: dirs@7.0.0, dirs-sys@0.5.0
 
@@ -6082,7 +5836,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
  of your accepting any such warranty or additional liability.
 ````
 
-### Text 75 (MIT)
+### Text 70 (MIT)
 
 Used by: dom_query@0.28.0, dom_query@0.29.0
 
@@ -6115,7 +5869,7 @@ derived from the "nipper" project (https://github.com/importcjj/nipper),
 developed by Chen Jiaju, licensed under the MIT License and the Apache License 2.0 (dual licensed).
 ````
 
-### Text 76 (Apache-2.0 AND MIT)
+### Text 71 (Apache-2.0 AND MIT)
 
 Used by: dpi@0.1.2
 
@@ -6164,7 +5918,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 ````
 
-### Text 77 (MIT OR Apache-2.0)
+### Text 72 (MIT OR Apache-2.0)
 
 Used by: enumflags2@0.7.12, enumflags2_derive@0.7.12
 
@@ -6238,7 +5992,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### Text 78 (MIT OR Apache-2.0)
+### Text 73 (MIT OR Apache-2.0)
 
 Used by: getrandom@0.2.17, getrandom@0.3.4, getrandom@0.4.3
 
@@ -6445,7 +6199,28 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### Text 79 (Unicode-3.0)
+### Text 74 (Apache-2.0 OR ISC OR MIT)
+
+Used by: hyper-rustls@0.27.9, rustls@0.23.46
+
+````text
+ISC License (ISC)
+
+Permission to use, copy, modify, and/or distribute this software for
+any purpose with or without fee is hereby granted, provided that the
+above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
+WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL
+DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR
+PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS
+ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+````
+
+### Text 75 (Unicode-3.0)
 
 Used by: icu_collections@2.2.0, icu_locale_core@2.2.0, icu_normalizer@2.2.0, icu_normalizer_data@2.2.0, icu_properties@2.2.0, icu_properties_data@2.2.0, icu_provider@2.2.0, litemap@0.8.2, potential_utf@0.1.5, tinystr@0.8.3, writeable@0.6.3, yoke@0.8.3, yoke-derive@0.8.2, zerofrom@0.1.8, zerofrom-derive@0.1.7, zerotrie@0.2.4, zerovec@0.11.6, zerovec-derive@0.11.3
 
@@ -6497,7 +6272,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 ````
 
-### Text 80 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)
+### Text 76 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)
 
 Used by: linux-raw-sys@0.12.1, rustix@1.1.4, wasi@0.11.1+wasi-snapshot-preview1, wasip2@1.0.4+wasi-0.2.12, wit-bindgen@0.57.1
 
@@ -6721,7 +6496,7 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 ````
 
-### Text 81 (Apache-2.0 OR MIT)
+### Text 77 (Apache-2.0 OR MIT)
 
 Used by: muda@0.20.0
 
@@ -6747,7 +6522,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### Text 82 (BSD-3-Clause OR MIT OR Apache-2.0)
+### Text 78 (BSD-3-Clause OR MIT OR Apache-2.0)
 
 Used by: num_enum@0.7.6, num_enum_derive@0.7.6
 
@@ -6780,7 +6555,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### Text 83 (MIT)
+### Text 79 (MIT)
 
 Used by: open@5.4.1
 
@@ -6811,7 +6586,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 84 (MPL-2.0)
+### Text 80 (MPL-2.0)
 
 Used by: option-ext@0.2.0
 
@@ -7190,7 +6965,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
  defined by the Mozilla Public License, v. 2.0.
 ````
 
-### Text 85 (Apache-2.0 OR MIT)
+### Text 81 (Apache-2.0 OR MIT)
 
 Used by: parking@2.2.1
 
@@ -7205,7 +6980,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 ````
 
-### Text 86 (MIT OR Apache-2.0)
+### Text 82 (MIT OR Apache-2.0)
 
 Used by: rand@0.10.2
 
@@ -7388,7 +7163,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ````
 
-### Text 87 (MIT OR Apache-2.0)
+### Text 83 (MIT OR Apache-2.0)
 
 Used by: rand_core@0.10.1, rand_pcg@0.10.2
 
@@ -7582,7 +7357,7 @@ APPENDIX: How to apply the Apache License to your work.
  identification within third-party archives.
 ````
 
-### Text 88 (Apache-2.0 AND ISC)
+### Text 84 (Apache-2.0 AND ISC)
 
 Used by: ring@0.17.14
 
@@ -7598,7 +7373,7 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 ````
 
-### Text 89 (Apache-2.0 AND ISC)
+### Text 85 (Apache-2.0 AND ISC)
 
 Used by: ring@0.17.14
 
@@ -7873,7 +7648,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### Text 90 (ISC)
+### Text 86 (ISC)
 
 Used by: rustls-webpki@0.103.16
 
@@ -7898,7 +7673,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 ````
 
-### Text 91 (Apache-2.0 OR BSL-1.0)
+### Text 87 (Apache-2.0 OR BSL-1.0)
 
 Used by: ryu@1.0.23, ryu-js@1.0.3
 
@@ -7928,7 +7703,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### Text 92 (MIT/Apache-2.0)
+### Text 88 (MIT/Apache-2.0)
 
 Used by: siphasher@1.0.3
 
@@ -7939,7 +7714,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ````
 
-### Text 93 (Apache-2.0)
+### Text 89 (Apache-2.0)
 
 Used by: tao@0.37.2
 
@@ -7964,7 +7739,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### Text 94 (MIT OR Apache-2.0)
+### Text 90 (MIT OR Apache-2.0)
 
 Used by: tao-macros@0.1.4
 
@@ -7990,7 +7765,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### Text 95 (MIT OR Apache-2.0 OR Zlib)
+### Text 91 (MIT OR Apache-2.0 OR Zlib)
 
 Used by: tinyvec_macros@0.1.1
 
@@ -8015,7 +7790,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ````
 
-### Text 96 (MIT OR Apache-2.0)
+### Text 92 (MIT OR Apache-2.0)
 
 Used by: tray-icon@0.25.1
 
@@ -8041,7 +7816,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### Text 97 (MIT OR Apache-2.0)
+### Text 93 (MIT OR Apache-2.0)
 
 Used by: typenum@1.20.1
 
@@ -8049,7 +7824,7 @@ Used by: typenum@1.20.1
 MIT OR Apache-2.0
 ````
 
-### Text 98 ((MIT OR Apache-2.0) AND Unicode-3.0)
+### Text 94 ((MIT OR Apache-2.0) AND Unicode-3.0)
 
 Used by: unicode-ident@1.0.24, unicode-ident@1.0.26
 
@@ -8094,7 +7869,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ````
 
-### Text 99 (ISC)
+### Text 95 (ISC)
 
 Used by: untrusted@0.9.0
 
@@ -8114,7 +7889,7 @@ Used by: untrusted@0.9.0
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ````
 
-### Text 100 (CDLA-Permissive-2.0)
+### Text 96 (CDLA-Permissive-2.0)
 
 Used by: webpki-roots@1.0.10
 
@@ -8182,7 +7957,7 @@ of Data, including for example machine learning models and models'
 insights.
 ````
 
-### Text 101 (Apache-2.0 OR MIT)
+### Text 97 (Apache-2.0 OR MIT)
 
 Used by: window-vibrancy@0.8.1
 
@@ -8208,7 +7983,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### Text 102 (Apache-2.0 OR MIT)
+### Text 98 (Apache-2.0 OR MIT)
 
 Used by: wry@0.57.2
 

@@ -18,7 +18,7 @@ import { isRecord } from "./isRecord";
  * the answer means.
  */
 
-/** One daily bar. `time` is unix SECONDS, as UDF sends it and lightweight-charts takes it. */
+/** One daily bar. `time` is unix SECONDS, as UDF sends it; the chart module turns it into milliseconds. */
 export type UdfBar = {
   time: number;
   open?: number;
@@ -56,8 +56,8 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
  * A row whose time or OHLC is not a finite number is dropped rather than
  * failing the whole series. Volume is optional in UDF, so a missing `v` (or a
  * non-numeric entry in it) reads as 0. Bars come back sorted by time with a
- * repeated time collapsed to its LAST row: lightweight-charts asserts strictly
- * ascending times and throws from setData otherwise.
+ * repeated time collapsed to its LAST row: a chart needs strictly ascending
+ * times.
  */
 export function parseUdfHistory(payload: unknown): UdfBar[] {
   if (!isRecord(payload)) throw new Error(NOT_UDF);

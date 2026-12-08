@@ -164,6 +164,55 @@ describe("PluginRenderer", () => {
     expect(sent("load")[0].state).not.toHaveProperty("backend");
   });
 
+  test("sends the widget's data[type] as the definition, {} when absent", async () => {
+    const definition = { lat: "latitude" };
+    const schema = { type: "object", additionalProperties: false, properties: { lat: { type: "string", maxLength: 64 } } };
+    const withSchema = { ...resolved, widget: { ...resolved.widget, handles: [{ type: "plotly", definition: schema }] } };
+    await render(<PluginRenderer widget={{ ...widgetDef, pluginData: { plotly: definition } }} data={[1]} card={card} resolved={withSchema} params={{}} onApplyParams={applyParams} />);
+    ready(); send(HELLO);
+    expect(sent("load")[0]).toMatchObject({ state: { definition } });
+  });
+
+  test("an explicit handle type with no data under it gets an empty definition", async () => {
+    const definition = { lat: "latitude" };
+    await render(<PluginRenderer widget={{ ...widgetDef, type: "imf", pluginData: { plotly: definition } }} handleType="imf" data={[1]} card={card} resolved={resolved} params={{}} onApplyParams={applyParams} />);
+    ready(); send(HELLO);
+    expect(sent("load")[0]).toMatchObject({ state: { definition: {} } });
+  });
+
+  test("a definition the handle's schema refuses shows the problems and starts no frame", async () => {
+    const schema = { type: "object", additionalProperties: false, properties: { lat: { type: "string", maxLength: 8 } } };
+    const strict = { ...resolved, widget: { ...resolved.widget, handles: [{ type: "plotly", definition: schema }] } };
+    const { container } = await render(<PluginRenderer widget={{ ...widgetDef, pluginData: { plotly: { lat: 5 } } }} data={[1]} card={card} resolved={strict} params={{}} onApplyParams={applyParams} />);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByText(/configuration does not match what Plotly expects: data\.plotly\/lat: must be string/)).toBeTruthy();
+    cleanup();
+    await render(<PluginRenderer widget={{ ...widgetDef, pluginData: { plotly: {} } }} data={[1]} card={card} resolved={resolved} params={{}} onApplyParams={applyParams} />);
+    expect(screen.getByText(/takes no configuration for the type/)).toBeTruthy();
+  });
+
+  test("an add-in that reads widgetData rather than definition is not refused for having one", async () => {
+    const older = { ...resolved, widget: { ...resolved.widget, model: { traits: { widgetData: { bind: "widgetData", access: "read" as const } } } } };
+    const { container } = await render(<PluginRenderer widget={{ ...widgetDef, pluginData: { plotly: { lat: "x" } } }} data={[1]} card={card} resolved={older} params={{}} onApplyParams={applyParams} />);
+    expect(container.querySelector("iframe")).not.toBeNull();
+  });
+
+  test("core:backend:call map-resource reads the card's declared source and answers bytes", async () => {
+    const backend = { id: "b", name: "B", baseUrl: "https://backend.example", authLocation: "header" as const, validateWidgets: true };
+    const map = { sources: [{ id: "r", kind: "geojson", endpoint: "maps/r.geojson" }] };
+    const handler = { ...resolved, widget: { ...resolved.widget, permissions: ["core:backend:call"], routes: ["map-resource"], handles: [{ type: "map" }] } };
+    mapFetch.mockResolvedValue(new Response('{"type":"FeatureCollection","features":[]}', { headers: { "Content-Type": "application/geo+json" } }));
+    const schema = { type: "object", properties: { sources: { type: "array", maxItems: 32, items: { type: "object", properties: { id: { type: "string", maxLength: 128 }, kind: { type: "string", maxLength: 16 }, endpoint: { type: "string", maxLength: 2048 } } } } } };
+    const mapped = { ...handler, widget: { ...handler.widget, handles: [{ type: "map", definition: schema }] } };
+    await render(<PluginRenderer widget={{ ...widgetDef, type: "map", pluginData: { map } }} backend={backend} data={[1]} card={card} resolved={mapped} params={{}} onApplyParams={applyParams} />);
+    ready(); send(HELLO); send({ t: "loaded", exports: [] });
+    await act(async () => guest!.postMessage({ t: "invoke", id: 7, name: "core:backend:call", msg: { route: "map-resource", args: { id: "r", endpoint: "/ignored.geojson", kind: "geojson" } } }));
+    await act(async () => {});
+    expect(mapFetch).toHaveBeenCalledOnce();
+    expect(mapFetch.mock.calls[0][0]).toBe("https://backend.example/maps/r.geojson");
+    expect(sent("result").find((m) => m.id === 7)).toMatchObject({ ok: true, value: { contentType: "application/geo+json", size: 42 } });
+  });
+
   test("parameter writes use the supplied group-aware callback and refuse undeclared names", async () => {
     const mapping = { map: { latitude: "lat" } };
     const writable = { ...resolved, widget: { ...resolved.widget, permissions: ["core:params:write"], model: { traits: {

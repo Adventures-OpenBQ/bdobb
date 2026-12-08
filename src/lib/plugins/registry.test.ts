@@ -42,12 +42,19 @@ describe("registry", () => {
     expect(Object.keys(registry).sort()).toEqual(["getPluginVizTypes", "resolvePluginType", "usePluginRegistryStore"]);
     expect("artifactHandlers" in usePluginRegistryStore.getState()).toBe(false);
   });
+
+  test("a delegated native type resolves to the add-in that claims it", () => {
+    const p = plugin({ id: "bdobb-vega", widgets: [widget({ id: "vega", handles: [{ type: "chart-vegalite" }] })] });
+    usePluginRegistryStore.getState().setInstalled([p]);
+    expect(resolvePluginType("chart-vegalite")).toEqual({ plugin: p, widget: p.widgets[0] });
+  });
 });
 
 describe("buildTraitState", () => {
   const base = {
     data: [1],
     widgetData: { map: { latitude: "lat", longitude: "lon" } },
+    definition: { latitude: "lat", longitude: "lon" },
     params: { filter: "x", other: "y" },
     theme: { mode: "dark" },
     config: { k: 1 },

@@ -15,5 +15,3 @@ interface ImportMetaEnv {
   /** Build-time seed for a fresh install's MCP server. */
   readonly VITE_DEFAULT_MCP_URL?: string;
 }
-
-declare module "virtual:bdobb-vega" { const source: string; export default source; }

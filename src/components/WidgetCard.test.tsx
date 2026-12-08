@@ -63,6 +63,10 @@ vi.mock("./renderers/NewsRenderer", () => ({
   ),
 }));
 
+// Whether the add-in host runs here (desktop/iOS). Off by default, as on the web; the Vega tests switch it on.
+const hostPlatform = vi.hoisted(() => ({ on: false }));
+vi.mock("../lib/plugins/platform", () => ({ isPluginHostPlatform: () => hostPlatform.on }));
+
 const useWidgetData = vi.fn();
 vi.mock("../hooks/useWidgetData", () => ({
   // The third argument is forwarded so a test can assert WHAT the card told
@@ -182,8 +186,8 @@ vi.mock("./renderers/RawRequestView", () => ({
 
 // REPLACED, for the same reason as RssRenderer: the real one issues its own
 // UDF request and draws on canvas. What is under test is what the CARD hands it.
-vi.mock("./renderers/TradingViewRenderer", () => ({
-  TradingViewRenderer: (props: { spec: unknown; refreshKey: unknown }) => (
+vi.mock("./renderers/AdvancedChartRenderer", () => ({
+  AdvancedChartRenderer: (props: { spec: unknown; refreshKey: unknown }) => (
     <span data-testid="tv-props">{JSON.stringify({ spec: props.spec, refreshKey: props.refreshKey })}</span>
   ),
 }));
@@ -434,6 +438,7 @@ beforeEach(() => {
   postForm.mockResolvedValue(undefined);
   useWidgetData.mockReturnValue({ status: "ready", data: [], retry: vi.fn() });
   Object.assign(cellClick, CELL_CLICK_DEFAULT);
+  hostPlatform.on = false;
 });
 
 describe("WidgetCard", () => {
@@ -5035,7 +5040,7 @@ describe("the ⋯ menu, v5.5.0 items", () => {
 describe("advanced_charting", () => {
   const spec = { defaultSymbol: "AAPL", updateFrequency: 60000, colors: {}, showVolume: true };
 
-  it("hands the widget's UDF spec and the Refresh key to the TradingView renderer", () => {
+  it("hands the widget's UDF spec and the Refresh key to the advanced chart renderer", () => {
     register({ type: "advanced_charting", endpoint: "/udf", udfChart: spec });
     useBackendsStore.setState({ backends: [backend()] });
     useWidgetData.mockReturnValue({ status: "ready", data: null, retry: vi.fn(), attempt: 2 });
@@ -5087,6 +5092,39 @@ describe("live_chart (v10, V10-P4)", () => {
     // Review F14: no feed, so no "Live" -- the ordinary card's words.
     expect(refresh().getAttribute("title")).toMatch(/^Last refresh /);
     useBackendsStore.setState({ backends: [] });
+  });
+});
+
+describe("native Live Chart and Day Chart add-in settings", () => {
+  const settings = { schema: { type: "object", properties: { showVolume: { type: "boolean", title: "Volume pane" }, upColor: { type: "string", title: "Up candle colour" } } }, defaults: { showVolume: true } };
+  const kline = (w: string, type: string) => ({ id: w, name: w, description: "", params: [], handles: [{ type }], permissions: [], grid: { w: 20, h: 12 }, settings });
+  beforeEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([{
+      id: "bdobb-kline-charts", version: "0.3.1", name: "KLineChart charts", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+      widgets: [kline("live_chart_kline", "live_chart"), kline("day_chart_kline", "day_chart")],
+    } as never]);
+    useBackendsStore.setState({ backends: [backend()] });
+    useWidgetData.mockReturnValue({ status: "ready", data: null, retry: vi.fn(), attempt: 0, completedAt: null });
+  });
+  afterEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([]);
+    useBackendsStore.setState({ backends: [] });
+  });
+
+  it.each(["live_chart", "day_chart"])("puts the add-in's settings for a %s card in its Parameters panel, with the card's saved values", (type) => {
+    register({ type, endpoint: type === "live_chart" ? "series" : "day_charts" });
+    render(<WidgetCard card={{ ...card, paramsOpen: true, plugin: { config: { showVolume: false, upColor: "#00c853" } } }} onRemove={vi.fn()} />);
+    const panel = screen.getByRole("region", { name: "Parameters" });
+    expect(within(panel).getByRole("checkbox", { name: "Volume pane" })).not.toBeChecked();
+    expect(within(panel).getByRole("textbox", { name: "Up candle colour" })).toHaveValue("#00c853");
+  });
+
+  it("shows no add-in settings on a read-only card", () => {
+    register({ type: "live_chart", endpoint: "series", params: [{ paramName: "symbol", label: "Symbol", type: "text" }] });
+    render(<WidgetCard card={{ ...card, paramsOpen: true }} onRemove={vi.fn()} viewer />);
+    expect(screen.queryByRole("checkbox", { name: "Volume pane" })).toBeNull();
   });
 });
 
@@ -6472,4 +6510,38 @@ it("offers table controls for explicit snapshot rows without displaying the enve
   render(<WidgetCard card={card} onRemove={vi.fn()} />);
   expect(screen.getByRole("button", { name: "Filter rows" })).toBeVisible();
 });
+});
+
+describe("WidgetCard Vega-Lite (a delegated type)", () => {
+  const spec = { data: { values: [{ a: "x", b: 1 }] }, mark: "bar", encoding: { x: { field: "a", type: "nominal" }, y: { field: "b", type: "quantitative" } } };
+  beforeEach(() => {
+    register({ type: "chart-vegalite", params: [] });
+    useWidgetData.mockReturnValue({ status: "ready", data: spec, retry: vi.fn() });
+  });
+  afterEach(async () => {
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([]);
+  });
+  it("where the add-in host runs, the installed Vega add-in draws it", async () => {
+    hostPlatform.on = true;
+    const { usePluginRegistryStore } = await import("../lib/plugins/registry");
+    usePluginRegistryStore.getState().setInstalled([{
+      id: "bdobb-vega", version: "1.0.0", name: "Vega", description: "", entry: { module: "entry.js", styles: [] }, files: {}, digest: "", csp: {},
+      widgets: [{ id: "vega", name: "Vega", description: "", params: [], handles: [{ type: "chart-vegalite" }], permissions: ["core:data:read"], grid: { w: 20, h: 12 } }],
+    }]);
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByTestId("map-effective-params")).toBeInTheDocument();
+  });
+  it("where the add-in host runs without Vega installed, the card asks for it", () => {
+    hostPlatform.on = true;
+    render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByText(/Install the Vega add-in/)).toBeInTheDocument();
+    expect(screen.queryByTestId("map-effective-params")).toBeNull();
+  });
+  it("without the add-in host (web, Android) the Plotly conversion draws it", () => {
+    const { container } = render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.queryByText(/Install the Vega add-in/)).toBeNull();
+    expect(screen.queryByTestId("map-effective-params")).toBeNull();
+    expect(container.querySelector(".chart-plot, .raw-json")).not.toBeNull();
+  });
 });

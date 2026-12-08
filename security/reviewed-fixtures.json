@@ -70,5 +70,11 @@
     "rule": "generic-api-key",
     "content_sha256": "0225c9bca99f57b4e8ce46b6e1db45cf0ae8b2867958105efa5bf4396a41c292",
     "reason": "Exact public RFC6455 WebSocket sample nonce in guard regression fixture; house copyright header added only, Python AST unchanged. Prior module review retained for history; all other rules and changed bytes remain scanned."
+  },
+  {
+    "path": "deploy/reference-demo/.env.example",
+    "rule": "tailscale-credential",
+    "content_sha256": "92bcfcda5f7f4a43b289b1d58e0055250ebc0a37eaecd382450820a68887cf08",
+    "reason": "Reviewed V3 committed example template (Apache-2.0 header, otherwise the V4 template). TS_AUTHKEY contains exactly twelve uppercase X characters with an explicit placeholder comment, not a usable Tailscale credential. Exact full-file hash only; any actual-value substitution changes the bound bytes."
   }
 ]
