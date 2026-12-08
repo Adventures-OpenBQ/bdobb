@@ -49,12 +49,12 @@
         "profile-artifact",
         "stock-artifact",
         "before-artifact"
-      ]
+      ],
+      "paths": {
+        "/src/*": [
+          "./src/*"
+        ]
+      }
     }
-  },
-  "paths": {
-    "/src/*": [
-      "./src/*"
-    ]
   }
 }
