@@ -43,6 +43,7 @@ src/lib/tableExecution/rust/generated/
 
 # Private Node ingestion build and operator source configuration.
 server/table-ingest/dist/
+server/agent-relay/dist/
 server/table-ingest/*.local.json
 
 # Exact-source deployment build manifest (generated in an exported context).
