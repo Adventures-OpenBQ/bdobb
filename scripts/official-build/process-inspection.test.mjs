@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {identity,privileged} from './process-inspection.mjs';
+let count=0;const check=fn=>{fn();count++;};const error={code:'EACCES'},same={uid:1001,start:'1234'};let calls=0,audits=0;const io={identity:()=>same,run:(command,args,opts)=>{calls++;assert.equal(command,'/usr/bin/sudo');assert.deepEqual(args,['-n','/usr/bin/readlink','--','/proc/123/exe']);assert.equal(opts.timeout,5000);return '/owned/source/bdobb\n';},audit:()=>audits++};
+check(()=>assert.equal(privileged('/proc/123/exe',error,io),'/owned/source/bdobb'));
+check(()=>assert.equal(audits,1));
+for(const path of ['/proc/123/cmdline','/proc/../exe','/tmp/exe','/proc/0123/exe'])check(()=>assert.throws(()=>privileged(path,error,io)));
+check(()=>assert.throws(()=>privileged('/proc/123/exe',{code:'ENOENT'},io)));
+for(const value of ['relative\n','/a\n/b\n','/a\0\n','/a',''])check(()=>assert.throws(()=>privileged('/proc/123/exe',error,{...io,run:()=>value})));
+check(()=>assert.throws(()=>privileged('/proc/123/exe',error,{...io,run:()=>{throw Error('sudo refused');}})));
+let times=0;check(()=>assert.throws(()=>privileged('/proc/123/exe',error,{...io,identity:()=>times++?{...same,start:'5678'}:same})));
+check(()=>assert.throws(()=>privileged('/proc/123/exe',error,{...io,identity:()=>{throw Error('vanished');}})));
+const fake={stat:()=>({uid:1001}),uid:()=>1001,read:()=>`123 (name with ) and spaces) S ${Array(18).fill('0').join(' ')} 1234 0`};
+check(()=>assert.deepEqual(identity('123',fake),same));check(()=>assert.throws(()=>identity('123',{...fake,stat:()=>({uid:0})})));
+check(()=>assert.throws(()=>identity('123',{...fake,read:()=>fake.read().replace(/^123 /,'124 ')})));
+assert.equal(calls,2);console.log(JSON.stringify({status:'PASS',controls:count}));
