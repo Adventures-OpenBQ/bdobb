@@ -13,7 +13,8 @@ The relay holds no dashboard state and runs no tool. It forwards a tool call to 
 
 ## What an agent can and cannot do
 
-- It gets `list_dashboards` and `get_dashboard` to read layout, then the same local tools Rita has (`add_widget`, `set_widget_params`, `move_widget`, and the rest), except `ask_user` and `read_result`.
+- It gets `list_dashboards` and `get_dashboard` to read layout, then Rita's dashboard editing tools (`add_widget`, `set_widget_params`, `move_widget`, and the rest).
+- Rita's conversation and data tools (`ask_user`, `read_result`, `describe_table`, `arrange_table`) are not exposed. The table tools return source samples or calculated rows, so they stay inside Rita's context-sharing controls.
 - It cannot read the data inside a card. This version exposes layout and editing only.
 - Every change lands in the app's Undo bar, as Rita's changes do.
 - Tools that would point a card at a web address still need a confirmation only Rita's pane can show, so they refuse here.

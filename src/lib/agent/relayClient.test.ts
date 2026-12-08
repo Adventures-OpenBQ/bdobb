@@ -24,11 +24,16 @@ describe("relayTools", () => {
     expect(relayTools().map((tool) => tool.name)).not.toContain("read_result");
   });
 
+  it.each(["describe_table", "arrange_table"])("does not expose card rows through %s", (name) => {
+    expect(LOCAL_TOOLS.some((tool) => tool.name === name)).toBe(true);
+    expect(relayTools().map((tool) => tool.name)).not.toContain(name);
+  });
+
   it("offers the local editing tools in MCP's field names", () => {
     const tools = relayTools();
     const names = tools.map((t) => t.name);
     expect(names).not.toContain("ask_user");
-    expect(names).toEqual(LOCAL_TOOLS.map((t) => t.name).filter((n) => n !== "ask_user" && n !== "read_result"));
+    expect(names).toEqual(LOCAL_TOOLS.map((t) => t.name).filter((n) => !["ask_user", "read_result", "describe_table", "arrange_table"].includes(n)));
     const first = LOCAL_TOOLS.find((t) => t.name === names[0])!;
     expect(tools[0]).toEqual({ name: first.name, description: first.description, inputSchema: first.input_schema });
     expect(Object.keys(tools[0])).toEqual(["name", "description", "inputSchema"]);

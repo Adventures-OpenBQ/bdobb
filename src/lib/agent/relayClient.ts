@@ -33,8 +33,9 @@ export type RelayTool = { name: string; description: string; inputSchema: Record
  * a card in her pane; an outside agent asks its own user in its own window.
  * read_result pages Rita's held conversation data, including card rows, so
  * it must not cross the relay's layout/editing-only boundary.
+ * The table tools also return source samples or calculated preview rows.
  */
-const NOT_OFFERED = new Set(["ask_user", "read_result"]);
+const NOT_OFFERED = new Set(["ask_user", "read_result", "describe_table", "arrange_table"]);
 
 /**
  * The tools registered with the relay: the reading tools an outside agent

@@ -206,6 +206,86 @@ describe("tool calls", () => {
     expect(runTool).not.toHaveBeenCalled();
   });
 
+  it.each(["describe_table", "arrange_table"])("refuses card-data tool %s at dispatch", async (name) => {
+    await allowed();
+    relay.emit("call", call("private", "s1", name, { card_id: "owned-table" }));
+    await waitFor(() => expect(result("private")).toBeDefined());
+    expect(result("private")).toEqual({ id: "private", text: `unknown tool ${name}`, isError: true });
+    expect(runTool).not.toHaveBeenCalled();
+  });
+
+  it("discards an old result instead of sending replacement credentials to the old relay", async () => {
+    const next = fakeRelay();
+    const requests: { url: string; authorization: string }[] = [];
+    setAgentRelayDeps({ runTool: runTool as unknown as (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>, fetchImpl: (async (input, init) => {
+      const url = String(input);
+      requests.push({ url, authorization: (init?.headers as Record<string, string>)?.Authorization ?? "" });
+      return url.startsWith("https://replacement.example")
+        ? next.fetchImpl(url.replace("https://replacement.example", "https://relay.example"), init)
+        : relay.fetchImpl(input, init);
+    }) as typeof fetch });
+    await allowed();
+    let finish!: (value: { ok: boolean }) => void;
+    runTool.mockImplementationOnce(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve; }));
+    relay.emit("call", call("old", "s1"));
+    await waitFor(() => expect(runTool).toHaveBeenCalledTimes(1));
+    store().start("https://replacement.example", "replacement-dummy-token");
+    await waitFor(() => expect(next.streams).toHaveLength(1));
+    next.emit("ready", { sessions: [] });
+    await waitFor(() => expect(store().status).toBe("online"));
+    finish({ ok: true });
+    await agentRelayIdle();
+    expect(requests.filter((request) => request.url.endsWith("/app/result"))).toEqual([]);
+    expect(store().url).toBe("https://replacement.example");
+  });
+
+  it("discards old queued calls after stop and reapproval of the same session", async () => {
+    await allowed();
+    let finish!: (value: { ok: boolean }) => void;
+    runTool.mockImplementationOnce(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve; }));
+    relay.emit("call", call("old-running", "s1"));
+    await waitFor(() => expect(runTool).toHaveBeenCalledTimes(1));
+    const runningQueue = agentRelayIdle();
+    relay.emit("call", call("old-queued", "s1"));
+    await waitFor(() => expect(agentRelayIdle()).not.toBe(runningQueue));
+    store().stop();
+    store().start("https://relay.example", "app-token");
+    await waitFor(() => expect(relay.streams).toHaveLength(2));
+    relay.emit("ready", { sessions: [session("s1", "allowed")] });
+    await waitFor(() => expect(store().sessions).toHaveLength(1));
+    await store().decide("s1", true);
+    finish({ ok: true });
+    await agentRelayIdle();
+    expect(runTool).toHaveBeenCalledTimes(1);
+    expect(result("old-running")).toBeUndefined();
+    expect(result("old-queued")).toBeUndefined();
+  });
+
+  it("ignores a stale decision failure after the new connection approves the same session", async () => {
+    await online();
+    relay.emit("session", session("s1"));
+    await waitFor(() => expect(store().sessions).toHaveLength(1));
+    let rejectOld!: (reason: Error) => void;
+    const delayed = new Promise<Response>((_resolve, reject) => { rejectOld = reject; });
+    let block = true;
+    setAgentRelayDeps({
+      runTool: runTool as unknown as (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>,
+      fetchImpl: (async (input, init) => String(input).endsWith("/app/session") && block ? delayed : relay.fetchImpl(input, init)) as typeof fetch,
+    });
+    const oldDecision = store().decide("s1", true);
+    store().start("https://relay.example", "new-dummy-token");
+    await waitFor(() => expect(relay.streams).toHaveLength(2));
+    relay.emit("ready", { sessions: [session("s1")] });
+    await waitFor(() => expect(store().status).toBe("online"));
+    block = false;
+    await store().decide("s1", true);
+    rejectOld(new Error("old request failed"));
+    await oldDecision;
+    expect(store().sessions[0].state).toBe("allowed");
+    expect(store().message).toBeNull();
+    expect(store().status).toBe("online");
+  });
+
   it("refuses a call for a session the user has not allowed here, whatever the relay says, and runs nothing", async () => {
     await online();
     relay.emit("ready", { sessions: [session("s1", "allowed")] });
