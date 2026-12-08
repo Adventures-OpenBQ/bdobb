@@ -50,7 +50,7 @@ export function nativeIdentity(source) {
     return {path:source,head,exported:true,preexisting_caches:nativeCaches(source)};
   }
   const top=execFileSync('git',['rev-parse','--show-toplevel'],{cwd:source,encoding:'utf8'}).trim();
-  if(relative(realpathSync(top),realpathSync(source))!=='')throw Error('Native source must be an exact Git root');
+  if(relative(realpathSync(top),realpathSync(source))!=='')throw Error('Native source must be an exact Git root: '+JSON.stringify({git_root:top,source,git_real:realpathSync(top),source_real:realpathSync(source)}));
   return {path:source,head:execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8'}).trim(),preexisting_caches:nativeCaches(source)};
 }
 export function nativeCaches(source) {
