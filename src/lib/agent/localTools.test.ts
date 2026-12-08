@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { beforeEach, describe, it, expect } from "vitest";
-import { LOCAL_TOOL_SERVER_ID, LOCAL_TOOLS, resolveWidgetMatch, executeLocalTool } from "./localTools";
+import { LOCAL_TOOL_SERVER_ID, LOCAL_TOOLS, MAX_OPTION_CHARS, MAX_QUESTION_CHARS, MAX_QUESTION_OPTIONS, resolveWidgetMatch, executeLocalTool, type UserQuestion } from "./localTools";
+import { forgetHeldResults, holdResult } from "./heldResults";
 import { OPERATIONS } from "./tableModel/contract";
 import type { DashboardCard, WidgetDef } from "../types";
 import { __read, __reset } from "../../test/memfs";
@@ -57,6 +58,9 @@ describe("the local tool declaration", () => {
       "move_widget",
       "duplicate_widget",
       "search_widgets",
+      // Not donor tools: they act on the conversation, not a dashboard.
+      "ask_user",
+      "read_result",
     ]);
   });
 
@@ -69,8 +73,8 @@ describe("the local tool declaration", () => {
     expect(add.description).toMatch(/symbol/);
   });
 
-  it("carries all 17 bdobb-local tools with table-model/1 table schemas", () => {
-    expect(LOCAL_TOOLS.map(t => t.name).sort()).toEqual(["add_note", "add_tab", "add_widget", "arrange_table", "create_dashboard", "describe_table", "describe_widget", "duplicate_widget", "move_widget", "navigate", "remove_widget", "rename_dashboard", "rename_tab", "rename_widget", "search_widgets", "set_markdown_content", "set_widget_params"]);
+  it("carries all 19 bdobb-local tools with table-model/1 table schemas", () => {
+    expect(LOCAL_TOOLS.map(t => t.name).sort()).toEqual(["add_note", "add_tab", "add_widget", "arrange_table", "ask_user", "create_dashboard", "describe_table", "describe_widget", "duplicate_widget", "move_widget", "navigate", "read_result", "remove_widget", "rename_dashboard", "rename_tab", "rename_widget", "search_widgets", "set_markdown_content", "set_widget_params"]);
     const arrange = LOCAL_TOOLS.find(t => t.name === "arrange_table")!;
     expect(arrange.input_schema.required).toEqual(["card_id", "expected_revision", "arrangement"]);
     expect(JSON.stringify(arrange)).toContain("table-model/1");
@@ -1002,5 +1006,89 @@ describe("review fixes (A1-A4, A7, A8)", () => {
     useSettingsStore.setState((s) => ({ settings: { ...s.settings, contextSharing: true } }));
     useSettingsStore.setState((s) => ({ settings: { ...s.settings, contextSharing: false } }));
     expect(await executeLocalTool("describe_widget", { card_id: second })).toEqual({ error: `unknown card ${second}` });
+  });
+});
+
+describe("ask_user", () => {
+  const asked: UserQuestion[] = [];
+  const ask = (answer: string | null) => async (q: UserQuestion) => {
+    asked.push(q);
+    return answer;
+  };
+  beforeEach(() => {
+    asked.length = 0;
+  });
+
+  it("shows the question and returns the user's own words", async () => {
+    const result = await executeLocalTool("ask_user", { question: " Which recession? ", options: ["2008", "2020"] }, { ask: ask("2020") });
+    expect(asked).toEqual([{ question: "Which recession?", options: ["2008", "2020"], allowText: true }]);
+    expect(result).toEqual({ answered: true, answer: "2020" });
+  });
+
+  it("takes only the choices when allow_text is false, and always takes text for an open question", async () => {
+    await executeLocalTool("ask_user", { question: "Remove it?", options: ["Yes", "No"], allow_text: false }, { ask: ask("No") });
+    await executeLocalTool("ask_user", { question: "Which series id?", allow_text: false }, { ask: ask("DGS10") });
+    expect(asked.map((q) => q.allowText)).toEqual([false, true]);
+  });
+
+  it("drops blank, repeated and non-text options rather than refusing the question", async () => {
+    await executeLocalTool("ask_user", { question: "Pick", options: ["a", " a ", "", 7, "b"] }, { ask: ask("a") });
+    expect(asked[0].options).toEqual(["a", "b"]);
+  });
+
+  it("answers a skipped question as not answered, not as an error", async () => {
+    const result = await executeLocalTool("ask_user", { question: "Pick" }, { ask: ask(null) });
+    expect(result).toMatchObject({ answered: false });
+    expect(result.error).toBeUndefined();
+  });
+
+  it("refuses a missing or oversized question and too many or too long options, without asking", async () => {
+    const run = (args: Record<string, unknown>) => executeLocalTool("ask_user", args, { ask: ask("x") });
+    expect(await run({})).toMatchObject({ error: { code: "MISSING_QUESTION" } });
+    expect(await run({ question: "  " })).toMatchObject({ error: { code: "MISSING_QUESTION" } });
+    expect(await run({ question: "q".repeat(MAX_QUESTION_CHARS + 1) })).toMatchObject({ error: { code: "QUESTION_TOO_LONG" } });
+    expect(await run({ question: "q", options: Array.from({ length: MAX_QUESTION_OPTIONS + 1 }, (_, i) => `o${i}`) })).toMatchObject({ error: { code: "TOO_MANY_OPTIONS" } });
+    expect(await run({ question: "q", options: ["o".repeat(MAX_OPTION_CHARS + 1)] })).toMatchObject({ error: { code: "OPTION_TOO_LONG" } });
+    expect(asked).toEqual([]);
+  });
+
+  it("answers NEEDS_USER where no question card can be shown", async () => {
+    expect(await executeLocalTool("ask_user", { question: "Pick" })).toMatchObject({ error: { code: "NEEDS_USER" } });
+  });
+
+  it("adds nothing to the Undo bar, and neither does read_result", async () => {
+    useAgentEditsStore.setState({ entries: [] });
+    await executeLocalTool("ask_user", { question: "Pick" }, { ask: ask("x") });
+    forgetHeldResults();
+    const id = holdResult({ kind: "text", origin: "tool", label: "t", text: "x" })!;
+    await executeLocalTool("read_result", { result_id: id });
+    expect(useAgentEditsStore.getState().entries).toEqual([]);
+  });
+});
+
+describe("read_result", () => {
+  beforeEach(() => forgetHeldResults());
+
+  it("reads a held text result in pages", async () => {
+    const id = holdResult({ kind: "text", origin: "tool", label: "news on S", text: "abcdefghij" })!;
+    expect(await executeLocalTool("read_result", { result_id: id, offset: 2, limit: 3 })).toMatchObject({ kind: "text", offset: 2, returned_chars: 3, next_offset: 5, text: "cde" });
+  });
+
+  it("answers an unknown or missing id without saying what is held", async () => {
+    holdResult({ kind: "text", origin: "tool", label: "t", text: "x" });
+    expect(await executeLocalTool("read_result", { result_id: "r999999" })).toMatchObject({ error: { code: "UNKNOWN_RESULT" } });
+    expect(await executeLocalTool("read_result", {})).toMatchObject({ error: { code: "MISSING_RESULT_ID" } });
+  });
+
+  it("refuses a widget's rows with Context sharing off exactly as an unknown id, and still reads a tool result", async () => {
+    const widgetRows = holdResult({ kind: "rows", origin: "widget", label: "Prices", rows: [{ a: 1 }] })!;
+    const toolText = holdResult({ kind: "text", origin: "tool", label: "t", text: "x" })!;
+    useSettingsStore.setState((s) => ({ settings: { ...s.settings, contextSharing: false } }));
+    const unknown = (id: string) => ({ error: { code: "UNKNOWN_RESULT", message: `no result is held as ${id}; run the original call again` } });
+    expect(await executeLocalTool("read_result", { result_id: "r999999" })).toEqual(unknown("r999999"));
+    expect(await executeLocalTool("read_result", { result_id: widgetRows })).toEqual(unknown(widgetRows));
+    expect(await executeLocalTool("read_result", { result_id: toolText })).toMatchObject({ kind: "text", text: "x" });
+    useSettingsStore.setState((s) => ({ settings: { ...s.settings, contextSharing: true } }));
+    expect(await executeLocalTool("read_result", { result_id: widgetRows })).toMatchObject({ kind: "rows", returned_rows: 1 });
   });
 });
