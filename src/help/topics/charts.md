@@ -83,26 +83,27 @@ For **Return distribution**, select adjusted daily prices, one symbol and 5–10
 
 **Linked metric** presents a single verified KPI observation. Use the source table’s **Card menu → Create linked metric** and select a preset. The default card has no range. A gauge needs explicitly labeled bounds in the acquired units. Use **KPI details** or hover or tap the gauge value to inspect original values, dates and units. A missing pin or source requires an explicit repair. Paired EODHD KeyMetrics and FinancialRatios can verify the reported trailing yield and P/E for US primary common stock. Other presets and acquired comparisons require compatible local snapshots.
 
-## Highcharts, Vega-Lite and TradingView
+## Highcharts, Vega-Lite and advanced charting
 
 The native app opens `chart-vegalite` cards with the Vega add-in (`bdobb-vega`, from charting-plugins), which you install like any other add-in. Download it from the [charting-plugins releases page](https://github.com/Adventures-OpenBQ/charting-plugins/releases), which also has the Maps and KLineChart add-ins. It renders inline Vega-Lite and Vega specifications, including layers, facets and transforms. Chart data travels with the card, and the add-in works offline. Until it is installed, the card asks for it. In the web edition, simple Vega-Lite charts use the Plotly conversion.
 
 Highcharts cards use the Plotly conversion for line, area, bar, column and scatter charts. Unsupported Highcharts specifications open in the Raw view.
 
-An `advanced_charting` widget is drawn with TradingView Lightweight Charts
-rather than Plotly: daily candles when OHLC data is supplied, or a close-price
-line when the feed supplies only closes. The chart uses the widget's default
-symbol, with optional volume bars underneath, a *Rendered by TradingView* credit, and the light/dark theme.
+An `advanced_charting` widget is drawn with KLineChart rather than Plotly:
+daily candles when OHLC data is supplied, or a close-price line when the feed
+supplies only closes. The chart uses the widget's default symbol, with optional
+volume bars underneath, and the light/dark theme. Its credit is under **Help → Credits and notices**.
 The mouse wheel scrolls the card rather than zooming the chart.
 
-## TradingView and Live Chart cards
+## Advanced charting and Live Chart cards
 
-Two chart widgets are drawn as candles with volume bars under them, by a
-charting library instead of Plotly. The reference backend's **TradingView Chart**
-(`advanced_charting`) is drawn with TradingView's lightweight-charts library,
-with a *Rendered by TradingView* line, and shows daily candles for its default
-symbol. live-grid's **Live Chart** (`live_chart`) is drawn with KLineChart and
-carries no credit line. It fetches bars for its symbol at its interval, then
+Two chart widgets are drawn as candles with volume bars under them, by
+KLineChart instead of Plotly. Neither card carries a credit line; the library
+is credited under **Help → Credits and notices**. The `advanced_charting`
+widget, which the reference backend titles **TradingView Chart**, shows daily
+candles for its default symbol. The app draws it with the KLineChart library it
+bundles, in both editions, and ships no TradingView library. live-grid's
+**Live Chart** (`live_chart`) is drawn with KLineChart too. The Live Chart fetches bars for its symbol at its interval, then
 extends the newest bar from the live grid's socket as trades arrive. It charts
 the first symbol only, and with no interval, or one it cannot read, it shows
 the fetched bars with a note and stays off the socket.
@@ -126,8 +127,7 @@ newest bar while keeping the zoom. The web edition draws the same chart with
 the KLineChart library it bundles, so it needs no add-in. The card's **Parameters** panel holds the
 add-in's settings (volume pane; candle, border, wick and volume colours), saved
 with the card and applied to the running chart at once. Without the add-in the
-card says how to install it and fetches nothing. The web edition draws with
-lightweight-charts.
+card says how to install it and fetches nothing.
 
 ## Zoom, pan and reset
 

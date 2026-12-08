@@ -2,49 +2,52 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DeepPartial, IndicatorTemplate, KLineData, Period, Styles } from "klinecharts";
 import { CARD_BG, GRID, TEXT } from "./chartShapes";
-import type { CandleChartHandle } from "./lwChart";
+import type { CandleChartHandle, CandleChartOptions } from "./candleChart";
 import type { CandleColors } from "./types";
 import type { UdfBar } from "./udf";
 
 /**
- * The web edition's Live Chart: candles and volume on KLineChart (Apache-2.0,
- * pinned at exactly 10.1.1, the version the bdobb-kline-charts add-in builds
- * with), behind the CandleChartHandle the Lightweight Charts module returns.
+ * The one module that touches KLineChart (Apache-2.0, pinned at exactly
+ * 10.1.1, the version the bdobb-kline-charts add-in builds with): candles and
+ * volume behind a CandleChartHandle. It draws the `advanced_charting` card in
+ * both editions and the web edition's Live Chart (user rulings 2026-12-07 and
+ * 2026-12-08: every chart that is not a Plotly figure is KLineChart).
  *
  * Browser mode has no plugin host, so it cannot load the add-in the native app
- * draws with. This module is that add-in's chart (charting-plugins
- * kline-charts/src/chart.ts at 2f27716, add-in 0.3.1), so both editions draw
- * the Live Chart alike (user ruling 2026-12-07). Keep the two in step.
+ * draws the Live Chart with. This module is that add-in's chart
+ * (charting-plugins kline-charts/src/chart.ts at 2f27716, add-in 0.3.1), so
+ * both editions draw the Live Chart alike. Keep the two in step; `closeOnly`
+ * is this module's own, for the `advanced_charting` card.
  *
  * The library is loaded with a dynamic import() inside the mount, so it is its
- * own chunk and arrives the first time a Live Chart renders in a browser.
+ * own chunk and arrives the first time one of these cards renders.
  *
- * Only what the Live Chart asks for is supported: candles, a volume pane, the
- * theme and the interval. KLineChart's licence asks for no on-chart credit;
- * its notice is in THIRD_PARTY_NOTICES.md and Help > Credits.
+ * Only what the cards ask for is supported: candles (or a line of closes), a
+ * volume pane, the theme and the interval. KLineChart's licence asks for no
+ * on-chart credit; its notice is in THIRD_PARTY_NOTICES.md and Help > Credits.
  */
 export type Palette = { background: string; text: string; grid: string };
 
 /** The shared handle, whose re-theme also takes card colours other than the app's. */
 export type KlineChartHandle = Omit<CandleChartHandle, "applyTheme"> & { applyTheme(theme: "dark" | "light", palette?: Palette): void };
 
-export type KlineCandleOptions = {
-  theme: "dark" | "light";
-  colors: CandleColors;
-  showVolume: boolean;
-  /** The bar width. Under a day, the axis shows the reader's clock; left out (or a day or more), UTC dates. */
-  barSeconds?: number | null;
+/** `barSeconds` under a day: the axis shows the reader's clock; left out (or a day or more), UTC dates. */
+export type KlineCandleOptions = CandleChartOptions & {
   /** The legend's title; the card's symbol. */
   symbol?: string;
   /** Card colours other than the app's for the theme. */
   palette?: Palette;
+  /** A line of closes instead of candles, for a feed that sends no open, high or low. */
+  closeOnly?: boolean;
 };
 
 export const defaultPalette = (t: "dark" | "light"): Palette => ({ background: CARD_BG[t], text: TEXT[t], grid: GRID[t] });
 
-/** Lightweight Charts' own candle colours, so both engines look alike. */
+/** The candle colours for a widget that names none. */
 const UP = "#26a69a";
 const DOWN = "#ef5350";
+/** The close-only line. */
+const LINE = "#4d9de0";
 export const VOLUME_INDICATOR = "BDOBB_LIVE_VOLUME";
 const VOLUME_PANE = "volume";
 
@@ -96,28 +99,35 @@ function period(barSeconds: number | null | undefined): Period {
   return { type: "second", span: barSeconds };
 }
 
-function toKline(b: UdfBar): KLineData {
+function toKline(b: UdfBar, previousClose?: number): KLineData {
   const ohlc = typeof b.open === "number" && typeof b.high === "number" && typeof b.low === "number";
-  // A bar without OHLC still has a close and a volume: a flat candle keeps both.
+  // A bar without OHLC still has a close and a volume: a flat candle keeps
+  // both. In a close-only series its open is the close before it, which
+  // nothing draws or prints: it only colours the volume bar by the day's move.
   return ohlc
     ? { timestamp: b.time * 1000, open: b.open!, high: b.high!, low: b.low!, close: b.close, volume: b.volume }
-    : { timestamp: b.time * 1000, open: b.close, high: b.close, low: b.close, close: b.close, volume: b.volume };
+    : { timestamp: b.time * 1000, open: previousClose ?? b.close, high: b.close, low: b.close, close: b.close, volume: b.volume };
 }
 
-function themed({ text, grid }: Palette, colors: CandleColors): DeepPartial<Styles> {
+/** A close-only chart's legend: the library's own, without the open, high and low the feed never sent. */
+const CLOSE_LEGEND = [{ title: "time", value: "{time}" }, { title: "close", value: "{close}" }, { title: "volume", value: "{volume}" }];
+
+function themed({ text, grid }: Palette, colors: CandleColors, closeOnly = false): DeepPartial<Styles> {
   const up = colors.upColor ?? UP;
   const down = colors.downColor ?? DOWN;
   const axis = { axisLine: { color: grid }, tickLine: { color: grid }, tickText: { color: text } };
   return {
     grid: { horizontal: { color: grid }, vertical: { color: grid } },
     candle: {
+      // The library's area type is its line of closes; no fill under it, and no pulsing point on the newest close.
+      ...(closeOnly ? { type: "area" as const, area: { lineColor: LINE, lineSize: 2, value: "close", backgroundColor: "transparent", point: { show: false } } } : {}),
       bar: {
         compareRule: "current_open",
         upColor: up, downColor: down, noChangeColor: up,
         upBorderColor: colors.borderUpColor ?? up, downBorderColor: colors.borderDownColor ?? down, noChangeBorderColor: colors.borderUpColor ?? up,
         upWickColor: colors.wickUpColor ?? up, downWickColor: colors.wickDownColor ?? down, noChangeWickColor: colors.wickUpColor ?? up,
       },
-      tooltip: { title: { color: text, template: "{ticker}" }, legend: { color: text } },
+      tooltip: { title: { color: text, template: "{ticker}" }, legend: { color: text, ...(closeOnly ? { template: CLOSE_LEGEND } : {}) } },
     },
     indicator: { tooltip: { title: { color: text }, legend: { color: text } } },
     xAxis: axis,
@@ -126,7 +136,7 @@ function themed({ text, grid }: Palette, colors: CandleColors): DeepPartial<Styl
   };
 }
 
-export async function mountKlineCandleChart(el: HTMLElement, { theme, colors, showVolume, barSeconds, symbol = "", palette }: KlineCandleOptions): Promise<KlineChartHandle> {
+export async function mountKlineCandleChart(el: HTMLElement, { theme, colors, showVolume, barSeconds, symbol = "", palette, closeOnly = false }: KlineCandleOptions): Promise<KlineChartHandle> {
   const { dispose: disposeChart, init, registerIndicator } = await import("klinecharts");
   if (!registered) {
     registerIndicator(volumeIndicator);
@@ -150,12 +160,12 @@ export async function mountKlineCandleChart(el: HTMLElement, { theme, colors, sh
   // The library's container is overflow:hidden with overscroll-behavior:none,
   // which stops a wheel the library never saw from scrolling the dashboard.
   for (const child of host.children) if (child instanceof HTMLElement && child.style.overscrollBehavior === "none") child.style.overscrollBehavior = "auto";
-  chart.setStyles(themed(first, colors));
+  chart.setStyles(themed(first, colors, closeOnly));
   // Intraday bars are read in the reader's own clock (the library's default
   // zone); daily bars are UTC dates, as the live grid writes them.
   const intraday = barSeconds != null && barSeconds < 86400;
   if (!intraday) chart.setTimezone("UTC");
-  // As Lightweight Charts: the widget's volume colours, else its candle defaults.
+  // The widget's volume colours, else the candle defaults.
   const volumeColors: VolumeColors = { up: colors.volumeUpColor ?? UP, down: colors.volumeDownColor ?? DOWN };
   if (showVolume) chart.createIndicator({ name: VOLUME_INDICATOR, paneId: VOLUME_PANE, extendData: volumeColors });
 
@@ -172,11 +182,11 @@ export async function mountKlineCandleChart(el: HTMLElement, { theme, colors, sh
 
   return {
     setBars(next) {
-      bars = next.map(toKline);
+      bars = closeOnly ? next.map((b, i) => toKline(b, next[i - 1]?.close)) : next.map((b) => toKline(b));
       chart.resetData();
       if (!fitted && bars.length > 0) {
-        // Lightweight Charts' fitContent, within the library's spacing limits:
-        // never wider than the current spacing, never under one pixel a bar.
+        // Fit the whole series, within the library's spacing limits: never
+        // wider than the current spacing, never under one pixel a bar.
         const width = chart.getSize()?.width ?? el.clientWidth;
         chart.setBarSpace(Math.max(1, Math.min(chart.getBarSpace().bar, Math.floor(width / bars.length))));
         chart.scrollToRealTime();
@@ -193,7 +203,7 @@ export async function mountKlineCandleChart(el: HTMLElement, { theme, colors, sh
     applyTheme(t, p) {
       const next = p ?? defaultPalette(t);
       paint(next);
-      chart.setStyles(themed(next, colors));
+      chart.setStyles(themed(next, colors, closeOnly));
     },
     dispose() {
       el.removeEventListener("wheel", keepWheel, { capture: true });

@@ -5,7 +5,7 @@ A `live_chart` widget opts in with `extra_metadata.chart_stream_v1: true` and
 Without that explicit boolean the existing `/series` seed and quote folding
 remain unchanged. With it the renderer uses only the new snapshot/change wire:
 server candles replace complete OHLCV values, including historical buckets.
-The lightweight-charts adapter uses `setBars` for supported historical redraws;
+The chart handle uses `setBars` for supported historical redraws;
 its first-fit-only behavior preserves pan and zoom on subsequent redraws.
 
 The UI currently draws candle views. The model also handles raw tick identities

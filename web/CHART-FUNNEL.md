@@ -1,6 +1,6 @@
 # v10 Live Chart on Vercel through Tailscale Funnel
 
-The browser draws the existing lightweight-charts chart. Its accepted-data
+The browser draws the existing Live Chart (KLineChart). Its accepted-data
 WebSocket connects directly to the authenticated v10 gateway over Funnel:
 
 ```

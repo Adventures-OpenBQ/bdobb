@@ -77,7 +77,7 @@ describe("mountKlineCandleChart", () => {
     expect(styles.grid.horizontal.color).toBe(GRID.dark);
     expect(styles.xAxis.tickText.color).toBe(TEXT.dark);
     expect(styles.yAxis.axisLine.color).toBe(GRID.dark);
-    // Lightweight Charts' own candle colours, so both engines look alike.
+    // The candle colours for a widget that names none.
     expect(styles.candle.bar).toMatchObject({ upColor: "#26a69a", downColor: "#ef5350", compareRule: "current_open" });
     expect(chart.setPeriod).toHaveBeenCalledWith({ type: "minute", span: 1 });
     expect(chart.createIndicator).toHaveBeenCalledWith({ name: VOLUME_INDICATOR, paneId: "volume", extendData: { up: "#26a69a", down: "#ef5350" } });
@@ -133,6 +133,28 @@ describe("mountKlineCandleChart", () => {
     const h = await mountKlineCandleChart(document.createElement("div"), { theme: "dark", colors: {}, showVolume: true, barSeconds: 60 });
     h.setBars([{ time: 60, close: 5, volume: 7 }]);
     expect(fake.list).toEqual([{ timestamp: 60000, open: 5, high: 5, low: 5, close: 5, volume: 7 }]);
+  });
+
+  it("draws candles, with the library's own legend, unless asked for closes only", async () => {
+    await mountKlineCandleChart(document.createElement("div"), { theme: "dark", colors: {}, showVolume: true });
+    const styles = chart.setStyles.mock.calls.at(-1)![0];
+    expect(styles.candle.type).toBeUndefined();
+    expect(styles.candle.tooltip.legend.template).toBeUndefined();
+  });
+
+  it("draws a close-only series as a line of closes, with volume coloured by the move from the close before", async () => {
+    const h = await mountKlineCandleChart(document.createElement("div"), { theme: "dark", colors: {}, showVolume: true, closeOnly: true });
+    const styles = chart.setStyles.mock.calls.at(-1)![0];
+    expect(styles.candle.type).toBe("area");
+    expect(styles.candle.area).toMatchObject({ value: "close", backgroundColor: "transparent", point: { show: false } });
+    // The legend names what the feed sent: no open, high or low.
+    expect(styles.candle.tooltip.legend.template.map((l: { title: string }) => l.title)).toEqual(["time", "close", "volume"]);
+    h.setBars([{ time: 86400, close: 5, volume: 7 }, { time: 172800, close: 4, volume: 9 }, { time: 259200, close: 6, volume: 1 }]);
+    expect(fake.list.map((b) => [b.open, b.high, b.low, b.close])).toEqual([[5, 5, 5, 5], [5, 4, 4, 4], [4, 6, 6, 6]]);
+    expect((volumeIndicator.calc(fake.list as never, {} as never) as { up: boolean }[]).map((r) => r.up)).toEqual([true, false, true]);
+    // A re-theme keeps the line.
+    h.applyTheme("light");
+    expect(chart.setStyles.mock.calls.at(-1)![0].candle.type).toBe("area");
   });
 
   it("updates the newest bar in place and appends a later one", async () => {

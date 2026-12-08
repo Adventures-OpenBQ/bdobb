@@ -12,7 +12,7 @@ import { logOnce } from "../../lib/logger";
 import { mountLiveChart } from "../../lib/mountLiveChart";
 import { KLINE_MISSING_MESSAGE, useLiveChartEngine } from "../../lib/liveChartEngine";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
-import type { CandleChartHandle } from "../../lib/lwChart";
+import type { CandleChartHandle } from "../../lib/candleChart";
 import { useAddInConfig } from "../../hooks/useAddInConfig";
 import type { BackendConfig, WidgetDef } from "../../lib/types";
 import type { UdfBar } from "../../lib/udf";
@@ -28,7 +28,7 @@ import { frameRows } from "./LiveGridRenderer";
  * KLineChart's licence asks for no on-chart credit, so the card shows none;
  * the credit is in Help > Credits.
  *
- * The seed: this renderer owns its request, like the TradingView card and
+ * The seed: this renderer owns its request, like the advanced chart card and
  * the live grid (fetchesData is false for the type), because the card's own
  * GET would send the whole `symbol` param and `/series` charts one symbol.
  * Only the FIRST symbol in the param is charted, and the card says so.
@@ -117,7 +117,7 @@ function LegacyLiveChartRenderer({
   const [ticked, setTicked] = useState(false);
   /** Socket opens on this mount; every one after the first re-seeds (review F1). */
   const opens = useRef(0);
-  /** Created in this theme; a flip re-themes the live chart instead (TradingViewRenderer's rule). */
+  /** Created in this theme; a flip re-themes the live chart instead (AdvancedChartRenderer's rule). */
   const themeRef = useRef(theme);
 
   // At most once a second, as the live grid reports it: the card re-renders on each.
@@ -172,7 +172,7 @@ function LegacyLiveChartRenderer({
       } catch (err) {
         if (signal.aborted) return;
         const message = err instanceof Error ? err.message : String(err);
-        // A Refresh that fails with bars on screen keeps them (the TradingView rule).
+        // A Refresh that fails with bars on screen keeps them (the advanced chart card's rule).
         if (hasBars.current) void logOnce(`live-chart-refetch:${widget.id}`, `Live Chart ${symbol}: refetch failed, keeping the last bars: ${message}`);
         else setError(message);
       }
@@ -191,7 +191,7 @@ function LegacyLiveChartRenderer({
   }, [chart, theme]);
   useAddInConfig(chart, config, configRef);
 
-  // TradingViewRenderer's mount: on the plot element itself, disposed with it,
+  // AdvancedChartRenderer's mount: on the plot element itself, disposed with it,
   // and a library chunk that lands after the card has gone is removed at once.
   useEffect(() => {
     if (!plotEl) return;
@@ -316,9 +316,9 @@ function LegacyLiveChartRenderer({
       : "",
   ].filter((s) => s !== "").join(" ");
   return (
-    <div className="tv-chart" data-status={status}>
+    <div className="candle-chart" data-status={status}>
       {note !== "" ? <p className="live-chart-note">{note}</p> : null}
-      <div className="tv-chart-plot" ref={setPlotEl} data-symbol={symbol} data-testid="live-chart-plot" />
+      <div className="candle-chart-plot" ref={setPlotEl} data-symbol={symbol} data-testid="live-chart-plot" />
     </div>
   );
 }

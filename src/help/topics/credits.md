@@ -11,29 +11,26 @@ checked on every release by `node scripts/third-party-notices.mjs --check`.
 The pieces below ask to be named where you can see them, or are too large a
 part of the app to leave out.
 
-## Lightweight Charts™ by TradingView
-
-The **TradingView** chart card (OpenBB's `advanced_charting` widget) is drawn
-with **TradingView Lightweight Charts™**, Copyright (c) TradingView, Inc.,
-<https://www.tradingview.com/>, licensed under the Apache License 2.0. Every
-chart it draws carries the visible credit *Rendered by TradingView*, linked to
-<https://www.tradingview.com/lightweight-charts/>, as that library's licence
-asks. The app does not offer a way to hide it.
-
 ## KLineChart
 
-**Live Chart** cards (live-grid's `live_chart`) are drawn with **KLineChart**,
-Copyright (c) 2019 lihu, <https://klinecharts.com/>, licensed under the Apache
-License 2.0. KLineChart contains code derived from Lightweight Charts, so its
-notice also carries TradingView's copyright. Its licence asks for no credit on
-the chart, so the cards show none; this section and the notices are its credit.
+**Live Chart** cards (live-grid's `live_chart`) and the `advanced_charting`
+card (the one the reference backend titles "TradingView Chart") are drawn with
+**KLineChart**, Copyright (c) 2019 lihu, <https://klinecharts.com/>, licensed
+under the Apache License 2.0. Its licence asks for no credit on the chart, so
+the cards show none; this section and the notices are its credit.
+
+BDOBB ships no TradingView library. KLineChart's own notice names code derived
+from TradingView Lightweight Charts, Copyright (c) 2019 TradingView, Inc.,
+<https://www.tradingview.com>; that notice is reproduced in
+`THIRD_PARTY_NOTICES.md`.
 
 In the native app, Live Chart and Day Chart cards are drawn by the
 **KLineChart add-in** (`bdobb-kline-charts`, from charting-plugins). The add-in
 is installed separately from **Plugins**, and its `THIRD_PARTY_NOTICES.txt`
 travels inside it. The web edition has no add-ins: it draws Live Chart cards
 with the KLineChart library the app bundles, which is listed in the app's own
-third-party notices.
+third-party notices. The `advanced_charting` card is drawn with that bundled
+library in both editions and needs no add-in.
 
 ## "Pivot" by Matt Garbarino
 
@@ -93,7 +90,7 @@ BDOBB can connect to (see **Connections**). It is a separate project under its
 own licence; none of its code is part of BDOBB.
 
 *Source: BDOBB 6.0.0 `NOTICE`, `THIRD_PARTY_NOTICES.md`, `package.json`,
-`src-tauri/Cargo.toml` and `src/components/renderers/TradingViewRenderer.tsx`.*
+`src-tauri/Cargo.toml` and `src/components/renderers/AdvancedChartRenderer.tsx`.*
 
 ---
 

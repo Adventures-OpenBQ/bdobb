@@ -9,7 +9,7 @@ import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import type { SocketStatus } from '../../hooks/useReconnectingSocket';
 import type { BackendConfig, WidgetDef } from '../../lib/types';
 import { mountLiveChart } from "../../lib/mountLiveChart";
-import type { CandleChartHandle } from '../../lib/lwChart';
+import type { CandleChartHandle } from '../../lib/candleChart';
 import { useAddInConfig } from '../../hooks/useAddInConfig';
 import type { ResolvedPluginWidget } from '../../lib/plugins/manifest';
 import { intervalSeconds } from '../../lib/liveChart';
@@ -49,7 +49,7 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
     let disposed=false;
     let handle:CandleChartHandle|undefined;
     const controller = new AbortController();
-    void mountLiveChart(element,{theme:themeRef.current,colors:{},showVolume:true,wickWidth:2,barSeconds:intervalSeconds(interval)},symbol,controller.signal,()=>setError("chart library failed to load"),addIn,configRef.current).then(h=>{
+    void mountLiveChart(element,{theme:themeRef.current,colors:{},showVolume:true,barSeconds:intervalSeconds(interval)},symbol,controller.signal,()=>setError("chart library failed to load"),addIn,configRef.current).then(h=>{
       if (disposed) {h.dispose();return;} handle=h;mounted.current=h;setChart(h);
     }).catch(()=>{if(!disposed)setError('chart library failed to load');});
     return ()=>{disposed=true;mounted.current=null;controller.abort();handle?.dispose();setChart(null);};
@@ -65,9 +65,9 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
   if (!bounds.ok) return <p role="alert">{bounds.message}</p>;
   if (!symbol) return <p className="empty-state">Choose a symbol to chart.</p>;
   if (error) return <ErrorState message={error} onRetry={()=>setError(null)} />;
-  return <div className="tv-chart" data-status={status}>
+  return <div className="candle-chart" data-status={status}>
     {closed.mode==='closed'||closed.mode==='checking'?null:!state.cursor && bars.length===0 ? <p className="live-chart-note">Loading…</p> : state.items.length===0 && bars.length===0 ? <p className="live-chart-note">No bars for {symbol} yet.</p> : bars.length===0 ? <p className="live-chart-note">No plottable bars for {symbol} yet.</p> : omitted > 0 ? <p className="live-chart-note">{omitted} {omitted===1 ? "candle has" : "candles have"} missing prices or volume and {omitted===1 ? "is" : "are"} not plotted.</p> : null}
-    <div className="tv-chart-plot" ref={setElement} data-testid="live-chart-plot" />
+    <div className="candle-chart-plot" ref={setElement} data-testid="live-chart-plot" />
     {closed.mode==='checking'?<p className="live-chart-note" role="status">Loading latest trading session…</p>:closed.mode==='closed'?<p className="live-chart-note" role="status">{symbol} · {closed.date} · {closed.stale?'Last confirmed closed session':'Market closed'} · EODHD historical session · {bars.length} candles{closed.partial?' · partial history':''}{closed.error?` · ${closed.error}`:''}</p>:closed.mode==='error'?<p className="live-chart-note" role="status">{closed.error}</p>:null}
     {closed.mode==='stream' && closed.bars.length>0?<p className="live-chart-note" role="status">{symbol} · {closed.date} UTC · {closed.source?.replace('eodhd','EODHD').replace('kdb ticks','recorded ticks').replace('coinbase','Coinbase backfill').split('+').join(' + ')} + live · {bars.length} candles{closed.partial?' · partial history':''}{closed.stale?' · history refresh unavailable':''}</p>:null}
   </div>;

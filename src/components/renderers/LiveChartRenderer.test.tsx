@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// jsdom has no canvas, so the web edition's chart (klineChart) is mocked, as lwChart is in TradingViewRenderer.test.
+// jsdom has no canvas, so the web edition's chart (klineChart) is mocked, as it is in AdvancedChartRenderer.test.
 const handle = { setBars: vi.fn(), updateBar: vi.fn(), applyTheme: vi.fn(), dispose: vi.fn() };
 const mountCandleChart = vi.fn(async (_el: HTMLElement, _opts: unknown) => handle);
 vi.mock("../../lib/klineChart", () => ({
@@ -593,8 +593,8 @@ it("keeps candle and volume updates while the bundled drawing surface starts", a
 });
 
 // charting-plugins (2026-12-06): the native Live Chart draws only with the
-// installed add-in that handles live_chart (KLineChart); the web edition keeps
-// Lightweight Charts.
+// installed add-in that handles live_chart (KLineChart); the web edition draws
+// with the KLineChart library the app bundles.
 describe("Live Chart add-in", () => {
   const klinePlugin: InstalledPlugin = {
     id: "bdobb-kline-charts", version: "0.2.0", name: "KLineChart Live Chart", description: "", entry: { module: "entry.js", styles: ["entry.css"] },

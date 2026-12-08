@@ -3,7 +3,7 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { KLINE_MISSING_MESSAGE } from "./liveChartEngine";
 import { mountKlineCandleChart } from "./klineChart";
-import type { CandleChartHandle, mountCandleChart } from "./lwChart";
+import type { CandleChartHandle, CandleChartOptions } from "./candleChart";
 import { nextPaint } from "./liveChartPaint";
 import type { UdfBar } from "./udf";
 import { FRAME_SANDBOX, pluginFrameSrc } from "./plugins/frame";
@@ -11,8 +11,6 @@ import { startPluginHost } from "./plugins/host";
 import type { ResolvedPluginWidget } from "./plugins/manifest";
 import { loadBundle } from "./plugins/packages";
 import { CommandError } from "./plugins/protocol";
-
-type CandleChartOptions = Parameters<typeof mountCandleChart>[1];
 
 /**
  * The installed add-in that draws the Live Chart (bdobb-kline-charts, from

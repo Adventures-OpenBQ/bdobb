@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect } from "react";
-import type { CandleChartHandle } from "../lib/lwChart";
+import type { CandleChartHandle } from "../lib/candleChart";
 
 /**
  * The card's add-in settings, applied to a running chart in place: the
