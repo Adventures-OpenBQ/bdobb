@@ -4,28 +4,24 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// jsdom has no canvas, so lwChart is mocked, as plotly is for ChartRenderer.
+// jsdom has no canvas, so klineChart is mocked, as plotly is for ChartRenderer.
 // What carries logic here is what the renderer asks for and hands over.
 const handle = { setBars: vi.fn(), applyTheme: vi.fn(), dispose: vi.fn() };
 const mountCandleChart = vi.fn(async (_el: HTMLElement, _opts: unknown) => handle);
-vi.mock("../../lib/lwChart", () => ({
-  mountCandleChart: (el: HTMLElement, opts: unknown) => mountCandleChart(el, opts),
-  TRADINGVIEW_CREDIT_URL: "https://www.tradingview.com/lightweight-charts/",
-  TRADINGVIEW_CREDIT_LABEL: "Rendered by TradingView",
+vi.mock("../../lib/klineChart", () => ({
+  mountKlineCandleChart: (el: HTMLElement, opts: unknown) => mountCandleChart(el, opts),
 }));
 vi.mock("../../lib/dataClient", async (orig) => ({
   ...(await orig<typeof import("../../lib/dataClient")>()),
   fetchWidgetData: vi.fn(),
 }));
-const openUrl = vi.fn((_url: string) => Promise.resolve());
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: (url: string) => openUrl(url) }));
 const logOnce = vi.fn((_key: string, _message: string) => Promise.resolve());
 vi.mock("../../lib/logger", () => ({
   logOnce: (k: string, m: string) => logOnce(k, m),
   logError: () => Promise.resolve(),
 }));
 
-import { TradingViewRenderer } from "./TradingViewRenderer";
+import { AdvancedChartRenderer } from "./AdvancedChartRenderer";
 import { fetchWidgetData } from "../../lib/dataClient";
 import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
 import type { BackendConfig, UdfChartSpec, WidgetDef } from "../../lib/types";
@@ -44,7 +40,7 @@ const ok = { s: "ok", t: [10], o: [1], h: [2], l: [0.5], c: [1.5], v: [100] };
 const bar = { time: 10, open: 1, high: 2, low: 0.5, close: 1.5, volume: 100 };
 
 function show(over: Partial<UdfChartSpec> = {}, refreshKey = 0) {
-  return render(<TradingViewRenderer widget={widget} backend={backend} spec={{ ...spec, ...over }} refreshKey={refreshKey} />);
+  return render(<AdvancedChartRenderer widget={widget} backend={backend} spec={{ ...spec, ...over }} refreshKey={refreshKey} />);
 }
 
 beforeEach(() => {
@@ -55,7 +51,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("TradingViewRenderer", () => {
+describe("AdvancedChartRenderer", () => {
   it("cancels an in-flight chart history read on unmount", async () => {
     fetchMock.mockReturnValueOnce(new Promise(() => {}));
     const view = show();
@@ -81,7 +77,7 @@ describe("TradingViewRenderer", () => {
     fetchMock.mockResolvedValue(ok);
     show();
     await waitFor(() => expect(handle.setBars).toHaveBeenCalledWith([bar]));
-    expect(mountCandleChart.mock.calls[0][1]).toEqual({ theme: "dark", colors: { upColor: "#0a0" }, showVolume: true });
+    expect(mountCandleChart.mock.calls[0][1]).toEqual({ theme: "dark", colors: { upColor: "#0a0" }, showVolume: true, symbol: "AAPL" });
   });
 
   it("selects line rendering for actual close-only data and names the missing OHLC", async () => {
@@ -148,7 +144,7 @@ describe("TradingViewRenderer", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByTestId("tv-chart-plot")).toBeInTheDocument();
+    expect(screen.getByTestId("advanced-chart-plot")).toBeInTheDocument();
     expect(logOnce).toHaveBeenCalledTimes(1);
   });
 
@@ -156,9 +152,9 @@ describe("TradingViewRenderer", () => {
     fetchMock.mockResolvedValue(ok);
     // The SAME spec object both times: a new one would refetch on its own and
     // hide whether refreshKey does.
-    const view = render(<TradingViewRenderer widget={widget} backend={backend} spec={spec} refreshKey={0} />);
+    const view = render(<AdvancedChartRenderer widget={widget} backend={backend} spec={spec} refreshKey={0} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    view.rerender(<TradingViewRenderer widget={widget} backend={backend} spec={spec} refreshKey={1} />);
+    view.rerender(<AdvancedChartRenderer widget={widget} backend={backend} spec={spec} refreshKey={1} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
@@ -187,29 +183,14 @@ describe("TradingViewRenderer", () => {
     mountCandleChart.mockRejectedValueOnce(new Error("Failed to fetch dynamically imported module"));
     show();
     expect(await screen.findByText("chart library failed to load")).toBeInTheDocument();
-    expect(logOnce).toHaveBeenCalledWith("lightweight-charts-load", expect.stringContaining("Failed to fetch"));
+    expect(logOnce).toHaveBeenCalledWith("klinecharts-load", expect.stringContaining("Failed to fetch"));
   });
 
-  it("credits TradingView with a link opened through the opener, not the webview", async () => {
+  it("shows no credit line and no link out of the app", async () => {
     fetchMock.mockResolvedValue(ok);
     show();
-    const link = await screen.findByRole("link", { name: "Rendered by TradingView" });
-    expect(link).toHaveAttribute("href", "https://www.tradingview.com/lightweight-charts/");
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    link.dispatchEvent(click);
-    expect(click.defaultPrevented).toBe(true);
-    expect(openUrl).toHaveBeenCalledWith("https://www.tradingview.com/lightweight-charts/");
-  });
-
-  it("falls back to window.open when the opener rejects", async () => {
-    fetchMock.mockResolvedValue(ok);
-    openUrl.mockRejectedValueOnce(new Error("no opener"));
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
-    show();
-    fireEvent.click(await screen.findByRole("link", { name: "Rendered by TradingView" }));
-    await waitFor(() =>
-      expect(open).toHaveBeenCalledWith("https://www.tradingview.com/lightweight-charts/", "_blank", "noopener,noreferrer"),
-    );
-    open.mockRestore();
+    await waitFor(() => expect(handle.setBars).toHaveBeenCalled());
+    expect(screen.queryByText(/Rendered by/)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

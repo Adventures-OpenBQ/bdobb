@@ -63,9 +63,9 @@ importers:
       fflate:
         specifier: 0.8.3
         version: 0.8.3
-      lightweight-charts:
-        specifier: 5.0.8
-        version: 5.0.8
+      klinecharts:
+        specifier: 10.1.1
+        version: 10.1.1
       pdfjs-dist:
         specifier: 5.7.284
         version: 5.7.284
@@ -2266,9 +2266,6 @@ packages:
     resolution: {integrity: sha512-HuC1qF9iTnHDnML9YZAdCDQwT0yKl/U55K4XSUXqGAA2GLoafFgWRqdAbhWJxXaYD4pyoVxAJ8wH670jMpI9DQ==}
     engines: {node: '>=0.4.0'}
 
-  fancy-canvas@2.1.0:
-    resolution: {integrity: sha512-nifxXJ95JNLFR2NgRV4/MxVP45G9909wJTEKz5fg/TZS20JJZA6hfgRVh/bC9bwl2zBtBNcYPjiBE4njQHVBwQ==}
-
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
@@ -2821,6 +2818,9 @@ packages:
     resolution: {integrity: sha512-dcS1ul+9tmeD95T+x28/ehLgd9mENa3LsvDTtzm3vyBEO7RPptvAD+t44WVXaUjTBRcrpFeFlC8WCruUR456hw==}
     engines: {node: '>=0.10.0'}
 
+  klinecharts@10.1.1:
+    resolution: {integrity: sha512-M0vlViOKTFaXfvKW1oOT+ZCt3LbVtIgmgJN6m+c7Fqf3vQdMD4lDtbxjZwAIrbAsU12C134ssBQyjwVx66jZ0g==}
+
   knip@6.45.1:
     resolution: {integrity: sha512-zp3zXKy2cZWiIttdlWU5fisKxVQaLSU6471ej0KGz1GdHdaHxpzTAO/LIyFNc3gU3v1W7LJaqvYumoO3l/u+6A==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2841,9 +2841,6 @@ packages:
     resolution: {integrity: sha512-KNefJloRQIsWncTF2tIcRqQXSQ7bDRYHwVSUhf1lY2P65Rej4WWFnen6L8L+odJQIo1ZNJGVVjK2WzqB9a+B/g==}
     engines: {node: '>=22'}
     hasBin: true
-
-  lightweight-charts@5.0.8:
-    resolution: {integrity: sha512-dNBK5TlNcG78RUnxYRAZP4XpY5bkp3EE0PPjFFPkdIZ8RvnvL2JLgTb1BLh40trHhgJl51b1bCz8678GpnKvIw==}
 
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
@@ -6294,8 +6291,6 @@ snapshots:
       acorn: 7.4.1
       isarray: 2.0.5
 
-  fancy-canvas@2.1.0: {}
-
   fast-deep-equal@3.1.3: {}
 
   fast-equals@4.0.3: {}
@@ -6912,6 +6907,8 @@ snapshots:
 
   kind-of@6.0.3: {}
 
+  klinecharts@10.1.1: {}
+
   knip@6.45.1:
     dependencies:
       formatly: 0.11.4
@@ -6938,10 +6935,6 @@ snapshots:
       type-check: 0.4.0
 
   lib0@1.0.0-rc.22: {}
-
-  lightweight-charts@5.0.8:
-    dependencies:
-      fancy-canvas: 2.1.0
 
   locate-path@6.0.0:
     dependencies:

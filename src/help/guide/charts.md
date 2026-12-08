@@ -5,7 +5,7 @@ tags: [bdobb, help, widgets, charts, plotly]
 
 # Charts
 
-BDOBB draws its charts as Plotly figures inside a card, which is what every `chart` widget in the OpenBB world produces and what a table with a date or category column can be turned into. The one exception is the TradingView chart, described below. A chart that follows another table on the same dashboard is a linked chart; see [[linked-widgets|Linked Widgets]].
+BDOBB draws its charts as Plotly figures inside a card, which is what every `chart` widget in the OpenBB world produces and what a table with a date or category column can be turned into. The one exception is the advanced charting card, described below. A chart that follows another table on the same dashboard is a linked chart; see [[linked-widgets|Linked Widgets]].
 
 There are two ways to get a Plotly chart. A widget whose declared type is `chart` is drawn as a chart, with no detection involved — though **Raw** is still offered in its view dropdown, and choosing it wins. Any *other* card whose rows can be charted — a date column, or a category column with at least one numeric column beside it — also gains a **Chart** entry in the header's view dropdown, beside the card's own kind, **Raw** and, on a table, **Transposed** — decided by the data that actually arrived, so it can appear only after the first load.
 
@@ -34,7 +34,7 @@ The native app opens `chart-vegalite` cards with the Vega add-in (`bdobb-vega`, 
 
 Highcharts cards use the Plotly conversion for line, area, bar, column and scatter charts. Unsupported Highcharts specifications open in the Raw view.
 
-The reference backend's **TradingView Chart** (`advanced_charting`) is drawn with TradingView's open-source lightweight-charts library rather than Plotly: daily candles for the widget's default symbol over the last year when OHLC data is supplied, or a close-price line when only closes are supplied, with optional volume bars in the bottom fifth, in the colours the widget declares. It refreshes on the widget's own update interval and follows the light/dark theme. The mouse wheel over it scrolls the card rather than zooming the chart; drag to pan. A **Rendered by TradingView** line under the chart links to the library's page. Drawing tools, indicators, symbol search and resolution — the features of TradingView's full charting library — are not supported.
+The `advanced_charting` widget, which the reference backend titles **TradingView Chart**, is drawn with the KLineChart library the app bundles rather than Plotly, in both editions and with no add-in: daily candles for the widget's default symbol over the last year when OHLC data is supplied, or a close-price line when only closes are supplied, with optional volume bars in the bottom fifth, in the colours the widget declares. It refreshes on the widget's own update interval and follows the light/dark theme. The mouse wheel over it scrolls the card rather than zooming the chart; drag to pan. The card shows no credit line: KLineChart's licence asks for none on the chart, and its notice is in `THIRD_PARTY_NOTICES.md`. BDOBB ships no TradingView library, so drawing tools, indicators, symbol search and resolution — the features of TradingView's charting library — are not supported.
 
 ## Zoom, pan and reset
 

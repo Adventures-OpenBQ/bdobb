@@ -79,8 +79,7 @@ describe("parseUdfHistory", () => {
     expect(bars.map((b) => b.time)).toEqual([1]);
   });
 
-  // lightweight-charts asserts ascending, unique times and throws from
-  // setData otherwise -- which, with no error boundary, takes the window down.
+  // A chart needs ascending, unique times.
   it("sorts by time and keeps the last bar for a repeated time", () => {
     const bars = parseUdfHistory({ s: "ok", t: [30, 10, 30], o: [1, 2, 3], h: [9, 9, 9], l: [0, 0, 0], c: [1, 1, 7] });
     expect(bars.map((b) => [b.time, b.close])).toEqual([[10, 1], [30, 7]]);
