@@ -1,0 +1,17 @@
+{
+  "upstream_commit": "688f7f230c5afd37ddd6e0e5d0466f8ea3f16f64",
+  "files": [
+    {
+      "path": "openbb_sec/utils/frames.py",
+      "source": "frames.py",
+      "before": "cdba36b0d52f5b57fd28a9dee281fccea85e5fbf056d8f195200cd781f9a70fd",
+      "after": "c74dafde3e4b24ee733dc43c299c0a98c3a6c905a544b804a307ee9e4caadc8e"
+    },
+    {
+      "path": "openbb_sec/models/compare_company_facts.py",
+      "source": "compare_company_facts.py",
+      "before": "b81895ee3584f30ef536c7e6acf8385e848af7351c0b5d06d7d21626c0607989",
+      "after": "f8bf3b4762bfa383cf2519aaff1d34469491a46446de673934ec5cd0dcf07bee"
+    }
+  ]
+}
