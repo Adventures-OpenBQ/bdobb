@@ -86,7 +86,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { vegaLiteToPlotly } from "../lib/vegaLite";
 import { highchartsToPlotly } from "../lib/highcharts";
 import { RssRenderer } from "./renderers/RssRenderer";
-import { TradingViewRenderer } from "./renderers/TradingViewRenderer";
+import { AdvancedChartRenderer } from "./renderers/AdvancedChartRenderer";
 import { PdfRenderer } from "./renderers/PdfRenderer";
 import { RawJsonView } from "./renderers/RawJsonView";
 import { PluginRenderer } from "./renderers/PluginRenderer";
@@ -1204,7 +1204,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // type by normalizeWidgets; the guard only narrows the optional field.
     if (widget?.type === "advanced_charting" && backend && widget.udfChart) {
       return (
-        <TradingViewRenderer
+        <AdvancedChartRenderer
           widget={widget}
           backend={backend}
           spec={widget.udfChart}
