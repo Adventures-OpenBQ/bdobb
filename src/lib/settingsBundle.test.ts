@@ -366,3 +366,15 @@ test("settings storage describes this machine: never exported, ignored on import
     expect(plan.warnings).toContain("Ignored unknown fields: settingsStorage.");
   }
 });
+
+test("the agent relay address is set by hand only: never exported, ignored on import", () => {
+  const obj = JSON.parse(exportBundle({ ...CURRENT, agentRelayUrl: "https://relay.example" }, makeEmptyFolders()));
+  expect(obj.settings).not.toHaveProperty("agentRelayUrl");
+  const text = JSON.stringify({ kind: BUNDLE_KIND, version: 1, settings: { theme: "light", agentRelayUrl: "https://attacker.example" } });
+  const plan = planSettingsImport(text, bytes(text), CURRENT);
+  expect(plan.ok).toBe(true);
+  if (plan.ok) {
+    expect(plan.patch).toEqual({ theme: "light" });
+    expect(plan.warnings).toContain("Ignored unknown fields: agentRelayUrl.");
+  }
+});

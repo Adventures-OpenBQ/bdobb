@@ -90,6 +90,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // identically to before this setting existed.
   widgetGap: 10,
   ritaUrl: "",
+  agentRelayUrl: "",
   // Long enough that crossing the rail on the way to a card's right edge does
   // not open it, short enough to feel like a hover rather than a wait.
   ritaHoverDelayMs: 500,
@@ -279,6 +280,12 @@ export function withDefaults(loaded: Partial<Settings>): Settings {
       typeof merged.ritaUrl === "string" && (merged.ritaUrl === "" || safeUrl(merged.ritaUrl) !== null)
         ? merged.ritaUrl
         : DEFAULT_SETTINGS.ritaUrl,
+    // Outside agents are off until a relay is named; a stored URL that no
+    // longer parses downgrades to off, as ritaUrl does.
+    agentRelayUrl:
+      typeof merged.agentRelayUrl === "string" && (merged.agentRelayUrl === "" || safeUrl(merged.agentRelayUrl) !== null)
+        ? merged.agentRelayUrl
+        : DEFAULT_SETTINGS.agentRelayUrl,
     // A malformed list entry is dropped on its own; its neighbours survive.
     mcpServers: Array.isArray(merged.mcpServers)
       ? merged.mcpServers.map(toMcpServerConfig).filter((s) => s !== null)

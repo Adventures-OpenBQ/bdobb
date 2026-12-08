@@ -3596,3 +3596,7 @@ body {
   width: 100%;
   white-space: normal;
 }
+/* An outside agent asking to be let in: the Undo bar's row, with emphasis. */
+.agent-access-prompt {
+  border-left: 3px solid var(--accent, var(--border));
+}

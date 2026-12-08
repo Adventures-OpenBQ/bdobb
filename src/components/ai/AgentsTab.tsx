@@ -12,6 +12,7 @@ import { Switch } from "../dialogs/SettingsDialog";
 import { PreferencePill } from "../services/PreferencePill";
 import { ServiceCard } from "../services/ServiceCard";
 import { ServiceStatus } from "../services/ServiceStatus";
+import { OutsideAgents } from "./OutsideAgents";
 
 const MODEL_NOTE =
   "Rita advertises the models its host could serve, not the ones it can reach right now, " +
@@ -259,6 +260,8 @@ export function AgentsTab() {
         </div>
         <Switch label="Context sharing" checked={contextSharing} onChange={(c) => stage({ contextSharing: c })} />
       </div>
+
+      <OutsideAgents />
     </>
   );
 }
