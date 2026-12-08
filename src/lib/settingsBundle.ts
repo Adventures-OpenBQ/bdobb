@@ -95,10 +95,13 @@ export const BUNDLE_SETTINGS_KEYS = [
  * agentPromptSuggestions is deliberately excluded too: it is client
  * presentation only (it gates whether chatStore keeps a suggestions event),
  * never sent in a request and not part of the exchangeable file a restore has
- * to bring back. */
+ * to bring back.
+ * agentRelayUrl is excluded as well: it opens this app's tools to outside
+ * agents, so a file someone hands the user must not be able to turn it on or
+ * point it somewhere else. It is set by hand in the AI Library, here only. */
 type UnlistedSettingsKey = Exclude<
   keyof Settings,
-  (typeof BUNDLE_SETTINGS_KEYS)[number] | "dashboardOrder" | "workspaceOrder" | "agentPromptSuggestions" | "settingsStorage"
+  (typeof BUNDLE_SETTINGS_KEYS)[number] | "dashboardOrder" | "workspaceOrder" | "agentPromptSuggestions" | "settingsStorage" | "agentRelayUrl"
 >;
 const _allKeysListed: UnlistedSettingsKey extends never ? true : never = true;
 void _allKeysListed;
