@@ -19,7 +19,6 @@
         "scripts/pivot-qualification/**/*.{ts,mjs}",
         "scripts/sort-reuse-benchmark/*.mjs",
         "scripts/applymodel-profile/**/*.{ts,mjs}",
-        "plugins/vega/render.mjs",
         "web/browser-smoke.mjs"
       ],
       "ignore": [
@@ -40,16 +39,6 @@
         "profile-artifact",
         "stock-artifact",
         "before-artifact"
-      ]
-    },
-    "plugins/maps": {
-      "entry": [
-        "src/render.ts",
-        "test/*.test.ts"
-      ],
-      "ignoreDependencies": [
-        "sane-topojson",
-        "us-atlas"
       ]
     }
   }
