@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve,sep } from 'node:path';
+import { join, resolve,sep,dirname } from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 const runner = resolve('scripts/test-runner.mjs');
@@ -51,7 +51,7 @@ test('refuses reuse of an evidence directory before launching anything',t=>{
 
 // These are real filesystem controls, not mocks of the removal operations.
 import { symlinkSync,chmodSync } from 'node:fs';
-import { closeStorage,nativeIdentity,freeBytes } from './test-storage.mjs';
+import { closeStorage,nativeIdentity,freeBytes,nativeBusy } from './test-storage.mjs';
 function contextFixture(t) {
   const f=fixture(t);mkdirSync(f.evidence);
   const owned=join(f.root,'owned');mkdirSync(owned);const scratch=join(owned,'scratch');mkdirSync(scratch);
@@ -190,4 +190,27 @@ test('Windows Git root identity accepts casing but refuses a nested source',{ski
  assert.match(identity.head,/^[0-9a-f]{40}$/);
  const nested=join(f.root,'nested');mkdirSync(nested);
  assert.throws(()=>nativeIdentity(nested),/exact Git root/);
+});
+
+test('protected filesystem aliases prevent every deletion',t=>{
+ const {context}=contextFixture(t);const file=join(context.scratch,'qualified-fixture.exe');writeFileSync(file,'qualified fixture');
+ const alias=[realpathSync.native(file),file.toUpperCase()].find(p=>p!==file&&existsSync(p));
+ if(!alias){t.skip('Actual filesystem supplies no differing native/case alias');return;}
+ context.keep=[{path:alias,sha256:hash(readFileSync(file))}];
+ const result=closeStorage(context);assert.equal(result.status,'INCOMPLETE');assert.equal(existsSync(file),true,'Protected alias must survive');assert.equal(result.removed.length,0);assert.match(result.held[0].reason,/overlaps deletion/);assert.equal(hash(readFileSync(file)),context.keep[0].sha256);
+});
+test('protected dot-prefixed child is inside its disposable parent',t=>{
+ const {context}=contextFixture(t);const file=join(context.scratch,'..qualified-fixture.exe');writeFileSync(file,'qualified fixture');context.keep=[{path:file,sha256:hash(readFileSync(file))}];
+ const result=closeStorage(context);assert.equal(result.status,'INCOMPLETE');assert.equal(existsSync(file),true,'A literal ..prefix is a child, not a parent traversal');assert.equal(result.removed.length,0);assert.match(result.held[0].reason,/overlaps deletion/);
+});
+
+test('a real parent traversal cannot move owned cleanup to a sibling',t=>{
+ const {context}=contextFixture(t);const outside=resolve(context.scratch,'../../outside-scratch');mkdirSync(outside);const file=join(outside,'protected.exe');writeFileSync(file,'outside fixture');context.scratch=outside;writeFileSync(context.owner,JSON.stringify(context));
+ const result=closeStorage(context);assert.equal(result.status,'INCOMPLETE');assert.equal(existsSync(file),true);assert.equal(result.removed.length,0);assert.match(result.held[0].reason,/ownership mismatch/i);
+});
+
+test('the running tool executable is busy through filesystem aliases',t=>{
+ const f=fixture(t);assert.equal(nativeBusy(f.root),false,'An empty owned source has no live executable');
+ const source=dirname(process.execPath);assert.equal(nativeBusy(source),true,'The actual running tool executable must be detected');
+ const alias=source.toUpperCase();if(existsSync(alias))assert.equal(nativeBusy(alias),true,'A filesystem alias identifies the same live executable');
 });
