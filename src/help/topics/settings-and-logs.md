@@ -97,8 +97,8 @@ token, a range parameter with no end, or an invalid declared fiscal year start
 month; a control dropped from a group because
 it cannot be grouped; a frame or a cell click naming a parameter its widget does
 not declare; a trading-calendar or fiscal-year-end lookup that failed or
-answered something unusable, and a calendar entry the app had to interpret; a
-TradingView chart whose refetch or chart library failed; and each dashboard
+answered something unusable, and a calendar entry the app had to interpret; an
+advanced charting card whose refetch or chart library failed; and each dashboard
 Workspace sync uploads or deletes. All but the sync lines and the refusal are written once per session,
 so a repeating cause does not fill the file.
 

@@ -11,14 +11,18 @@ checked by `node scripts/third-party-notices.mjs --check` in CI.
 The pieces below ask to be named where you can see them, or are too large a
 part of the app to leave out.
 
-## Lightweight Charts™ by TradingView
+## KLineChart
 
-The **TradingView** chart card (OpenBB's `advanced_charting` widget) is drawn
-with **TradingView Lightweight Charts™**, Copyright (c) TradingView, Inc.,
-<https://www.tradingview.com/>, licensed under the Apache License 2.0. Every
-chart it draws carries the visible credit *Rendered by TradingView*, linked to
-<https://www.tradingview.com/lightweight-charts/>, as that library's licence
-asks. The app does not offer a way to hide it.
+The `advanced_charting` card (the one the reference backend titles "TradingView
+Chart") is drawn with **KLineChart**, Copyright (c) 2019 lihu,
+<https://klinecharts.com/>, licensed under the Apache License 2.0. Its licence
+asks for no credit on the chart, so the card shows none; this section and the
+notices are its credit.
+
+BDOBB ships no TradingView library. KLineChart's own notice names code derived
+from TradingView Lightweight Charts, Copyright (c) 2019 TradingView, Inc.,
+<https://www.tradingview.com>; that notice is reproduced in
+`THIRD_PARTY_NOTICES.md`.
 
 ## "Pivot" by Matt Garbarino
 
@@ -68,7 +72,7 @@ OpenBB and the OpenBB "BB" mark are trademarks of OpenBB Inc.; the mark is
 used only to identify OpenBB connections.
 
 *Source: BDOBB 5.0.0 `NOTICE`, `THIRD_PARTY_NOTICES.md`, `package.json`,
-`src-tauri/Cargo.toml` and `src/components/renderers/TradingViewRenderer.tsx`.*
+`src-tauri/Cargo.toml` and `src/components/renderers/AdvancedChartRenderer.tsx`.*
 
 ---
 
