@@ -11,12 +11,14 @@ import type { Skill } from "../skillsFiles";
 import { effectiveParams } from "../paramGroups";
 import type { WireContext } from "../params";
 import type { BackendConfig, DashboardCard, ParamGroup, WidgetDef } from "../types";
-import { LOCAL_TOOL_SERVER_ID, executeLocalTool } from "./localTools";
+import { LOCAL_TOOL_SERVER_ID, executeLocalTool, type AskUser } from "./localTools";
 import { clientTableResult, localTableCall } from "./tableResultSummary";
 import { normalizeMcpUrl } from "./mcp";
 import { hostnameOf } from "./mcpAuth";
 import { McpError, toolErrorOf } from "./mcpError";
 import { PROXY_TOOLS, disabledEffective, effectiveToolNames } from "./proxiedTools";
+import { holdResult, isHeldPage, type HeldOrigin } from "./heldResults";
+import { fenceItems } from "./untrusted";
 import type { WidgetRef } from "./request";
 import type { AgentCall, AgentMessage, ClientTableResult, McpServerConfig } from "./types";
 
@@ -135,6 +137,8 @@ export type ExecuteDeps = {
    * answered from memory: the skills store already holds every file.
    */
   readSkill?: (slug: string) => Skill | undefined;
+  /** A readable name for an MCP server id (its Settings name or host), for the untrusted-data bracket; the id itself when absent. */
+  labelServer?: (serverId: string) => string;
 };
 
 /** Characters of one tool result's content: every result is re-sent each round and persisted with the chat. */
@@ -145,12 +149,21 @@ function rowsOf(value: unknown): unknown[] | null {
   return Array.isArray(value) ? value : isRecord(value) && Array.isArray(value.rows) ? value.rows : null;
 }
 
+/** Names a result that was cut, so the part left out can be read back with read_result. */
+export type HoldSpec = { origin: HeldOrigin; label: string };
+
+function heldNote(id: string): string {
+  return `The full result is held as result_id "${id}": call read_result on ${LOCAL_TOOL_SERVER_ID} with that result_id (offset and limit page it, query searches it).`;
+}
+
 /**
  * `data` serialized within MAX_RESULT_CHARS. Rows (an array, or `{ rows }`)
  * keep the leading rows that fit, with `truncated`, `total_rows` and
  * `returned_rows` saying so; anything else is cut, with a marker the model reads.
+ * With `hold`, a result that is cut is also kept whole in the result store,
+ * and the cut copy names the `result_id` to read the rest by.
  */
-export function capContent(data: unknown): string {
+export function capContent(data: unknown, hold?: HoldSpec): string {
   const text = typeof data === "string" ? data : JSON.stringify(data) ?? "null";
   if (text.length <= MAX_RESULT_CHARS) return text;
   let value = data;
@@ -163,7 +176,9 @@ export function capContent(data: unknown): string {
   }
   const rows = rowsOf(value);
   if (rows) {
-    const wrap = (n: number) => JSON.stringify({ truncated: true, total_rows: rows.length, returned_rows: n, rows: rows.slice(0, n) });
+    const id = hold ? holdResult({ kind: "rows", ...hold, rows }) : undefined;
+    const held = id === undefined ? {} : { result_id: id, note: heldNote(id) };
+    const wrap = (n: number) => JSON.stringify({ truncated: true, total_rows: rows.length, returned_rows: n, ...held, rows: rows.slice(0, n) });
     // Binary search for the most leading rows that fit.
     let lo = 0;
     let hi = rows.length;
@@ -174,7 +189,8 @@ export function capContent(data: unknown): string {
     }
     return wrap(lo);
   }
-  const marker = `\n[truncated: showing ${MAX_RESULT_CHARS} of ${text.length} characters]`;
+  const id = hold ? holdResult({ kind: "text", ...hold, text }) : undefined;
+  const marker = `\n[truncated: showing ${MAX_RESULT_CHARS} of ${text.length} characters${id === undefined ? "" : `. ${heldNote(id)}`}]`;
   return text.slice(0, MAX_RESULT_CHARS - marker.length) + marker;
 }
 
@@ -210,7 +226,7 @@ async function widgetDataResults(sources: unknown, deps: ExecuteDeps, signal: Ab
       const { data, url, params, pdf, name } = await deps.fetchWidget(source, signal);
       const item = pdf
         ? pdfItem(data, name ?? String(source.widget_uuid ?? ""))
-        : { content: capContent(data), data_format: { data_type: "object", parse_as: "table" }, citable: true };
+        : { content: capContent(data, { origin: "widget", label: name ?? String(source.widget_uuid ?? "") }), data_format: { data_type: "object", parse_as: "table" }, citable: true };
       deps.onCall?.({ kind: "widget_data", url, params, ok: true, durationMs: Date.now() - started, rows: rowCount(data) });
       out.push({ items: [item] });
     } catch (err) {
@@ -281,19 +297,25 @@ function ritaTypedError(result: Record<string, unknown>): { code: string; messag
   return null;
 }
 
-function toolResultData(result: unknown, failure?: { code: string; message: string } | null): unknown[] {
+/**
+ * `fence` names where an outside result came from: its items are then
+ * bracketed as untrusted data (untrusted.ts) and a cut item is held for
+ * read_result. A local tool's own answer is the app's and is sent as is.
+ */
+function toolResultData(result: unknown, failure?: { code: string; message: string } | null, fence?: { source: string; hold?: HoldSpec }): unknown[] {
   const raw = isRecord(result) && Array.isArray(result.content) ? result.content : [{ type: "text", text: JSON.stringify(result ?? null) }];
   // Each item within MAX_RESULT_CHARS; a non-text item is capped as its JSON.
-  const items = raw.map((item: unknown) => {
+  const capped = raw.map((item: unknown) => {
     if (isRecord(item) && typeof item.text === "string") {
-      const text = item.text.length > MAX_RESULT_CHARS ? capContent(item.text) : item.text;
+      const text = item.text.length > MAX_RESULT_CHARS ? capContent(item.text, fence?.hold) : item.text;
       // openbb-ai's SingleDataContent reads `content`; Rita reads `text` or `content` (conformance Q2).
       return { ...item, text, content: text };
     }
     if (JSON.stringify(item ?? null).length <= MAX_RESULT_CHARS) return item;
-    const capped = capContent(item);
-    return { type: "text", text: capped, content: capped };
+    const cut = capContent(item, fence?.hold);
+    return { type: "text", text: cut, content: cut };
   });
+  const items = fence ? fenceItems(capped, fence.source) : capped;
   // A failed call leads with agent-rita's typed error item, so Rita's own
   // status reads "<tool> returned an error" (WARNING) instead of "completed"
   // beside our ERROR step. Rita passes that item's code and message only, so
@@ -369,7 +391,19 @@ export async function executeFunction(
     }
     const tableCall = localTableCall(payload);
     if (tableCall) tableResult = clientTableResult(tableCall, result);
-    data = toolResultData(result, failure);
+    // Bracketed as untrusted: whatever an external MCP server answered, and a
+    // read_result page, which is a held outside result read back. The other
+    // local tools answer with the app's own text. A refusal the client wrote
+    // itself (failure set before anything was sent) is bracketed all the same
+    // when the server is external: its message can quote the server.
+    const local = serverId === LOCAL_TOOL_SERVER_ID;
+    const where = local ? serverId : (deps.labelServer?.(serverId) ?? serverId);
+    const fence = !local
+      ? { source: `the external tool ${tool} on ${where}`, hold: { origin: "tool" as const, label: `${tool} on ${where}` } }
+      : tool === "read_result" && isHeldPage(result)
+        ? { source: "an earlier tool result held by the app" }
+        : undefined;
+    data = toolResultData(result, failure, fence);
   } else if (fn === "get_skill_content") {
     // agent-rita's extractSkillContent reads data[0].status, then
     // data[0].data.skill.contentMarkdown on success or data[0].message on
@@ -427,15 +461,14 @@ export async function runAgentTool(
      * in widget data can talk the model into such a call.
      */
     confirm?: ConfirmTool;
+    /** Shows the local ask_user tool's question and resolves with the answer, or null when it is skipped. */
+    ask?: AskUser;
   },
 ): Promise<unknown | null> {
-  // The local tools take the table tools' row reader; everything else about
-  // this line's routing is unchanged. The untrusted-data bracketing main's
-  // v6.1.1 commit adds has no counterpart on this line -- the v6.1.1 re-cut
-  // here is the agent/MCP parity work only, and nothing on this line brackets
-  // tool results, MCP results included -- so it is deliberately not
-  // back-ported.
-  if (serverId === LOCAL_TOOL_SERVER_ID) return executeLocalTool(tool, args, { confirm: opts?.confirm });
+  // The local tools take the confirm prompt and the question card; nothing
+  // else about this line's routing is theirs. Outside results are bracketed
+  // where the tool message is built (executeFunction), not here.
+  if (serverId === LOCAL_TOOL_SERVER_ID) return executeLocalTool(tool, args, { confirm: opts?.confirm, ask: opts?.ask });
   const server = mcpServers.find((s) => s.id === serverId && s.enabled);
   // A turned-off tool, or a proxied one (call_tool / run_pipeline) whose
   // effective name is turned off, is refused here -- before anything is sent
