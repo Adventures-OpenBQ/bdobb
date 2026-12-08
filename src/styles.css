@@ -3430,3 +3430,6 @@ td[data-flash="down"] { animation: cell-flash-down 0.7s ease-out; }
 .agent-access-prompt {
   border-left: 3px solid var(--accent, var(--border));
 }
+
+/* Rita submission and queued removal remain touchable while a turn is running. */
+.chat-footer > button, .chat-queued button { min-width: 44px; min-height: 44px; }
