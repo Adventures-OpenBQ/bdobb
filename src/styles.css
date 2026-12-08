@@ -3100,6 +3100,47 @@ img.news-icon { background: #fff; border-radius: 3px; padding: 1px; box-sizing: 
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* A question's choices can be several and long: let them wrap, a line apart. */
+.chat-question button {
+  margin-bottom: 4px;
+}
+.chat-question-hint {
+  margin: 4px 0;
+  font-size: var(--font-size-12);
+  color: var(--text-muted);
+}
+.trail-copy {
+  margin-top: 4px;
+  font-size: var(--font-size-12);
+}
+/* Messages waiting for the running turn: one line each, the text clipped. */
+.chat-queued {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-12);
+  color: var(--text-muted);
+}
+.chat-queued li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-queued span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-queued button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  padding: 0 2px;
+}
 .chat-footer {
   display: flex;
   flex-wrap: wrap;

@@ -5,13 +5,14 @@ import { useEffect, useState } from "react";
 import { advertisesFeedback } from "../../lib/agent/feedback";
 import { pickAgent } from "../../lib/agent/workspaceOptions";
 import type { AgentsJson } from "../../lib/agent/types";
+import { turnTraceJson } from "../../lib/agent/traceExport";
 import { chatFilename, chatTitle, chatToMarkdown } from "../../lib/chatExport";
 import { exportChat } from "../../lib/chatExportFile";
 import { logError } from "../../lib/logger";
 import { sendToTarget } from "../../lib/shareSend";
 import type { ShareTarget } from "../../lib/shareTargets";
 import { useAgentDiscovery } from "../../stores/agentDiscoveryStore";
-import { useChatStore } from "../../stores/chatStore";
+import { MAX_QUEUED_MESSAGES, useChatStore } from "../../stores/chatStore";
 import { useDashboardStore } from "../../stores/dashboardStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
@@ -42,11 +43,12 @@ export function ChatPane({ onInputFocus }: { onInputFocus: (focused: boolean) =>
   const promptSuggestions = useSettingsStore((s) => s.settings.agentPromptSuggestions);
   const mcpServers = useSettingsStore((s) => s.settings.mcpServers);
   const registry = useWidgetRegistryStore((s) => s.widgets);
-  const { messages, calls, turnCalls, trail, citations, suggestions, running, error, pinned, pendingTool, pendingMessage } = useChatStore();
+  const { messages, calls, turnCalls, trail, citations, suggestions, running, error, pinned, pendingTool, pendingMessage, pendingQuestion, queued } = useChatStore();
   // The dashboard object, not a fresh array: a selector returning a new array re-renders forever under zustand 5.
   const dashboard = useDashboardStore((s) => s.activeDashboard());
-  const { send, abort, clear, setPaneOpen, togglePinned, resolveTool } = useChatStore.getState();
+  const { send, abort, clear, setPaneOpen, togglePinned, resolveTool, answerQuestion, unqueue } = useChatStore.getState();
   const [draft, setDraft] = useState("");
+  const queueFull = queued.length >= MAX_QUEUED_MESSAGES;
   const discovery = useAgentDiscovery(ritaUrl);
   const presence: Presence = discovery.state === "online" ? "online" : discovery.state === "offline" ? "offline" : "unknown";
   const model = discovery.state === "online" ? defaultModel(discovery.agents) : "";
@@ -74,9 +76,28 @@ export function ChatPane({ onInputFocus }: { onInputFocus: (focused: boolean) =>
 
   const submit = () => {
     const text = draft.trim();
-    if (text === "" || running) return;
+    if (text === "") return;
+    // Rita is waiting on a question: what is typed here is the answer to it,
+    // unless the question takes only its own choices.
+    if (pendingQuestion !== null) {
+      if (!pendingQuestion.allowText) return;
+      setDraft("");
+      answerQuestion(text);
+      return;
+    }
+    // While a turn runs, send() queues the message; a full queue keeps the draft.
+    if (running && queueFull) return;
     setDraft("");
     void send(text);
+  };
+
+  const copyTrace = async () => {
+    try {
+      await navigator.clipboard.writeText(turnTraceJson(messages, trail, turnCalls, new Date().toISOString()));
+      setNotice("Trace copied");
+    } catch {
+      setNotice("Copy unavailable; use Export… instead");
+    }
   };
 
   const exportVars = () => {
@@ -150,7 +171,7 @@ export function ChatPane({ onInputFocus }: { onInputFocus: (focused: boolean) =>
       ) : null}
       <div className="chat-body">
         <ChatMessages messages={messages} feedbackUrl={feedbackUrl} running={running} />
-        <StatusTrail trail={trail} running={running} />
+        <StatusTrail trail={trail} running={running} onCopy={() => void copyTrace()} />
         {pendingTool !== null ? (
           <div className="chat-bubble chat-confirm" role="group" aria-label="Confirm tool call">
             <p>
@@ -162,6 +183,20 @@ export function ChatPane({ onInputFocus }: { onInputFocus: (focused: boolean) =>
             </button>
             <button type="button" onClick={() => resolveTool(false)}>
               Deny
+            </button>
+          </div>
+        ) : null}
+        {pendingQuestion !== null ? (
+          <div className="chat-bubble chat-confirm chat-question" role="group" aria-label="Rita's question">
+            <p>{pendingQuestion.question}</p>
+            {pendingQuestion.options.map((option) => (
+              <button key={option} type="button" onClick={() => answerQuestion(option)}>
+                {option}
+              </button>
+            ))}
+            {pendingQuestion.allowText ? <p className="chat-question-hint">Or type your answer below and press Enter.</p> : null}
+            <button type="button" onClick={() => answerQuestion(null)}>
+              Skip
             </button>
           </div>
         ) : null}
@@ -182,9 +217,21 @@ export function ChatPane({ onInputFocus }: { onInputFocus: (focused: boolean) =>
             {error}
           </p>
         ) : null}
+        {queued.length > 0 ? (
+          <ul className="chat-queued" aria-label="Queued messages">
+            {queued.map((text, i) => (
+              <li key={`${i}:${text}`}>
+                <span title="Sends when Rita finishes this answer">{text}</span>
+                <button type="button" aria-label={`Remove queued message ${i + 1}`} onClick={() => unqueue(i)}>
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <textarea
           aria-label="Message Rita"
-          placeholder="Ask Rita…"
+          placeholder={pendingQuestion !== null && pendingQuestion.allowText ? "Answer Rita…" : running ? (queueFull ? "Queue is full…" : "Queue a follow-up…") : "Ask Rita…"}
           rows={2}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
