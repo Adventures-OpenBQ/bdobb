@@ -49,9 +49,9 @@ jobs:
           targets: wasm32-unknown-unknown
       - run: cargo +1.98.1 install wasm-bindgen-cli --version 0.2.128 --locked --root .pivot-tools
       - run: pnpm pivot:build
-      - run: node --test scripts/pivot-qualification/*.node.mjs
+      - run: node scripts/test-runner.mjs -- node --test scripts/pivot-qualification/*.node.mjs
       - name: Bounded extended parity (201 seeds, 200 actions)
-        run: pnpm exec vitest run src/lib/tableExecution/qualificationParity.test.ts
+        run: node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run src/lib/tableExecution/qualificationParity.test.ts
         env:
           PIVOT_TRACE_EXTENDED: '1'
           PIVOT_TRACE_SEED: ${{ env.TRACE_SEED }}

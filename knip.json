@@ -19,7 +19,8 @@
         "scripts/pivot-qualification/**/*.{ts,mjs}",
         "scripts/sort-reuse-benchmark/*.mjs",
         "scripts/applymodel-profile/**/*.{ts,mjs}",
-        "plugins/vega/render.mjs"
+        "plugins/vega/render.mjs",
+        "web/browser-smoke.mjs"
       ],
       "ignore": [
         "LICENSES/**",
@@ -28,7 +29,9 @@
         "src-tauri/plugin-shell/**"
       ],
       "ignoreBinaries": [
-        "openssl"
+        "openssl",
+        "tasklist",
+        "powershell.exe"
       ],
       "ignoreDependencies": [
         "@blocknote/core",
