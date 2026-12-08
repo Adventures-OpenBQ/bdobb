@@ -93,6 +93,21 @@ it('rejects conflicting candle data at the same revision', () => {
   s=reduceChartStream(s,{...examples[1].frames[3],candles:[candle]});
   expect(s.resync).toBe(true);
 });
+it('files an older candle in order and leaves unchanged candles, and an unchanged list, as the same objects', () => {
+  let s = initialChartStream();
+  for (const f of examples[1].frames.slice(0,3)) s = reduceChartStream(s,f);
+  const candle = s.items[0];
+  const send = (seq: string, minutes: string[]) => { s = reduceChartStream(s,{...examples[1].frames[3],from_cursor:s.cursor,through_cursor:{epoch:'epoch-a',seq},
+    candles:minutes.map(m => ({...candle,key:{...candle.key,bucket_start:`2026-11-20T14:${m}:00.000000000Z`},revision:{epoch:'epoch-a',seq}}))}); };
+  send('9007199254740994',['32']);
+  send('9007199254740995',['31']);
+  expect(s.items.map(i => i.key.bucket_start.slice(14,16))).toEqual(['30','31','32']);
+  expect(s.items[0]).toBe(candle);
+  const before = s.items;
+  send('9007199254740996',[]);
+  expect(s.cursor?.seq).toBe('9007199254740996');
+  expect(s.items).toBe(before);
+});
 it('identifies candle keys independently of JSON object property order', () => {
   let s=initialChartStream();
   for (const f of examples[1].frames.slice(0,3)) s=reduceChartStream(s,f);

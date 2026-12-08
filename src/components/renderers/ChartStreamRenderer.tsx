@@ -14,6 +14,11 @@ import { useAddInConfig } from '../../hooks/useAddInConfig';
 import type { ResolvedPluginWidget } from '../../lib/plugins/manifest';
 import { intervalSeconds } from '../../lib/liveChart';
 import { ErrorState } from './ErrorState';
+import type { ChartItem } from '../../lib/chartStream';
+import type { UdfBar } from '../../lib/udf';
+
+// A candle the stream did not replace keeps its plotted bar (null: incomplete), so an update converts only what changed.
+const plotted = new WeakMap<ChartItem, UdfBar | null>();
 
 export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,onStatus,addIn,config}: {widget:WidgetDef;backend:BackendConfig;params:Record<string,string>;refreshKey?:number;onLive?:(at:number)=>void;onStatus?:(status:SocketStatus)=>void;
   /** The installed add-in that draws the chart (KLineChart); absent in browser mode, which draws with the bundled library. KLineChart draws one-pixel wicks. */
@@ -37,8 +42,17 @@ export function ChartStreamRenderer({widget,backend,params,refreshKey=0,onLive,o
   const mounted = useRef<CandleChartHandle | null>(null);
   const [error,setError] = useState<string|null>(null);
   // Keep nullable accepted candles in the canonical model, and draw only complete numeric bars.
-  const acceptedBars = useMemo(() => state.items.filter(i => i.key?.symbol===symbol && i.key?.interval===interval && ['open','high','low','close','volume'].every(k => typeof i[k] === 'number' && Number.isFinite(i[k])))
-    .map(i=>({time:Date.parse(i.key.bucket_start)/1000,open:i.open,high:i.high,low:i.low,close:i.close,volume:i.volume})), [state.items,symbol,interval]);
+  const acceptedBars = useMemo(() => {
+    const out: UdfBar[] = [];
+    for (const i of state.items) {
+      if (i.key?.symbol!==symbol || i.key?.interval!==interval) continue;
+      let bar = plotted.get(i);
+      if (bar === undefined) plotted.set(i, bar = ['open','high','low','close','volume'].every(k => typeof i[k] === 'number' && Number.isFinite(i[k]))
+        ? {time:Date.parse(i.key.bucket_start)/1000,open:i.open,high:i.high,low:i.low,close:i.close,volume:i.volume} : null);
+      if (bar) out.push(bar);
+    }
+    return out;
+  }, [state.items,symbol,interval]);
   const bars=useMemo(()=>closed.mode==='closed'?closed.bars:closed.mode==='checking'?[]:mergeLiveHistory(closed.bars,acceptedBars,closed.liveFrom??null,symbol==='BTC-USD'?Date.parse(start)/1000:-Infinity),[closed.mode,closed.bars,closed.liveFrom,acceptedBars,symbol,start]);
   const omitted = state.items.length - acceptedBars.length;
   const themeRef = useRef(theme);
