@@ -1,6 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync, rmSync, rmdirSync, realpathSync, statfsSync,readlinkSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync, rmSync, rmdirSync, realpathSync, statSync, statfsSync,readlinkSync } from 'node:fs';
 import { dirname, join, resolve, relative, isAbsolute, basename } from 'node:path';
 import { createHash,randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -50,7 +50,10 @@ export function nativeIdentity(source) {
     return {path:source,head,exported:true,preexisting_caches:nativeCaches(source)};
   }
   const top=execFileSync('git',['rev-parse','--show-toplevel'],{cwd:source,encoding:'utf8'}).trim();
-  if(relative(realpathSync(top),realpathSync(source))!=='')throw Error('Native source must be an exact Git root: '+JSON.stringify({git_root:top,source,git_real:realpathSync(top),source_real:realpathSync(source)}));
+  // Git expands Windows 8.3 names while Node may preserve them. Compare the
+  // actual directory identity, never a lexical prefix or a truncated inode.
+  const gitRoot=statSync(top,{bigint:true}),candidate=statSync(source,{bigint:true});
+  if(!gitRoot.isDirectory()||!candidate.isDirectory()||gitRoot.ino===0n||gitRoot.dev!==candidate.dev||gitRoot.ino!==candidate.ino)throw Error('Native source must be an exact Git root');
   return {path:source,head:execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8'}).trim(),preexisting_caches:nativeCaches(source)};
 }
 export function nativeCaches(source) {
