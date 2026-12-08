@@ -607,3 +607,17 @@ describe("mcpSeenProxiedTools", () => {
     expect(coerceSeenProxiedTools("x")).toEqual({});
   });
 });
+
+describe("agentRelayUrl", () => {
+  it("is off by default and keeps an http(s) address", () => {
+    expect(withDefaults({}).agentRelayUrl).toBe("");
+    expect(withDefaults({ agentRelayUrl: "https://relay.example" }).agentRelayUrl).toBe("https://relay.example");
+    expect(withDefaults({ agentRelayUrl: "http://relay.example:8787" }).agentRelayUrl).toBe("http://relay.example:8787");
+  });
+
+  it("downgrades anything else to off", () => {
+    for (const bad of ["javascript:alert(1)", "relay.example", 7, null, { url: "https://x" }]) {
+      expect(withDefaults({ agentRelayUrl: bad } as Record<string, unknown>).agentRelayUrl).toBe("");
+    }
+  });
+});

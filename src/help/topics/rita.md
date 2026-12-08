@@ -187,6 +187,27 @@ her, and the turn's messages with each tool call's arguments and result (a
 long result is cut, with its full length noted). Nothing is sent anywhere; it
 is for pasting into a bug report or handing to a coding agent.
 
+## Outside agents
+
+Rita is not the only agent that can work on your dashboards. An MCP client
+such as Claude Code or Codex can use the same tools through an **agent
+relay**, a small service you run beside Rita (`server/agent-relay` in the
+source, with its own README). The app connects out to the relay, so this
+works in the browser, the desktop app and on iPad.
+
+Turn it on in **AI Library → Agents → Outside agents**: enter the relay's
+address, choose **Done**, then enter the relay's app token. The token is
+saved on this device with the MCP tokens and is not part of settings or any
+export. The address is never set by an imported settings or AI Library file.
+
+Each time an agent opens a session, a bar appears above the dashboard naming
+it, with **Allow** and **Deny**. Nothing the agent asks for runs until you
+allow it. An allowed agent can read your dashboards' layout (names, tabs,
+cards and their parameters) and change them with Rita's tools; it cannot read
+the data inside a card. Its changes land in the Undo bar like Rita's.
+An approval lasts until the app closes, and **Revoke** in the Agents tab ends
+it sooner. Only one BDOBB connects to a relay at a time.
+
 ## Stopping
 
 **Stop** cancels the current answer; changes Rita already made stay, and each is
