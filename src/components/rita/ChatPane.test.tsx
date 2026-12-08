@@ -296,6 +296,47 @@ describe("ChatPane", () => {
   });
 
   describe("queued messages", () => {
+    it("offers a touch Queue action while running, submits the draft and keeps Stop", async () => {
+      useChatStore.setState({ running: true });
+      render(<ChatPane onInputFocus={() => {}} />);
+      const queue = screen.getByRole("button", { name: "Queue" });
+      expect(queue).toBeDisabled();
+      const input = screen.getByRole("textbox", { name: "Message Rita" });
+      await userEvent.type(input, "touch follow-up");
+      await userEvent.click(queue);
+      expect(send).toHaveBeenCalledWith("touch follow-up");
+      expect(input).toHaveValue("");
+      expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+    });
+
+    it("disables touch Queue at capacity and preserves the draft", async () => {
+      useChatStore.setState({ running: true, queued: ["1", "2", "3", "4", "5"] });
+      render(<ChatPane onInputFocus={() => {}} />);
+      const input = screen.getByRole("textbox", { name: "Message Rita" });
+      await userEvent.type(input, "keep this draft");
+      const queue = screen.getByRole("button", { name: "Queue" });
+      expect(queue).toBeDisabled();await userEvent.click(queue);
+      expect(send).not.toHaveBeenCalled();expect(input).toHaveValue("keep this draft");
+    });
+
+    it("offers touch Answer for a text question even when the ordinary queue is full", async () => {
+      useChatStore.setState({ running: true, queued: ["1", "2", "3", "4", "5"], pendingQuestion: { question: "Which?", options: [], allowText: true } });
+      render(<ChatPane onInputFocus={() => {}} />);
+      const answer = screen.getByRole("button", { name: "Answer" });expect(answer).toBeDisabled();
+      await userEvent.type(screen.getByRole("textbox", { name: "Message Rita" }), "typed choice");
+      await userEvent.click(answer);
+      expect(answerQuestion).toHaveBeenCalledWith("typed choice");expect(send).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: "Queue" })).not.toBeInTheDocument();
+    });
+
+    it("does not offer touch submission for an options-only pending question", () => {
+      useChatStore.setState({ running: true, pendingQuestion: { question: "Which?", options: ["Blue", "Green"], allowText: false } });
+      render(<ChatPane onInputFocus={() => {}} />);
+      expect(screen.queryByRole("button", { name: "Queue" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Answer" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Green" })).toBeInTheDocument();
+    });
+
     it("queues on Enter while a turn runs and clears the box", async () => {
       useChatStore.setState({ running: true });
       render(<ChatPane onInputFocus={() => {}} />);

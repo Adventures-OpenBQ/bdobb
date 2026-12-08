@@ -69,3 +69,6 @@ tailscaled.state
 id_rsa
 id_ed25519
 release-stage/
+
+# Owned test evidence and storage closeout receipts.
+.test-runs/

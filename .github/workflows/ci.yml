@@ -25,8 +25,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --dir plugins/maps install --frozen-lockfile
-      - run: pnpm --dir plugins/maps build
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           targets: wasm32-unknown-unknown
@@ -35,7 +33,7 @@ jobs:
       - run: pnpm pivot:build
       # Native-order integration bundles TypeScript and needs installed dev
       # dependencies; the artifact smoke also runs in dependency-free temp roots.
-      - run: node --test scripts/pivot-wasm-native-order.mjs
+      - run: node scripts/test-runner.mjs -- node --test scripts/pivot-wasm-native-order.mjs
       # notices:check reads every crate's metadata offline; the app's own
       # crates are not otherwise downloaded until the later cargo steps.
       - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
@@ -50,9 +48,9 @@ jobs:
       - run: pnpm knip
       # test:run, never test — the latter is watch mode and hangs forever.
       - name: Portable qualification fixture and report contracts
-        run: node --test scripts/pivot-qualification/*.node.mjs
+        run: node scripts/test-runner.mjs -- node --test scripts/pivot-qualification/*.node.mjs
       - name: Fixed TS and built WASM qualification parity
-        run: pnpm exec vitest run src/lib/tableExecution/qualificationParity.test.ts
+        run: node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run src/lib/tableExecution/qualificationParity.test.ts
       - run: pnpm test:run
       - if: failure()
         uses: actions/upload-artifact@v4
@@ -84,7 +82,7 @@ jobs:
       - run: cargo check --locked
         working-directory: src-tauri
       # video_wrapper.rs's unit tests ran nowhere else.
-      - run: cargo test --locked
+      - run: node ../scripts/test-runner.mjs -- cargo test --locked
         working-directory: src-tauri
       # The working tree must be clean: catches a generated file committed
       # by mistake, or a build writing into a tracked path.
@@ -189,8 +187,8 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: Install pinned Wasm glue generator
         run: cargo +1.98.1 install wasm-bindgen-cli --version 0.2.128 --locked --root .pivot-tools
-      - run: cargo +1.98.1 test --locked --manifest-path crates/pivot-core/Cargo.toml
-      - run: cargo +1.98.1 test --locked --manifest-path crates/pivot-wasm/Cargo.toml
+      - run: node scripts/test-runner.mjs -- cargo +1.98.1 test --locked --manifest-path crates/pivot-core/Cargo.toml
+      - run: node scripts/test-runner.mjs -- cargo +1.98.1 test --locked --manifest-path crates/pivot-wasm/Cargo.toml
       - run: pnpm pivot:build
       - run: pnpm pivot:verify
       - run: pnpm test:pivot:packaging
@@ -230,3 +228,14 @@ jobs:
           python3 security/gate.py --exceptions security/privacy-history-exceptions.json history --revision HEAD
       - name: Verify installer privacy controls
         run: python3 -m unittest discover -s scripts -p test_public_release.py -v
+
+  storage-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify owned descendant teardown
+        run: node --test scripts/test-runner.node.mjs

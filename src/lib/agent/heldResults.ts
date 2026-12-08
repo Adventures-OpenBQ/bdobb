@@ -32,13 +32,18 @@ export const MATCH_CONTEXT_CHARS = 300;
 
 const held = new Map<string, { result: HeldResult; chars: number }>();
 let seq = 0;
+let generation = 0;
+
+/** Captured before asynchronous work so Clear also invalidates late writers. */
+export const heldResultsGeneration = (): number => generation;
 
 function sizeOf(result: HeldResult): number {
   return result.kind === "text" ? result.text.length : (JSON.stringify(result.rows) ?? "").length;
 }
 
 /** Keeps `result` and returns its id, or undefined when one result alone is over the store's bound. */
-export function holdResult(result: HeldResult): string | undefined {
+export function holdResult(result: HeldResult, expectedGeneration = generation): string | undefined {
+  if (expectedGeneration !== generation) return undefined;
   const chars = sizeOf(result);
   if (chars > MAX_HELD_CHARS) return undefined;
   const id = `r${++seq}`;
@@ -62,6 +67,7 @@ export function heldResult(id: string): HeldResult | undefined {
 /** Clear, and tests. Ids are not reused, so a stale id can never name a newer result. */
 export function forgetHeldResults(): void {
   held.clear();
+  generation++;
 }
 
 function wholeNumber(value: unknown, fallback: number, min: number, max: number): number {

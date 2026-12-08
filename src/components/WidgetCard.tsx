@@ -88,8 +88,7 @@ import { PictureInPictureMute, PictureInPictureRenderer } from "./renderers/Pict
 import { NewsfeedRenderer } from "./renderers/NewsfeedRenderer";
 import { LiveGridRenderer } from "./renderers/LiveGridRenderer";
 import { OmniRenderer } from "./renderers/OmniRenderer";
-import { bundledVega } from "../lib/plugins/bundledVega";
-import { isTauri } from "@tauri-apps/api/core";
+import { isPluginHostPlatform } from "../lib/plugins/platform";
 import { vegaLiteToPlotly } from "../lib/vegaLite";
 import { highchartsToPlotly } from "../lib/highcharts";
 import { NewsRenderer, type NewsAutoScroll } from "./renderers/NewsRenderer";
@@ -1450,7 +1449,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     if (portWatch && widget && (view === "chart" || widget.type === "chart" && !view)) {
       if ("message" in portWatch) return <p className="empty-state">{portWatch.message}</p>;
       const maps = resolvePluginType("imf-portwatch-map");
-      return maps ? <PluginRenderer widget={widget} data={portWatch} card={card} resolved={maps} params={params} onApplyParams={edits => readOnly ? Promise.resolve() : applyPluginParams(edits)} />
+      return maps ? <PluginRenderer widget={widget} data={portWatch} card={card} resolved={maps} handleType="imf-portwatch-map" params={params} onApplyParams={edits => readOnly ? Promise.resolve() : applyPluginParams(edits)} />
         : <p className="empty-state">Install the Maps add-in with PortWatch support to open this chart.</p>;
     }
     if (view === "chart") return <ChartRenderer
@@ -1546,8 +1545,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         return <NewsfeedRenderer data={data} />;
       case "chart-vegalite":
       case "chart-highcharts": {
-        if (type === "chart-vegalite" && isTauri()) {
-          return <PluginRenderer widget={widget!} data={data} card={card} resolved={bundledVega} params={params} onApplyParams={applyPluginParams} />;
+        // Where the add-in host runs, the installed Vega add-in draws Vega-Lite (a delegated type); the web
+        // edition and Android keep the Plotly conversion.
+        if (type === "chart-vegalite" && isPluginHostPlatform()) {
+          const vega = resolvePluginType(type);
+          return vega ? <PluginRenderer widget={widget!} data={data} card={card} resolved={vega} backend={backend} params={params} onApplyParams={applyPluginParams} settingsHost={paramsOpen && !minimized ? paramsHost : null} />
+            : <p className="empty-state">Install the Vega add-in (bdobb-vega, from charting-plugins) to open this chart.</p>;
         }
         const figure = (type === "chart-vegalite" ? vegaLiteToPlotly : highchartsToPlotly)(data, chartTheme);
         return figure ? (
