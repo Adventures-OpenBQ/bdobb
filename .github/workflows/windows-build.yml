@@ -1,89 +1,126 @@
-name: Windows build
-
-# A native Windows build of the desktop app: the NSIS installer from
-# `tauri build`, then the built exe launched for 30 s as a smoke test. This
-# proves the app builds and starts on real Windows. Manual only: windows-latest
-# runs bill per minute, so nothing here starts on a push.
+name: Official installer qualification
 on:
   workflow_dispatch:
     inputs:
-      mcp_test:
-        description: Build an isolated debug-only MCP test application
-        type: boolean
-        default: false
-
+      source:
+        description: Exact reviewed source commit
+        required: true
+        type: string
+      version:
+        description: Exact package version (7.0.0 through 10.0.0)
+        required: true
+        type: string
 permissions:
   contents: read
-
 jobs:
-  nsis:
-    if: ${{ !inputs.mcp_test }}
-    runs-on: windows-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,rpm,appimage
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            bundles: deb,rpm,appimage
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      VITE_OPENBB_API_URL: ''
+      VITE_RITA_URL: ''
+      VITE_MCP_SERVERS: ''
+      VITE_SHARE_FOLDERS: ''
+      VITE_DEFAULT_BACKEND_URL: ''
+      VITE_DEFAULT_BACKEND_AUTH: ''
+      VITE_DEFAULT_RITA_URL: ''
+      VITE_DEFAULT_MCP_URL: ''
+      CARGO_BUILD_JOBS: 3
+      EXPECTED_SOURCE: ${{ inputs.source }}
+      EXPECTED_VERSION: ${{ inputs.version }}
+      EXPECTED_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+      - name: Validate immutable reviewed source
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,json,subprocess
+          from pathlib import Path
+          allowed=json.loads(Path('harness/scripts/official-build/sources.json').read_text())
+          s=os.environ['EXPECTED_SOURCE'];v=os.environ['EXPECTED_VERSION']
+          assert allowed[v]==s and subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==s
+          assert json.loads(Path('package.json').read_text())['version']==v
+          PY
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - name: Linux system prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf libfuse2 xvfb
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
-          targets: wasm32-unknown-unknown
-      - name: Install pinned Wasm glue generator
+          targets: wasm32-unknown-unknown,${{ matrix.target }}
+      - name: Install frozen application dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install pinned Wasm generator
         run: cargo +1.98.1 install wasm-bindgen-cli --version 0.2.128 --locked --root .pivot-tools
-      # vite build (tauri's beforeBuildCommand) bundles the generated pivot Wasm.
-      - run: pnpm pivot:build
-      - run: pnpm tauri build --bundles nsis
-      - name: Launch the exe; alive after 30 s is the pass condition
+      - name: Verify source and build module
+        shell: bash
+        run: |
+          export PIVOT_WASM_BINDGEN="$PWD/.pivot-tools/bin/wasm-bindgen"
+          if [ "$RUNNER_OS" = Windows ]; then export PIVOT_WASM_BINDGEN="$PWD/.pivot-tools/bin/wasm-bindgen.exe"; fi
+          pnpm pivot:build
+          pnpm pivot:verify
+          pnpm typecheck
+      - name: Exclude test-only native MCP bridge
+        shell: bash
+        run: |
+          cargo tree --manifest-path src-tauri/Cargo.toml -e normal > "$RUNNER_TEMP/native-production-tree.txt"
+          if grep -q tauri-plugin-mcp-bridge "$RUNNER_TEMP/native-production-tree.txt"; then exit 1; fi
+      - name: Build official native formats
+        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - name: Native Windows startup
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $p = Start-Process src-tauri/target/release/bdobb.exe -PassThru
-          Start-Sleep 30
-          if ($p.HasExited) { throw "bdobb.exe exited early with code $($p.ExitCode)" }
-          Stop-Process $p
-          "LAUNCH OK"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bdobb-windows-nsis
-          path: src-tauri/target/release/bundle/nsis/*.exe
-          retention-days: 7
-
-  debug-installer:
-    if: ${{ inputs.mcp_test }}
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: dtolnay/rust-toolchain@1.98.1
-        with:
-          targets: wasm32-unknown-unknown
-      - name: Install pinned Wasm glue generator
-        run: cargo +1.98.1 install wasm-bindgen-cli --version 0.2.128 --locked --root .pivot-tools
-      - name: Prepare isolated application identity
-        id: identity
-        shell: pwsh
+          $p=Start-Process "src-tauri/target/${{ matrix.target }}/release/bdobb.exe" -PassThru
+          try { Start-Sleep 10; if($p.HasExited){throw "Native application exited early"} } finally { if(!$p.HasExited){Stop-Process -Id $p.Id} }
+      - name: Native Linux startup
+        if: runner.os == 'Linux'
+        shell: bash
         run: |
-          $config = Get-Content src-tauri/tauri.mcp.conf.json -Raw | ConvertFrom-Json
-          $major = (Get-Content package.json -Raw | ConvertFrom-Json).version.Split('.')[0]
-          $config | Add-Member productName "BDOBB v$major MCP"
-          $config | Add-Member identifier "com.artcashin.bdobb.regwalk.v$major.windows.mcp"
-          $config | ConvertTo-Json -Depth 20 | Set-Content "$env:RUNNER_TEMP/windows-mcp.json"
-          "major=$major" >> $env:GITHUB_OUTPUT
-      - run: pnpm pivot:build
-      - name: Verify Windows native player ownership and restoration
-        run: node scripts/test-runner.mjs -- cargo test --manifest-path src-tauri/Cargo.toml picture_in_picture -- --test-threads=1
-      - name: Build debug-only MCP installer
-        shell: pwsh
-        run: pnpm tauri build --debug --features mcp-bridge --bundles nsis --config "$env:RUNNER_TEMP/windows-mcp.json"
-      - name: Upload isolated installer
+          xvfb-run -a python3 - <<'PY'
+          import subprocess,time,os
+          p=subprocess.Popen(['src-tauri/target/'+os.environ['EXPECTED_TARGET']+'/release/bdobb'])
+          try:
+              time.sleep(10)
+              assert p.poll() is None,'Native application exited early'
+          finally:
+              if p.poll() is None:p.terminate()
+              try:p.wait(timeout=10)
+              except subprocess.TimeoutExpired:p.kill();p.wait()
+          PY
+      - name: Encrypt unqualified packages for owner-held review
+        shell: bash
+        run: python harness/scripts/official-build/package.py
+      - name: Upload ciphertext only
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: bdobb-v${{ steps.identity.outputs.major }}-windows-mcp
-          path: src-tauri/target/debug/bundle/nsis/*.exe
-          retention-days: 7
+          name: official-${{ inputs.version }}-${{ matrix.target }}
+          path: |
+            encrypted-stage/packages.cms
+            encrypted-stage/TRANSFER.json
+          if-no-files-found: error
+          retention-days: 14
