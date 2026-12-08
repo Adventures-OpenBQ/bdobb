@@ -130,7 +130,7 @@ test('Windows descendants are gone before scratch is marked closed',{skip:proces
  const f=fixture(t);let grandchild;
  f.stop=async()=>{if(grandchild){try{process.kill(grandchild,0);spawnSync('taskkill',['/PID',String(grandchild),'/T','/F'],{windowsHide:true});}catch{ /* process already stopped */ }}};
  const grandchildCode="require('node:fs').writeFileSync(process.env.BDOBB_TEST_EVIDENCE_DIR+'/grandchild-pid',String(process.pid));setInterval(()=>{},100);";
- writeFileSync(f.child,`import{spawn}from'node:child_process';import{existsSync}from'node:fs';const code=${JSON.stringify(grandchildCode)};spawn(process.execPath,['-e',code,'bdobb-owned-descendant',process.argv[2]],{stdio:'ignore',windowsHide:true});while(!existsSync(process.env.BDOBB_TEST_EVIDENCE_DIR+'/grandchild-pid'))await new Promise(r=>setTimeout(r,20));process.exit(0);`);
+ writeFileSync(f.child,`import{spawn}from'node:child_process';import{existsSync}from'node:fs';const code=${JSON.stringify(grandchildCode)};spawn(process.execPath,['-e',code,'bdobb-owned-descendant',process.argv[2]],{stdio:'ignore',windowsHide:true,detached:true});while(!existsSync(process.env.BDOBB_TEST_EVIDENCE_DIR+'/grandchild-pid'))await new Promise(r=>setTimeout(r,20));process.exit(0);`);
  const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv(),windowsHide:true,timeout:20000});
  grandchild=Number(readFileSync(join(f.evidence,'grandchild-pid')));assert.equal(r.status,0,r.stderr);
  let alive=false;try{process.kill(grandchild,0);alive=true;}catch{ /* process already stopped */ }assert.equal(alive,false,'Owned grandchild must be absent before VERIFIED');
