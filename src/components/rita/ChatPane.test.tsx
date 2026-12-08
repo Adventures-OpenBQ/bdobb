@@ -30,6 +30,8 @@ const send = vi.fn(async () => {});
 const abort = vi.fn();
 const clear = vi.fn(async () => {});
 const resolveTool = vi.fn();
+const answerQuestion = vi.fn();
+const unqueue = vi.fn();
 
 beforeEach(() => {
   __resetAgentDiscoveryForTests();
@@ -48,6 +50,8 @@ beforeEach(() => {
   abort.mockClear();
   clear.mockClear();
   resolveTool.mockClear();
+  answerQuestion.mockClear();
+  unqueue.mockClear();
   useSettingsStore.setState({
     settings: {
       ...DEFAULT_SETTINGS,
@@ -74,6 +78,10 @@ beforeEach(() => {
     clear,
     pendingTool: null,
     resolveTool,
+    pendingQuestion: null,
+    answerQuestion,
+    queued: [],
+    unqueue,
   });
 });
 
@@ -243,5 +251,116 @@ describe("ChatPane", () => {
     render(<ChatPane onInputFocus={() => {}} />);
     await screen.findByRole("img", { name: "Rita online" });
     expect(screen.queryByRole("button", { name: "Good response" })).toBeNull();
+  });
+
+  describe("Rita's question (ask_user)", () => {
+    const question = { question: "Which recession?", options: ["2008", "2020"], allowText: true };
+
+    it("shows the question with its choices and Skip, and answers with the choice clicked", async () => {
+      useChatStore.setState({ running: true, pendingQuestion: question });
+      render(<ChatPane onInputFocus={() => {}} />);
+      const card = screen.getByRole("group", { name: "Rita's question" });
+      expect(within(card).getByText("Which recession?")).toBeInTheDocument();
+      await userEvent.click(within(card).getByRole("button", { name: "2020" }));
+      expect(answerQuestion).toHaveBeenCalledWith("2020");
+      await userEvent.click(within(card).getByRole("button", { name: "Skip" }));
+      expect(answerQuestion).toHaveBeenLastCalledWith(null);
+    });
+
+    it("takes what is typed in the message box as the answer, not as a new message", async () => {
+      useChatStore.setState({ running: true, pendingQuestion: question });
+      render(<ChatPane onInputFocus={() => {}} />);
+      const box = screen.getByRole("textbox", { name: "Message Rita" });
+      expect(box).toHaveAttribute("placeholder", "Answer Rita…");
+      await userEvent.type(box, "the 2001 one{Enter}");
+      expect(answerQuestion).toHaveBeenCalledWith("the 2001 one");
+      expect(send).not.toHaveBeenCalled();
+      expect((box as HTMLTextAreaElement).value).toBe("");
+    });
+
+    it("keeps typed text in the box when the question takes only its choices", async () => {
+      useChatStore.setState({ running: true, pendingQuestion: { ...question, allowText: false } });
+      render(<ChatPane onInputFocus={() => {}} />);
+      expect(screen.queryByText(/type your answer below/)).toBeNull();
+      const box = screen.getByRole("textbox", { name: "Message Rita" });
+      await userEvent.type(box, "something else{Enter}");
+      expect(answerQuestion).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+      expect((box as HTMLTextAreaElement).value).toBe("something else");
+    });
+
+    it("shows no question card when nothing is pending", () => {
+      render(<ChatPane onInputFocus={() => {}} />);
+      expect(screen.queryByRole("group", { name: "Rita's question" })).toBeNull();
+    });
+  });
+
+  describe("queued messages", () => {
+    it("queues on Enter while a turn runs and clears the box", async () => {
+      useChatStore.setState({ running: true });
+      render(<ChatPane onInputFocus={() => {}} />);
+      const box = screen.getByRole("textbox", { name: "Message Rita" });
+      expect(box).toHaveAttribute("placeholder", "Queue a follow-up…");
+      await userEvent.type(box, "and unemployment{Enter}");
+      expect(send).toHaveBeenCalledWith("and unemployment");
+      expect((box as HTMLTextAreaElement).value).toBe("");
+    });
+
+    it("lists what is queued and removes one on ✕", async () => {
+      useChatStore.setState({ running: true, queued: ["first", "second"] });
+      render(<ChatPane onInputFocus={() => {}} />);
+      const list = screen.getByRole("list", { name: "Queued messages" });
+      expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["first✕", "second✕"]);
+      await userEvent.click(within(list).getByRole("button", { name: "Remove queued message 2" }));
+      expect(unqueue).toHaveBeenCalledWith(1);
+    });
+
+    it("keeps the draft when the queue is full", async () => {
+      useChatStore.setState({ running: true, queued: ["1", "2", "3", "4", "5"] });
+      render(<ChatPane onInputFocus={() => {}} />);
+      const box = screen.getByRole("textbox", { name: "Message Rita" });
+      expect(box).toHaveAttribute("placeholder", "Queue is full…");
+      await userEvent.type(box, "sixth{Enter}");
+      expect(send).not.toHaveBeenCalled();
+      expect((box as HTMLTextAreaElement).value).toBe("sixth");
+    });
+
+    it("shows no queue list when nothing is queued", () => {
+      render(<ChatPane onInputFocus={() => {}} />);
+      expect(screen.queryByRole("list", { name: "Queued messages" })).toBeNull();
+    });
+  });
+
+  describe("Copy trace", () => {
+    const trail = [{ eventType: "INFO" as const, message: "Reading prices" }];
+
+    it("copies the latest turn's steps, calls and messages as JSON and says so", async () => {
+      const writeText = vi.fn(async (_text: string) => {});
+      vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+      useChatStore.setState({ trail, turnCalls: [{ kind: "agent_tool", server_id: "s1", tool: "quote", narrated: "" }] });
+      render(<ChatPane onInputFocus={() => {}} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy trace" }));
+      await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Trace copied"));
+      const copied = JSON.parse(writeText.mock.calls[0][0]) as { steps: unknown; calls: Array<{ tool: string }>; messages: Array<{ content: string }> };
+      expect(copied.steps).toEqual(trail);
+      expect(copied.calls[0].tool).toBe("quote");
+      expect(copied.messages.map((m) => m.content)).toEqual(["hi", "hello"]);
+      vi.unstubAllGlobals();
+    });
+
+    it("says so when the clipboard is unavailable", async () => {
+      vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: vi.fn(async () => { throw new Error("denied"); }) } });
+      useChatStore.setState({ trail });
+      render(<ChatPane onInputFocus={() => {}} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy trace" }));
+      await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copy unavailable"));
+      vi.unstubAllGlobals();
+    });
+
+    it("is not offered while the turn is still running", () => {
+      useChatStore.setState({ trail, running: true });
+      render(<ChatPane onInputFocus={() => {}} />);
+      expect(screen.queryByRole("button", { name: "Copy trace" })).toBeNull();
+    });
   });
 });
