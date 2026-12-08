@@ -49,3 +49,11 @@ describe("widget type sets", () => {
     expect(both).toEqual([]);
   });
 });
+
+describe("delegated types", () => {
+  it("are native types: the app still draws them on the web", async () => {
+    const { DELEGATED_TYPES } = await import("./widgetTypes");
+    expect([...DELEGATED_TYPES]).toEqual(["chart-vegalite"]);
+    for (const type of DELEGATED_TYPES) expect(RENDERED_TYPES.has(type)).toBe(true);
+  });
+});
