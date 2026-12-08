@@ -183,3 +183,11 @@ test('native launch preserves the 30 GiB reserve on a low-space host',t=>{
  const f=nativeFixture(t);const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});
  assert.equal(r.status,70);assert.match(r.stderr,/30 GiB/);assert.equal(existsSync(f.evidence),false);assert.equal(existsSync(join(f.root,'src-tauri/target/debug/bdobb.exe')),false);
 });
+
+// Git uses forward slashes and may preserve different drive/directory casing.
+test('Windows Git root identity accepts casing but refuses a nested source',{skip:process.platform!=='win32'},t=>{
+ const f=nativeFixture(t);const identity=nativeIdentity(f.root.toUpperCase());
+ assert.match(identity.head,/^[0-9a-f]{40}$/);
+ const nested=join(f.root,'nested');mkdirSync(nested);
+ assert.throws(()=>nativeIdentity(nested),/exact Git root/);
+});
