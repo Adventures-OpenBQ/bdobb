@@ -1050,6 +1050,40 @@ describe("an outside result is bracketed as untrusted data", () => {
 describe("a cut result is held for read_result", () => {
   beforeEach(() => forgetHeldResults());
 
+  it("does not retain a late widget result after the held conversation is cleared", async () => {
+    const seed = capContent("seed".repeat(MAX_RESULT_CHARS), { origin: "tool", label: "old turn" });
+    const oldId = /result_id "r(\d+)"/.exec(seed)![1];
+    const nextId = `r${Number(oldId) + 1}`;
+    let finish!: (value: Awaited<ReturnType<WidgetFetcher>>) => void;
+    const pending = new Promise<Awaited<ReturnType<WidgetFetcher>>>((resolve) => { finish = resolve; });
+    const call = executeFunction(
+      { function: "get_widget_data", input_arguments: { data_sources: [{ widget_uuid: "old" }] } },
+      { fetchWidget: () => pending, runAgentTool: async () => null }, signal,
+    );
+    forgetHeldResults();
+    finish({ data: "old-data".repeat(MAX_RESULT_CHARS), url: "owned", params: {} });
+    const response = await call;
+    expect(JSON.stringify(response)).not.toContain("result_id");
+    expect(heldResult(nextId)).toBeUndefined();
+    const current = capContent("current".repeat(MAX_RESULT_CHARS), { origin: "tool", label: "new turn" });
+    const currentId = /result_id "(r\d+)"/.exec(current)![1];
+    expect(heldResult(currentId)).toMatchObject({ origin: "tool", label: "new turn" });
+  });
+
+  it("does not retain a late MCP result after its turn is aborted", async () => {
+    let finish!: (value: unknown) => void;
+    const pending = new Promise<unknown>((resolve) => { finish = resolve; });
+    const controller = new AbortController();
+    const call = executeFunction(
+      { function: "execute_agent_tool", input_arguments: { server_id: "outside", tool_name: "old" } },
+      { fetchWidget: async () => ({ data: [], url: "owned", params: {} }), runAgentTool: () => pending }, controller.signal,
+    );
+    forgetHeldResults();
+    controller.abort();
+    finish({ content: [{ type: "text", text: "old-data".repeat(MAX_RESULT_CHARS) }] });
+    await expect(call).rejects.toMatchObject({ name: "AbortError" });
+  });
+
   it("names a result_id in a cut text result and keeps the whole text under it", () => {
     const text = "x".repeat(MAX_RESULT_CHARS + 500);
     const cut = capContent(text, { origin: "tool", label: "t on s" });
