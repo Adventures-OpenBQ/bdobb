@@ -83,17 +83,31 @@ export function reduceChartStream(state: ChartStreamState, message: unknown): Ch
     if (f.type !== 'ticks' && f.type !== 'candles') return state;
     if (!state.cursor || stage || f.from_cursor.epoch !== state.cursor.epoch || f.through_cursor.epoch !== state.cursor.epoch || seq(f.from_cursor.seq) > seq(state.cursor.seq) || seq(f.through_cursor.seq) < seq(f.from_cursor.seq)) return reset(state);
     const replayed = seq(f.through_cursor.seq) <= seq(state.cursor.seq);
-    const items = new Map(state.items.map(i => [key(i), i]));
+    // Candles stay sorted by bucket_start, the one key part that varies within a view: a change is found by search,
+    // so an update costs its changes and not every candle kept. Ticks are re-keyed as before.
+    const candles = state.view!.mode === 'candles';
+    const ticks = candles ? undefined : new Map(state.items.map(i => [key(i), i]));
+    let items = state.items;
     const changes = f.type === 'candles' ? f.candles : f.batches.flatMap((b: ChartItem) => b.ticks);
     for (const item of changes) {
       if (!validItem(item,state.view!,f.through_cursor)) return reset(state);
       const revision = item.revision ?? item.tick_id;
       if (revision.epoch !== state.cursor.epoch || seq(revision.seq) > seq(f.through_cursor.seq)) return reset(state);
-      const previous = items.get(key(item));
+      let at = 0;
+      if (candles) for (let high = items.length; at < high;) {
+        const middle = (at + high) >> 1;
+        if (items[middle].key.bucket_start < item.key.bucket_start) at = middle + 1; else high = middle;
+      }
+      const previous = candles ? (items[at]?.key.bucket_start === item.key.bucket_start ? items[at] : undefined) : ticks!.get(key(item));
       if (item.key && previous && seq(revision.seq) === seq(previous.revision.seq) && ['open','high','low','close','volume','vwap','tickCount'].some(k => item[k] !== previous[k])) return reset(state);
-      if (item.key ? !previous || seq(revision.seq) > seq(previous.revision.seq) : seq(revision.seq) > seq(state.cursor.seq)) items.set(key(item), item);
+      if (item.key ? !previous || seq(revision.seq) > seq(previous.revision.seq) : seq(revision.seq) > seq(state.cursor.seq)) {
+        if (ticks) { ticks.set(key(item), item); continue; }
+        if (items === state.items) items = items.slice();
+        items.splice(at, previous ? 1 : 0, item);
+      }
     }
     if (replayed) return state;
-    return bounded({ ...state, cursor: f.through_cursor }, [...items.values()]);
+    if (candles && items === state.items) return { ...state, cursor: f.through_cursor };
+    return bounded({ ...state, cursor: f.through_cursor }, ticks ? [...ticks.values()] : items);
   } catch { return reset(state); }
 }
