@@ -1,7 +1,7 @@
 # Corresponding source for main (installer refresh, 2026-12-08)
 
 Repository: Adventures-OpenBQ/bdobb
-Promoted runtime commit: 8cd25b45e8abf26d66db8f3199bae4618dc5e5fb
+Source checkpoint: 9aa3f23b0ec5740705b7566be7ddf74174bcd8e5
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This refresh changes only five source-offer/dependency metadata files. Runtime,
@@ -65,3 +65,15 @@ A self-build is distinct from the signed/notarized official macOS downloads.
 Signing requires the builder's own account credentials. No credentials or user
 data belong in corresponding source or release artifacts. A downstream modified
 build must regenerate its own source offer, not reuse this edition's identity.
+
+## Qualified Libre recipe carry
+
+This main checkpoint also retains the already-qualified Libre SPY holdings
+adapter (SEC N-PORT attribution and filing period) and symbol-specific SEC
+point-fact scale/source-selection repair. The complete Libre recipe tree is
+byte/mode identical to its qualified 6fe83d19 source. The source merge retains
+that deployed-source commit and its holdings parent in history. Existing
+Rita/MCP/chart and newer main capabilities are preserved; no live service was
+changed by this source carry. Aggregate SEC frames remain outside this repair.
+These recipe files do not change the BDOBB desktop runtime; the matching
+source offer metadata is refreshed separately for the current main tree.
