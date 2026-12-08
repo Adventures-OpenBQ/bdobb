@@ -79,16 +79,17 @@ For **Return distribution**, select adjusted daily prices, one symbol and 5–10
 
 **Linked metric** presents a single verified KPI observation. Use the source table’s **Card menu → Create linked metric** and select a preset. The default card has no range. A gauge needs explicitly labeled bounds in the acquired units. Use **KPI details** or hover or tap the gauge value to inspect original values, dates and units. A missing pin or source requires an explicit repair. Paired EODHD KeyMetrics and FinancialRatios can verify the reported trailing yield and P/E for US primary common stock. Other presets and acquired comparisons require compatible local snapshots.
 
-## Highcharts, Vega-Lite and TradingView
+## Highcharts, Vega-Lite and advanced charting
 
 The native app opens `chart-vegalite` cards with the bundled Vega add-in. It renders inline Vega-Lite and Vega specifications, including layers, facets and transforms. Chart data travels with the card. The add-in works offline. In the web edition, simple Vega-Lite charts use the Plotly conversion.
 
 Highcharts cards use the Plotly conversion for line, area, bar, column and scatter charts. Unsupported Highcharts specifications open in the Raw view.
 
-An `advanced_charting` widget is drawn with TradingView Lightweight Charts
-rather than Plotly: daily candles when OHLC data is supplied, or a close-price
-line when the feed supplies only closes. The chart uses the widget's default
-symbol, with optional volume bars underneath, a *Rendered by TradingView* credit, and the light/dark theme.
+An `advanced_charting` widget (the reference backend titles it **TradingView
+Chart**) is drawn with KLineChart rather than Plotly: daily candles when OHLC
+data is supplied, or a close-price line when the feed supplies only closes. The
+chart uses the widget's default symbol, with optional volume bars underneath,
+and the light/dark theme. It carries no credit line, and the app ships no TradingView library.
 The mouse wheel scrolls the card rather than zooming the chart.
 
 **Market map** uses a verified local snapshot with a completed close-to-close price session. Areas show delivered capitalization in one currency or acquired weights for a named index. Both live modes are unavailable. **Latest acquired** follows the selected snapshot. To keep one session, select its date and apply. If a pin is missing, relink or select an acquired session explicitly. Hover or tap for original values, drill a sector by clicking or tapping it again, and use the breadcrumb or **Home** to reset. **Market map details** lists original areas and return fractions, including tiny tiles.
