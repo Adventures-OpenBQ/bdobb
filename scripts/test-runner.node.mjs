@@ -1,0 +1,105 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { spawnSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+const runner = resolve('scripts/test-runner.mjs');
+const hash = (text) => createHash('sha256').update(text).digest('hex');
+const cleanEnv=()=>{const env={...process.env};for(const key of ['BDOBB_TEST_CONTEXT','BDOBB_TEST_RUN_ID','BDOBB_TEST_EVIDENCE_DIR'])delete env[key];return env;};
+function fixture(t) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'bdobb-storage-test-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const evidence = join(root, 'evidence');
+  const child = join(root, 'child.mjs');
+  writeFileSync(child, `import {writeFileSync,mkdirSync} from 'node:fs';import {join} from 'node:path';
+    mkdirSync(process.env.TMPDIR,{recursive:true});writeFileSync(join(process.env.TMPDIR,'discard.log'),'temporary');
+    writeFileSync(join(process.env.BDOBB_TEST_EVIDENCE_DIR,'qualified.exe'),'qualified');
+    console.log('required test evidence');process.exit(Number(process.argv[2]||0));`);
+  return { root, evidence, child };
+}
+function run(f, code = 0, extra = []) {
+  return spawnSync(process.execPath, [runner, '--evidence', f.evidence, ...extra, '--', process.execPath, f.child, String(code)], { encoding:'utf8',env:cleanEnv() });
+}
+for (const code of [0, 7]) test(`teardown deletes owned scratch and retains evidence after exit ${code}`, (t) => {
+  const f=fixture(t); const r=run(f,code);
+  assert.equal(r.status,code,r.stderr);
+  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));
+  assert.equal(receipt.status,'VERIFIED'); assert.equal(receipt.test_exit_code,code);
+  assert.equal(existsSync(receipt.scratch_root),false);assert.equal(existsSync(resolve(receipt.scratch_root,'..')),false);
+  assert.equal(readFileSync(join(f.evidence,'qualified.exe'),'utf8'),'qualified');
+  assert.match(readFileSync(join(f.evidence,'test.log'),'utf8'),/required test evidence/);
+  assert.equal(receipt.keep.find(x=>x.path===join(f.evidence,'qualified.exe')).sha256,hash('qualified'));
+});
+test('SIGTERM stops the owned child and still closes storage',async(t)=>{
+  const f=fixture(t);writeFileSync(f.child,`import {writeFileSync} from 'node:fs';writeFileSync(process.env.TMPDIR+'/ready','ready');setInterval(()=>{},100);`);
+  const p=spawn(process.execPath,[runner,'--evidence',f.evidence,'--',process.execPath,f.child],{stdio:'ignore',env:cleanEnv()});
+  const deadline=Date.now()+10000;
+  while(!existsSync(join(f.evidence,'RUNNING.json'))){assert.ok(Date.now()<deadline);await new Promise(r=>setTimeout(r,20));}
+  await new Promise(r=>setTimeout(r,150));p.kill('SIGTERM');
+  const code=await new Promise(r=>p.on('exit',r));assert.equal(code,143);
+  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));
+  assert.equal(receipt.status,'VERIFIED');assert.equal(existsSync(receipt.scratch_root),false);
+});
+test('refuses reuse of an evidence directory before launching anything',t=>{
+  const f=fixture(t);mkdirSync(f.evidence);writeFileSync(join(f.evidence,'qualified.exe'),'original');
+  const r=run(f);assert.notEqual(r.status,0);assert.equal(readFileSync(join(f.evidence,'qualified.exe'),'utf8'),'original');
+});
+
+// These are real filesystem controls, not mocks of the removal operations.
+import { symlinkSync } from 'node:fs';
+import { closeStorage } from './test-storage.mjs';
+function contextFixture(t) {
+  const f=fixture(t);mkdirSync(f.evidence);
+  const owned=join(f.root,'owned');mkdirSync(owned);const scratch=join(owned,'scratch');mkdirSync(scratch);
+  const owner=join(owned,'owner.json');const context={run_id:'test-run',nonce:'owned-nonce',owner,evidence:f.evidence,scratch,children_closed:true,test_exit_code:0,free_before:1};
+  writeFileSync(owner,JSON.stringify(context));return {f,context};
+}
+test('protected evidence inside a disposable ancestor prevents all deletion',t=>{
+  const {context}=contextFixture(t);const protectedFile=join(context.scratch,'qualified.exe');writeFileSync(protectedFile,'qualified');
+  context.keep=[{path:protectedFile,sha256:hash('qualified')}];
+  const r=closeStorage(context);assert.equal(r.status,'INCOMPLETE');assert.equal(readFileSync(protectedFile,'utf8'),'qualified');assert.deepEqual(r.removed,[]);
+});
+test('a mismatched protected digest prevents deletion',t=>{
+  const {f,context}=contextFixture(t);const protectedFile=join(f.evidence,'release.exe');writeFileSync(protectedFile,'changed');
+  context.keep=[{path:protectedFile,sha256:hash('expected')}];
+  const r=closeStorage(context);assert.equal(r.status,'INCOMPLETE');assert.equal(existsSync(context.scratch),true);assert.deepEqual(r.removed,[]);
+});
+test('owned scratch symlink is unlinked without following its outside destination',t=>{
+  const {f,context}=contextFixture(t);const outside=join(f.root,'personal');mkdirSync(outside);writeFileSync(join(outside,'keep'),'personal');
+  symlinkSync(outside,join(context.scratch,'escape'),'dir');const r=closeStorage(context);
+  assert.equal(r.status,'VERIFIED');assert.equal(readFileSync(join(outside,'keep'),'utf8'),'personal');assert.equal(existsSync(context.scratch),false);
+});
+test('unconfirmed process teardown prevents cleanup',t=>{
+  const {context}=contextFixture(t);context.children_closed=false;
+  const r=closeStorage(context);assert.equal(r.status,'INCOMPLETE');assert.equal(existsSync(context.scratch),true);
+});
+test('wrong owner prevents cleanup',t=>{
+  const {context}=contextFixture(t);context.nonce='wrong';
+  const r=closeStorage(context);assert.equal(r.status,'INCOMPLETE');assert.equal(existsSync(context.scratch),true);
+});
+
+function nativeFixture(t) {
+  const f=fixture(t);writeFileSync(join(f.root,'.gitignore'),'src-tauri/target/\n');
+  spawnSync('git',['init','-q'],{cwd:f.root});spawnSync('git',['add','.'],{cwd:f.root});
+  const r=spawnSync('git',['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture'],{cwd:f.root});assert.equal(r.status,0);
+  writeFileSync(f.child,`import {mkdirSync,writeFileSync} from 'node:fs';import {join} from 'node:path';
+    const base=join(process.argv[2],'src-tauri/target/debug');mkdirSync(join(base,'deps'),{recursive:true});
+    writeFileSync(join(base,'deps','unneeded.o'),'compiler cache');writeFileSync(join(base,'bdobb.exe'),'qualified native');`);
+  return f;
+}
+test('native teardown removes compiler cache and preserves the build executable',t=>{
+  const f=nativeFixture(t);const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});
+  assert.equal(r.status,0,r.stderr);assert.equal(existsSync(join(f.root,'src-tauri/target/debug/deps')),false);
+  assert.equal(readFileSync(join(f.root,'src-tauri/target/debug/bdobb.exe'),'utf8'),'qualified native');
+  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');
+  assert.ok(receipt.keep.some(k=>k.path.endsWith('/debug/bdobb.exe')));
+});
+test('a hostile receipt temp symlink cannot overwrite an outside file',t=>{
+  const {f,context}=contextFixture(t);const outside=join(f.root,'personal-note');writeFileSync(outside,'personal');
+  symlinkSync(outside,join(f.evidence,'STORAGE-CLOSEOUT.json.tmp'));
+  const receipt=closeStorage(context);assert.equal(receipt.status,'INCOMPLETE');assert.equal(readFileSync(outside,'utf8'),'personal');
+});

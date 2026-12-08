@@ -53,7 +53,7 @@ jobs:
       - run: cargo check --locked
         working-directory: src-tauri
       # video_wrapper.rs's unit tests ran nowhere else.
-      - run: cargo test --locked
+      - run: node ../scripts/test-runner.mjs -- cargo test --locked
         working-directory: src-tauri
       # The working tree must be clean: catches a generated file committed
       # by mistake, or a build writing into a tracked path.
