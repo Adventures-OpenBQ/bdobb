@@ -38,8 +38,8 @@ describe("widget type sets", () => {
   });
 
   it("names the reference backend's unrendered types", () => {
-    // CHANGED ASSERTION: advanced_charting left this list when the TradingView
-    // renderer landed (v3.2.4), and omni when its own renderer landed (v3.3.0).
+    // CHANGED ASSERTION: advanced_charting left this list when its renderer
+    // landed (v3.2.4), and omni when its own renderer landed (v3.3.0).
     expect([...KNOWN_UNRENDERED_TYPES]).toEqual([]);
   });
 

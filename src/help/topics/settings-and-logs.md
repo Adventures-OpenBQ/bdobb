@@ -103,7 +103,7 @@ Most of what is written is `ERROR` — the app logs what went wrong. `INFO`
 lines are notes: a viewer window refusing an edit it is not allowed to make,
 as `INFO viewer window refused renameDashboard`, a parameter type or date
 token the app does not support, a frame or a cell click naming a parameter its
-widget does not declare, a TradingView chart whose refetch or chart library
+widget does not declare, an advanced charting card whose refetch or chart library
 failed, and Workspace sync's uploads and deletes.
 All but the refusal and the sync lines are written once per session, so a
 repeating cause does not fill the file.

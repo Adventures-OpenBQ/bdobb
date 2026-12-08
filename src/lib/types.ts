@@ -259,7 +259,7 @@ export type TableSpec = {
 /**
  * The candle and volume colours an `advanced_charting` widget's
  * `data.chartConfig` may declare. Each key is optional, and an absent key means
- * lightweight-charts' own default (see src/lib/lwChart.ts).
+ * the chart module's own default (see src/lib/klineChart.ts).
  */
 export const UDF_COLOR_KEYS = [
   "upColor",
@@ -329,8 +329,8 @@ export type WidgetDef = {
    */
   chartView?: { enabled?: true; chartType?: string };
   /**
-   * Only on a `type: "advanced_charting"` widget: what its TradingView card
-   * charts and how. Its renderer issues its own UDF request (see
+   * Only on a `type: "advanced_charting"` widget: what its card charts and
+   * how. Its renderer issues its own UDF request (see
    * src/lib/udf.ts), so nothing here goes through the generic fetch.
    */
   udfChart?: UdfChartSpec;
