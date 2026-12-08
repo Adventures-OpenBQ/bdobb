@@ -11,6 +11,20 @@
       "bytes": 155925978,
       "manifest_sha256": "8ee464578a28d424dd26b32fa02adcc99c003752b7c9e3e9a3a12d9a1d332b9c",
       "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-8ee464578a28/dependency-supplement-8ee464578a28d424dd26.tar.gz"
+    },
+    {
+      "filename": "dependency-pack-native-tls-1121714ec7b0c0b0e2ce.tar.gz",
+      "sha256": "877fb7e2f9b54c6c879f3a9c2e6c756ae07d5bac53c435a8b9d308a8a06f93c6",
+      "bytes": 884679,
+      "manifest_sha256": "1121714ec7b0c0b0e2cedcb3f2b53cc9332959d0010babb899a616466f18d20d",
+      "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-native-tls-1121714ec7b0/dependency-pack-native-tls-1121714ec7b0c0b0e2ce.tar.gz"
+    },
+    {
+      "filename": "dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz",
+      "sha256": "8e78effe912288aad416aeeef6864fa5d5b3e392a236e2c4f04b125fa900e31a",
+      "bytes": 22251913,
+      "manifest_sha256": "0bd7aebfa5387bd11e05bd91c8919209be94f193aee632d3dada910fd0a346a9",
+      "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-refresh-0bd7aebfa538/dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz"
     }
   ]
 }

@@ -1,7 +1,11 @@
 {
+  "schemaVersion": 2,
+  "scope": "Current application/build/tool lock inventories, including optional, development and target-specific registry records. Nested vendored Tao standalone development lock separately disclosed below; no claim of its independent source closure.",
   "sharedPackManifest": "a1b2ab0d108e6dbb704425177cdbe8a9f91e7d0745f5aa4b37a2ffe902a628b0",
   "additionalPackManifests": [
-    "8ee464578a28d424dd26b32fa02adcc99c003752b7c9e3e9a3a12d9a1d332b9c"
+    "8ee464578a28d424dd26b32fa02adcc99c003752b7c9e3e9a3a12d9a1d332b9c",
+    "1121714ec7b0c0b0e2cedcb3f2b53cc9332959d0010babb899a616466f18d20d",
+    "0bd7aebfa5387bd11e05bd91c8919209be94f193aee632d3dada910fd0a346a9"
   ],
   "allRegistryPackagesPresent": true,
   "cargoLocks": [
@@ -183,7 +187,7 @@
     },
     {
       "path": "src-tauri/Cargo.lock",
-      "sha256": "d11add38f76ba07aec362cf4b60d0e36fd5994edc0a2c8e12238f799b8d90cd7",
+      "sha256": "15e6b0e810ea999860497c223ce1e3819f5d702af70b99877d4eafbe45297279",
       "registryPackages": [
         "rust:adler2@2.0.1",
         "rust:aho-corasick@1.1.5",
@@ -338,7 +342,7 @@
         "rust:gtk-sys@0.18.2",
         "rust:gtk3-macros@0.18.2",
         "rust:gtk@0.18.2",
-        "rust:h2@0.4.15",
+        "rust:h2@0.4.16",
         "rust:hashbrown@0.12.3",
         "rust:hashbrown@0.17.1",
         "rust:heck@0.4.1",
@@ -523,8 +527,8 @@
         "rust:rustc_version@0.4.1",
         "rust:rustix@1.1.4",
         "rust:rustls-pki-types@1.15.1",
-        "rust:rustls-webpki@0.103.14",
-        "rust:rustls@0.23.43",
+        "rust:rustls-webpki@0.103.16",
+        "rust:rustls@0.23.45",
         "rust:rustversion@1.0.23",
         "rust:ryu@1.0.23",
         "rust:same-file@1.0.6",
@@ -671,7 +675,7 @@
         "rust:web_atoms@0.3.0",
         "rust:webkit2gtk-sys@2.0.2",
         "rust:webkit2gtk@2.0.2",
-        "rust:webpki-roots@1.0.9",
+        "rust:webpki-roots@1.0.10",
         "rust:webview2-com-macros@0.8.1",
         "rust:webview2-com-sys@0.39.1",
         "rust:webview2-com@0.39.1",
@@ -764,9 +768,9 @@
       ]
     }
   ],
-  "pnpmLockSha256": "db30b5e254683e1debf114c4e1b2eb46f0011c205b94be6f3ae4d4d85b13f27a",
-  "pnpmRecordedCoverage": "v5.0.0-current",
-  "sourceCheckpoint": "8135864932aef969d6754be8ba8757711574d0d9",
+  "pnpmLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
+  "pnpmRecordedCoverage": "v6-2026-12-08-promoted-runtime",
+  "sourceCheckpoint": "1f17d983dd7aa368c30c49a9d723640304c5c17e",
   "pnpmRegistryPackages": [
     "npm:@adobe/css-tools@4.5.0",
     "npm:@asamuzakjp/css-color@3.2.0",
@@ -1113,6 +1117,7 @@
     "npm:character-reference-invalid@2.0.1",
     "npm:clamp@1.0.1",
     "npm:client-only@0.0.1",
+    "npm:cliui@9.0.1",
     "npm:clsx@2.1.1",
     "npm:color-alpha@1.1.3",
     "npm:color-convert@2.0.1",
@@ -1236,7 +1241,6 @@
     "npm:ext@1.7.0",
     "npm:extend@3.0.2",
     "npm:falafel@2.2.5",
-    "npm:fancy-canvas@2.1.0",
     "npm:fast-deep-equal@3.1.3",
     "npm:fast-equals@4.0.3",
     "npm:fast-equals@5.4.1",
@@ -1245,6 +1249,7 @@
     "npm:fast-levenshtein@2.0.6",
     "npm:fd-package-json@2.0.0",
     "npm:fdir@6.5.0",
+    "npm:fflate@0.8.3",
     "npm:file-entry-cache@8.0.0",
     "npm:find-up@5.0.0",
     "npm:flat-cache@4.0.1",
@@ -1388,12 +1393,12 @@
     "npm:kdbush@4.1.0",
     "npm:keyv@4.5.4",
     "npm:kind-of@6.0.3",
+    "npm:klinecharts@10.1.1",
     "npm:knip@6.45.1",
     "npm:language-subtag-registry@0.3.23",
     "npm:language-tags@1.0.9",
     "npm:levn@0.4.1",
     "npm:lib0@1.0.0-rc.22",
-    "npm:lightweight-charts@5.0.8",
     "npm:locate-path@6.0.0",
     "npm:lodash.merge@4.6.2",
     "npm:longest-streak@3.1.0",
@@ -1727,5 +1732,7 @@
     "npm:zustand@5.0.15",
     "npm:zwitch@2.0.4"
   ],
-  "uniqueDistributionsVerified": 1553
+  "uniqueDistributionsVerified": 1554,
+  "excludedStandaloneVendorLocks": [],
+  "historicalNativeTLSCoverage": "NATIVE-TLS-DEPENDENCY-COVERAGE.json is retained historical evidence; this current primary coverage and referenced distribution packs govern this build."
 }
