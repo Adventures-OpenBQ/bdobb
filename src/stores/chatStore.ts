@@ -5,13 +5,14 @@ import { create } from "zustand";
 import { isClientArtifact } from "../lib/agent/clientArtifact";
 import { dashboardMcpUrls } from "../lib/agent/dashboardMcp";
 import { agentToolInput, buildWidgetRefs, executeFunction, makeWidgetDataFetcher, runAgentTool, type ToolRequest } from "../lib/agent/execute";
-import { LOCAL_TOOLS, forgetRitaCards } from "../lib/agent/localTools";
+import { LOCAL_TOOLS, forgetRitaCards, type UserQuestion } from "../lib/agent/localTools";
+import { forgetHeldResults } from "../lib/agent/heldResults";
 import { assembleTools, callMcpTool, discoverMcpTools } from "../lib/agent/mcp";
 import { withMcpAuth } from "../lib/agent/mcpAuth";
 import { PROXY_TOOLS, displayToolName, effectiveToolNames, mergeSeenTools } from "../lib/agent/proxiedTools";
 import { runAgentQuery } from "../lib/agent/query";
 import { dashboardContext } from "../lib/agent/request";
-import { forcedSkills, skillsCatalog } from "../lib/agent/skills";
+import { alwaysSkills, forcedSkills, skillsCatalog } from "../lib/agent/skills";
 import type { AgentCall, AgentMessage, AgentStatus, ClientArtifact, McpServerConfig } from "../lib/agent/types";
 import type { Dashboard } from "../lib/types";
 import { pickAgent, workspaceOptionsFor } from "../lib/agent/workspaceOptions";
@@ -117,6 +118,9 @@ function suggestionText(v: unknown): string | null {
 /** An external MCP tool call waiting on the user's Run or Deny. */
 export type PendingTool = ToolRequest;
 
+/** Messages typed while a turn was running, waiting their turn; a bound so a stuck turn cannot collect them without end. */
+export const MAX_QUEUED_MESSAGES = 5;
+
 type ChatState = {
   messages: ChatMessage[];
   calls: AgentCall[];
@@ -147,11 +151,24 @@ type ChatState = {
   pendingMessage: string | null;
   /** An external MCP tool call waiting on Run or Deny in the Rita pane. */
   pendingTool: PendingTool | null;
+  /** Rita's ask_user question, waiting on an answer or Skip in the Rita pane. */
+  pendingQuestion: UserQuestion | null;
+  /**
+   * Messages sent while a turn was running, oldest first. Each goes out as
+   * its own turn when the one before it ends; a turn that ends in an error
+   * hands them back to the draft instead (pendingMessage). Not saved.
+   */
+  queued: string[];
   load: () => Promise<void>;
+  /** Sends `text`, or queues it when a turn is running (dropped past MAX_QUEUED_MESSAGES). */
   send: (text: string) => Promise<void>;
   abort: () => void;
   /** Run (true) or Deny (false) the pending tool call; a no-op once settled. */
   resolveTool: (run: boolean) => void;
+  /** Answer the pending question, or skip it with null; a no-op once settled. */
+  answerQuestion: (answer: string | null) => void;
+  /** Take one queued message back out, by its place in `queued`. */
+  unqueue: (index: number) => void;
   clear: () => Promise<void>;
   setPaneOpen: (open: boolean) => void;
   togglePinned: () => void;
@@ -162,6 +179,7 @@ type ChatState = {
 let controller: AbortController | null = null;
 let turnSeq = 0;
 let settlePending: ((run: boolean) => void) | null = null;
+let settleQuestion: ((answer: string | null) => void) | null = null;
 
 const turnGroups = (d: Dashboard | undefined) => ({ groups: d?.groups, groupsDisabled: d?.groupsDisabled === true });
 
@@ -180,6 +198,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   sharedCardIds: [],
   pendingMessage: null,
   pendingTool: null,
+  pendingQuestion: null,
+  queued: [],
 
   load: async () => {
     const saved = await loadChat();
@@ -192,15 +212,29 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   send: async (text) => {
-    if (get().running) return;
+    if (get().running) {
+      // Held, not dropped: it goes out when this turn's finally runs (the
+      // drain below). Past the bound the caller keeps its text; ChatPane
+      // checks the queue's length before clearing the draft.
+      if (text.trim() !== "" && get().queued.length < MAX_QUEUED_MESSAGES) set({ queued: [...get().queued, text] });
+      return;
+    }
     const myTurn = ++turnSeq;
+    // Set when the turn ended in an error rather than an answer or a Stop.
+    let failed = false;
     const live = () => myTurn === turnSeq;
     const settings = useSettingsStore.getState().settings;
     // Read once per turn: the catalogue Rita sees and the bodies the typed
     // text forced. Every function round of this turn re-POSTs the same two.
     const skills = useSkillsStore.getState().skills;
-    const catalog = skillsCatalog(skills);
-    const selectedSkills = forcedSkills(text, skills);
+    // Always-on bodies first, then the ones the text forced; a skill that is
+    // both is sent once. An always-on skill past the size budget is offered
+    // on the menu like any other, and the trail says so (below).
+    const always = alwaysSkills(skills);
+    const alwaysSlugs = new Set(always.payloads.map((s) => s.slug));
+    const overSlugs = new Set(always.over.map((s) => s.slug));
+    const catalog = skillsCatalog(skills.map((s) => (overSlugs.has(s.slug) ? { ...s, always: false } : s)));
+    const selectedSkills = [...always.payloads, ...forcedSkills(text, skills).filter((s) => !alwaysSlugs.has(s.slug))];
     const prior = get().messages;
     const human: AgentMessage = { role: "human", content: text };
     // Artifact messages are a client-side rendering; Rita never sent them as messages.
@@ -272,6 +306,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
       });
       for (const b of assembled.budgetExceeded) trail.push({ eventType: "WARNING", message: b.message });
       for (const u of assembled.unreachable) trail.push({ eventType: "WARNING", message: u.message });
+      if (always.over.length > 0) {
+        trail.push({ eventType: "WARNING", message: `Always-on skills are over their size limit; ${always.over.map((s) => s.slug).join(", ")} ${always.over.length === 1 ? "was" : "were"} offered by description instead.` });
+      }
       show();
       const tools = [...LOCAL_TOOLS, ...(assembled.tools ?? [])];
 
@@ -338,6 +375,23 @@ export const useChatStore = create<ChatState>((set, get) => ({
                   // would wait unseen, so flag it like a new reply.
                   noticed();
                 }),
+              // The same parking as confirm, for ask_user's question card:
+              // an answer, Skip (null), or an abort, which settles as Skip.
+              ask: (question) =>
+                new Promise<string | null>((resolve) => {
+                  if (signal?.aborted) return resolve(null);
+                  const settle = (answer: string | null) => {
+                    signal?.removeEventListener("abort", onAbort);
+                    settleQuestion = null;
+                    set({ pendingQuestion: null });
+                    resolve(answer);
+                  };
+                  const onAbort = () => settle(null);
+                  signal?.addEventListener("abort", onAbort);
+                  settleQuestion = settle;
+                  set({ pendingQuestion: question });
+                  noticed();
+                }),
             },
           ),
         onCall: (c: AgentCall) => calls.push(c),
@@ -368,6 +422,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           calls.push({ kind: "agent_tool", server_id: e.server, tool: e.tool, narrated: "Stopped", ok: false, error: "stopped", ...shown });
         },
         readSkill: (slug: string) => useSkillsStore.getState().skills.find((s) => s.slug === slug && s.enabled),
+        labelServer: (serverId: string) => mcpServerLabel(serverId, settings.mcpServers),
       };
 
       // The agent's configurable features, as the document discovered for
@@ -503,9 +558,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         turn.push({ role: "ai", content: "Stopped by the user. Completed tool actions are recorded above. Do not resume this interrupted request unless the user asks." });
         show();
       } else if (err instanceof TypeError) {
+        failed = true;
         set({ error: `Rita offline. ${err.message} (${settings.ritaUrl})` });
         noticed();
       } else {
+        failed = true;
         set({ error: err instanceof Error ? err.message : String(err) });
         noticed();
       }
@@ -525,6 +582,21 @@ export const useChatStore = create<ChatState>((set, get) => ({
           void logError(`chat: could not save chat.json: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
+      // The drain: the next queued message goes out as its own turn. Only
+      // for the turn that is still the current one (clear() bumps turnSeq
+      // and empties the queue). A turn that ended in an error (Rita offline,
+      // a timeout) would fail the next one the same way, so the queue goes
+      // back to the draft for the user to send again; an `error` event Rita
+      // streamed counts too.
+      if (live() && get().queued.length > 0) {
+        const [next, ...rest] = get().queued;
+        if (failed || get().error !== null) {
+          set({ queued: [], pendingMessage: get().queued.join("\n\n") });
+        } else {
+          set({ queued: rest });
+          void get().send(next);
+        }
+      }
     }
   },
 
@@ -535,10 +607,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   resolveTool: (run) => settlePending?.(run),
+  answerQuestion: (answer) => settleQuestion?.(answer),
+  unqueue: (index) => set({ queued: get().queued.filter((_, i) => i !== index) }),
 
   clear: async () => {
-    // A new conversation: the cards Rita's tools made are no longer hers to name (A8).
+    // A new conversation: the cards Rita's tools made are no longer hers to name (A8),
+    // and the results held for read_result belong to the one being cleared.
     forgetRitaCards();
+    forgetHeldResults();
     // Bump the turn token first so any in-flight send() (even one still
     // awaiting assembleTools, before it has a controller to abort) treats
     // itself as stale and stops touching state.
@@ -555,6 +631,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       hasUnread: false,
       sharedCardIds: [],
       pendingMessage: null,
+      queued: [],
     });
     controller?.abort();
     await clearChat();

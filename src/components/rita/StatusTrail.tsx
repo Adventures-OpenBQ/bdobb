@@ -6,7 +6,11 @@ import { isRecord } from "../../lib/isRecord";
 
 const GLYPH: Record<AgentStatus["eventType"], string> = { INFO: "•", WARNING: "⚠", ERROR: "✕" };
 
-export function StatusTrail({ trail, running }: { trail: AgentStatus[]; running: boolean }) {
+/**
+ * `onCopy` adds a Copy trace button under a finished turn's steps: the
+ * caller owns what is copied (the steps, the calls and the turn's messages).
+ */
+export function StatusTrail({ trail, running, onCopy }: { trail: AgentStatus[]; running: boolean; onCopy?: () => void }) {
   const steps = trail.filter((s) => s.hidden !== true);
   if (steps.length === 0) return null;
   const errors = steps.filter((s) => s.eventType === "ERROR").length;
@@ -36,6 +40,11 @@ export function StatusTrail({ trail, running }: { trail: AgentStatus[]; running:
           );
         })}
       </ol>
+      {onCopy && !running ? (
+        <button type="button" className="trail-copy" title="Copy this turn's steps, calls and messages as JSON" onClick={onCopy}>
+          Copy trace
+        </button>
+      ) : null}
     </details>
   );
 }
