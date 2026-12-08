@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve,sep } from 'node:path';
+import { join, resolve,sep,dirname } from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 const runner = resolve('scripts/test-runner.mjs');
@@ -51,7 +51,7 @@ test('refuses reuse of an evidence directory before launching anything',t=>{
 
 // These are real filesystem controls, not mocks of the removal operations.
 import { symlinkSync,chmodSync } from 'node:fs';
-import { closeStorage,nativeIdentity,freeBytes } from './test-storage.mjs';
+import { closeStorage,nativeIdentity,freeBytes,nativeBusy } from './test-storage.mjs';
 function contextFixture(t) {
   const f=fixture(t);mkdirSync(f.evidence);
   const owned=join(f.root,'owned');mkdirSync(owned);const scratch=join(owned,'scratch');mkdirSync(scratch);
@@ -103,8 +103,20 @@ function runNativeFixture(f) {
   writeFileSync(join(f.evidence,'test.log'),result.stdout+result.stderr);context.children_closed=true;context.test_exit_code=0;
   const receipt=closeStorage(context);return {status:receipt.status==='VERIFIED'?0:70,stderr:JSON.stringify(receipt.held)};
 }
-test('native teardown removes compiler cache and preserves the build executable',t=>{
+function assertVisibilityHold(t,visibility) {
+ assert.equal(process.platform,'linux');assert.equal(visibility.status,'INCOMPLETE');assert.ok(['EACCES','EPERM'].includes(visibility.code));assert.match(visibility.path,/^\/proc\/\d+(?:\/exe)?$/);assert.ok(['readlink','stat'].includes(visibility.syscall));
+ t.diagnostic('Native source cleanup remains INCOMPLETE because process inspection is denied; preservation is asserted, not cleanup success.');
+}
+function retainedOnVisibilityHold(t,f,result,expected) {
+ const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));
+ if(!receipt.native_process_visibility)return false;
+ assertVisibilityHold(t,receipt.native_process_visibility);assert.equal(result.status,70);assert.equal(receipt.status,'INCOMPLETE');assert.deepEqual(receipt.removed,[]);
+ for(const [path,text] of expected)assert.equal(readFileSync(path,'utf8'),text);
+ return true;
+}
+test('native teardown preserves executable and closes or explicitly holds cache',t=>{
   const f=nativeFixture(t);const r=runNativeFixture(f);
+  if(retainedOnVisibilityHold(t,f,r,[[join(f.root,'src-tauri/target/debug/bdobb.exe'),'qualified native'],[join(f.root,'src-tauri/target/debug/deps/unneeded.o'),'compiler cache']]))return;
   assert.equal(r.status,0,r.stderr);assert.equal(existsSync(join(f.root,'src-tauri/target/debug/deps')),false);
   assert.equal(readFileSync(join(f.root,'src-tauri/target/debug/bdobb.exe'),'utf8'),'qualified native');
   const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');
@@ -130,10 +142,11 @@ test('unregistered pre-existing native deps and qualified executable are held',t
  const r=runNativeFixture(f);
  assert.equal(r.status,70,r.stderr);assert.equal(readFileSync(join(prior,'qualified-test.exe'),'utf8'),'retained qualified test');
  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'INCOMPLETE');assert.deepEqual(receipt.removed,[]);
+ if(receipt.native_process_visibility)assertVisibilityHold(t,receipt.native_process_visibility);else assert.ok(receipt.held.some(x=>/pre-existing/i.test(x.reason)));
 });
-test('native closeout hashes the complete retained app bundle',t=>{
+test('native closeout hashes the app bundle or explicitly holds its artifacts',t=>{
  const f=nativeFixture(t);writeFileSync(f.child,`import{mkdirSync,writeFileSync}from'node:fs';import{join}from'node:path';const app=join(process.argv[2],'src-tauri/target/debug/BDOBB.app/Contents');for(const n of ['MacOS','Resources','_CodeSignature'])mkdirSync(join(app,n),{recursive:true});writeFileSync(join(app,'MacOS/bdobb'),'binary');writeFileSync(join(app,'Resources/icon.icns'),'qualified icon');writeFileSync(join(app,'_CodeSignature/CodeResources'),'signature');`);
- const r=runNativeFixture(f);assert.equal(r.status,0,r.stderr);
+ const r=runNativeFixture(f);const contents=join(f.root,'src-tauri/target/debug/BDOBB.app/Contents');if(retainedOnVisibilityHold(t,f,r,[[join(contents,'MacOS/bdobb'),'binary'],[join(contents,'Resources/icon.icns'),'qualified icon'],[join(contents,'_CodeSignature/CodeResources'),'signature']]))return;assert.equal(r.status,0,r.stderr);
  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));for(const suffix of ['MacOS/bdobb','Resources/icon.icns','_CodeSignature/CodeResources'])assert.ok(receipt.keep.some(x=>x.path.endsWith(suffix.split('/').join(sep))),suffix);
 });
 
@@ -190,4 +203,27 @@ test('Windows Git root identity accepts casing but refuses a nested source',{ski
  assert.match(identity.head,/^[0-9a-f]{40}$/);
  const nested=join(f.root,'nested');mkdirSync(nested);
  assert.throws(()=>nativeIdentity(nested),/exact Git root/);
+});
+
+test('protected filesystem aliases prevent every deletion',t=>{
+ const {context}=contextFixture(t);const file=join(context.scratch,'qualified-fixture.exe');writeFileSync(file,'qualified fixture');
+ const alias=[realpathSync.native(file),file.toUpperCase()].find(p=>p!==file&&existsSync(p));
+ if(!alias){t.skip('Actual filesystem supplies no differing native/case alias');return;}
+ context.keep=[{path:alias,sha256:hash(readFileSync(file))}];
+ const result=closeStorage(context);assert.equal(result.status,'INCOMPLETE');assert.equal(existsSync(file),true,'Protected alias must survive');assert.equal(result.removed.length,0);assert.match(result.held[0].reason,/overlaps deletion/);assert.equal(hash(readFileSync(file)),context.keep[0].sha256);
+});
+test('protected dot-prefixed child is inside its disposable parent',t=>{
+ const {context}=contextFixture(t);const file=join(context.scratch,'..qualified-fixture.exe');writeFileSync(file,'qualified fixture');context.keep=[{path:file,sha256:hash(readFileSync(file))}];
+ const result=closeStorage(context);assert.equal(result.status,'INCOMPLETE');assert.equal(existsSync(file),true,'A literal ..prefix is a child, not a parent traversal');assert.equal(result.removed.length,0);assert.match(result.held[0].reason,/overlaps deletion/);
+});
+
+test('a real parent traversal cannot move owned cleanup to a sibling',t=>{
+ const {context}=contextFixture(t);const outside=resolve(context.scratch,'../../outside-scratch');mkdirSync(outside);const file=join(outside,'protected.exe');writeFileSync(file,'outside fixture');context.scratch=outside;writeFileSync(context.owner,JSON.stringify(context));
+ const result=closeStorage(context);assert.equal(result.status,'INCOMPLETE');assert.equal(existsSync(file),true);assert.equal(result.removed.length,0);assert.match(result.held[0].reason,/ownership mismatch/i);
+});
+
+test('the running tool executable is busy and unavailable observations fail closed',t=>{
+ const f=fixture(t),source=dirname(process.execPath);assert.equal(nativeBusy(source),true,'The actual running tool executable must be detected');
+ const alias=source.toUpperCase();if(existsSync(alias))assert.equal(nativeBusy(alias),true,'A filesystem alias identifies the same live executable');
+ try{assert.equal(nativeBusy(f.root),false,'An empty owned source has no live executable');}catch(error){if(!error.nativeProcessVisibility)throw error;assertVisibilityHold(t,error.nativeProcessVisibility);}
 });
