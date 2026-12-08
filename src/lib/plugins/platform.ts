@@ -14,4 +14,4 @@ export function canRunPlugins(): boolean {
 }
 
 /** The packaged apps, under the name main's callers use. */
-export const isPluginHostPlatform = canInstallPlugins;
+export function isPluginHostPlatform(): boolean { return canInstallPlugins(); }

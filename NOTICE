@@ -25,6 +25,8 @@ BrightQuery), unmodified, SHA-256 a3727a99121edc7a6a315dec3a3a31434b815c659c89c2
 OpenBB and the OpenBB "BB" mark are trademarks of OpenBB Inc.; the mark is used
 only to identify OpenBB connections.
 
-Charts drawn with TradingView Lightweight Charts(TM) carry the visible credit
-"Rendered by TradingView", linked to https://www.tradingview.com/lightweight-charts/,
-as that library's license asks.
+Candle charts (the advanced charting card and the web edition's Live Chart)
+are drawn with KLineChart, Copyright (c) 2019 lihu, Apache-2.0. KLineChart's
+own NOTICE names code derived from TradingView Lightweight Charts, Copyright
+(c) 2019 TradingView, Inc., https://www.tradingview.com; it is reproduced in
+THIRD_PARTY_NOTICES.md. The app ships no TradingView library.

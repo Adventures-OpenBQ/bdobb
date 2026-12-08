@@ -33,6 +33,7 @@ describe("readManifest", () => {
   test("rejects a handle type that collides with a built-in (chart)", () => {
     expect(readManifest(withHandle("chart"), "0.1.0").ok).toBe(false);
     expect(readManifest(withHandle("Bad Type"), "0.1.0").ok).toBe(false);
+    expect(readManifest(withHandle("kline_live"), "0.1.0").ok).toBe(true);
   });
   test("reads publisher and checksum, and rejects malformed ones", () => {
     const checksum = `sha256-${"A".repeat(43)}`;
@@ -55,5 +56,36 @@ describe("readManifest", () => {
       expect(r.ok).toBe(true);
       if (r.ok) expect("artifacts" in r.plugin).toBe(false);
     }
+  });
+  test("lets an add-in claim a delegated native type, never another built-in", () => {
+    const r = readManifest(withHandle("chart-vegalite"), "0.1.0");
+    expect(r.ok && r.plugin.widgets[0].handles).toEqual([{ type: "chart-vegalite" }]);
+    expect(readManifest(withHandle("table"), "0.1.0").ok).toBe(false);
+  });
+  test("keeps a handle's definition schema, and refuses one that is not an object schema", () => {
+    const definition = { type: "object", additionalProperties: false, properties: { lat: { type: "string", maxLength: 64 } } };
+    const at = (handles: unknown[]) => ({ ...m, contributes: { widgets: [{ ...m.contributes.widgets[0], handles }] } });
+    const r = readManifest(at([{ type: "map", definition }]), "0.1.0");
+    expect(r.ok && r.plugin.widgets[0].handles).toEqual([{ type: "map", definition }]);
+    expect(readManifest(at([{ type: "map", definition: { type: "string" } }]), "0.1.0").ok).toBe(false);
+    expect(readManifest(at([{ type: "map", definition: { type: "object", description: "x".repeat(70000) } }]), "0.1.0").ok).toBe(false);
+  });
+  test("reads backend routes, the widget's routes and data sources", () => {
+    const backend = { protocol: 1, routes: [{ id: "map-resource", args: {} }] };
+    const widget = (server: unknown) => ({ ...m, server: { backend }, dataSources: [{ id: "map-backend", purpose: "Reads GeoJSON." }],
+      contributes: { widgets: [{ ...m.contributes.widgets[0], server }] } });
+    const r = readManifest(widget({ routes: ["map-resource"] }), "0.1.0");
+    expect(r.ok && r.plugin.widgets[0].routes).toEqual(["map-resource"]);
+    expect(readManifest(widget({ routes: ["other"] }), "0.1.0").ok).toBe(false);
+    expect(readManifest({ ...m, server: { backend: { protocol: 2, routes: [] } } }, "0.1.0").ok).toBe(false);
+    expect(readManifest({ ...m, dataSources: [{ id: "x", purpose: "p".repeat(301) }] }, "0.1.0").ok).toBe(false);
+    expect(readManifest({ ...m, identity: { audience: "x" } }, "0.1.0").ok).toBe(true);
+  });
+  test("reads publisher and checksum", () => {
+    const checksum = "sha256-" + "A".repeat(43);
+    const r = readManifest({ ...m, publisher: { name: "Example", url: "https://example.com" }, checksum }, "0.1.0");
+    expect(r.ok && r.plugin).toMatchObject({ publisher: { name: "Example" }, checksum });
+    expect(readManifest({ ...m, checksum: "sha256-short" }, "0.1.0").ok).toBe(false);
+    expect(readManifest({ ...m, publisher: { name: "" } }, "0.1.0").ok).toBe(false);
   });
 });

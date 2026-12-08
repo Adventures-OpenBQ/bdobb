@@ -4,79 +4,14 @@
 /// <reference types="vitest" />
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, win32 } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
-import { buildSync, build as bundleModule } from "esbuild";
 import react from "@vitejs/plugin-react";
 import { configDefaults } from "vitest/config";
 import { ensurePivotWasm } from "./scripts/build-pivot-wasm.mjs";
 
 const here = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
-
-/** Build each bundled chart as its own standalone anywidget ES module. */
-function bundledChart(name: "day-charts" | "live-charts"): Plugin {
-  const id = "virtual:bdobb-" + name;
-  let build = false;
-  return {
-    name: "bdobb:" + name,
-    configResolved(config) { build = config.command === "build"; },
-    resolveId(source) { if (source === id) return "\0" + id; },
-    load(source) {
-      if (source !== "\0" + id) return;
-      const result = buildSync({
-        entryPoints: [here(`./plugins/${name}/entry.tsx`)], outfile: "entry.js",
-        bundle: true, write: false, metafile: true, format: "esm", target: "safari16.4",
-        jsx: "automatic", minify: true, define: { "process.env.NODE_ENV": '"production"' },
-      });
-      for (const file of Object.keys(result.metafile.inputs)) this.addWatchFile(file);
-      const entry = result.outputFiles.find(f => win32.basename(f.path) === "entry.js");
-      if (!entry) throw new Error(`Missing entry.js in ${name} bundle`);
-      const css = result.outputFiles.find(f => win32.basename(f.path) === "entry.css");
-      const manifestPath = here(`./plugins/${name}/plugin.json`);
-      const framePath = here(`./plugins/${name}/frame.css`);
-      this.addWatchFile(manifestPath);
-      this.addWatchFile(framePath);
-      const manifestText = readFileSync(manifestPath, "utf8");
-      const manifest = JSON.parse(manifestText);
-      const styles = (css?.text ?? "") + "\n" + readFileSync(framePath, "utf8");
-      if (!build) return "export const load = async () => (" + JSON.stringify({ entry: entry.text, css: styles }) + ")";
-      const prefix = `plugins/${manifest.id}/${manifest.version}/`;
-      const asset = (name: string, source: string) => this.emitFile({type: "asset", fileName: prefix + name, source});
-      asset("plugin.json", manifestText);
-      const moduleId = asset(manifest.entry.module, entry.text);
-      const cssId = asset(manifest.entry.styles[0], styles);
-      return `async function read(url) {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("Chart package could not load (" + res.status + ")");
-        return res.text();
-      }
-      export async function load() {
-        const [entry, css] = await Promise.all([read(import.meta.ROLLUP_FILE_URL_${moduleId}),read(import.meta.ROLLUP_FILE_URL_${cssId})]);
-        return {entry,css};
-      }`;
-
-    },
-  };
-}
-
-// Emit the FINOS guest as a single ESM source string. The host loads it into
-// its sandbox on demand, with no runtime imports or CDN resolution.
-function bundledVega(): Plugin {
-  const id = "virtual:bdobb-vega";
-  return {
-    name: "bdobb:bundled-vega",
-    resolveId(name) { if (name === id) return "\0" + id; },
-    async load(name) {
-      if (name !== "\0" + id) return;
-      const entry = here("./plugins/vega/render.mjs");
-      this.addWatchFile(entry);
-      const build = await bundleModule({entryPoints:[entry], bundle:true, write:false,
-        format:"esm", platform:"browser", target:"es2022", minify:true, legalComments:"eof"});
-      return "export default " + JSON.stringify(build.outputFiles[0].text);
-    },
-  };
-}
 
 /** Where PdfView asks pdf.js to fetch them from; see standardFontDataUrl there. */
 const STANDARD_FONTS_PATH = "/standard_fonts/";
@@ -220,7 +155,7 @@ export default defineConfig(({ mode }) => ({
     }),
   },
 
-  plugins: [bundledChart("day-charts"), bundledChart("live-charts"), portablePivotWasm(), bundledVega(), react(), pdfStandardFonts(), buildDefaults(mode)],
+  plugins: [portablePivotWasm(), react(), pdfStandardFonts(), buildDefaults(mode)],
   clearScreen: false,
   /**
    * A widget frame with a real `src` is granted `allow-same-origin` so it can

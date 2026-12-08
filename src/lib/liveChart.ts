@@ -11,9 +11,9 @@ import { hasOhlc, type UdfBar } from "./udf";
  * folds into the newest bar. LiveChartRenderer owns the request, the socket
  * and the chart; nothing here touches any of them.
  *
- * Bars are UdfBars (unix SECONDS) because that is what lwChart draws -- the
- * same type the TradingView card's UDF history becomes, so the one chart
- * module serves both cards.
+ * Bars are UdfBars (unix SECONDS) because that is what the chart module
+ * (klineChart.ts) takes -- the same type the advanced chart card's UDF history
+ * becomes, so the one chart module serves both cards.
  */
 
 const NOT_SERIES = "not a series payload";
@@ -26,8 +26,7 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
  * A bare array of bars is read too. A row whose date or OHLC does not read as
  * a number is dropped rather than failing the series, a missing volume is 0,
  * and the result is sorted with a repeated time collapsed to its LAST row:
- * lightweight-charts asserts strictly ascending times (the parseUdfHistory
- * rule). Anything that is not a series at all throws, so the card shows an
+ * a chart needs strictly ascending times (the parseUdfHistory rule). Anything that is not a series at all throws, so the card shows an
  * error, never a blank chart.
  */
 export function seriesBars(payload: unknown): UdfBar[] {
@@ -151,8 +150,8 @@ export function volumeStep(prev: VolumeCounter | undefined, tick: Tick): { add: 
 
 /**
  * The bar a tick makes, to hand to the chart's incremental update, or null
- * when the tick is older than the newest bar (ignored: lightweight-charts
- * cannot update a bar behind the last one, and a late trade is not news).
+ * when the tick is older than the newest bar (ignored: the chart's
+ * update cannot reach a bar behind the last one, and a late trade is not news).
  *
  * - In the newest bar's bucket: that bar, with high, low and close moved to
  *   the price and the tick's size added to volume.

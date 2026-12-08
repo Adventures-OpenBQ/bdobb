@@ -10,22 +10,25 @@ import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 import { foldTick, intervalSeconds, rowTick, seriesBars, mergeLegacySeed, volumeStep, type VolumeCounter } from "../../lib/liveChart";
 import { logOnce } from "../../lib/logger";
 import { mountLiveChart } from "../../lib/mountLiveChart";
-import { TRADINGVIEW_CREDIT_LABEL, TRADINGVIEW_CREDIT_URL, type CandleChartHandle } from "../../lib/lwChart";
+import { KLINE_MISSING_MESSAGE, useLiveChartEngine } from "../../lib/liveChartEngine";
+import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
+import type { CandleChartHandle } from "../../lib/candleChart";
+import { useAddInConfig } from "../../hooks/useAddInConfig";
 import type { BackendConfig, WidgetDef } from "../../lib/types";
 import type { UdfBar } from "../../lib/udf";
 import { ErrorState } from "./ErrorState";
 import { frameRows } from "./LiveGridRenderer";
-import { openCredit } from "./TradingViewRenderer";
 
 /**
  * live-grid's Live Chart (`type: "live_chart"`, V10-P4): candles and volume
  * for one symbol, seeded from the widget's `/series` and then extended tick
- * by tick from the same quote socket the live grid reads. Drawn on
- * lightweight-charts through lwChart, as the TradingView card is (user
- * direction: "shouldnt it be using lightweight-charts like we added for v3"),
- * so the theme, the volume pane and the TradingView credit are that card's.
+ * by tick from the same quote socket the live grid reads. Drawn with
+ * KLineChart in both editions (user ruling 2026-12-07): the installed add-in
+ * in the native app, the bundled library (klineChart.ts) in browser mode.
+ * KLineChart's licence asks for no on-chart credit, so the card shows none;
+ * the credit is in Help > Credits.
  *
- * The seed: this renderer owns its request, like the TradingView card and
+ * The seed: this renderer owns its request, like the advanced chart card and
  * the live grid (fetchesData is false for the type), because the card's own
  * GET would send the whole `symbol` param and `/series` charts one symbol.
  * Only the FIRST symbol in the param is charted, and the card says so.
@@ -47,10 +50,20 @@ import { openCredit } from "./TradingViewRenderer";
  */
 export function LiveChartRenderer(props: LiveChartProps) {
   const scope = useBackendScope(props.backend);
-  return props.widget.chartStreamV1 ? <ChartStreamRenderer key={scope} {...props} /> : <LegacyLiveChartRenderer key={scope} {...props} />;
+  // The native app draws with the add-in that handles live_chart (KLineChart).
+  // Without it nothing is fetched or streamed: there is nothing to draw it
+  // with (as Maps and Vega cards).
+  const engine = useLiveChartEngine();
+  if (engine.missing) return <p className="empty-state">{KLINE_MISSING_MESSAGE}</p>;
+  // A settings change redraws the chart with them: the add-in reads its
+  // config when it builds the chart.
+  const key = `${scope}|${engine.key}`;
+  return props.widget.chartStreamV1 ? <ChartStreamRenderer key={key} {...props} addIn={engine.addIn} /> : <LegacyLiveChartRenderer key={key} {...props} addIn={engine.addIn} />;
 }
 
-type LiveChartProps = {widget: WidgetDef; backend: BackendConfig; params: Record<string,string>; refreshKey?: number; onLive?: (at:number)=>void; onStatus?: (status:SocketStatus)=>void};
+type LiveChartProps = {widget: WidgetDef; backend: BackendConfig; params: Record<string,string>; refreshKey?: number; onLive?: (at:number)=>void; onStatus?: (status:SocketStatus)=>void;
+  /** The card's settings for the drawing add-in (its config trait): the volume pane and candle colours. */
+  config?: Record<string, unknown>};
 
 function LegacyLiveChartRenderer({
   widget,
@@ -59,6 +72,8 @@ function LegacyLiveChartRenderer({
   refreshKey = 0,
   onLive,
   onStatus,
+  addIn,
+  config,
 }: {
   widget: WidgetDef;
   backend: BackendConfig;
@@ -66,7 +81,12 @@ function LegacyLiveChartRenderer({
   refreshKey?: number;
   onLive?: (at: number) => void;
   onStatus?: (status: SocketStatus) => void;
+  /** The installed add-in that draws the chart (KLineChart); absent in browser mode, which draws with the bundled library. */
+  addIn?: ResolvedPluginWidget;
+  config?: Record<string, unknown>;
 }) {
+  // The settings the chart is built with; a later change is applied in place (useAddInConfig).
+  const configRef = useRef(config);
   const theme = useResolvedTheme();
   const symbols = (params.symbol ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
   const symbol = symbols[0] ?? "";
@@ -97,7 +117,7 @@ function LegacyLiveChartRenderer({
   const [ticked, setTicked] = useState(false);
   /** Socket opens on this mount; every one after the first re-seeds (review F1). */
   const opens = useRef(0);
-  /** Created in this theme; a flip re-themes the live chart instead (TradingViewRenderer's rule). */
+  /** Created in this theme; a flip re-themes the live chart instead (AdvancedChartRenderer's rule). */
   const themeRef = useRef(theme);
 
   // At most once a second, as the live grid reports it: the card re-renders on each.
@@ -152,7 +172,7 @@ function LegacyLiveChartRenderer({
       } catch (err) {
         if (signal.aborted) return;
         const message = err instanceof Error ? err.message : String(err);
-        // A Refresh that fails with bars on screen keeps them (the TradingView rule).
+        // A Refresh that fails with bars on screen keeps them (the advanced chart card's rule).
         if (hasBars.current) void logOnce(`live-chart-refetch:${widget.id}`, `Live Chart ${symbol}: refetch failed, keeping the last bars: ${message}`);
         else setError(message);
       }
@@ -169,8 +189,9 @@ function LegacyLiveChartRenderer({
     themeRef.current = theme;
     chart?.applyTheme(theme);
   }, [chart, theme]);
+  useAddInConfig(chart, config, configRef);
 
-  // TradingViewRenderer's mount: on the plot element itself, disposed with it,
+  // AdvancedChartRenderer's mount: on the plot element itself, disposed with it,
   // and a library chunk that lands after the card has gone is removed at once.
   useEffect(() => {
     if (!plotEl) return;
@@ -178,7 +199,7 @@ function LegacyLiveChartRenderer({
     let handle: CandleChartHandle | null = null;
     const controller = new AbortController();
     mountLiveChart(plotEl, { theme: themeRef.current, colors: {}, showVolume: true, barSeconds: bucket },
-      plotEl.dataset.symbol!, controller.signal, () => setLoadFailed(true)).then(
+      plotEl.dataset.symbol!, controller.signal, () => setLoadFailed(true), addIn, configRef.current).then(
       (h) => {
         if (disposed) {
           h.dispose();
@@ -189,7 +210,7 @@ function LegacyLiveChartRenderer({
       },
       (err: unknown) => {
         if (disposed) return;
-        void logOnce("lightweight-charts-load", `chart library failed to load: ${err instanceof Error ? err.message : String(err)}`);
+        void logOnce("live-chart-load", `chart library failed to load: ${err instanceof Error ? err.message : String(err)}`);
         if (!disposed) setLoadFailed(true);
       },
     );
@@ -202,7 +223,8 @@ function LegacyLiveChartRenderer({
     };
     // An interval change blanks the bars, which unmounts the plot, so a new
     // bucket always arrives with a new plotEl; listing it costs nothing.
-  }, [plotEl, bucket]);
+    // addIn is fixed for this mount (a new add-in remounts this renderer); config changes go through useAddInConfig.
+  }, [plotEl, bucket, addIn]);
 
   // The seed is the only full redraw; every tick after it is updateBar.
   useEffect(() => {
@@ -294,12 +316,9 @@ function LegacyLiveChartRenderer({
       : "",
   ].filter((s) => s !== "").join(" ");
   return (
-    <div className="tv-chart" data-status={status}>
+    <div className="candle-chart" data-status={status}>
       {note !== "" ? <p className="live-chart-note">{note}</p> : null}
-      <div className="tv-chart-plot" ref={setPlotEl} data-symbol={symbol} data-testid="live-chart-plot" />
-      <a className="tv-credit" href={TRADINGVIEW_CREDIT_URL} onClick={openCredit}>
-        {TRADINGVIEW_CREDIT_LABEL}
-      </a>
+      <div className="candle-chart-plot" ref={setPlotEl} data-symbol={symbol} data-testid="live-chart-plot" />
     </div>
   );
 }

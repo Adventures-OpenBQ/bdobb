@@ -20,12 +20,12 @@ describe("the Art's Charts 2.0.0 manifest", () => {
   });
 
   test("asks only for permissions the host implements", () => {
-    // capabilitiesTrait drops the host's UNIMPLEMENTED permissions (core:backend:call, core:proxy:call, ...).
+    // capabilitiesTrait drops the host's UNIMPLEMENTED permissions (core:proxy:call, core:presets, ...).
     expect(capabilitiesTrait(widget.permissions)).toEqual(["core:default", ...widget.permissions].sort());
   });
 
   test("binds only traits the host serves, and writes only what it declares", () => {
-    const base: BaseTraits = { data: {}, widgetData: undefined, params: { symbol: "AAPL" }, theme: {}, config: {}, state: {}, capabilities: [] };
+    const base: BaseTraits = { data: {}, widgetData: undefined, definition: {}, params: { symbol: "AAPL" }, theme: {}, config: {}, state: {}, capabilities: [] };
     const { state, writable } = buildTraitState(widget, base);
     const traits = widget.model?.traits ?? {};
     expect(Object.keys(traits).filter((t) => state[t] === undefined)).toEqual([]);

@@ -13,8 +13,8 @@ vi.mock("../saveTextFile", () => ({ saveBinaryFile }));
 vi.mock("../logger", () => ({ logError }));
 vi.mock("./packages", async (actual) => ({ ...(await actual<object>()), loadAsset }));
 
-vi.mock("../dataClient", () => ({ postWidgetQuery: vi.fn() }));
-import { postWidgetQuery } from "../dataClient";
+vi.mock("../dataClient", () => ({ postWidgetQuery: vi.fn(), fetchWidgetPath: vi.fn() }));
+import { postWidgetQuery, fetchWidgetPath } from "../dataClient";
 import type { BackendConfig, WidgetDef } from "../types";
 import { capabilitiesTrait, cleanFilename, dispatchCommand, RateLimiter, type CommandContext } from "./commands";
 import { BundleIntegrityError } from "./packages";
@@ -57,6 +57,36 @@ test("map resources need their own permission and return only metadata plus a bu
   expect(mapResource).toHaveBeenCalledExactlyOnceWith({ id: "r" });
 });
 
+describe("core:backend:call", () => {
+  const bytes = new Uint8Array([1, 2, 3]).buffer;
+  const call = (route: unknown, args: unknown) => dispatchCommand(ctx, "core:backend:call", { route, args });
+  beforeEach(() => {
+    Object.assign(ctx, { permissions: ["core:backend:call"], routes: ["map-resource"], mapResource: vi.fn().mockResolvedValue({ contentType: "application/json", attribution: "A", bytes }) });
+  });
+
+  test("answers map-resource by id from the card's declarations, ignoring endpoint and kind", async () => {
+    await expect(call("map-resource", { id: "tiles", endpoint: "/elsewhere", kind: "geojson", z: 1, x: 0, y: 1 }))
+      .resolves.toEqual({ value: { contentType: "application/json", attribution: "A", size: 3 }, buffers: [bytes] });
+    expect(ctx.mapResource).toHaveBeenCalledExactlyOnceWith({ id: "tiles", z: 1, x: 0, y: 1 });
+  });
+  test("needs the permission and a declared route", async () => {
+    ctx.permissions = [];
+    await expect(call("map-resource", { id: "r" })).rejects.toMatchObject({ code: "not_granted" });
+    ctx.permissions = ["core:backend:call"];
+    ctx.routes = [];
+    await expect(call("map-resource", { id: "r" })).rejects.toMatchObject({ code: "out_of_scope" });
+    expect(ctx.mapResource).not.toHaveBeenCalled();
+  });
+  test("refuses bad arguments and routes this host does not answer", async () => {
+    await expect(call("map-resource", [])).rejects.toMatchObject({ code: "invalid_args" });
+    await expect(call("map-resource", { id: "r", url: "https://x" })).rejects.toMatchObject({ code: "invalid_args" });
+    ctx.routes = ["map-resource", "other"];
+    await expect(call("other", {})).rejects.toMatchObject({ code: "unavailable" });
+    delete ctx.mapResource;
+    await expect(call("map-resource", { id: "r" })).rejects.toMatchObject({ code: "unavailable" });
+  });
+});
+
 test("a granted map permission without a card resource client stays unavailable", async () => {
   ctx.permissions = ["core:map:resource"];
   await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).rejects.toMatchObject({ code: "unavailable" });
@@ -85,6 +115,7 @@ describe("brief", () => {
   test("capabilities lists implemented commands", () => {
     const every = [...ALL, "core:proxy:call", "core:backend:call", "core:data:query", "core:presets", "core:dashboard:add-widget"];
     expect(capabilitiesTrait(every)).toEqual([
+      "core:backend:call",
       "core:clipboard:write",
       "core:data:query",
       "core:default",
@@ -149,17 +180,25 @@ describe("core:data:query", () => {
   });
 });
 
-// BDOBB's chart-GET meaning is removed and FINOS's own is not offered, so the name is left unimplemented.
-test("core:backend:call is unavailable", async () => {
-  const granted = { ...ctx, permissions: ["core:backend:call"] };
-  await expect(dispatchCommand(granted, "core:backend:call", { path: "series", params: {} })).rejects.toMatchObject({ code: "unavailable" });
-  expect(capabilitiesTrait(["core:backend:call", "core:data:query"])).toEqual(["core:data:query", "core:default"]);
+describe("chart data reads", () => {
+  test("uses the card backend and accepts only supported parameters and routes", async () => {
+    const backend = { id: "charts" } as BackendConfig;
+    const allowed = { ...ctx, permissions: ["core:backend:call"], backend };
+    vi.mocked(fetchWidgetPath).mockResolvedValue({ bars: [] });
+    const msg = { path: "series", params: { symbol: "MSFT" } };
+    await expect(dispatchCommand(allowed, "core:backend:call", msg)).resolves.toEqual({ value: { bars: [] } });
+    expect(fetchWidgetPath).toHaveBeenCalledWith(backend, "series", { symbol: "MSFT" });
+    await expect(dispatchCommand(ctx, "core:backend:call", msg)).rejects.toMatchObject({ code: "not_granted" });
+    await expect(dispatchCommand(allowed, "core:backend:call", { path: "/other" })).rejects.toMatchObject({ code: "out_of_scope" });
+    await expect(dispatchCommand(allowed, "core:backend:call", { ...msg, params: { other: "1" } })).rejects.toMatchObject({ code: "invalid_args" });
+    expect(fetchWidgetPath).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("capabilities", () => {
   test("a widget requesting a stream still gets its polling capability on this host", async () => {
     ctx.permissions = ["core:backend:call", "core:backend:stream", "stream:chart-stream", "stream:study-series"];
-    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:default"]);
+    expect(capabilitiesTrait(ctx.permissions)).toEqual(["core:backend:call", "core:default"]);
     for (const verb of ["open", "send", "close"])
       await expect(dispatchCommand(ctx, `core:backend:stream:${verb}`, {})).rejects.toMatchObject({ code: "unavailable" });
   });
