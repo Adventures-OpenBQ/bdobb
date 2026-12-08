@@ -49,8 +49,8 @@ async function run() {
   writeJson(context.owner,context);writeJson(join(evidence,'RUNNING.json'),context);
   const env={...process.env,BDOBB_TEST_CONTEXT:context.owner,BDOBB_TEST_RUN_ID:context.run_id,BDOBB_TEST_EVIDENCE_DIR:evidence,TMPDIR:scratch,TMP:scratch,TEMP:scratch};
   if(!context.native&&!env.CARGO_TARGET_DIR)env.CARGO_TARGET_DIR=join(scratch,'cargo-target');
-  const log=createWriteStream(join(evidence,'test.log'),{flags:'wx'});let child;let interrupted=0;let code=1;
-  const signal=s=>{if(interrupted)return;interrupted=s==='SIGINT'?130:143;if(child){try{if(process.platform==='win32')child.kill(s);else process.kill(-child.pid,s);}catch{ /* child exited */ }}};
+  const log=createWriteStream(join(evidence,'test.log'),{flags:'wx'});let child;let interrupted=0;let code=1;let shutdown;let shutdownError;
+  const signal=s=>{if(interrupted)return;interrupted=s==='SIGINT'?130:143;if(child){if(process.platform==='win32')child.kill(s);else shutdown=stopGroup(child.pid).catch(error=>{shutdownError=error;});}};
   const sigint=()=>signal('SIGINT'),sigterm=()=>signal('SIGTERM');process.on('SIGINT',sigint);process.on('SIGTERM',sigterm);
   try {
     child=spawn(args.command[0],args.command.slice(1),{env,stdio:['ignore','pipe','pipe'],shell:false,detached:process.platform!=='win32'});
@@ -58,7 +58,7 @@ async function run() {
     code=await new Promise((r,j)=>{child.on('error',j);child.on('exit',(status,s)=>r(status??(s==='SIGINT'?130:143)));});
   } catch(error){log.write(String(error)+'\n');process.stderr.write(String(error)+'\n');code=1;}
   finally {
-    try {if(child?.pid)await stopGroup(child.pid);context.children_closed=true;}catch(error){log.write(String(error)+'\n');}
+    try {if(shutdown)await shutdown;if(shutdownError)log.write(String(shutdownError)+'\n');else {if(child?.pid)await stopGroup(child.pid);context.children_closed=true;}}catch(error){log.write(String(error)+'\n');}
     await new Promise(r=>log.end(r));context.test_exit_code=interrupted||code;
     const receipt=closeStorage(context);process.off('SIGINT',sigint);process.off('SIGTERM',sigterm);
     if(receipt.status!=='VERIFIED') {process.stderr.write('Storage cleanup incomplete: '+join(evidence,'STORAGE-CLOSEOUT.json')+'\n');if(code===0)code=70;}

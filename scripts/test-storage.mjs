@@ -1,6 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync, rmSync, rmdirSync, realpathSync, statfsSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync, rmSync, rmdirSync, realpathSync, statfsSync,readlinkSync } from 'node:fs';
 import { dirname, join, resolve, relative, isAbsolute, basename } from 'node:path';
 import { createHash,randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -27,17 +27,31 @@ function files(root,skip=new Set(),skipLinks=false) {
   }
   return out;
 }
+
+function bundleLinks(root,skip,appRoot=null) {
+  if(!existsSync(root))return [];const out=[];
+  for(const entry of readdirSync(root,{withFileTypes:true})) {
+    const path=join(root,entry.name);if(skip.has(path))continue;
+    if(entry.isSymbolicLink()) {
+      if(!appRoot)continue;
+      const resolved=realpathSync(path);if(resolved!==appRoot&&!inside(appRoot,resolved))throw Error('External app bundle link refused: '+path);
+      out.push({path,target:readlinkSync(path),resolved});
+    } else if(entry.isDirectory())out.push(...bundleLinks(path,skip,entry.name.endsWith('.app')?path:appRoot));
+  }
+  return out;
+}
+
 export function nativeIdentity(source) {
   source=resolve(source);noLinks(source);
   const marker=join(source,'QA-SOURCE-OWNED.txt');
   if(existsSync(marker)&&existsSync(join(dirname(source),'OWNED.txt'))) {
     noLinks(marker);const head=readFileSync(marker,'utf8').trim();
     if(!/^[0-9a-f]{40}$/.test(head)||!basename(source).endsWith(head.slice(0,8)))throw Error('Exported QA source owner mismatch');
-    return {path:source,head,exported:true};
+    return {path:source,head,exported:true,preexisting_caches:nativeCaches(source)};
   }
   const top=execFileSync('git',['rev-parse','--show-toplevel'],{cwd:source,encoding:'utf8'}).trim();
   if(realpathSync(top)!==realpathSync(source))throw Error('Native source must be an exact Git root');
-  return {path:source,head:execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8'}).trim()};
+  return {path:source,head:execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8'}).trim(),preexisting_caches:nativeCaches(source)};
 }
 export function nativeCaches(source) {
   const target=join(source,'src-tauri','target');if(!existsSync(target))return [];
@@ -61,7 +75,7 @@ export function nativeBusy(source) {
   return execFileSync('ps',['-axo','comm'],{encoding:'utf8'}).split('\n').some(x=>x.trim().startsWith(source+'/'));
 }
 export function closeStorage(context) {
-  const receipt={schema_version:1,status:'INCOMPLETE',run_id:context.run_id,test_exit_code:context.test_exit_code,scratch_root:context.scratch,removed:[],held:[],keep:[],free_before:context.free_before,closed_at:new Date().toISOString()};
+  const receipt={schema_version:1,status:'INCOMPLETE',run_id:context.run_id,test_exit_code:context.test_exit_code,scratch_root:context.scratch,removed:[],held:[],keep:[],free_before:context.free_before,closed_at:new Date().toISOString(),keep_links:[]};
   const original=join(context.evidence,'STORAGE-CLOSEOUT.json');
   const output=existsSync(original)?join(context.evidence,'STORAGE-CLOSEOUT-RETRY-'+randomUUID()+'.json'):original;
   receipt.receipt_path=output;
@@ -78,7 +92,8 @@ export function closeStorage(context) {
     if(context.native) {
       for(const root of [join(context.native.path,'src-tauri','target'),join(context.native.path,'src-tauri','gen','apple','build')]) {
         // Only binaries/packages outside disposable compiler caches are qualification inputs.
-        for(const p of files(root,new Set(caches),true))if(basename(p)==='bdobb'||/\.(exe|dmg|ipa)$/i.test(p))keep.push(p);
+        for(const p of files(root,new Set(caches),true))if(basename(p)==='bdobb'||/\.(exe|dmg|ipa)$/i.test(p)||relative(root,p).split(/[\\/]/).some(part=>part.endsWith('.app')))keep.push(p);
+        receipt.keep_links.push(...bundleLinks(root,new Set(caches)));
       }
     }
     for(const p of [...new Set(keep)]) {
@@ -86,6 +101,12 @@ export function closeStorage(context) {
       const expected=(context.keep||[]).find(x=>x.path===p)?.sha256;
       const h=digest(p);if(expected&&h!==expected)throw Error('Retained digest mismatch: '+p);
       receipt.keep.push({path:p,sha256:h});
+    }
+    if(context.native) {
+      const prior=context.native.preexisting_caches;
+      const held=caches.filter(p=>!Array.isArray(prior)||prior.includes(p));
+      for(const p of held)receipt.held.push({path:p,reason:'Pre-existing native cache is not registered as disposable'});
+      if(held.length)throw Error('Preserved unregistered pre-existing native cache');
     }
     const disposable=[context.scratch,...caches];
     // Validate the ENTIRE deletion set before removing anything.
@@ -98,6 +119,7 @@ export function closeStorage(context) {
     }
     for(const p of disposable) { if(existsSync(p))rmSync(p,{recursive:true,force:false});if(existsSync(p))throw Error('Removal not complete: '+p);receipt.removed.push(p); }
     for(const k of receipt.keep)if(!existsSync(k.path)||digest(k.path)!==k.sha256)throw Error('Retained artifact changed during cleanup: '+k.path);
+    for(const link of receipt.keep_links)if(!lstatSync(link.path).isSymbolicLink()||readlinkSync(link.path)!==link.target||realpathSync(link.path)!==link.resolved)throw Error('Retained bundle link changed: '+link.path);
     unlinkSync(context.owner);
     try{rmdirSync(ownedRoot);}catch(error){writeJson(context.owner,owner);throw error;}
     receipt.removed.push(ownedRoot);receipt.status='VERIFIED';

@@ -12,14 +12,14 @@ const hash = (text) => createHash('sha256').update(text).digest('hex');
 const cleanEnv=()=>{const env={...process.env};for(const key of ['BDOBB_TEST_CONTEXT','BDOBB_TEST_RUN_ID','BDOBB_TEST_EVIDENCE_DIR'])delete env[key];return env;};
 function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'bdobb-storage-test-')));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const owned={};t.after(async()=>{await owned.stop?.();rmSync(root,{recursive:true,force:true});});
   const evidence = join(root, 'evidence');
   const child = join(root, 'child.mjs');
   writeFileSync(child, `import {writeFileSync,mkdirSync} from 'node:fs';import {join} from 'node:path';
     mkdirSync(process.env.TMPDIR,{recursive:true});writeFileSync(join(process.env.TMPDIR,'discard.log'),'temporary');
     writeFileSync(join(process.env.BDOBB_TEST_EVIDENCE_DIR,'qualified.exe'),'qualified');
     console.log('required test evidence');process.exit(Number(process.argv[2]||0));`);
-  return { root, evidence, child };
+  return Object.assign(owned,{root,evidence,child});
 }
 function run(f, code = 0, extra = []) {
   return spawnSync(process.execPath, [runner, '--evidence', f.evidence, ...extra, '--', process.execPath, f.child, String(code)], { encoding:'utf8',env:cleanEnv() });
@@ -34,7 +34,7 @@ for (const code of [0, 7]) test(`teardown deletes owned scratch and retains evid
   assert.match(readFileSync(join(f.evidence,'test.log'),'utf8'),/required test evidence/);
   assert.equal(receipt.keep.find(x=>x.path===join(f.evidence,'qualified.exe')).sha256,hash('qualified'));
 });
-test('SIGTERM stops the owned child and still closes storage',async(t)=>{
+test('SIGTERM stops the owned child and still closes storage',{skip:process.platform==='win32'},async(t)=>{
   const f=fixture(t);writeFileSync(f.child,`import {writeFileSync} from 'node:fs';writeFileSync(process.env.TMPDIR+'/ready','ready');setInterval(()=>{},100);`);
   const p=spawn(process.execPath,[runner,'--evidence',f.evidence,'--',process.execPath,f.child],{stdio:'ignore',env:cleanEnv()});
   const deadline=Date.now()+10000;
@@ -50,7 +50,7 @@ test('refuses reuse of an evidence directory before launching anything',t=>{
 });
 
 // These are real filesystem controls, not mocks of the removal operations.
-import { symlinkSync } from 'node:fs';
+import { symlinkSync,chmodSync } from 'node:fs';
 import { closeStorage } from './test-storage.mjs';
 function contextFixture(t) {
   const f=fixture(t);mkdirSync(f.evidence);
@@ -96,10 +96,60 @@ test('native teardown removes compiler cache and preserves the build executable'
   assert.equal(r.status,0,r.stderr);assert.equal(existsSync(join(f.root,'src-tauri/target/debug/deps')),false);
   assert.equal(readFileSync(join(f.root,'src-tauri/target/debug/bdobb.exe'),'utf8'),'qualified native');
   const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');
-  assert.ok(receipt.keep.some(k=>k.path.endsWith('/debug/bdobb.exe')));
+  assert.ok(receipt.keep.some(k=>k.path===join(f.root,'src-tauri','target','debug','bdobb.exe')));
 });
 test('a hostile receipt temp symlink cannot overwrite an outside file',t=>{
   const {f,context}=contextFixture(t);const outside=join(f.root,'personal-note');writeFileSync(outside,'personal');
   symlinkSync(outside,join(f.evidence,'STORAGE-CLOSEOUT.json.tmp'));
   const receipt=closeStorage(context);assert.equal(receipt.status,'INCOMPLETE');assert.equal(readFileSync(outside,'utf8'),'personal');
+});
+
+test('cancellation escalates an owned child that ignores SIGTERM',{skip:process.platform==='win32'},async(t)=>{
+ const f=fixture(t);writeFileSync(f.child,`import {writeFileSync} from 'node:fs';process.on('SIGTERM',()=>{});writeFileSync(process.env.BDOBB_TEST_EVIDENCE_DIR+'/child-pid',String(process.pid));setInterval(()=>{},100);`);
+ const p=spawn(process.execPath,[runner,'--evidence',f.evidence,'--',process.execPath,f.child],{stdio:'ignore',env:cleanEnv()});
+ let ownedPid;t.after(()=>{if(ownedPid){try{process.kill(-ownedPid,'SIGKILL');}catch{ /* process already stopped */ }}try{p.kill('SIGKILL');}catch{ /* process already stopped */ }});
+ const deadline=Date.now()+10000;while(!existsSync(join(f.evidence,'child-pid'))){assert.ok(Date.now()<deadline);await new Promise(r=>setTimeout(r,20));}
+ ownedPid=Number(readFileSync(join(f.evidence,'child-pid')));const exited=new Promise(r=>p.once('exit',(code)=>r(code)));p.kill('SIGTERM');
+ const code=await Promise.race([exited,new Promise(r=>setTimeout(()=>r('timeout'),6000))]);assert.equal(code,143);
+ const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');assert.equal(existsSync(receipt.scratch_root),false);
+});
+test('unregistered pre-existing native deps and qualified executable are held',t=>{
+ const f=nativeFixture(t);const prior=join(f.root,'src-tauri/target/release/deps');mkdirSync(prior,{recursive:true});writeFileSync(join(prior,'qualified-test.exe'),'retained qualified test');
+ const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});
+ assert.equal(r.status,70,r.stderr);assert.equal(readFileSync(join(prior,'qualified-test.exe'),'utf8'),'retained qualified test');
+ const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'INCOMPLETE');assert.deepEqual(receipt.removed,[]);
+});
+test('native closeout hashes the complete retained app bundle',t=>{
+ const f=nativeFixture(t);writeFileSync(f.child,`import{mkdirSync,writeFileSync}from'node:fs';import{join}from'node:path';const app=join(process.argv[2],'src-tauri/target/debug/BDOBB.app/Contents');for(const n of ['MacOS','Resources','_CodeSignature'])mkdirSync(join(app,n),{recursive:true});writeFileSync(join(app,'MacOS/bdobb'),'binary');writeFileSync(join(app,'Resources/icon.icns'),'qualified icon');writeFileSync(join(app,'_CodeSignature/CodeResources'),'signature');`);
+ const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});assert.equal(r.status,0,r.stderr);
+ const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));for(const suffix of ['MacOS/bdobb','Resources/icon.icns','_CodeSignature/CodeResources'])assert.ok(receipt.keep.some(x=>x.path.endsWith(suffix.split('/').join(process.platform==='win32'?'\\':'/'))),suffix);
+});
+
+
+test('Windows descendants are gone before scratch is marked closed',{skip:process.platform!=='win32'},async(t)=>{
+ const f=fixture(t);let grandchild;
+ f.stop=async()=>{if(grandchild){try{process.kill(grandchild,0);spawnSync('taskkill',['/PID',String(grandchild),'/T','/F'],{windowsHide:true});}catch{ /* process already stopped */ }}};
+ const grandchildCode="require('node:fs').writeFileSync(process.env.BDOBB_TEST_EVIDENCE_DIR+'/grandchild-pid',String(process.pid));setInterval(()=>{},100);";
+ writeFileSync(f.child,`import{spawn}from'node:child_process';import{existsSync}from'node:fs';const code=${JSON.stringify(grandchildCode)};spawn(process.execPath,['-e',code,'bdobb-owned-descendant',process.argv[2]],{stdio:'ignore',windowsHide:true});while(!existsSync(process.env.BDOBB_TEST_EVIDENCE_DIR+'/grandchild-pid'))await new Promise(r=>setTimeout(r,20));process.exit(0);`);
+ const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv(),windowsHide:true,timeout:20000});
+ grandchild=Number(readFileSync(join(f.evidence,'grandchild-pid')));assert.equal(r.status,0,r.stderr);
+ let alive=false;try{process.kill(grandchild,0);alive=true;}catch{ /* process already stopped */ }assert.equal(alive,false,'Owned grandchild must be absent before VERIFIED');
+ const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');assert.equal(receipt.process_tree.active_processes,0);
+});
+
+test('package test entrypoints supervise their commands and forward appended arguments',{skip:process.platform==='win32'},t=>{
+ const scripts=JSON.parse(readFileSync('package.json','utf8')).scripts;
+ for(const name of ['pivot:test','table-ingest:test']) {
+  if(!scripts[name])continue;
+  const f=fixture(t), bin=join(f.root,'bin'), mods=join(f.root,'node_modules/vitest');mkdirSync(bin);mkdirSync(mods,{recursive:true});mkdirSync(join(f.root,'scripts'));
+  for(const file of ['test-runner.mjs','test-storage.mjs'])writeFileSync(join(f.root,'scripts',file),readFileSync(join('scripts',file)));
+  const observation=join(f.root,'observations.jsonl');
+  const stub=`import{appendFileSync}from'node:fs';appendFileSync(${JSON.stringify(observation)},JSON.stringify({context:process.env.BDOBB_TEST_CONTEXT,args:process.argv.slice(2)})+'\\n');`;
+  for(const cmd of ['cargo','vitest']){const file=join(bin,cmd);writeFileSync(file,'#!'+process.execPath+'\n'+stub);chmodSync(file,0o700);}
+  writeFileSync(join(mods,'vititest-unused.txt'),'fixture');writeFileSync(join(mods,'vitest.mjs'),stub);
+  writeFileSync(join(f.root,'package.json'),JSON.stringify({private:true,type:'module',scripts:{[name]:scripts[name]}}));
+  const result=spawnSync('pnpm',['run',name,'--reporter=json'],{cwd:f.root,encoding:'utf8',env:{...cleanEnv(),PATH:bin+':'+process.env.PATH},timeout:15000});
+  assert.equal(result.status,0,result.stdout+result.stderr);const rows=readFileSync(observation,'utf8').trim().split('\n').map(JSON.parse);
+  assert.ok(rows.every(x=>x.context),name+' must supervise every command');assert.ok(rows.at(-1).args.includes('--reporter=json'),name+' must forward the caller argument');
+ }
 });

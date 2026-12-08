@@ -46,7 +46,8 @@
       ],
       "ignoreBinaries": [
         "openssl",
-        "tasklist"
+        "tasklist",
+        "taskkill"
       ],
       "ignoreDependencies": [
         "@blocknote/core",
