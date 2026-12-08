@@ -10,23 +10,40 @@ on:
         description: Exact package version (7.0.0 through 10.0.0)
         required: true
         type: string
+      platform:
+        description: Targeted qualification lane or all platforms
+        required: true
+        type: choice
+        default: all
+        options: [all, windows, linux-x64, linux-arm64]
 permissions:
   contents: read
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - id: select
+        env:
+          REQUESTED_PLATFORM: ${{ inputs.platform }}
+        run: |
+          python3 - <<'PY'
+          import os,json
+          profiles={
+              'windows':{'runner':'windows-latest','target':'x86_64-pc-windows-msvc','bundles':'nsis,msi'},
+              'linux-x64':{'runner':'ubuntu-24.04','target':'x86_64-unknown-linux-gnu','bundles':'deb,rpm,appimage'},
+              'linux-arm64':{'runner':'ubuntu-24.04-arm','target':'aarch64-unknown-linux-gnu','bundles':'deb,rpm,appimage'},
+          }
+          choice=os.environ['REQUESTED_PLATFORM'] or 'all'
+          selected=list(profiles.values()) if choice=='all' else [profiles[choice]]
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('matrix='+json.dumps({'include':selected})+'\n')
+          PY
   build:
+    needs: plan
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - runner: windows-latest
-            target: x86_64-pc-windows-msvc
-            bundles: nsis,msi
-          - runner: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
-            bundles: deb,rpm,appimage
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            bundles: deb,rpm,appimage
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
@@ -68,6 +85,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Record source and temporary volume budgets
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,tempfile,shutil,json,platform
+          paths={"source":os.getcwd(),"temporary":tempfile.gettempdir(),"runner_temp":os.environ['RUNNER_TEMP']}
+          if platform.system()=="Windows":paths['system_drive']=os.environ.get('SystemDrive','C:')+'/'
+          print(json.dumps({k:{"path":v,"free":shutil.disk_usage(v).free} for k,v in paths.items()},indent=2))
+          PY
       - name: Register owned native storage
         shell: bash
         run: |

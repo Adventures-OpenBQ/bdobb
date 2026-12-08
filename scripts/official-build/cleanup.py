@@ -35,8 +35,8 @@ def main():
  if bundle.exists():keep.extend({'path':str(p.resolve()),'sha256':h(p)} for p in bundle.rglob('*') if p.is_file() and p.name.endswith(('.exe','.msi','.rpm','.deb','.AppImage')))
  keep_file=Path(context['evidence'])/'KEEP.json';keep_file.write_text(json.dumps(keep,indent=2)+'\n');before=shutil.disk_usage(C).free;code=0 if os.environ.get('BUILD_JOB_STATUS')=='success' else 1;result={'status':'INCOMPLETE','source':os.environ['EXPECTED_SOURCE'],'target':os.environ['EXPECTED_TARGET'],'run_id':os.environ['GITHUB_RUN_ID'],'free_before_extra':before,'retained_encrypted_delivery':(C/'encrypted-stage/TRANSFER.json').exists()}
  try:
-  subprocess.run(['node','scripts/test-storage-cli.mjs','finish','--context',str(context_path),'--keep',str(keep_file),'--exit-code',str(code)],check=True)
-  native=Path(context['evidence'])/'STORAGE-CLOSEOUT.json';n=json.loads(native.read_text());assert n['status']=='VERIFIED';result['native_closeout_sha256']=h(native);shutil.copy2(native,diag/'NATIVE-STORAGE-CLOSEOUT.json');result['extra_wasm_cache_paths_removed']=extra_cleanup(C,n['keep']);result['retained_hashes_verified_after_extra_cleanup']=len(n['keep'])
+  finished=subprocess.run(['node','scripts/test-storage-cli.mjs','finish','--context',str(context_path),'--keep',str(keep_file),'--exit-code',str(code)],check=False)
+  native=Path(context['evidence'])/'STORAGE-CLOSEOUT.json';n=json.loads(native.read_text());result['native_closeout_sha256']=h(native);result['native_closeout_status']=n['status'];result['held']=n.get('held',[]);shutil.copy2(native,diag/'NATIVE-STORAGE-CLOSEOUT.json');assert finished.returncode==0 and n['status']=='VERIFIED';result['extra_wasm_cache_paths_removed']=extra_cleanup(C,n['keep']);result['retained_hashes_verified_after_extra_cleanup']=len(n['keep'])
   # The hosted runner is dedicated to this job, and no later build step runs.
   busy=subprocess.check_output(['node','--input-type=module','-e','import{nativeBusy}from"./scripts/test-storage.mjs";console.log(nativeBusy(process.cwd()))'],text=True).strip();assert busy=='false';result['owned_compilers_and_app_closed']=True;result['status']='VERIFIED'
  finally:
