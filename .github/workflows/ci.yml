@@ -152,3 +152,14 @@ jobs:
           python3 security/gate.py history --revision HEAD
       - name: Verify installer privacy controls
         run: python3 -m unittest discover -s scripts -p test_public_release.py -v
+
+  storage-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify owned descendant teardown
+        run: node --test scripts/test-runner.node.mjs

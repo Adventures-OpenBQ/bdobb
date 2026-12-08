@@ -22,7 +22,8 @@
       ],
       "ignoreBinaries": [
         "openssl",
-        "tasklist"
+        "tasklist",
+        "powershell.exe"
       ],
       "ignoreDependencies": [
         "@blocknote/core"
