@@ -13,14 +13,16 @@
         "scripts/*.mjs",
         "web/entry.mjs",
         "deploy/reference-demo/vercel/build.mjs",
-        "playwright.webkit.config.ts"
+        "playwright.webkit.config.ts",
+        "web/browser-smoke.mjs"
       ],
       "ignore": [
         "LICENSES/**",
         "src-tauri/plugin-shell/**"
       ],
       "ignoreBinaries": [
-        "openssl"
+        "openssl",
+        "tasklist"
       ],
       "ignoreDependencies": [
         "@blocknote/core"
