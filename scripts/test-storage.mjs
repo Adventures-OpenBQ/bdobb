@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync, rmSync, rmdirSync, realpathSync, statSync, statfsSync,readlinkSync } from 'node:fs';
-import { dirname, join, resolve, relative, isAbsolute, basename } from 'node:path';
+import { dirname, join, resolve, relative, isAbsolute, basename, sep } from 'node:path';
 import { createHash,randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
@@ -12,7 +12,13 @@ export function writeJson(path,value) {
   writeFileSync(tmp,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
   try{linkSync(tmp,path);}finally{unlinkSync(tmp);}
 }
-const inside=(root,p)=>{const r=relative(root,p);return r!==''&&!r.startsWith('..')&&!isAbsolute(r);};
+// Compare canonical filesystem names (including Windows 8.3 and macOS case
+// aliases), then reject only an actual parent segment, not a literal ..name.
+const canonical=p=>{
+  const full=resolve(p);if(existsSync(full))return realpathSync.native(full);
+  const parent=dirname(full);return parent===full?full:join(canonical(parent),basename(full));
+};
+const inside=(root,p)=>{const r=relative(canonical(root),canonical(p));return r!==''&&r!=='..'&&!r.startsWith('..'+sep)&&!isAbsolute(r);};
 function noLinks(path) {
   let p=resolve(path);
   while(true){ if(existsSync(p)&&lstatSync(p).isSymbolicLink())throw Error('Symlink/reparse path refused: '+p);const parent=dirname(p);if(parent===p)break;p=parent; }
@@ -67,7 +73,7 @@ export function compilerBusy() {
     const raw=execFileSync('tasklist',['/FO','CSV','/NH'],{encoding:'utf8'});
     return /"(?:cargo|rustc|cl|link|xcodebuild)\.exe"/i.test(raw);
   }
-  return execFileSync('ps',['-axo','comm'],{encoding:'utf8'}).split('\n').some(s=>['cargo','rustc','xcodebuild','clang','swiftc'].includes(basename(s.trim())));
+  return execFileSync('ps',['-ww','-axo','comm'],{encoding:'utf8'}).split('\n').some(s=>['cargo','rustc','xcodebuild','clang','swiftc'].includes(basename(s.trim())));
 }
 export function nativeBusy(source) {
   if(compilerBusy())return true;
@@ -75,7 +81,21 @@ export function nativeBusy(source) {
     const rows=JSON.parse(execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',"@(Get-CimInstance Win32_Process | Select-Object ExecutablePath) | ConvertTo-Json -Compress"],{encoding:'utf8',windowsHide:true})||'[]');
     return rows.some(x=>x.ExecutablePath&&inside(resolve(source),resolve(x.ExecutablePath)));
   }
-  return execFileSync('ps',['-axo','comm'],{encoding:'utf8'}).split('\n').some(x=>x.trim().startsWith(source+'/'));
+  if(process.platform==='linux') {
+    // Linux ps comm contains only a basename. Read executable identity for our
+    // own UID; vanished/zombie PIDs have no executable and are not active apps.
+    return readdirSync('/proc').filter(p=>/^\d+$/.test(p)).sort((a,b)=>(a===String(process.pid)?-1:b===String(process.pid)?1:0)).some(pid=>{
+      try {
+        if(statSync('/proc/'+pid).uid!==process.getuid())return false;
+        const exe=readlinkSync('/proc/'+pid+'/exe');return isAbsolute(exe)&&inside(source,exe);
+      } catch(error){
+        if(['ENOENT','ESRCH'].includes(error.code))return false;
+        if(['EACCES','EPERM'].includes(error.code)&&/^\/proc\/\d+(?:\/exe)?$/.test(error.path||''))error.nativeProcessVisibility={status:'INCOMPLETE',platform:'linux',code:error.code,path:error.path,syscall:error.syscall};
+        throw error;
+      }
+    });
+  }
+  return execFileSync('ps',['-ww','-axo','comm='],{encoding:'utf8'}).split('\n').some(x=>isAbsolute(x.trim())&&inside(source,x.trim()));
 }
 export function closeStorage(context) {
   const receipt={schema_version:1,status:'INCOMPLETE',run_id:context.run_id,test_exit_code:context.test_exit_code,scratch_root:context.scratch,removed:[],held:[],keep:[],free_before:context.free_before,closed_at:new Date().toISOString(),keep_links:[],process_tree:context.process_tree};
@@ -129,6 +149,6 @@ export function closeStorage(context) {
     unlinkSync(context.owner);
     try{rmdirSync(ownedRoot);}catch(error){writeJson(context.owner,owner);throw error;}
     receipt.removed.push(ownedRoot);receipt.status='VERIFIED';
-  } catch(error) {receipt.held.push({reason:String(error.message)});}
+  } catch(error) {if(error.nativeProcessVisibility)receipt.native_process_visibility=error.nativeProcessVisibility;receipt.held.push({reason:String(error.message)});}
   receipt.free_after=freeBytes(context.evidence);writeJson(output,receipt);return receipt;
 }
