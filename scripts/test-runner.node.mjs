@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve,sep } from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 const runner = resolve('scripts/test-runner.mjs');
@@ -122,7 +122,7 @@ test('unregistered pre-existing native deps and qualified executable are held',t
 test('native closeout hashes the complete retained app bundle',t=>{
  const f=nativeFixture(t);writeFileSync(f.child,`import{mkdirSync,writeFileSync}from'node:fs';import{join}from'node:path';const app=join(process.argv[2],'src-tauri/target/debug/BDOBB.app/Contents');for(const n of ['MacOS','Resources','_CodeSignature'])mkdirSync(join(app,n),{recursive:true});writeFileSync(join(app,'MacOS/bdobb'),'binary');writeFileSync(join(app,'Resources/icon.icns'),'qualified icon');writeFileSync(join(app,'_CodeSignature/CodeResources'),'signature');`);
  const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});assert.equal(r.status,0,r.stderr);
- const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));for(const suffix of ['MacOS/bdobb','Resources/icon.icns','_CodeSignature/CodeResources'])assert.ok(receipt.keep.some(x=>x.path.endsWith(suffix.split('/').join(process.platform==='win32'?'\\':'/'))),suffix);
+ const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));for(const suffix of ['MacOS/bdobb','Resources/icon.icns','_CodeSignature/CodeResources'])assert.ok(receipt.keep.some(x=>x.path.endsWith(suffix.split('/').join(sep))),suffix);
 });
 
 
@@ -134,7 +134,7 @@ test('Windows descendants are gone before scratch is marked closed',{skip:proces
  const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv(),windowsHide:true,timeout:20000});
  grandchild=Number(readFileSync(join(f.evidence,'grandchild-pid')));assert.equal(r.status,0,r.stderr);
  let alive=false;try{process.kill(grandchild,0);alive=true;}catch{ /* process already stopped */ }assert.equal(alive,false,'Owned grandchild must be absent before VERIFIED');
- const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');assert.equal(receipt.process_tree.active_processes,0);
+ const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');assert.equal(receipt.process_tree.active_processes,0);assert.ok(receipt.process_tree.total_processes>=2,'The actual descendant was enrolled in the OS job');
 });
 
 test('package test entrypoints supervise their commands and forward appended arguments',{skip:process.platform==='win32'},t=>{
@@ -152,4 +152,15 @@ test('package test entrypoints supervise their commands and forward appended arg
   assert.equal(result.status,0,result.stdout+result.stderr);const rows=readFileSync(observation,'utf8').trim().split('\n').map(JSON.parse);
   assert.ok(rows.every(x=>x.context),name+' must supervise every command');assert.ok(rows.at(-1).args.includes('--reporter=json'),name+' must forward the caller argument');
  }
+});
+
+test('final output is drained after command exit before the log is sealed',{skip:process.platform==='win32'},t=>{
+ const f=fixture(t), payload='X'.repeat(1024*1024)+'END\n';let tailPid;
+ f.stop=()=>{if(tailPid){try{process.kill(-tailPid,'SIGKILL');}catch{ /* controlled writer already exited */ }}};
+ const tailCode="setTimeout(()=>{process.stdout.write('X'.repeat(1024*1024)+'END'+String.fromCharCode(10),()=>process.exit(0));},150);";
+ writeFileSync(f.child,`import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';const p=spawn(process.execPath,['-e',${JSON.stringify(tailCode)}],{detached:true,stdio:['ignore',1,2]});p.unref();writeFileSync(process.env.BDOBB_TEST_EVIDENCE_DIR+'/tail-pid',String(p.pid));process.stdout.write('BEGIN\\n',()=>process.exit(0));`);
+ const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--',process.execPath,f.child],{encoding:'utf8',env:cleanEnv(),timeout:15000,maxBuffer:8*1024**2});
+ tailPid=Number(readFileSync(join(f.evidence,'tail-pid')));assert.equal(r.status,0,r.stderr);
+ const actual=readFileSync(join(f.evidence,'test.log'),'utf8');assert.equal(actual.length,('BEGIN\n'+payload).length,'All final bytes must be retained');assert.equal(hash(actual),hash('BEGIN\n'+payload));
+ assert.equal(JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json'))).status,'VERIFIED');
 });

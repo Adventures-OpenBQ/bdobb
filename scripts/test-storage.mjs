@@ -75,16 +75,18 @@ export function nativeBusy(source) {
   return execFileSync('ps',['-axo','comm'],{encoding:'utf8'}).split('\n').some(x=>x.trim().startsWith(source+'/'));
 }
 export function closeStorage(context) {
-  const receipt={schema_version:1,status:'INCOMPLETE',run_id:context.run_id,test_exit_code:context.test_exit_code,scratch_root:context.scratch,removed:[],held:[],keep:[],free_before:context.free_before,closed_at:new Date().toISOString(),keep_links:[]};
+  const receipt={schema_version:1,status:'INCOMPLETE',run_id:context.run_id,test_exit_code:context.test_exit_code,scratch_root:context.scratch,removed:[],held:[],keep:[],free_before:context.free_before,closed_at:new Date().toISOString(),keep_links:[],process_tree:context.process_tree};
   const original=join(context.evidence,'STORAGE-CLOSEOUT.json');
   const output=existsSync(original)?join(context.evidence,'STORAGE-CLOSEOUT-RETRY-'+randomUUID()+'.json'):original;
   receipt.receipt_path=output;
   try {
     noLinks(context.owner);const owner=JSON.parse(readFileSync(context.owner,'utf8'));
-    if(owner.run_id!==context.run_id||owner.nonce!==context.nonce||owner.scratch!==context.scratch||owner.evidence!==context.evidence||JSON.stringify(owner.native)!==JSON.stringify(context.native)||!inside(dirname(context.owner),context.scratch))throw Error('Run ownership mismatch');
+    if(owner.run_id!==context.run_id||owner.nonce!==context.nonce||owner.scratch!==context.scratch||owner.evidence!==context.evidence||JSON.stringify(owner.native)!==JSON.stringify(context.native)||JSON.stringify(owner.control_files)!==JSON.stringify(context.control_files)||!inside(dirname(context.owner),context.scratch))throw Error('Run ownership mismatch');
     if(context.children_closed!==true)throw Error('Owned children not confirmed stopped');
     const ownedRoot=dirname(context.owner);
-    if(readdirSync(ownedRoot).some(n=>n!=='owner.json'&&n!=='scratch'))throw Error('Unregistered files in owned run root');
+    const controls=context.control_files||[];if(controls.some(n=>!['windows-cancel','windows-process-tree.json'].includes(n)))throw Error('Unrecognized control file');
+    for(const name of controls){const path=join(ownedRoot,name);if(existsSync(path)){noLinks(path);if(!lstatSync(path).isFile())throw Error('Control file is not regular');}}
+    if(readdirSync(ownedRoot).some(n=>n!=='owner.json'&&n!=='scratch'&&!controls.includes(n)))throw Error('Unregistered files in owned run root');
     const caches=context.native?nativeCaches(context.native.path):[];
     if(context.native&&nativeIdentity(context.native.path).head!==context.native.head)throw Error('Native source changed during run');
     if(context.native&&nativeBusy(context.native.path))throw Error('Active compiler/app: preserve native caches');
@@ -120,6 +122,7 @@ export function closeStorage(context) {
     for(const p of disposable) { if(existsSync(p))rmSync(p,{recursive:true,force:false});if(existsSync(p))throw Error('Removal not complete: '+p);receipt.removed.push(p); }
     for(const k of receipt.keep)if(!existsSync(k.path)||digest(k.path)!==k.sha256)throw Error('Retained artifact changed during cleanup: '+k.path);
     for(const link of receipt.keep_links)if(!lstatSync(link.path).isSymbolicLink()||readlinkSync(link.path)!==link.target||realpathSync(link.path)!==link.resolved)throw Error('Retained bundle link changed: '+link.path);
+    for(const name of controls){const path=join(ownedRoot,name);if(existsSync(path))unlinkSync(path);}
     unlinkSync(context.owner);
     try{rmdirSync(ownedRoot);}catch(error){writeJson(context.owner,owner);throw error;}
     receipt.removed.push(ownedRoot);receipt.status='VERIFIED';
