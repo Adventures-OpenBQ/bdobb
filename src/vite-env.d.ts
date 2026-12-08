@@ -13,4 +13,3 @@ interface ImportMetaEnv {
   /** Build-time seed for a fresh install's MCP server. */
   readonly VITE_DEFAULT_MCP_URL?: string;
 }
-
