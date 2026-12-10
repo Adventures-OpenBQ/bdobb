@@ -137,12 +137,10 @@ test('cancellation escalates an owned child that ignores SIGTERM',{skip:process.
  const code=await Promise.race([exited,new Promise(r=>setTimeout(()=>r('timeout'),6000))]);assert.equal(code,143);
  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');assert.equal(existsSync(receipt.scratch_root),false);
 });
-test('unregistered pre-existing native deps and qualified executable are held',{skip:compilerBusy()?'Actual host compiler active; preserve native test trees':false},t=>{
+test('unregistered pre-existing native deps are refused before the build',{skip:freeBytes(tmpdir())<30*1024**3},t=>{
  const f=nativeFixture(t);const prior=join(f.root,'src-tauri/target/release/deps');mkdirSync(prior,{recursive:true});writeFileSync(join(prior,'qualified-test.exe'),'retained qualified test');
- const r=runNativeFixture(f);
- assert.equal(r.status,70,r.stderr);assert.equal(readFileSync(join(prior,'qualified-test.exe'),'utf8'),'retained qualified test');
- const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'INCOMPLETE');assert.deepEqual(receipt.removed,[]);
- if(receipt.native_process_visibility)assertVisibilityHold(t,receipt.native_process_visibility);else assert.ok(receipt.held.some(x=>/pre-existing/i.test(x.reason)));
+ const r=spawnSync(process.execPath,[runner,'--evidence',f.evidence,'--native-source',f.root,'--',process.execPath,f.child,f.root],{encoding:'utf8',env:cleanEnv()});
+ assert.equal(r.status,70,r.stderr);assert.match(r.stderr,/Pre-existing native caches/);assert.equal(readFileSync(join(prior,'qualified-test.exe'),'utf8'),'retained qualified test');assert.equal(existsSync(f.evidence),false);assert.equal(existsSync(join(f.root,'src-tauri/target/debug/bdobb.exe')),false);
 });
 test('native closeout hashes the app bundle or explicitly holds its artifacts',{skip:compilerBusy()?'Actual host compiler active; preserve native test trees':false},t=>{
  const f=nativeFixture(t);writeFileSync(f.child,`import{mkdirSync,writeFileSync}from'node:fs';import{join}from'node:path';const app=join(process.argv[2],'src-tauri/target/debug/BDOBB.app/Contents');for(const n of ['MacOS','Resources','_CodeSignature'])mkdirSync(join(app,n),{recursive:true});writeFileSync(join(app,'MacOS/bdobb'),'binary');writeFileSync(join(app,'Resources/icon.icns'),'qualified icon');writeFileSync(join(app,'_CodeSignature/CodeResources'),'signature');`);

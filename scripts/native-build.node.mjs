@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, chmodSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, chmodSync, readdirSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -61,10 +61,10 @@ for(const command of ['tauri:build','release'])for(const signal of ['SIGINT','SI
  while(!existsSync(f.evidence)||!readdirSync(f.evidence).some(n=>existsSync(join(f.evidence,n,'STORAGE-CLOSEOUT.json')))){assert.ok(Date.now()<deadline,'Interrupted closeout');await new Promise(r=>setTimeout(r,30));}
  await closed;verify(t,f,signal==='SIGINT'?130:143);assert.throws(()=>process.kill(child,0),{code:'ESRCH'});
 });
-test('native package build preserves preexisting qualified caches and reports incomplete',{skip:nativeSkip},t=>{
+test('native package build refuses unregistered caches before compilation',{skip:nativeSkip},t=>{
  const f=fixture(t),cache=join(f.source,'src-tauri/target/release/deps');mkdirSync(cache,{recursive:true});const qualified=join(cache,'qualified-test.exe');writeFileSync(qualified,'qualified previous build');const before=hash(qualified);
  const p=spawnSync('pnpm',['run','tauri:build'],{cwd:f.source,env:f.env,encoding:'utf8',timeout:30000});assert.equal(p.status,70,p.stdout+p.stderr);
- const {value:r}=receipt(f);assert.equal(r.status,'INCOMPLETE');assert.deepEqual(r.removed,[]);assert.equal(hash(qualified),before);if(!visibility(r))assert.ok(r.held.some(x=>/Pre-existing/.test(x.reason)));
+ assert.match(p.stderr,/Pre-existing native caches/);assert.equal(hash(qualified),before);assert.equal(existsSync(join(f.source,'observation.json')),false);assert.equal(existsSync(f.evidence),false);
 });
 test('an external cargo target is refused before a native package command starts',{skip:process.platform==='win32'},t=>{
  const f=fixture(t);const p=spawnSync('pnpm',['run','tauri:build'],{cwd:f.source,env:{...f.env,CARGO_TARGET_DIR:join(f.root,'personal-target')},encoding:'utf8',timeout:30000});assert.equal(p.status,70,p.stdout+p.stderr);assert.match(p.stderr,/external CARGO_TARGET_DIR/);assert.equal(existsSync(join(f.source,'observation.json')),false);assert.equal(existsSync(f.evidence),false);
@@ -85,4 +85,27 @@ test('an actual host compiler causes preservation rather than deletion',{skip:pr
  if(r.status==='VERIFIED'){assert.equal(compilerBusy(),false,'A VERIFIED receipt must not bypass an active host compiler');t.skip('The independently active compiler finished before closeout');return;}
  assert.equal(p.status,70,p.stdout+p.stderr);assert.equal(r.status,'INCOMPLETE');assert.ok(r.held.some(x=>x.reason==='Active compiler/app: preserve native caches'));assert.deepEqual(r.removed,[]);
  assert.equal(readFileSync(join(f.source,'src-tauri/target/release/deps/discard.o'),'utf8'),'cache');assert.equal(readFileSync(join(f.source,'src-tauri/target/release/BDOBB.exe'),'utf8'),'protected BDOBB.exe');
+});
+for(const command of ['tauri:build','release'])test(`${command} refuses to overwrite an existing potentially qualified output`,{skip:process.platform==='win32'||freeBytes(tmpdir())<30*1024**3},t=>{
+ const f=fixture(t),file=join(f.source,'src-tauri/target/release/BDOBB.exe');mkdirSync(join(f.source,'src-tauri/target/release'),{recursive:true});writeFileSync(file,'qualified original binary');const before=hash(file);
+ const p=spawnSync('pnpm',['run',command],{cwd:f.source,env:f.env,encoding:'utf8',timeout:30000});assert.equal(p.status,70,p.stdout+p.stderr);assert.equal(hash(file),before);assert.equal(existsSync(join(f.source,'observation.json')),false);assert.equal(existsSync(f.evidence),false);
+});
+
+test('an existing app output link cannot redirect the build into protected files',{skip:process.platform==='win32'||freeBytes(tmpdir())<30*1024**3},t=>{
+ const f=fixture(t),target=join(f.source,'src-tauri/target/release'),outside=join(f.root,'retained-app'),icon=join(outside,'Contents/Resources/icon.icns');mkdirSync(join(outside,'Contents/Resources'),{recursive:true});writeFileSync(icon,'original app resource');mkdirSync(target,{recursive:true});symlinkSync(outside,join(target,'BDOBB.app'));const before=hash(icon);
+ const p=spawnSync('pnpm',['run','tauri:build'],{cwd:f.source,env:f.env,encoding:'utf8',timeout:30000});assert.equal(p.status,70,p.stdout+p.stderr);assert.equal(hash(icon),before);assert.equal(existsSync(join(f.source,'observation.json')),false);
+});
+test('explicitly protected native evidence is checked before compilation',{skip:process.platform==='win32'||freeBytes(tmpdir())<30*1024**3},t=>{
+ const f=fixture(t),file=join(f.source,'src-tauri/target/release/qualified-evidence.txt');mkdirSync(join(f.source,'src-tauri/target/release'),{recursive:true});writeFileSync(file,'qualified evidence');const before=hash(file),manifest=join(f.root,'keep.json');writeFileSync(manifest,JSON.stringify([{path:file,sha256:before}]));
+ const p=spawnSync(process.execPath,['scripts/test-runner.mjs','--native-source',f.source,'--keep',manifest,'--','pnpm','run','tauri:build'],{cwd:f.source,env:f.env,encoding:'utf8',timeout:30000});assert.equal(p.status,70,p.stdout+p.stderr);assert.equal(hash(file),before);assert.equal(existsSync(join(f.source,'observation.json')),false);assert.equal(existsSync(f.evidence),false);
+});
+
+test('a preexisting cache link cannot redirect compilation outside the owned tree',{skip:process.platform==='win32'||freeBytes(tmpdir())<30*1024**3},t=>{
+ const f=fixture(t),target=join(f.source,'src-tauri/target/release'),outside=join(f.root,'protected-cache');mkdirSync(outside);mkdirSync(target,{recursive:true});const file=join(outside,'discard.o');writeFileSync(file,'retained compiler output');symlinkSync(outside,join(target,'deps'));const before=hash(file);
+ const p=spawnSync('pnpm',['run','tauri:build'],{cwd:f.source,env:f.env,encoding:'utf8',timeout:30000});assert.equal(p.status,70,p.stdout+p.stderr);assert.equal(hash(file),before);assert.equal(existsSync(join(f.source,'observation.json')),false);
+});
+
+test('a file link inside an unregistered cache cannot overwrite retained bytes',{skip:process.platform==='win32'||freeBytes(tmpdir())<30*1024**3},t=>{
+ const f=fixture(t),cache=join(f.source,'src-tauri/target/release/deps'),file=join(f.root,'qualified-object');mkdirSync(cache,{recursive:true});writeFileSync(file,'qualified original object');symlinkSync(file,join(cache,'discard.o'));const before=hash(file);
+ const p=spawnSync('pnpm',['run','tauri:build'],{cwd:f.source,env:f.env,encoding:'utf8',timeout:30000});assert.equal(p.status,70,p.stdout+p.stderr);assert.equal(hash(file),before);assert.equal(existsSync(join(f.source,'observation.json')),false);assert.equal(existsSync(f.evidence),false);
 });

@@ -97,6 +97,23 @@ export function nativeBusy(source) {
   }
   return execFileSync('ps',['-ww','-axo','comm='],{encoding:'utf8'}).split('\n').some(x=>isAbsolute(x.trim())&&inside(source,x.trim()));
 }
+const nativeOutput = (path,root) => basename(path).toLowerCase()==='bdobb'||/\.(exe|dmg|ipa|msi|deb|rpm|AppImage|app\.tar\.gz)(\.sha256)?$/i.test(path)||basename(path)==='SHA256SUMS'||relative(root,path).split(/[\\/]/).some(part=>part.toLowerCase().endsWith('.app'));
+export function assertNativeOutputsAbsent(source,keep=[]) {
+  const roots=[join(source,'src-tauri','target'),join(source,'src-tauri','gen','apple','build')];
+  const caches=new Set(nativeCaches(source));
+  if(caches.size)throw Error('Pre-existing native caches are unregistered; retain or reconcile them before rebuilding');
+  for(const item of keep)if(roots.some(root=>item.path===root||inside(root,item.path)))throw Error('Protected native output must be retained outside the build tree before rebuilding: '+item.path);
+  const visit=(path,root)=>{
+    if(caches.has(path))return;
+    noLinks(path);
+    for(const entry of readdirSync(path,{withFileTypes:true})) {
+      const file=join(path,entry.name);if(caches.has(file))continue;
+      if(entry.isSymbolicLink()||nativeOutput(file,root))throw Error('Existing native output must be retained before rebuilding: '+file);
+      if(entry.isDirectory())visit(file,root);
+    }
+  };
+  for(const root of roots)if(existsSync(root))visit(root,root);
+}
 export function closeStorage(context) {
   const receipt={schema_version:1,status:'INCOMPLETE',run_id:context.run_id,test_exit_code:context.test_exit_code,scratch_root:context.scratch,removed:[],held:[],keep:[],free_before:context.free_before,closed_at:new Date().toISOString(),keep_links:[],process_tree:context.process_tree};
   const original=join(context.evidence,'STORAGE-CLOSEOUT.json');
@@ -117,7 +134,7 @@ export function closeStorage(context) {
     if(context.native) {
       for(const root of [join(context.native.path,'src-tauri','target'),join(context.native.path,'src-tauri','gen','apple','build')]) {
         // Only binaries/packages outside disposable compiler caches are qualification inputs.
-        for(const p of files(root,new Set(caches),true))if(basename(p)==='bdobb'||(/\.(exe|dmg|ipa|msi|deb|rpm|AppImage|app\.tar\.gz)(\.sha256)?$/i.test(p)||basename(p)==='SHA256SUMS')||relative(root,p).split(/[\\/]/).some(part=>part.endsWith('.app')))keep.push(p);
+        for(const p of files(root,new Set(caches),true))if(nativeOutput(p,root))keep.push(p);
         receipt.keep_links.push(...bundleLinks(root,new Set(caches)));
       }
     }

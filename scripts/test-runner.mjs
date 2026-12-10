@@ -6,7 +6,7 @@ import { tmpdir,homedir } from 'node:os';
 import { resolve,join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { closeStorage,freeBytes,nativeIdentity,writeJson } from './test-storage.mjs';
+import { closeStorage,freeBytes,nativeIdentity,writeJson,assertNativeOutputsAbsent } from './test-storage.mjs';
 
 function parse(args) {
   const result={command:[]};let i=0;
@@ -66,6 +66,8 @@ async function run() {
   }
   if(args['native-source']&&(freeBytes(args['native-source'])<30*1024**3||freeBytes(realpathSync(tmpdir()))<30*1024**3))throw Error('Native build requires 30 GiB free on source and temporary volumes');
   const native=args['native-source']?nativeIdentity(args['native-source']):null;
+  const keep=args.keep?JSON.parse(readFileSync(args.keep,'utf8')):undefined;
+  if(native)assertNativeOutputsAbsent(native.path,keep);
   const evidenceRoot=args['native-source']?resolve(process.env.BDOBB_BUILD_EVIDENCE_ROOT||join(homedir(),'.bdobb-build-runs')):join(process.cwd(),'.test-runs');
   const chosenEvidence=args.evidence||join(evidenceRoot,new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID());
   if(existsSync(chosenEvidence))throw Error('Evidence directory already exists; preserve previous run');
@@ -74,7 +76,7 @@ async function run() {
   const context={schema_version:1,run_id:randomUUID(),nonce:randomUUID(),pid:process.pid,evidence,scratch,owner:join(root,'owner.json'),free_before:freeBytes(evidence),children_closed:false};
   if(native)context.native=native;
   if(process.platform==='win32')context.control_files=['windows-cancel','windows-process-tree.json'];
-  if(args.keep)context.keep=JSON.parse(readFileSync(args.keep,'utf8'));
+  if(keep)context.keep=keep;
   writeJson(context.owner,context);writeJson(join(evidence,'RUNNING.json'),context);
   const env={...process.env,...nativeEnv,BDOBB_TEST_CONTEXT:context.owner,BDOBB_TEST_RUN_ID:context.run_id,BDOBB_TEST_EVIDENCE_DIR:evidence,TMPDIR:scratch,TMP:scratch,TEMP:scratch};
   if(!context.native&&!env.CARGO_TARGET_DIR)env.CARGO_TARGET_DIR=join(scratch,'cargo-target');
