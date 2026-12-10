@@ -9,7 +9,7 @@ import { spawnSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 const runner = resolve('scripts/test-runner.mjs');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
-const cleanEnv=()=>{const env={...process.env};for(const key of ['BDOBB_TEST_CONTEXT','BDOBB_TEST_RUN_ID','BDOBB_TEST_EVIDENCE_DIR'])delete env[key];return env;};
+const cleanEnv=()=>{const env={...process.env};for(const key of ['BDOBB_TEST_CONTEXT','BDOBB_TEST_RUN_ID','BDOBB_TEST_EVIDENCE_DIR','CARGO_TARGET_DIR','CARGO_BUILD_TARGET_DIR','CARGO_BUILD_BUILD_DIR'])delete env[key];return env;};
 function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'bdobb-storage-test-')));
   const owned={};t.after(async()=>{await owned.stop?.();rmSync(root,{recursive:true,force:true});});
@@ -51,7 +51,7 @@ test('refuses reuse of an evidence directory before launching anything',t=>{
 
 // These are real filesystem controls, not mocks of the removal operations.
 import { symlinkSync,chmodSync } from 'node:fs';
-import { closeStorage,nativeIdentity,freeBytes,nativeBusy } from './test-storage.mjs';
+import { closeStorage,nativeIdentity,freeBytes,nativeBusy,compilerBusy } from './test-storage.mjs';
 function contextFixture(t) {
   const f=fixture(t);mkdirSync(f.evidence);
   const owned=join(f.root,'owned');mkdirSync(owned);const scratch=join(owned,'scratch');mkdirSync(scratch);
@@ -114,7 +114,7 @@ function retainedOnVisibilityHold(t,f,result,expected) {
  for(const [path,text] of expected)assert.equal(readFileSync(path,'utf8'),text);
  return true;
 }
-test('native teardown preserves executable and closes or explicitly holds cache',t=>{
+test('native teardown preserves executable and closes or explicitly holds cache',{skip:compilerBusy()?'Actual host compiler active; preserve native test trees':false},t=>{
   const f=nativeFixture(t);const r=runNativeFixture(f);
   if(retainedOnVisibilityHold(t,f,r,[[join(f.root,'src-tauri/target/debug/bdobb.exe'),'qualified native'],[join(f.root,'src-tauri/target/debug/deps/unneeded.o'),'compiler cache']]))return;
   assert.equal(r.status,0,r.stderr);assert.equal(existsSync(join(f.root,'src-tauri/target/debug/deps')),false);
@@ -137,14 +137,14 @@ test('cancellation escalates an owned child that ignores SIGTERM',{skip:process.
  const code=await Promise.race([exited,new Promise(r=>setTimeout(()=>r('timeout'),6000))]);assert.equal(code,143);
  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');assert.equal(existsSync(receipt.scratch_root),false);
 });
-test('unregistered pre-existing native deps and qualified executable are held',t=>{
+test('unregistered pre-existing native deps and qualified executable are held',{skip:compilerBusy()?'Actual host compiler active; preserve native test trees':false},t=>{
  const f=nativeFixture(t);const prior=join(f.root,'src-tauri/target/release/deps');mkdirSync(prior,{recursive:true});writeFileSync(join(prior,'qualified-test.exe'),'retained qualified test');
  const r=runNativeFixture(f);
  assert.equal(r.status,70,r.stderr);assert.equal(readFileSync(join(prior,'qualified-test.exe'),'utf8'),'retained qualified test');
  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'INCOMPLETE');assert.deepEqual(receipt.removed,[]);
  if(receipt.native_process_visibility)assertVisibilityHold(t,receipt.native_process_visibility);else assert.ok(receipt.held.some(x=>/pre-existing/i.test(x.reason)));
 });
-test('native closeout hashes the app bundle or explicitly holds its artifacts',t=>{
+test('native closeout hashes the app bundle or explicitly holds its artifacts',{skip:compilerBusy()?'Actual host compiler active; preserve native test trees':false},t=>{
  const f=nativeFixture(t);writeFileSync(f.child,`import{mkdirSync,writeFileSync}from'node:fs';import{join}from'node:path';const app=join(process.argv[2],'src-tauri/target/debug/BDOBB.app/Contents');for(const n of ['MacOS','Resources','_CodeSignature'])mkdirSync(join(app,n),{recursive:true});writeFileSync(join(app,'MacOS/bdobb'),'binary');writeFileSync(join(app,'Resources/icon.icns'),'qualified icon');writeFileSync(join(app,'_CodeSignature/CodeResources'),'signature');`);
  const r=runNativeFixture(f);const contents=join(f.root,'src-tauri/target/debug/BDOBB.app/Contents');if(retainedOnVisibilityHold(t,f,r,[[join(contents,'MacOS/bdobb'),'binary'],[join(contents,'Resources/icon.icns'),'qualified icon'],[join(contents,'_CodeSignature/CodeResources'),'signature']]))return;assert.equal(r.status,0,r.stderr);
  const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));for(const suffix of ['MacOS/bdobb','Resources/icon.icns','_CodeSignature/CodeResources'])assert.ok(receipt.keep.some(x=>x.path.endsWith(suffix.split('/').join(sep))),suffix);
@@ -222,7 +222,7 @@ test('a real parent traversal cannot move owned cleanup to a sibling',t=>{
  const result=closeStorage(context);assert.equal(result.status,'INCOMPLETE');assert.equal(existsSync(file),true);assert.equal(result.removed.length,0);assert.match(result.held[0].reason,/ownership mismatch/i);
 });
 
-test('the running tool executable is busy and unavailable observations fail closed',t=>{
+test('the running tool executable is busy and unavailable observations fail closed',{skip:compilerBusy()?'Host compiler already makes all native trees busy':false},t=>{
  const f=fixture(t),source=dirname(process.execPath);assert.equal(nativeBusy(source),true,'The actual running tool executable must be detected');
  const alias=source.toUpperCase();if(existsSync(alias))assert.equal(nativeBusy(alias),true,'A filesystem alias identifies the same live executable');
  try{assert.equal(nativeBusy(f.root),false,'An empty owned source has no live executable');}catch(error){if(!error.nativeProcessVisibility)throw error;assertVisibilityHold(t,error.nativeProcessVisibility);}

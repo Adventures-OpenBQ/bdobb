@@ -17,3 +17,17 @@ On Windows the test command enters a private, hidden Job Object at process creat
 Containment compares canonical filesystem paths, including Windows short names and macOS case aliases, and treats only an actual `..` path segment as parent traversal. Protected aliases are checked before any deletion. Active Unix executables use canonical paths (Linux reads executable paths from procfs for the current UID); a basename-only process listing is insufficient.
 
 Linux native cleanup reports `native_process_visibility: INCOMPLETE` and retains caches when the current user cannot inspect a process. Tests assert preservation in that environment; a passing test does not turn that receipt into cleanup success.
+
+## Standalone native build and release commands
+
+`pnpm tauri:build` and `pnpm release <tag>` now enter the same native supervisor. The release owns the complete lifecycle: nested tests and the nested Tauri build share that owner, and caches remain until signing, notarization and artifact verification finish. Caller arguments are forwarded.
+
+Default native evidence is retained outside the source checkout in `~/.bdobb-build-runs/<unique-run>/`, so creating a build receipt does not dirty the release source or enter its source/privacy scan. Set `BDOBB_BUILD_EVIDENCE_ROOT` to a dedicated retained evidence directory if needed. The log, `RUNNING.json` and `STORAGE-CLOSEOUT.json` are retained for successes, failures and handled SIGINT/SIGTERM. Keep these records with any qualified build.
+
+The native supervisor retains and hashes executable files, full app bundles, DMG/IPA/MSI/DEB/RPM/AppImage/app archives and adjacent checksums before and after removing only newly created owned compiler-cache directories. Preexisting caches stay held, preserving any qualified test binary they might contain; an otherwise successful build reports incomplete cleanup with exit70. A native command cannot inherit a non-native or different-source owner. Both Cargo target and intermediate-build directories are forced to the absolute `src-tauri/target`, including after Tauri changes working directory. External Cargo directory environment values, explicit target/build-directory or custom-profile flags, and forwarded Cargo configuration overrides are refused because those layouts have no ownership proof. Ordinary Tauri configuration before its Cargo-argument separator remains supported.
+
+The 30GiB source/temporary-volume reserve and live-compiler/app, source identity, path and protected-hash checks remain mandatory. SIGKILL, power loss and unverified process shutdown cannot safely run cleanup: retain the running journal and reconcile that owned run later. Raw `pnpm tauri build`, direct `bash scripts/release.sh`, and arbitrary external build tools remain outside these two supervised entrypoints.
+
+`pnpm test:storage` includes real package-command lifecycle controls using disposable repositories and tiny compiler/signing stand-ins. No personal app, provider key, production signing identity or qualified installer is used by those tests.
+
+Positive native cleanup controls require the actual reserve and an idle host compiler. Under a detected host compiler they are skipped rather than labelled cleanup passes; a separate hold control checks zero removals and artifact preservation. Linux process-visibility refusals likewise retain their exact INCOMPLETE status. The runtime reserve, process and ownership guards are never disabled by these test dispositions.

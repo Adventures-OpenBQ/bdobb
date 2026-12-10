@@ -117,7 +117,7 @@ export function closeStorage(context) {
     if(context.native) {
       for(const root of [join(context.native.path,'src-tauri','target'),join(context.native.path,'src-tauri','gen','apple','build')]) {
         // Only binaries/packages outside disposable compiler caches are qualification inputs.
-        for(const p of files(root,new Set(caches),true))if(basename(p)==='bdobb'||/\.(exe|dmg|ipa)$/i.test(p)||relative(root,p).split(/[\\/]/).some(part=>part.endsWith('.app')))keep.push(p);
+        for(const p of files(root,new Set(caches),true))if(basename(p)==='bdobb'||(/\.(exe|dmg|ipa|msi|deb|rpm|AppImage|app\.tar\.gz)(\.sha256)?$/i.test(p)||basename(p)==='SHA256SUMS')||relative(root,p).split(/[\\/]/).some(part=>part.endsWith('.app')))keep.push(p);
         receipt.keep_links.push(...bundleLinks(root,new Set(caches)));
       }
     }

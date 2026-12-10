@@ -2,7 +2,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { mkdtempSync,mkdirSync,existsSync,readFileSync,createWriteStream,realpathSync,writeFileSync,lstatSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir,homedir } from 'node:os';
 import { resolve,join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -41,26 +41,42 @@ async function waitForChildClose(closed) {
 
 async function run() {
   const args=parse(process.argv.slice(2));
+  const nativeTarget=args['native-source']?join(args['native-source'],'src-tauri','target'):null;
+  const nativeEnv={};
+  if(nativeTarget) {
+    for(const key of ['CARGO_TARGET_DIR','CARGO_BUILD_TARGET_DIR','CARGO_BUILD_BUILD_DIR']) {
+      if(process.env[key]&&resolve(process.env[key])!==nativeTarget)throw Error('Native storage requires the default src-tauri/target; external '+key+' is not owned');
+      nativeEnv[key]=nativeTarget;
+    }
+    const separator=args.command.indexOf('--');
+    if(args.command.some(a=>/^--(?:target-dir|build-dir|profile)(?:=|$)/.test(a))||(separator>=0&&args.command.slice(separator+1).some(a=>/^--config(?:=|$)/.test(a))))throw Error('Native storage refuses Cargo target/profile/config overrides outside the owned layout');
+  }
   const inherited=process.env.BDOBB_TEST_CONTEXT;
   if(inherited) {
     const parent=JSON.parse(readFileSync(inherited,'utf8'));
     if(parent.run_id!==process.env.BDOBB_TEST_RUN_ID||!parent.nonce)throw Error('Invalid parent storage context');
     process.kill(parent.pid,0);
-    const p=spawn(args.command[0],args.command.slice(1),{stdio:'inherit',shell:false});
+    if(args['native-source']) {
+      const native=nativeIdentity(args['native-source']);
+      if(!parent.native||realpathSync(parent.native.path)!==realpathSync(native.path)||parent.native.head!==native.head)throw Error('Native build requires a matching outer native storage context');
+    }
+    const p=spawn(args.command[0],args.command.slice(1),{stdio:'inherit',shell:false,env:{...process.env,...nativeEnv}});
     for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>p.kill(signal));
     return await new Promise((r,j)=>{p.on('error',j);p.on('exit',(code,signal)=>r(code??(signal==='SIGINT'?130:143)));});
   }
   if(args['native-source']&&(freeBytes(args['native-source'])<30*1024**3||freeBytes(realpathSync(tmpdir()))<30*1024**3))throw Error('Native build requires 30 GiB free on source and temporary volumes');
-  const chosenEvidence=args.evidence||join(process.cwd(),'.test-runs',new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID());
+  const native=args['native-source']?nativeIdentity(args['native-source']):null;
+  const evidenceRoot=args['native-source']?resolve(process.env.BDOBB_BUILD_EVIDENCE_ROOT||join(homedir(),'.bdobb-build-runs')):join(process.cwd(),'.test-runs');
+  const chosenEvidence=args.evidence||join(evidenceRoot,new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID());
   if(existsSync(chosenEvidence))throw Error('Evidence directory already exists; preserve previous run');
   mkdirSync(chosenEvidence,{recursive:true});const evidence=realpathSync(chosenEvidence);
   const root=mkdtempSync(join(realpathSync(tmpdir()),'bdobb-test-run-'));const scratch=join(root,'scratch');mkdirSync(scratch);
   const context={schema_version:1,run_id:randomUUID(),nonce:randomUUID(),pid:process.pid,evidence,scratch,owner:join(root,'owner.json'),free_before:freeBytes(evidence),children_closed:false};
-  if(args['native-source'])context.native=nativeIdentity(args['native-source']);
+  if(native)context.native=native;
   if(process.platform==='win32')context.control_files=['windows-cancel','windows-process-tree.json'];
   if(args.keep)context.keep=JSON.parse(readFileSync(args.keep,'utf8'));
   writeJson(context.owner,context);writeJson(join(evidence,'RUNNING.json'),context);
-  const env={...process.env,BDOBB_TEST_CONTEXT:context.owner,BDOBB_TEST_RUN_ID:context.run_id,BDOBB_TEST_EVIDENCE_DIR:evidence,TMPDIR:scratch,TMP:scratch,TEMP:scratch};
+  const env={...process.env,...nativeEnv,BDOBB_TEST_CONTEXT:context.owner,BDOBB_TEST_RUN_ID:context.run_id,BDOBB_TEST_EVIDENCE_DIR:evidence,TMPDIR:scratch,TMP:scratch,TEMP:scratch};
   if(!context.native&&!env.CARGO_TARGET_DIR)env.CARGO_TARGET_DIR=join(scratch,'cargo-target');
   const log=createWriteStream(join(evidence,'test.log'),{flags:'wx'});let child;let childClosed;let treeClosed=false;let interrupted=0;let code=1;let shutdown;let shutdownError;let cancelTimer;
   const signal=s=>{if(interrupted)return;interrupted=s==='SIGINT'?130:143;if(child){if(process.platform==='win32'){try{writeFileSync(join(root,'windows-cancel'),String(interrupted),{flag:'wx',mode:0o600});}catch(error){shutdownError=error;}cancelTimer=setTimeout(()=>{shutdownError=Error('Windows guardian did not finish cancellation');child.kill('SIGKILL');},12000);}else shutdown=stopGroup(child.pid,s).catch(error=>{shutdownError=error;});}};
