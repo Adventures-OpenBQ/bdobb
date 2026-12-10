@@ -56,6 +56,30 @@ function socket(): FakeSocket {
 }
 
 describe("LiveGridRenderer -- v3 reference compatibility (OpenBB's /live_grid_ws, no auth)", () => {
+  it("applies a burst of one-row messages as one update, on the next frame", async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
+    render(<LiveGridRenderer widget={widget} backend={backend} params={{ symbol: "TSLA" }} />);
+    await waitFor(() => expect(screen.getByText("10")).toBeInTheDocument());
+    act(() => socket().open());
+    const before = frames.length; // the table asks for frames of its own
+
+    act(() => socket().emit({ symbol: "TSLA", price: 11 }));
+    act(() => socket().emit({ symbol: "AAPL", price: 5 }));
+    act(() => socket().emit({ symbol: "TSLA", price: 12 }));
+    expect(frames).toHaveLength(before + 1);
+    expect(screen.getByText("10")).toBeInTheDocument();
+
+    act(() => frames[before](0));
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("AAPL")).toBeInTheDocument();
+    expect(screen.queryByText("11")).toBeNull();
+    // The next burst asks for a frame of its own.
+    const later = frames.length;
+    act(() => socket().emit({ symbol: "TSLA", price: 13 }));
+    expect(frames).toHaveLength(later + 1);
+  });
+
   it("renders the snapshot, subscribes by frame, updates a row by id, and appends an unknown one", async () => {
     render(<LiveGridRenderer widget={widget} backend={backend} params={{ symbol: "TSLA" }} />);
     await waitFor(() => expect(screen.getByText("10")).toBeInTheDocument());
