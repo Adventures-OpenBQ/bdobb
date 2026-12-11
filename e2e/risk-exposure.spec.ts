@@ -231,8 +231,25 @@ test('repairs the exposure source, filters holdings and reacquires a saved works
 
 // Read the screen coordinate after native scroll momentum and responsive grid motion settle.
 async function tapVisibleMarker(page: Page, marker: Locator, xFraction = .5) {
-  await expect(marker).toBeInViewport();
+  const settle = async () => {
+    let previous = '', stable = 0;
+    await expect.poll(async () => {
+      const bounds = JSON.stringify(await marker.boundingBox());
+      stable = bounds === previous ? stable + 1 : 0;
+      previous = bounds;
+      return stable;
+    }, { intervals: [100] }).toBeGreaterThanOrEqual(2);
+  };
+  const chartScrollTop = () => marker.evaluate(el => el.closest('.chart-scroll-viewport')!.scrollTop);
+  // A swipe can keep moving an ancestor after the chart first reaches bottom.
+  // Do not start a second scroll or capture screen coordinates during inertia.
+  await settle();
+  const before = await chartScrollTop();
   await marker.scrollIntoViewIfNeeded(); // Playwright waits for a stable element.
+  await settle();
+  // Recover ancestor scrolling without doing the chart swipe's work for it.
+  expect(Math.abs(await chartScrollTop() - before)).toBeLessThanOrEqual(2);
+  await expect(marker).toBeInViewport();
   const box = (await marker.boundingBox())!;
   await page.touchscreen.tap(box.x + box.width * xFraction, box.y + box.height / 2);
 }
@@ -328,6 +345,10 @@ test('scrolls to the final watchlist panel and zero-weight region and inspects b
     const points = graph.locator('.scatterlayer .trace').last().locator('.points .point');
     await expect(points).toHaveCount(expected.length);
     // The zero marker straddles the axis. Tap the half inside the plot.
+    // Reproduce ancestor movement after the real chart swipe (e.g. grid reflow).
+    // The helper must restore the card without changing its inner scroll result.
+    await page.locator('.dashboard-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(points.last()).not.toBeInViewport();
     await tapVisibleMarker(page, points.last(), .75);
     await expect(graph.locator('.hoverlayer')).toContainText(expected.at(-1)!.country + 'Reported weight 0%');
     await widget.screenshot({ path: info.outputPath('narrow-region.png') });

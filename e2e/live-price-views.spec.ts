@@ -238,8 +238,14 @@ test('synthetic transport: retains stale charts on matching failure and retires 
     old.resolve();
     await expect.poll(() => completed.includes(retired)).toBe(true);
     for (const [title, , scope] of chartTypes) await expect(status(card(page, title), scope)).toHaveCount(0);
+    // Reacquisition starts fresh chart workers. Exercise cold/contended startup
+    // beyond the default five-second UI assertion budget, using the real module.
+    await page.route(/\/recipe\.worker\.ts(?:\?|$)/, async route => {
+      await new Promise(resolve => setTimeout(resolve, 6000));
+      await route.continue();
+    });
     next.resolve();
-    await expect(count(hist, 27, 'AAPL.US', '2026-10-14')).toBeVisible();
+    await expect(count(hist, 27, 'AAPL.US', '2026-10-14')).toBeVisible({ timeout: 15_000 });
     await expect.poll(async () => (await traces(page, drawdown)).filter(t => t.mode === 'lines+markers').map(t => t.x[0]))
       .toEqual(['2026-10-13', '2026-10-13']);
     await expect(status(card(page, multiples), 'Shared baseline 100 on 2026-10-13. All panels end on 2026-11-19.')).toBeVisible();
