@@ -58,6 +58,72 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const zip = bytes => new Response(bytes, { headers: { "Content-Type": "application/zip" } });
 const post = async (extra = {}) => ({ Cookie: await cookie(), Origin: env.APP_ORIGIN, "Content-Type": "application/json", ...extra });
 
+for (const count of [6, 20]) {
+  test(`card symbol list of ${count} forwards through authenticated POST`, async t => {
+    const { call, calls } = await fixture(t);
+    const symbols = Array.from({ length: count }, (_, i) => `SYM${i}`).join(",");
+    const res = await call(`/arts/series?symbol=${encodeURIComponent(symbols)}&interval=1d`, {
+      method: "POST", headers: await post(), body: "{}",
+    });
+    assert.equal(res.status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(new URL(calls[0].url).searchParams.get("symbol"), symbols);
+    assert.equal(calls[0].options.headers.Authorization, "Bearer " + env.BACKEND_GATEWAY_TOKEN);
+    assert.equal(calls[0].options.headers.Cookie, undefined);
+  });
+
+  test(`card symbol list of ${count} gets an authenticated socket ticket`, async t => {
+    const { call, calls } = await fixture(t);
+    const symbols = Array.from({ length: count }, (_, i) => `SYM${i}`).join(",");
+    const target = `/arts/arts_chart_ws?symbol=${encodeURIComponent(symbols)}&interval=1d`;
+    const res = await call("/socket-ticket?for=" + encodeURIComponent(target), { headers: { Cookie: await cookie() } });
+    assert.equal(res.status, 200);
+    const url = new URL(JSON.parse(res.body).url);
+    assert.equal(url.pathname, "/arts_chart_ws");
+    assert.equal(url.searchParams.get("symbol"), symbols);
+    assert.ok(url.searchParams.get("ticket"));
+    assert.equal(res.body.includes(env.BACKEND_GATEWAY_TOKEN), false);
+    assert.deepEqual(calls, []);
+  });
+}
+
+test("card symbol list of 21 is refused before POST forwarding or ticket issuance", async t => {
+  const { call, calls } = await fixture(t);
+  const symbols = Array.from({ length: 21 }, (_, i) => `SYM${i}`).join(",");
+  assert.equal((await call(`/arts/series?symbol=${encodeURIComponent(symbols)}`, {
+    method: "POST", headers: await post(), body: "{}",
+  })).status, 404);
+  const target = `/arts/arts_chart_ws?symbol=${encodeURIComponent(symbols)}`;
+  assert.equal((await call("/socket-ticket?for=" + encodeURIComponent(target), {
+    headers: { Cookie: await cookie() },
+  })).status, 404);
+  assert.deepEqual(calls, []);
+});
+
+test("card clock-bar grammar matches the current backend for POST and socket tickets", async t => {
+  const { call, calls } = await fixture(t);
+  for (const barStart of ["open", "clock"]) {
+    const query = `symbol=AAPL&interval=1d&bar_start=${barStart}`;
+    assert.equal((await call(`/arts/series?${query}`, {
+      method: "POST", headers: await post(), body: "{}",
+    })).status, 200);
+    assert.equal(new URL(calls.at(-1).url).searchParams.get("bar_start"), barStart);
+    const res = await call("/socket-ticket?for=" + encodeURIComponent(`/arts/arts_chart_ws?${query}`), {
+      headers: { Cookie: await cookie() },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(new URL(JSON.parse(res.body).url).searchParams.get("bar_start"), barStart);
+  }
+  const before = calls.length;
+  assert.equal((await call("/arts/series?symbol=AAPL&bar_start=other", {
+    method: "POST", headers: await post(), body: "{}",
+  })).status, 404);
+  assert.equal((await call("/socket-ticket?for=" + encodeURIComponent("/arts/arts_chart_ws?symbol=AAPL&bar_start=other"), {
+    headers: { Cookie: await cookie() },
+  })).status, 404);
+  assert.equal(calls.length, before);
+});
+
 test("PREVIEW_CHARTS is true/false and needs the gateway", () => {
   assert.throws(() => readConfig({ ...env, PREVIEW_CHARTS: "yes" }), /PREVIEW_CHARTS/);
   assert.throws(() => readConfig({ ...charts, BACKEND_GATEWAY_ORIGIN: "", BACKEND_GATEWAY_TOKEN: "" }), /PREVIEW_CHARTS/);

@@ -123,6 +123,45 @@ async function connected(feeds = FEEDS) {
 }
 
 describe("useNewsWire", () => {
+  it("keeps a newer REST seed when an older streamed duplicate is waiting for a frame", async () => {
+    const page = deferred<ReturnType<typeof seedReply>>();
+    httpFetch.mockReturnValue(page.promise);
+    const { result } = await connected();
+    act(() => last().receive(seedArticle(20, 1, "Older stream", 100)));
+    await act(async () => page.resolve(seedReply([seedArticle(20, 1, "Newer seed", 101)])));
+    expect(result.current.rows.map(r => r.article.title)).toEqual(["Newer seed"]);
+    act(() => vi.advanceTimersToNextFrame());
+    expect(result.current.rows.map(r => r.article.title)).toEqual(["Newer seed"]);
+  });
+
+  it("keeps the current reconnect seed ahead of an accepted stream and drops the stale seed", async () => {
+    const oldPage = deferred<ReturnType<typeof seedReply>>();
+    httpFetch.mockReturnValue(oldPage.promise);
+    const { result, rerender } = await connected();
+    act(() => last().receive(seedArticle(20, 1, "Before reconnect", 100)));
+    httpFetch.mockResolvedValue(seedReply([seedArticle(20, 1, "Current seed", 101)]));
+    rerender({ feeds: FEEDS, refreshKey: 1 });
+    await act(async () => { last().open(); last().receive(REPLY); });
+    await act(async () => oldPage.resolve(seedReply([seedArticle(20, 1, "Stale seed", 102)])));
+    act(() => vi.advanceTimersToNextFrame());
+    expect(result.current.rows.map(r => r.article.title)).toEqual(["Current seed"]);
+  });
+
+  it("batches a streamed burst until the next frame, preserving newest duplicates and order", async () => {
+    const { result } = await connected();
+    const seeded = ["Seeded B", "Seeded A"];
+    expect(result.current.rows.map(r => r.article.title)).toEqual(seeded);
+    act(() => {
+      last().receive(seedArticle(20, 1, "First A", 100));
+      last().receive(seedArticle(21, 2, "New B", 101));
+      last().receive(seedArticle(20, 1, "Updated A", 102));
+    });
+    expect(result.current.rows.map(r => r.article.title)).toEqual(seeded);
+    act(() => vi.advanceTimersToNextFrame());
+    expect(result.current.rows.map(r => r.article.title)).toEqual(["Updated A", "New B", "Seeded B", "Seeded A"]);
+    expect(result.current.rows.filter(r => r.article.id === 20)).toHaveLength(1);
+  });
+
   it("opens no socket and stays idle with no feeds", () => {
     const { result } = renderHook(() => useNewsWire({ base: BASE, feeds: [], refreshKey: 0 }));
     expect(FakeWebSocket.instances).toHaveLength(0);

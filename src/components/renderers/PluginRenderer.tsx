@@ -257,6 +257,11 @@ export function PluginRenderer({ widget, data, card, resolved, handleType, backe
     };
   }, [onPlatform, bundle, pluginId, version, widgetId]);
 
+  // Live updates go to the running frame; the frame is never remounted for them.
+  useEffect(() => {
+    if (traits !== seeded.current) hostRef.current?.pushTraits(traits.state);
+  }, [traits]);
+
   // core:data:stream (upstream PluginWidget): one host-owned socket per card while its frame runs, reopened when the
   // address (the widget's params) changes. The ticket is asked per connect; nothing credential-bearing reaches the frame.
   const streamUrl = useMemo(() => {
@@ -279,10 +284,6 @@ export function PluginRenderer({ widget, data, card, resolved, handleType, backe
     return () => opened.close();
   }, [streamUrl, running]);
 
-  // Live updates go to the running frame; the frame is never remounted for them.
-  useEffect(() => {
-    if (traits !== seeded.current) hostRef.current?.pushTraits(traits.state);
-  }, [traits]);
   useEffect(() => {
     hostRef.current?.setScheme(mode);
   }, [mode]);
