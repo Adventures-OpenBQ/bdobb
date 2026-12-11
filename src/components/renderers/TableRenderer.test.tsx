@@ -2255,6 +2255,27 @@ describe("showCellChange flash", () => {
     expect(document.querySelector('td[data-field="volume"]')).not.toHaveAttribute("data-flash");
   });
 
+  it("clears the flash 250 ms after the change", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(
+        <TableRenderer data={[{ symbol: "T", price: 10, change: 1 }]} spec={spec} rowIdColumn="symbol" />,
+      );
+      rerender(<TableRenderer data={[{ symbol: "T", price: 12, change: 1 }]} spec={spec} rowIdColumn="symbol" />);
+      const cell = () => document.querySelector('td[data-field="price"]');
+      act(() => {
+        vi.advanceTimersByTime(249);
+      });
+      expect(cell()).toHaveAttribute("data-flash", "up");
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(cell()).not.toHaveAttribute("data-flash");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // Without a rowIdColumn the change is tracked by data index; under a sort
   // the rendered row must look its flash up by that same index, not by its
   // on-screen position, or the wrong row flashes.

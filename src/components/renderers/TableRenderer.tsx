@@ -940,7 +940,7 @@ function VirtualTable({
             m.delete(key);
             return m;
           });
-        }, 700),
+        }, 250),
       );
     }
   }, [rows, columns, rowIdColumn]);
