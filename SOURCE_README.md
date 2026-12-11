@@ -1,12 +1,13 @@
 # Corresponding source for v10 (stream pooling refresh, 2026-12-11)
 
 Repository: Adventures-OpenBQ/bdobb
-Promoted runtime commit: 3d6e5e7253f6ddf360db572dd53f7bd2d7c982ae
+Promoted runtime commit: 2bc68c2bbe4006c92c8be902e1b9e067d18ffc90
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
-This refresh follows two runtime changes on release/v10 after the 2026-12-08
+This refresh follows three runtime changes on release/v10 after the 2026-12-08
 installer refresh: Live Grid, Day Chart quotes and News wire now apply streamed
-messages once per frame. It changes three source-offer metadata files. Lockfiles,
+messages once per frame, and the Day Chart status line counts partial and error
+tiles separately. It changes three source-offer metadata files. Lockfiles,
 dependency records, native source and packaged chart implementations are
 unchanged. The app's Help → Source Code links to this edition.
 
