@@ -94,7 +94,7 @@ export function DayChartStrip({params, tiles, quotes, logos, quoteStatus, select
   const sessionStatuses=[...new Set(loaded.filter(t=>t.status!=="error").map(t=>`${t.session.label}: ${t.session.status}`))].join(" · ");
   const dateRange=sessionDates.length>1?`${sessionDates[0]} – ${sessionDates.at(-1)}`:sessionDates[0]??"";
   const sourceLabel=["EODHD",...(loaded.some(t=>t.source.includes("kdb ticks"))?["recorded ticks"]:[]),...(loaded.some(t=>t.source.includes("coinbase"))?["Coinbase backfill"]:[])].join(" + ");
-  const statusText=loaded.length?`${dateRange} · ${sessionStatuses} · ${sourceLabel} · ${loaded.filter(t=>t.status==="error"||t.status==="partial").length} partial/error`:"Loading sessions…";
+  const statusText=loaded.length?`${dateRange} · ${sessionStatuses} · ${sourceLabel} · ${loaded.filter(t=>t.status==="partial").length} partial · ${loaded.filter(t=>t.status==="error").length} error`:"Loading sessions…";
   useEffect(() => {
     if(!strip) return;
     const members=JSON.stringify([...symbols].sort());
