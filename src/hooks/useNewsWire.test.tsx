@@ -216,6 +216,7 @@ describe("useNewsWire", () => {
       last().receive(seedArticle(20, 1, "Breaking", 100));
       last().receive(seedArticle(21, 99, "Not mine", 101));
       last().receive({ garbage: true });
+      vi.advanceTimersToNextFrame(); // streamed articles land on the next frame
     });
     expect(result.current.rows.map((r) => r.article.title)).toEqual(["Breaking", "Seeded B", "Seeded A"]);
   });
@@ -224,7 +225,10 @@ describe("useNewsWire", () => {
     httpFetch.mockResolvedValue({ ok: false, status: 502, json: async () => ({}) });
     const { result } = await connected();
     expect(result.current.status).toBe("error");
-    act(() => last().receive(seedArticle(20, 1, "Still streams", 100)));
+    act(() => {
+      last().receive(seedArticle(20, 1, "Still streams", 100));
+      vi.advanceTimersToNextFrame();
+    });
     expect(result.current.rows.map((r) => r.article.title)).toEqual(["Still streams"]);
   });
 

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetch } from "@tauri-apps/plugin-http";
 import { logError } from "../lib/logger";
+import { useFrameBatch } from "./useFrameBatch";
 import { useReconnectingSocket, type SocketConnection } from "./useReconnectingSocket";
 import {
   RECONNECT_MS,
@@ -167,6 +168,9 @@ export function useNewsWire({
     setPhase(pages.some((p) => p === null) ? "error" : "live");
   };
 
+  // Streamed articles wait for the next frame: a feed poll that finds several sends one message each.
+  const addArticle = useFrameBatch<NewsArticle>((batch) => setArticles((current) => mergeArticles(current, batch)));
+
   const onMessage = (frame: unknown) => {
     // Messages arrive only from the current connection (the hook drops a
     // stale socket's), and onConnect recorded it.
@@ -200,7 +204,7 @@ export function useNewsWire({
     }
     const article = parseArticle(frame);
     if (article !== null && subscribed.current.ids.has(article.feed_id)) {
-      setArticles((current) => mergeArticles(current, [article]));
+      addArticle(article);
     }
   };
 
