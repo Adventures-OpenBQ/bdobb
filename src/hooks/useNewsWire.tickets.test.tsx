@@ -85,6 +85,7 @@ describe("useNewsWire on the web preview (socket tickets)", () => {
     expect(httpFetch).toHaveBeenCalledWith(`${window.location.origin}/news/api/news?limit=50&feed_id=7`, { method: "GET" });
     await act(async () => {
       real.emit({ id: 2, feed_id: 7, title: "Off the wire", link: null, published_at: null, sort_at: 2 });
+      vi.advanceTimersToNextFrame(); // streamed articles land on the next frame
     });
     expect(hook.result.current.status).toBe("live");
     expect(hook.result.current.rows.map((r) => r.article.title)).toEqual(["Off the wire", "Seeded"]);

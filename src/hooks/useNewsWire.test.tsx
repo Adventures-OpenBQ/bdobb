@@ -123,6 +123,21 @@ async function connected(feeds = FEEDS) {
 }
 
 describe("useNewsWire", () => {
+  it("batches a streamed burst until the next frame, preserving newest duplicates and order", async () => {
+    const { result } = await connected();
+    const seeded = ["Seeded B", "Seeded A"];
+    expect(result.current.rows.map(r => r.article.title)).toEqual(seeded);
+    act(() => {
+      last().receive(seedArticle(20, 1, "First A", 100));
+      last().receive(seedArticle(21, 2, "New B", 101));
+      last().receive(seedArticle(20, 1, "Updated A", 102));
+    });
+    expect(result.current.rows.map(r => r.article.title)).toEqual(seeded);
+    act(() => vi.advanceTimersToNextFrame());
+    expect(result.current.rows.map(r => r.article.title)).toEqual(["Updated A", "New B", "Seeded B", "Seeded A"]);
+    expect(result.current.rows.filter(r => r.article.id === 20)).toHaveLength(1);
+  });
+
   it("opens no socket and stays idle with no feeds", () => {
     const { result } = renderHook(() => useNewsWire({ base: BASE, feeds: [], refreshKey: 0 }));
     expect(FakeWebSocket.instances).toHaveLength(0);
@@ -216,6 +231,7 @@ describe("useNewsWire", () => {
       last().receive(seedArticle(20, 1, "Breaking", 100));
       last().receive(seedArticle(21, 99, "Not mine", 101));
       last().receive({ garbage: true });
+      vi.advanceTimersToNextFrame(); // streamed articles land on the next frame
     });
     expect(result.current.rows.map((r) => r.article.title)).toEqual(["Breaking", "Seeded B", "Seeded A"]);
   });
@@ -224,7 +240,10 @@ describe("useNewsWire", () => {
     httpFetch.mockResolvedValue({ ok: false, status: 502, json: async () => ({}) });
     const { result } = await connected();
     expect(result.current.status).toBe("error");
-    act(() => last().receive(seedArticle(20, 1, "Still streams", 100)));
+    act(() => {
+      last().receive(seedArticle(20, 1, "Still streams", 100));
+      vi.advanceTimersToNextFrame();
+    });
     expect(result.current.rows.map((r) => r.article.title)).toEqual(["Still streams"]);
   });
 
