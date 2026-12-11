@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "3d6e5e7253f6ddf360db572dd53f7bd2d7c982ae",
-  "sourceId": "4a593813ec167f8ffd42e1e633902694694c20ff38842077205af57df2115f74",
+  "baseCommit": "2bc68c2bbe4006c92c8be902e1b9e067d18ffc90",
+  "sourceId": "8c1876b737edab0cd77bb28416856c05982c09c4fa3336045ed9d5f54dc0f5e8",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3639,8 +3639,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 3857,
-      "sha256": "356062d6a584680a084fac097a01f4dbc2505eb3be4c28b95cd827e72399b7b7"
+      "size": 3932,
+      "sha256": "00618982bb7339bf30814ad50db528604a519775aa5aa22c1583a00a80443ad6"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -25431,7 +25431,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "84256a08be532d0f52125b72bf52438647cd43ecf64fbc5aebf3c65ce60d4bce"
+      "sha256": "d5a650bcd6675ab9958f50bbfbcce8763242b0747210dcb20ad32e59339fefbf"
     },
     {
       "path": "source_bundle.py",
@@ -26914,8 +26914,8 @@
       "path": "src/components/renderers/DayChartRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 16869,
-      "sha256": "c3f717cf466b35571da16467242f7ca52c4e51174ea4c57df0199e250125a3dd"
+      "size": 16965,
+      "sha256": "06fcefbaa82cd146804a885000d902a46659e027f6e22bb1f67f23cd5b2b6024"
     },
     {
       "path": "src/components/renderers/DayChartRenderer.tsx",
@@ -26928,8 +26928,8 @@
       "path": "src/components/renderers/DayChartStrip.tsx",
       "type": "file",
       "mode": 420,
-      "size": 17499,
-      "sha256": "f7446e1d21ae73bca311be05213f1b693293ab05b298b38dd6d0fc38105d4d92"
+      "size": 17529,
+      "sha256": "fe0e7b0a12ea7cbae599b414572a5ee5fa5dc198d739ad1352d75d26d4f41b3c"
     },
     {
       "path": "src/components/renderers/DocumentView.tsx",
