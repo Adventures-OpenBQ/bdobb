@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetch } from "@tauri-apps/plugin-http";
 import { logError } from "../lib/logger";
+import { useFrameBatch } from "./useFrameBatch";
 import { useReconnectingSocket, type SocketConnection } from "./useReconnectingSocket";
 import {
   RECONNECT_MS,
@@ -139,6 +140,9 @@ export function useNewsWire({
     }
   };
 
+  // Streamed articles wait for the next frame: a feed poll that finds several sends one message each.
+  const addArticle = useFrameBatch<NewsArticle>((batch) => setArticles((current) => mergeArticles(current, batch)));
+
   /**
    * The per-connection REST seed: every subscribed feed, one page each -- a
    * pool-wide page would be all wires and a quiet feed's tab would sit
@@ -163,6 +167,8 @@ export function useNewsWire({
     await Promise.all(Array.from({ length: Math.min(SEED_CONCURRENCY, feedIds.length) }, worker));
     if (conn.stale()) return;
     const parsed = pages.flatMap((p) => p ?? []).filter((a) => ids.has(a.feed_id));
+    // Preserve acceptance order: an older queued stream must not overwrite this later seed.
+    addArticle.flush();
     setArticles((current) => mergeArticles(current, parsed));
     setPhase(pages.some((p) => p === null) ? "error" : "live");
   };
@@ -200,7 +206,7 @@ export function useNewsWire({
     }
     const article = parseArticle(frame);
     if (article !== null && subscribed.current.ids.has(article.feed_id)) {
-      setArticles((current) => mergeArticles(current, [article]));
+      addArticle(article);
     }
   };
 
