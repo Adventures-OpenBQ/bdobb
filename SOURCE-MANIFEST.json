@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "2cae306230899cddc33e7c278ee4bf90707f9382",
-  "sourceId": "5d72a8cadc307136849562bf800e29e99b8d3f48c11a43755a7328d55bb96dbc",
+  "baseCommit": "7464d1f400f4c03c737550e85d5fd0c405ea45ed",
+  "sourceId": "13a054df9b4074c5f57eef52d769a2d79fc90533db474a2b946cd8160c1724b5",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3639,8 +3639,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 5111,
-      "sha256": "768005a46752c861ead4e9fe52d7bb3b2f24c258ff63e8b990f4be4bc6abcfb3"
+      "size": 5155,
+      "sha256": "b8c477da54117223403482996f8ade529100eb1f766ce900ffde603396a4adce"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -26159,7 +26159,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "80b290f38f2e0983f7f2871652a2860c4e6d130b202a577727805acec99272a1"
+      "sha256": "7d15ec2dee045c3ac9c65e3b4994883835051bdf90259f729bf0fae1c4e7a3cd"
     },
     {
       "path": "source_bundle.py",
@@ -28160,15 +28160,15 @@
       "path": "src/components/renderers/PluginRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 34651,
-      "sha256": "d6764e68f7cba619bd3c67c358f5d0a761e43228959dfb2b048763f94e3553da"
+      "size": 35354,
+      "sha256": "d60e8d3917ba7befcfb398cb01eb651003b80f75c2ab8437440b86ee366f508b"
     },
     {
       "path": "src/components/renderers/PluginRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 16425,
-      "sha256": "ce0bf8e50ee6cbb1ce788c2da78ca1c885001ddc384cff220101014440f71ea8"
+      "size": 16426,
+      "sha256": "042ff1dd43edae14f75d4f1aa1407d60fede05a0deb32974330eb8f517b3ce9b"
     },
     {
       "path": "src/components/renderers/PluginSettingsForm.tsx",

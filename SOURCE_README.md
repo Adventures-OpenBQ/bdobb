@@ -1,11 +1,12 @@
 # Corresponding source for main (Art’s Charts and News refresh, 2026-12-11)
 
 Repository: Adventures-OpenBQ/bdobb
-Source checkpoint: 2cae306230899cddc33e7c278ee4bf90707f9382
+Source checkpoint: 7464d1f400f4c03c737550e85d5fd0c405ea45ed
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This edition includes the paired Art’s Charts gateway/browser twenty-symbol and
-clock-bar grammar plus the verified News seed/reconnect ordering correction.
+clock-bar grammar, corrected plugin parameter/stream ordering, and the verified
+News seed/reconnect ordering correction.
 Source-offer assembly changes metadata only from the checkpoint above; runtime,
 lockfiles, native source and packaged chart implementations retain that checkpoint’s
 exact bytes. The app’s Help → Source Code links to this edition.
