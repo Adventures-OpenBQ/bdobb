@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "3d6e5e7253f6ddf360db572dd53f7bd2d7c982ae",
-  "sourceId": "4a593813ec167f8ffd42e1e633902694694c20ff38842077205af57df2115f74",
+  "baseCommit": "e990069b02e7556a6c41729f02155f3ae70eeaf3",
+  "sourceId": "63603117e66aa9a32d74caa6cf6d8cff28a35a3efbab4d72d6ebb61fbec0cd99",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -139,8 +139,8 @@
       "path": "DEPENDENCY-COVERAGE.json",
       "type": "file",
       "mode": 420,
-      "size": 72584,
-      "sha256": "6e11c2bd1661d1d85b25e6faa482f40dbf89b7b68c44ff7d91eb7998018ea521"
+      "size": 72591,
+      "sha256": "d08e8e3c1317971649c1f1e72ffe5012162360729dba8f19541e077ccaa75c18"
     },
     {
       "path": "DEPENDENCY-SOURCES.json",
@@ -3639,8 +3639,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 3857,
-      "sha256": "356062d6a584680a084fac097a01f4dbc2505eb3be4c28b95cd827e72399b7b7"
+      "size": 3922,
+      "sha256": "025e730322848983d4a401bdc86995f53a515a1d37a578614c0c717f978a4665"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -25431,7 +25431,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "84256a08be532d0f52125b72bf52438647cd43ecf64fbc5aebf3c65ce60d4bce"
+      "sha256": "876a23cadfa7982464fb61bd79cb15c47310f8d86e660aa44f9662e3fdb82e64"
     },
     {
       "path": "source_bundle.py",
@@ -26914,8 +26914,8 @@
       "path": "src/components/renderers/DayChartRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 16869,
-      "sha256": "c3f717cf466b35571da16467242f7ca52c4e51174ea4c57df0199e250125a3dd"
+      "size": 16965,
+      "sha256": "06fcefbaa82cd146804a885000d902a46659e027f6e22bb1f67f23cd5b2b6024"
     },
     {
       "path": "src/components/renderers/DayChartRenderer.tsx",
@@ -26928,8 +26928,8 @@
       "path": "src/components/renderers/DayChartStrip.tsx",
       "type": "file",
       "mode": 420,
-      "size": 17499,
-      "sha256": "f7446e1d21ae73bca311be05213f1b693293ab05b298b38dd6d0fc38105d4d92"
+      "size": 17529,
+      "sha256": "fe0e7b0a12ea7cbae599b414572a5ee5fa5dc198d739ad1352d75d26d4f41b3c"
     },
     {
       "path": "src/components/renderers/DocumentView.tsx",
@@ -29567,8 +29567,8 @@
       "path": "src/hooks/useFrameBatch.ts",
       "type": "file",
       "mode": 420,
-      "size": 1295,
-      "sha256": "5cd4e2ba40ef6f2eb805aa7f6baed1209c596610aa276a010c87a5345cbf9115"
+      "size": 1366,
+      "sha256": "56ccafce80db76eccbcd8bd3876a2f8f91e3b299de1c05c93dda14c939b1911b"
     },
     {
       "path": "src/hooks/useHoverPanel.test.ts",
@@ -29644,8 +29644,8 @@
       "path": "src/hooks/useNewsWire.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 19912,
-      "sha256": "1dc156f81d5f1081f497d1f120efb986227eb3f256908e7288088264701a9c35"
+      "size": 22121,
+      "sha256": "6196ab71ddc1b00be6f32c56422cacfd5ebc69858ec4f836f407669ef3ebca38"
     },
     {
       "path": "src/hooks/useNewsWire.tickets.test.tsx",
@@ -29658,8 +29658,8 @@
       "path": "src/hooks/useNewsWire.ts",
       "type": "file",
       "mode": 420,
-      "size": 11507,
-      "sha256": "ba78ca35546a437b27b4d639dd085cb471dad1221da8c69741cd90663b28ee9c"
+      "size": 11624,
+      "sha256": "7d37fb809bf1b67ba882aa3a292149c052d8f0f236bac4fe7bc7cbcac586e8e3"
     },
     {
       "path": "src/hooks/useParamOptions.test.tsx",
