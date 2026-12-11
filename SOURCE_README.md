@@ -1,7 +1,7 @@
 # Corresponding source for main (installer refresh, 2026-12-08)
 
 Repository: Adventures-OpenBQ/bdobb
-Source checkpoint: 9aa3f23b0ec5740705b7566be7ddf74174bcd8e5
+Source checkpoint: 3dcf1f74d96a41acc880117ac9eb4d08e644379d
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This refresh changes only five source-offer/dependency metadata files. Runtime,
@@ -77,3 +77,12 @@ Rita/MCP/chart and newer main capabilities are preserved; no live service was
 changed by this source carry. Aggregate SEC frames remain outside this repair.
 These recipe files do not change the BDOBB desktop runtime; the matching
 source offer metadata is refreshed separately for the current main tree.
+
+## Stream pooling refresh (2026-12-11)
+
+This main checkpoint adds runtime changes made after the Libre recipe carry:
+Live Grid, Day Chart quotes and News wire apply streamed messages once per
+frame, the table cell change flash lasts 250 ms, and the standalone native
+build and release cleanup are supervised. Lockfiles and dependency records are
+unchanged; only this file, the source offer, the manifest and the coverage
+checkpoint are refreshed.

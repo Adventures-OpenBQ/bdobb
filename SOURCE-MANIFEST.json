@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "9aa3f23b0ec5740705b7566be7ddf74174bcd8e5",
-  "sourceId": "8a7f922e1860fd83ba464ee932f29c3e1f59f9163f4f8c75a00a15c5e463ca63",
+  "baseCommit": "3dcf1f74d96a41acc880117ac9eb4d08e644379d",
+  "sourceId": "55e01f550f3793f303ca8f453e050c53da1cedcb26cf89f9ae60d0d190b25465",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -140,7 +140,7 @@
       "type": "file",
       "mode": 420,
       "size": 72592,
-      "sha256": "0fabe30d73bcc5a510258cfa0204baf71cb31c36ae29ca56745707090cd02637"
+      "sha256": "b2d44bc233b88c8ef29ccf8578543ead9735a9d9abb705ca47118d36e0134ba7"
     },
     {
       "path": "DEPENDENCY-SOURCES.json",
@@ -3639,8 +3639,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 4421,
-      "sha256": "596f552e7aa686c534ec2b0a30ef6a92d6a8fa6dec10987dd209ad617a1e84bc"
+      "size": 4869,
+      "sha256": "c5de910455df22b2f9179c52009daaa82a9cf3bf569cdab9c1e7176f3950af52"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -23463,8 +23463,8 @@
       "path": "e2e/live-price-views.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 18261,
-      "sha256": "c55395d04aca4bff5c7132393fdd3dfe7e995d8fe6cb6e819fd1213d6affa010"
+      "size": 18614,
+      "sha256": "373d753abc1bae4c5f865ae650eb097da60e847bf882abacc1c246f864b76ade"
     },
     {
       "path": "e2e/live-return-summary.spec.ts",
@@ -23694,8 +23694,8 @@
       "path": "e2e/risk-exposure.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 19717,
-      "sha256": "22e9a4a3af339769400adee846413d61f7ec57ebac6330b2a2929863fd0ca6a6"
+      "size": 20851,
+      "sha256": "9e149bdaaf333fea41fb835ae13bf0475401c3111ebe50392fcb13d8f014fd08"
     },
     {
       "path": "e2e/rita-arrange.spec.ts",
@@ -24709,8 +24709,8 @@
       "path": "package.json",
       "type": "file",
       "mode": 420,
-      "size": 6490,
-      "sha256": "4f79d991a0b7a502592efefa00dc5f87a428ad664e8e5aaf97c4630f7b625ed0"
+      "size": 6729,
+      "sha256": "89585afdd00dbf2510d497b318cd32d71848dfa506131a30e1bb715d24d57fa9"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -24863,8 +24863,8 @@
       "path": "scripts/TEST-STORAGE.md",
       "type": "file",
       "mode": 420,
-      "size": 3293,
-      "sha256": "fdd488504351217eab8650a409704a5c9d505d004c7e65f3ce6de54ead92943f"
+      "size": 6944,
+      "sha256": "c0c63d5e2e2337feebf729b73a5d5bff591264d224afc98f8560799e52350ffc"
     },
     {
       "path": "scripts/agent-conformance.sh",
@@ -25327,6 +25327,13 @@
       "mode": 420,
       "size": 3965,
       "sha256": "c66e2c4af6d8cd4d97e937d5362e434badc960edef16277aebea6ed307dc4139"
+    },
+    {
+      "path": "scripts/native-build.node.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 15420,
+      "sha256": "fee74617b0b93401a058c1536d8e0f7ea31aac916ab6d45e0c3f8348236dab95"
     },
     {
       "path": "scripts/openbq-smoke.mjs",
@@ -25829,15 +25836,15 @@
       "path": "scripts/test-runner.mjs",
       "type": "file",
       "mode": 420,
-      "size": 7734,
-      "sha256": "00b0c0269a75c8827ba6c41adae4c665f3eb11aee3563392c0770fbf72848357"
+      "size": 9147,
+      "sha256": "9278b9fdcf595e1b31a312937c0fa735d62cd18a919535865b2718bc2d0601b2"
     },
     {
       "path": "scripts/test-runner.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 21610,
-      "sha256": "87e2089bd17fd3938f679b6e612a6ab384651d0983d38b80d7785f744f94677f"
+      "size": 21959,
+      "sha256": "3269965d9dd0b61415f32796f491700f5bfde60e50ae678dbae9f7600873a37e"
     },
     {
       "path": "scripts/test-storage-cli.mjs",
@@ -25850,8 +25857,8 @@
       "path": "scripts/test-storage.mjs",
       "type": "file",
       "mode": 420,
-      "size": 11178,
-      "sha256": "8c4e735937a595a3ad494ba1b9b23491d3a5d558e175cd3b4cb9e9b8a9316195"
+      "size": 12347,
+      "sha256": "5ce3592459e254e131a47152b287d951c813717d295dce5ccfbb231ad2d9f186"
     },
     {
       "path": "scripts/test_public_release.py",
@@ -26152,7 +26159,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "dc98cf85dee4fc085349d6531a3c76ff1ea4661d124c66ac7b67906544b86712"
+      "sha256": "e831fb9b213c9dbb21e183e695da5b1f38cf182b502a1828b598347ee8de1af8"
     },
     {
       "path": "source_bundle.py",
@@ -27887,15 +27894,15 @@
       "path": "src/components/renderers/LiveGridRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 31387,
-      "sha256": "fc90fbd69436e86bf0b657fb027864d809668c0ed46d11ee7190198d9415fae2"
+      "size": 32575,
+      "sha256": "c3b28ee5f58ddb6ae62c9f9598289c1b9b69d686e7a6d910d48f2b4355cbed61"
     },
     {
       "path": "src/components/renderers/LiveGridRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 15744,
-      "sha256": "e9cf1751159647d34d5622099f3d0e60d6ac819e311c89c19c6e5474d4ab7e06"
+      "size": 16703,
+      "sha256": "3e609a670b993009a80ce19f5537fb236f88803e2a50156c3e68b407d347063d"
     },
     {
       "path": "src/components/renderers/LocalTableRenderer.execution.test.tsx",
@@ -28363,15 +28370,15 @@
       "path": "src/components/renderers/TableRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 111707,
-      "sha256": "76acb3de8ca1f0b84e33551f8a854fcef4a222ffd515f72dc90705e11baaa734"
+      "size": 112436,
+      "sha256": "a619444a5bc49e1237bf37d53fd01151e977739e34caa7f6a88e735b0ea3f5a7"
     },
     {
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
       "size": 89498,
-      "sha256": "33df457dac69d64c2391bff5323fa4b262e8ec60df0810a93ce0bceffb6681d5"
+      "sha256": "27d156f2731e3ca800e25958cb89772b62e940b4a553d5936ab52d8bd10a04d9"
     },
     {
       "path": "src/components/renderers/TemporalExplorerRenderer.test.tsx",
@@ -30379,15 +30386,15 @@
       "path": "src/hooks/useDayQuotes.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 2745,
-      "sha256": "6c23f536df0315a331acf5446e077f685de02ea027dfdde47d8fe9f4e56cd0c6"
+      "size": 2909,
+      "sha256": "bb40de75c59e0cea23ffbb0cb1f7be77014e6cc9ce0670830c87d05fb988c9b8"
     },
     {
       "path": "src/hooks/useDayQuotes.ts",
       "type": "file",
       "mode": 420,
-      "size": 2970,
-      "sha256": "5bcf1a7c6fbb57be9a1ccc0c436afd6ac218dfa6d503375519b05a0f75f2bf15"
+      "size": 3393,
+      "sha256": "52f67de71ad5f1ebf824edf2035432e36bbaa0c758b0f6ac377f88d068847ed9"
     },
     {
       "path": "src/hooks/useFiscalYearEnd.test.tsx",
@@ -30423,6 +30430,20 @@
       "mode": 420,
       "size": 6490,
       "sha256": "e82f70e08016e344b4d269a365a9474b7ecb3a45aa2424551d09254311f00b68"
+    },
+    {
+      "path": "src/hooks/useFrameBatch.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 1750,
+      "sha256": "1d5ac1fe62850d134d5fdeb80c8868371cd9dd1477ec34ab7e736606700cd784"
+    },
+    {
+      "path": "src/hooks/useFrameBatch.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1295,
+      "sha256": "5cd4e2ba40ef6f2eb805aa7f6baed1209c596610aa276a010c87a5345cbf9115"
     },
     {
       "path": "src/hooks/useHoverPanel.test.ts",
@@ -30498,22 +30519,22 @@
       "path": "src/hooks/useNewsWire.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 19779,
-      "sha256": "1c6ee5353440457c55f01a0b254b6111ec714c7752c00ae75cfc0f0b13298b7d"
+      "size": 19912,
+      "sha256": "1dc156f81d5f1081f497d1f120efb986227eb3f256908e7288088264701a9c35"
     },
     {
       "path": "src/hooks/useNewsWire.tickets.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 5699,
-      "sha256": "6635a7cf1588431cc2d402b7082a4462b56b6fb0e8eeb179171b3a6262e906c2"
+      "size": 5780,
+      "sha256": "d0aa61dec4b6e1a4bfd5421553d0c18f13d21d815b7a484b72a35b15c1dfab16"
     },
     {
       "path": "src/hooks/useNewsWire.ts",
       "type": "file",
       "mode": 420,
-      "size": 11277,
-      "sha256": "fd77f6f882d34d0dbf4e6fb7ad6975110e467a3d3eab207d46903bb95e784f58"
+      "size": 11507,
+      "sha256": "ba78ca35546a437b27b4d639dd085cb471dad1221da8c69741cd90663b28ee9c"
     },
     {
       "path": "src/hooks/useParamOptions.test.tsx",
@@ -37435,8 +37456,8 @@
       "path": "src/styles.css",
       "type": "file",
       "mode": 420,
-      "size": 181884,
-      "sha256": "80af7a5922bd9dea19500d6230958f2bc0f416d158ef6ee3de1a733033fab5a4"
+      "size": 181886,
+      "sha256": "91377f062c93ff0c5f3581ce478af3bdb74d57607aa4bf6d8e1025d1294b056d"
     },
     {
       "path": "src/test/fakeSocket.ts",
