@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "d1e54fb26dba28f32df92a09adf3f1f35f5ec97a",
-  "sourceId": "1a9aa51d9f325959b09ab56af9ba46e7a0b8abd651ae2f6940e6b4819c371b03",
+  "baseCommit": "3d6e5e7253f6ddf360db572dd53f7bd2d7c982ae",
+  "sourceId": "4a593813ec167f8ffd42e1e633902694694c20ff38842077205af57df2115f74",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3639,8 +3639,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 3711,
-      "sha256": "027442aa2d577c6ef08abaf07eaedfb8e5fcabec8005a7a27688e4b4dfcbe066"
+      "size": 3857,
+      "sha256": "356062d6a584680a084fac097a01f4dbc2505eb3be4c28b95cd827e72399b7b7"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -25431,7 +25431,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "1d6b3344b7ff06315aff37db7b19a88f8cf7ba7ad5f3445ad95f1727d54ed1f2"
+      "sha256": "84256a08be532d0f52125b72bf52438647cd43ecf64fbc5aebf3c65ce60d4bce"
     },
     {
       "path": "source_bundle.py",
@@ -27124,15 +27124,15 @@
       "path": "src/components/renderers/LiveGridRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 31387,
-      "sha256": "fc90fbd69436e86bf0b657fb027864d809668c0ed46d11ee7190198d9415fae2"
+      "size": 32575,
+      "sha256": "c3b28ee5f58ddb6ae62c9f9598289c1b9b69d686e7a6d910d48f2b4355cbed61"
     },
     {
       "path": "src/components/renderers/LiveGridRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 15744,
-      "sha256": "e9cf1751159647d34d5622099f3d0e60d6ac819e311c89c19c6e5474d4ab7e06"
+      "size": 16703,
+      "sha256": "3e609a670b993009a80ce19f5537fb236f88803e2a50156c3e68b407d347063d"
     },
     {
       "path": "src/components/renderers/LocalTableRenderer.execution.test.tsx",
@@ -29511,15 +29511,15 @@
       "path": "src/hooks/useDayQuotes.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 2745,
-      "sha256": "6c23f536df0315a331acf5446e077f685de02ea027dfdde47d8fe9f4e56cd0c6"
+      "size": 2909,
+      "sha256": "bb40de75c59e0cea23ffbb0cb1f7be77014e6cc9ce0670830c87d05fb988c9b8"
     },
     {
       "path": "src/hooks/useDayQuotes.ts",
       "type": "file",
       "mode": 420,
-      "size": 2970,
-      "sha256": "5bcf1a7c6fbb57be9a1ccc0c436afd6ac218dfa6d503375519b05a0f75f2bf15"
+      "size": 3393,
+      "sha256": "52f67de71ad5f1ebf824edf2035432e36bbaa0c758b0f6ac377f88d068847ed9"
     },
     {
       "path": "src/hooks/useFiscalYearEnd.test.tsx",
@@ -29555,6 +29555,20 @@
       "mode": 420,
       "size": 6490,
       "sha256": "e82f70e08016e344b4d269a365a9474b7ecb3a45aa2424551d09254311f00b68"
+    },
+    {
+      "path": "src/hooks/useFrameBatch.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 1750,
+      "sha256": "1d5ac1fe62850d134d5fdeb80c8868371cd9dd1477ec34ab7e736606700cd784"
+    },
+    {
+      "path": "src/hooks/useFrameBatch.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1295,
+      "sha256": "5cd4e2ba40ef6f2eb805aa7f6baed1209c596610aa276a010c87a5345cbf9115"
     },
     {
       "path": "src/hooks/useHoverPanel.test.ts",
@@ -29630,22 +29644,22 @@
       "path": "src/hooks/useNewsWire.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 19779,
-      "sha256": "1c6ee5353440457c55f01a0b254b6111ec714c7752c00ae75cfc0f0b13298b7d"
+      "size": 19912,
+      "sha256": "1dc156f81d5f1081f497d1f120efb986227eb3f256908e7288088264701a9c35"
     },
     {
       "path": "src/hooks/useNewsWire.tickets.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 5699,
-      "sha256": "6635a7cf1588431cc2d402b7082a4462b56b6fb0e8eeb179171b3a6262e906c2"
+      "size": 5780,
+      "sha256": "d0aa61dec4b6e1a4bfd5421553d0c18f13d21d815b7a484b72a35b15c1dfab16"
     },
     {
       "path": "src/hooks/useNewsWire.ts",
       "type": "file",
       "mode": 420,
-      "size": 11277,
-      "sha256": "fd77f6f882d34d0dbf4e6fb7ad6975110e467a3d3eab207d46903bb95e784f58"
+      "size": 11507,
+      "sha256": "ba78ca35546a437b27b4d639dd085cb471dad1221da8c69741cd90663b28ee9c"
     },
     {
       "path": "src/hooks/useParamOptions.test.tsx",
