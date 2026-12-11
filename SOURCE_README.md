@@ -1,7 +1,7 @@
 # Corresponding source for main (installer refresh, 2026-12-08)
 
 Repository: Adventures-OpenBQ/bdobb
-Source checkpoint: 0a09156da536a4ec3928d50e3a119b1a230e122a
+Source checkpoint: 4eec4dacfa7957d44800af59a4797916b7da49a9
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This refresh changes only five source-offer/dependency metadata files. Runtime,
