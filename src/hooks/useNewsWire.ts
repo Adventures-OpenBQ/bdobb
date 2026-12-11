@@ -140,6 +140,9 @@ export function useNewsWire({
     }
   };
 
+  // Streamed articles wait for the next frame: a feed poll that finds several sends one message each.
+  const addArticle = useFrameBatch<NewsArticle>((batch) => setArticles((current) => mergeArticles(current, batch)));
+
   /**
    * The per-connection REST seed: every subscribed feed, one page each -- a
    * pool-wide page would be all wires and a quiet feed's tab would sit
@@ -164,12 +167,11 @@ export function useNewsWire({
     await Promise.all(Array.from({ length: Math.min(SEED_CONCURRENCY, feedIds.length) }, worker));
     if (conn.stale()) return;
     const parsed = pages.flatMap((p) => p ?? []).filter((a) => ids.has(a.feed_id));
+    // Preserve acceptance order: an older queued stream must not overwrite this later seed.
+    addArticle.flush();
     setArticles((current) => mergeArticles(current, parsed));
     setPhase(pages.some((p) => p === null) ? "error" : "live");
   };
-
-  // Streamed articles wait for the next frame: a feed poll that finds several sends one message each.
-  const addArticle = useFrameBatch<NewsArticle>((batch) => setArticles((current) => mergeArticles(current, batch)));
 
   const onMessage = (frame: unknown) => {
     // Messages arrive only from the current connection (the hook drops a
