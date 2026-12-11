@@ -1,4 +1,4 @@
-// vendored from openbq-docker v12.0.0 funnel-gateway/charts-policy.mjs sha256:3ca9ef7838896cc4ef6a8ef52590c156873dbd9109055d3593adba425a169920
+// vendored from openbq-docker v12.0.0 funnel-gateway/charts-policy.mjs sha256:edd21b489715f38c2515ca72e058a6026bbd9ee48abcb6338303bd3c823ef1ca
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the Apache License, Version 2.0.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -22,6 +22,7 @@ const VALUES = {
   symbol: /^[A-Za-z0-9.^_-]{1,24}(?:=[FX])?$/, interval: /^[1-9][0-9]{0,2}[smhdwM]$/,
   start: INSTANT, end: INSTANT, anchor: INSTANT,
   provider: /^(?:yfinance|eodhd|temporaldb)$/, session: /^(?:extended|regular|24hr)$/,
+  bar_start: /^(?:open|clock)$/,
   source: /^(?:local|eodhd)$/, macro: /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/,
   // `^` is a cross-symbol study's vs ticker (ratio:vs=^GSPC); the server checks every vs against its own ticker rule.
   indicators: /^[A-Za-z0-9:=.,+_^-]{0,240}$/, basis: /^(?:adjusted|raw)$/,
@@ -30,10 +31,12 @@ const VALUES = {
   limit: /^(?:[1-9]|[1-9][0-9]|1[0-9]{2}|200)$/, before: /^[A-Za-z0-9_-]{1,512}$/,
   chart_id: exact(ID), t: /^[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{16,128}$/,
 };
-// The arts_chart card's params: its symbol box is a comma list of up to five tickers, each the single-ticker rule.
+// The arts_chart card's params: its symbol box is a comma list of up to twenty tickers, each the single-ticker rule;
+// the widget draws the first five and the chart server reads the first, so a longer linked group must not be refused.
 const TICKER = VALUES.symbol.source.slice(1, -1);
-const CARD = { symbol: new RegExp(`^${TICKER}(?:,${TICKER}){0,4}$`) };
-const SERIES = ["symbol", "interval", "start", "end", "provider", "session"];
+const CARD = { symbol: new RegExp(`^${TICKER}(?:,${TICKER}){0,19}$`) };
+// bar_start (2.1.0's clock bars) is read by /series and, through study_params, every study route and socket.
+const SERIES = ["symbol", "interval", "start", "end", "provider", "session", "bar_start"];
 // What /ta_series_ws reads (arts_charts router.ta_series_ws); /ta_snapshot adds `fresh`.
 const STUDY = [...SERIES, "source", "macro", "indicators", "anchor", "basis", "warmup"];
 // [methods, path, query keys, kind, value rules that replace VALUES on this row]

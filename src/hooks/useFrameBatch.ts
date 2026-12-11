@@ -11,7 +11,7 @@ const MAX_WAITING = 200;
  * arrival order, on the next frame. A socket that sends a burst as one message
  * per row then costs one state update, not one per message.
  */
-export function useFrameBatch<T>(apply: (items: T[]) => void): (item: T) => void {
+export function useFrameBatch<T>(apply: (items: T[]) => void): ((item: T) => void) & { flush: () => void } {
   const latest = useRef(apply);
   latest.current = apply;
   const waiting = useRef<T[]>([]);
@@ -24,7 +24,7 @@ export function useFrameBatch<T>(apply: (items: T[]) => void): (item: T) => void
     if (items.length > 0) latest.current(items);
   }, []);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
-  return useCallback(
+  const add = useCallback(
     (item: T) => {
       waiting.current.push(item);
       if (waiting.current.length >= MAX_WAITING) flush();
@@ -32,4 +32,5 @@ export function useFrameBatch<T>(apply: (items: T[]) => void): (item: T) => void
     },
     [flush],
   );
+  return Object.assign(add, { flush });
 }
