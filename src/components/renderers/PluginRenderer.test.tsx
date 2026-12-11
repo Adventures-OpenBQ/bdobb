@@ -594,6 +594,19 @@ describe("PluginRenderer", () => {
       expect(FakeWebSocket.all.map((s) => s.url).at(-1)).toBe("ws://h/charts/arts_chart_ws?symbol=MSFT&interval=1d&ticket=T");
     });
 
+    test("new params reach the guest before the replacement stream connects", async () => {
+      const { rerender } = await running(streaming);
+      const before = received.length;
+      await act(async () => void rerender(ui(streaming, chart, { symbol: "MSFT" })));
+      const changed = received.slice(before);
+      const push = changed.findIndex((m) => m.t === "push");
+      const connecting = changed.findIndex((m) => m.t === "event" &&
+        (m.content as { state?: string })?.state === "connecting");
+      expect(push).toBeGreaterThanOrEqual(0);
+      expect(connecting).toBeGreaterThan(push);
+      expect(changed[push]).toMatchObject({ traits: { params: { symbol: "MSFT" } } });
+    });
+
     test("closing the card closes the stream", async () => {
       (await running(streaming)).unmount();
       expect(FakeWebSocket.all[0].closed).toBe(true);
