@@ -768,8 +768,8 @@
     }
   ],
   "pnpmLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
-  "pnpmRecordedCoverage": "v8-2026-12-08-promoted-runtime",
-  "sourceCheckpoint": "8c0bbbabcf71f4a84e9230263565027332d434ce",
+  "pnpmRecordedCoverage": "v8-2026-12-11-News-batching-runtime",
+  "sourceCheckpoint": "b0a6c9506a94651574c0a2ae0336903ad30edb7f",
   "pnpmRegistryPackages": [
     "npm:@adobe/css-tools@4.5.0",
     "npm:@asamuzakjp/css-color@3.2.0",

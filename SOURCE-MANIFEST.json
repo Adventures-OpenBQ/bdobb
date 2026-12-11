@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v8.0.0",
-  "baseCommit": "8c0bbbabcf71f4a84e9230263565027332d434ce",
-  "sourceId": "75614d439dfff97d9bab9f9732ff55db6b3547052c8699c95f059cfda950e364",
+  "baseCommit": "b0a6c9506a94651574c0a2ae0336903ad30edb7f",
+  "sourceId": "298364d5c9df1f4242198b85bfd73ede86678145218d632db3440c5b74c9f207",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -132,8 +132,8 @@
       "path": "DEPENDENCY-COVERAGE.json",
       "type": "file",
       "mode": 420,
-      "size": 72691,
-      "sha256": "6e91639ec884958ae2577c604d8d318f642db488f0596807b7c0b282eb96e55c"
+      "size": 72696,
+      "sha256": "179c4ebddf5720870394e82ee6a312553a03113f586102f4c7fabd42c9061db2"
     },
     {
       "path": "DEPENDENCY-SOURCES.json",
@@ -3632,8 +3632,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 3710,
-      "sha256": "4ec5152167795b6647e6247ff105dc8341c5f4eca45ba7776a915ae22099609a"
+      "size": 3725,
+      "sha256": "fa5647707b88e62261a9ee279f351ecec2a8e7b8cc3a40e72000bffea66d119c"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -22309,7 +22309,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "e37722795572e6bb2f853a1adbf8763bfb48866533b5c530ecd5824bc53505f3"
+      "sha256": "82cd82c550bc1b10d2fee3dd06acd550f04a5fb432d2a7617021b7ebc1914a3f"
     },
     {
       "path": "source_bundle.py",
@@ -25994,6 +25994,20 @@
       "sha256": "40106bced18b40f29b46ee5ef8dfeffc7f15a90a34a1ea747b1fbfbf6023b486"
     },
     {
+      "path": "src/hooks/useFrameBatch.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 1750,
+      "sha256": "1d5ac1fe62850d134d5fdeb80c8868371cd9dd1477ec34ab7e736606700cd784"
+    },
+    {
+      "path": "src/hooks/useFrameBatch.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1366,
+      "sha256": "56ccafce80db76eccbcd8bd3876a2f8f91e3b299de1c05c93dda14c939b1911b"
+    },
+    {
       "path": "src/hooks/useHoverPanel.test.ts",
       "type": "file",
       "mode": 420,
@@ -26067,22 +26081,22 @@
       "path": "src/hooks/useNewsWire.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 19779,
-      "sha256": "1c6ee5353440457c55f01a0b254b6111ec714c7752c00ae75cfc0f0b13298b7d"
+      "size": 22121,
+      "sha256": "6196ab71ddc1b00be6f32c56422cacfd5ebc69858ec4f836f407669ef3ebca38"
     },
     {
       "path": "src/hooks/useNewsWire.tickets.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 5699,
-      "sha256": "6635a7cf1588431cc2d402b7082a4462b56b6fb0e8eeb179171b3a6262e906c2"
+      "size": 5780,
+      "sha256": "d0aa61dec4b6e1a4bfd5421553d0c18f13d21d815b7a484b72a35b15c1dfab16"
     },
     {
       "path": "src/hooks/useNewsWire.ts",
       "type": "file",
       "mode": 420,
-      "size": 11277,
-      "sha256": "fd77f6f882d34d0dbf4e6fb7ad6975110e467a3d3eab207d46903bb95e784f58"
+      "size": 11624,
+      "sha256": "7d37fb809bf1b67ba882aa3a292149c052d8f0f236bac4fe7bc7cbcac586e8e3"
     },
     {
       "path": "src/hooks/useParamOptions.test.tsx",
