@@ -6,7 +6,9 @@ import {useDayQuotes} from './useDayQuotes';
 import {FakeSocket} from '../test/fakeSocket';
 import type {BackendConfig} from '../lib/types';
 const backend={id:'b',name:'b',baseUrl:'http://h'} as BackendConfig;
-beforeEach(()=>{FakeSocket.last=null;FakeSocket.all=[];vi.stubGlobal('WebSocket',FakeSocket);});
+beforeEach(()=>{FakeSocket.last=null;FakeSocket.all=[];vi.stubGlobal('WebSocket',FakeSocket);
+ // Quotes land on the next frame (useFrameBatch); here a frame runs at once.
+ vi.stubGlobal('requestAnimationFrame',(fn:FrameRequestCallback)=>{fn(0);return 0;});});
 afterEach(()=>vi.unstubAllGlobals());
 it('subscribes to the same grid feed, filters stale/foreign rows, and clears on membership change',async()=>{
  const {result,rerender}=renderHook(({symbols})=>useDayQuotes(backend,symbols),{initialProps:{symbols:['AAPL']}});
