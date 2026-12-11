@@ -144,6 +144,24 @@ function ScopedLiveGridRenderer({
   // older than itself: the count when its request went out is its timestamp.
   const arrivals = useRef(0);
   const arrivedAt = useRef(new Map<string, number>());
+  // Streamed rows wait here for the next frame: the server sends a burst as one message per symbol, and each
+  // message used to copy the whole map and ask for a render. Keyed by id, so a hidden page (no frames) holds
+  // one row per symbol, not every message.
+  const pending = useRef(new Map<string, Row>());
+  const frame = useRef(0);
+  const flush = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    if (pending.current.size === 0) return;
+    const rows = pending.current;
+    pending.current = new Map();
+    setLive((prev) => {
+      const next = new Map(prev);
+      for (const [id, row] of rows) next.set(id, { ...(next.get(id) ?? {}), ...row });
+      return next;
+    });
+  }, []);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const liveReported = useRef(0);
@@ -180,6 +198,7 @@ function ScopedLiveGridRenderer({
         reportLive(true);
         if (Array.isArray(data)) {
           setSeed(data as Row[]);
+          flush(); // waiting rows land first, so the floor below judges them too
           // A new snapshot is the floor again, as the v3 renderer's replace
           // was: a streamed row that arrived before it was asked for must not
           // override it. One that arrived while it was in flight is newer and
@@ -222,11 +241,12 @@ function ScopedLiveGridRenderer({
     for (const s of previous.current) if (!subscribed.has(s)) removed.current.add(s);
     for (const s of subscribed) removed.current.delete(s);
     previous.current = subscribed;
+    flush(); // a removed symbol's waiting row lands first, so the prune below takes it
     setLive((prev) => {
       const next = new Map([...prev].filter(([id]) => subscribed.has(id.toUpperCase())));
       return next.size === prev.size ? prev : next;
     });
-  }, [subscribed, idColumn]);
+  }, [subscribed, idColumn, flush]);
 
   const metaRead = useMemo(() => symbolMetaRead(widget.table), [widget.table]);
   const withMeta = metaRead.length > 0;
@@ -292,19 +312,16 @@ function ScopedLiveGridRenderer({
           !(idColumn === "symbol" && removed.current.has(String(row[idColumn]).toUpperCase())),
       );
       if (batch.length === 0) return;
-      setLive((prev) => {
-        const next = new Map(prev);
-        for (const row of batch) {
-          const id = String(row[idColumn]);
-          next.set(id, { ...(next.get(id) ?? {}), ...row });
-        }
-        return next;
-      });
+      for (const row of batch) {
+        const id = String(row[idColumn]);
+        pending.current.set(id, { ...(pending.current.get(id) ?? {}), ...row });
+      }
+      frame.current ||= requestAnimationFrame(flush);
       arrivals.current += 1;
       for (const row of batch) arrivedAt.current.set(String(row[idColumn]), arrivals.current);
       reportLive();
     },
-    [idColumn, reportLive],
+    [idColumn, reportLive, flush],
   );
 
   const status = useReconnectingSocket(url, subscribe, onMessage, {
