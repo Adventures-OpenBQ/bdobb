@@ -3689,8 +3689,8 @@ img.news-icon { background: #fff; border-radius: 3px; padding: 1px; box-sizing: 
 .newsfeed-open { margin-top: 6px; font-size: var(--font-size-12); }
 
 /* live_grid showCellChange: a brief tint when a cell's value changes. */
-td[data-flash="up"] { animation: cell-flash-up 0.7s ease-out; }
-td[data-flash="down"] { animation: cell-flash-down 0.7s ease-out; }
+td[data-flash="up"] { animation: cell-flash-up 0.25s ease-out; }
+td[data-flash="down"] { animation: cell-flash-down 0.25s ease-out; }
 @keyframes cell-flash-up { from { background: color-mix(in srgb, var(--clock-green, #22c55e) 40%, transparent); } to { background: transparent; } }
 @keyframes cell-flash-down { from { background: color-mix(in srgb, var(--error, #ef4444) 40%, transparent); } to { background: transparent; } }
 /* A pivot. The group row reads as a heading for the rows beneath it; the
