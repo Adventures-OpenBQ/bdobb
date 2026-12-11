@@ -768,7 +768,7 @@
   ],
   "pnpmLockSha256": "30a456aa0d0455526b7a0d87e63c6a42a90111d9cd662dbfe90b0a7330ba49b9",
   "pnpmRecordedCoverage": "main-qualified-libre-recipes-2026-12-08",
-  "sourceCheckpoint": "4eec4dacfa7957d44800af59a4797916b7da49a9",
+  "sourceCheckpoint": "0a09156da536a4ec3928d50e3a119b1a230e122a",
   "pnpmRegistryPackages": [
     "npm:@adobe/css-tools@4.5.0",
     "npm:@asamuzakjp/css-color@3.2.0",
