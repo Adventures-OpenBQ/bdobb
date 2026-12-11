@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "3dcf1f74d96a41acc880117ac9eb4d08e644379d",
-  "sourceId": "55e01f550f3793f303ca8f453e050c53da1cedcb26cf89f9ae60d0d190b25465",
+  "baseCommit": "0a09156da536a4ec3928d50e3a119b1a230e122a",
+  "sourceId": "5f194b0f8615dae2587fde6745b69a6b73ea9b9b7d169385d5189c94cb7a3434",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -140,7 +140,7 @@
       "type": "file",
       "mode": 420,
       "size": 72592,
-      "sha256": "b2d44bc233b88c8ef29ccf8578543ead9735a9d9abb705ca47118d36e0134ba7"
+      "sha256": "aed7d239038e1a427b542af6626ddc8938197a6dfa46d13756617e4d87f44ff9"
     },
     {
       "path": "DEPENDENCY-SOURCES.json",
@@ -3639,8 +3639,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 4869,
-      "sha256": "c5de910455df22b2f9179c52009daaa82a9cf3bf569cdab9c1e7176f3950af52"
+      "size": 4938,
+      "sha256": "0f6bd313e2417a8f38c00a5c4a9de07729d5db0757be5924801278cc542c1991"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -26159,7 +26159,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "e831fb9b213c9dbb21e183e695da5b1f38cf182b502a1828b598347ee8de1af8"
+      "sha256": "b425ee09e614fb109c348b7a850a99251b791ce9763a5451af8ad5859d6dff15"
     },
     {
       "path": "source_bundle.py",
@@ -27684,8 +27684,8 @@
       "path": "src/components/renderers/DayChartRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 16869,
-      "sha256": "c3f717cf466b35571da16467242f7ca52c4e51174ea4c57df0199e250125a3dd"
+      "size": 16965,
+      "sha256": "06fcefbaa82cd146804a885000d902a46659e027f6e22bb1f67f23cd5b2b6024"
     },
     {
       "path": "src/components/renderers/DayChartRenderer.tsx",
@@ -27698,8 +27698,8 @@
       "path": "src/components/renderers/DayChartStrip.tsx",
       "type": "file",
       "mode": 420,
-      "size": 17499,
-      "sha256": "f7446e1d21ae73bca311be05213f1b693293ab05b298b38dd6d0fc38105d4d92"
+      "size": 17529,
+      "sha256": "fe0e7b0a12ea7cbae599b414572a5ee5fa5dc198d739ad1352d75d26d4f41b3c"
     },
     {
       "path": "src/components/renderers/DocumentView.tsx",

@@ -1,7 +1,7 @@
 # Corresponding source for main (installer refresh, 2026-12-08)
 
 Repository: Adventures-OpenBQ/bdobb
-Source checkpoint: 3dcf1f74d96a41acc880117ac9eb4d08e644379d
+Source checkpoint: 0a09156da536a4ec3928d50e3a119b1a230e122a
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This refresh changes only five source-offer/dependency metadata files. Runtime,
@@ -82,7 +82,8 @@ source offer metadata is refreshed separately for the current main tree.
 
 This main checkpoint adds runtime changes made after the Libre recipe carry:
 Live Grid, Day Chart quotes and News wire apply streamed messages once per
-frame, the table cell change flash lasts 250 ms, and the standalone native
-build and release cleanup are supervised. Lockfiles and dependency records are
+frame, the table cell change flash lasts 250 ms, the Day Chart status line
+counts partial and error tiles separately, and the standalone native build and
+release cleanup are supervised. Lockfiles and dependency records are
 unchanged; only this file, the source offer, the manifest and the coverage
 checkpoint are refreshed.
