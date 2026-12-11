@@ -1,7 +1,7 @@
-# Corresponding source for v9 (installer refresh, 2026-12-08)
+# Corresponding source for v9 (stream batching installer refresh, 2026-12-11)
 
 Repository: Adventures-OpenBQ/bdobb
-Promoted runtime commit: e1bf55a61da4ffcd1a2a2e25e4d6d028110aff97
+Runtime source commit: 233ad0fcb147cd7c47d536fa994b11fcd1f0d0f1
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This refresh changes only five source-offer/dependency metadata files. Runtime,

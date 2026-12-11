@@ -768,8 +768,8 @@
     }
   ],
   "pnpmLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
-  "pnpmRecordedCoverage": "v9-2026-12-08-promoted-runtime",
-  "sourceCheckpoint": "e1bf55a61da4ffcd1a2a2e25e4d6d028110aff97",
+  "pnpmRecordedCoverage": "v9-2026-12-11-stream-batching-runtime",
+  "sourceCheckpoint": "233ad0fcb147cd7c47d536fa994b11fcd1f0d0f1",
   "pnpmRegistryPackages": [
     "npm:@adobe/css-tools@4.5.0",
     "npm:@asamuzakjp/css-color@3.2.0",
