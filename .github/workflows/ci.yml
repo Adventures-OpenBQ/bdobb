@@ -85,6 +85,19 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash scripts/scrub-check.sh
 
+  # SOURCE-MANIFEST.json lists every source file by hash, so any source change
+  # leaves it stale until `python3 -B refresh-source.py` rebinds it. The
+  # verifier refuses a tree holding .git, hence the export. On a pull request
+  # HEAD is the merge result, so this also catches a base that moved.
+  source-records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir "$RUNNER_TEMP/source"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source"
+          python3 -B "$RUNNER_TEMP/source/verify-source.py"
+
   # 2,877 lines of Playwright specs previously ran only by hand. The browser
   # is installed with --with-deps because ubuntu-latest lacks Chromium's
   # shared libraries; chromium only, matching playwright.config.ts's one
