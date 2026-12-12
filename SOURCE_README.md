@@ -1,10 +1,16 @@
-# Corresponding source for main (Art’s Charts and News refresh, 2026-12-11)
+# Corresponding source for main (main source and browser-readiness refresh, 2026-12-12)
 
 Repository: Adventures-OpenBQ/bdobb
-Source checkpoint: 7464d1f400f4c03c737550e85d5fd0c405ea45ed
+Source checkpoint: 7a790bab6fbf3a44b51d5036880c23e256cfdae4
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
-This edition includes the paired Art’s Charts gateway/browser twenty-symbol and
+This source-only refresh preserves public main’s qualified backend pin
+10facfb7766997fe2d6f8c1d9c4a081a5c665824 and adds staged replacement-source
+and graph readiness checks to the live-return browser regression. Production
+TypeScript, Rust and dependency locks remain unchanged from public main6e9d6de3.
+No new installer is represented by the E2E-only correction.
+
+This edition retains the paired Art’s Charts gateway/browser twenty-symbol and
 clock-bar grammar, corrected plugin parameter/stream ordering, and the verified
 News seed/reconnect ordering correction.
 Source-offer assembly changes metadata only from the checkpoint above; runtime,

@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "7464d1f400f4c03c737550e85d5fd0c405ea45ed",
-  "sourceId": "13a054df9b4074c5f57eef52d769a2d79fc90533db474a2b946cd8160c1724b5",
+  "baseCommit": "7a790bab6fbf3a44b51d5036880c23e256cfdae4",
+  "sourceId": "774631f6370430385ff0ed116fd8bc481fcbcc460f4f450b76ec6ab7802630a2",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3639,8 +3639,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 5155,
-      "sha256": "b8c477da54117223403482996f8ade529100eb1f766ce900ffde603396a4adce"
+      "size": 5532,
+      "sha256": "3a854016b817cec97b68a6b8e2fd79e2f9e33f361365a86f4d24e7f1f795717b"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -23470,8 +23470,8 @@
       "path": "e2e/live-return-summary.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 19863,
-      "sha256": "3e844e9ba3691e359cde6bcfd87e65ef039b8e9274cc753ff83b2f5f2773e32b"
+      "size": 20292,
+      "sha256": "3aa7558f5036f202d1eec9916e6d61c8ef848ef80359da47525104696c098885"
     },
     {
       "path": "e2e/locked-top-tabs.spec.ts",
@@ -24710,7 +24710,7 @@
       "type": "file",
       "mode": 420,
       "size": 6729,
-      "sha256": "34ea26c10b37b038f18392d02a51efbeb34c1205318700dae70f20cc229c69d6"
+      "sha256": "6336de8c94a28212b13b83cd08d4967318b5db6d90f0a7db4bfe0b178e598334"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -26159,7 +26159,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "7d15ec2dee045c3ac9c65e3b4994883835051bdf90259f729bf0fae1c4e7a3cd"
+      "sha256": "3b57d87dde5040d599b8e69ab9c0672713979886848f11bda01b36700416bae1"
     },
     {
       "path": "source_bundle.py",
@@ -40614,7 +40614,7 @@
       "type": "file",
       "mode": 420,
       "size": 275,
-      "sha256": "d141932a278d8cd20daad96f8a49a24c4636b82b8893dd945bf9ecdbc3dbc9c2"
+      "sha256": "2899737ae7f32ccd48326df8e72c6f06aeb0587e39e9601181ad353076eb67fd"
     },
     {
       "path": "web/charts.test.mjs",
@@ -40691,7 +40691,7 @@
       "type": "file",
       "mode": 420,
       "size": 268,
-      "sha256": "4a19ab34c1fb4483b9a154462c5410a4ee74992c32b34588fb4bdc1804b9320c"
+      "sha256": "6cb92cc24f8147628078b228575e41279aef95f8eca75cb365e37c49757e8e02"
     },
     {
       "path": "web/refdemo-pin.test.mjs",
