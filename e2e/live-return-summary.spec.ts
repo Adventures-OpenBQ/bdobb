@@ -137,6 +137,12 @@ test('retains one stale chart on matching failure and retires a held result afte
   await expect.poll(() => completed.includes(retired)).toBe(true);
   await expect(widget.getByText(scope, { exact: true })).toHaveCount(0);
   replacement.resolve();
+  // Reacquisition starts fresh table and recipe workers. Observe those stages
+  // separately before checking Plotly's ticks, rather than spending one
+  // content assertion's budget on both worker module graphs and chart setup.
+  await expect(source.getByRole('row').nth(1).getByRole('cell', { name: '2026-10-13', exact: true })).toBeVisible();
+  await expect(graph).toBeVisible();
+  await expect(boxes(graph)).toHaveCount(2);
   await expect(listings(graph)).toHaveText([/MCD\.US.*N = 27/, /AAPL\.US.*N = 27/]);
   await expect(widget.getByRole('alert')).toHaveCount(0);
 });
