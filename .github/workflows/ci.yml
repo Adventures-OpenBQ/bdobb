@@ -230,3 +230,12 @@ jobs:
           python3 security/gate.py history --revision HEAD
       - name: Verify installer privacy controls
         run: python3 -m unittest discover -s scripts -p test_public_release.py -v
+
+  source-records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir "$RUNNER_TEMP/source"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source"
+          python3 -B "$RUNNER_TEMP/source/verify-source.py"
