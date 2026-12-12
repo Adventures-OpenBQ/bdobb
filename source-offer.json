@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "release": "v11.0.0",
-  "baseCommit": "7464d1f400f4c03c737550e85d5fd0c405ea45ed",
-  "sourceId": "13a054df9b4074c5f57eef52d769a2d79fc90533db474a2b946cd8160c1724b5",
-  "archiveFilename": "bdobb-v11.0.0-agpl-13a054df9b40-source.tar.gz",
-  "archiveUrl": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-v11.0.0-13a054df9b40/bdobb-v11.0.0-agpl-13a054df9b40-source.tar.gz",
+  "baseCommit": "187e5d44571919f472f6edeecf15a988c63f6b3e",
+  "sourceId": "c94e7f605ad27f7846285f17400b7b845644cc564cda13d18c39b265f61709ec",
+  "archiveFilename": "bdobb-v11.0.0-agpl-c94e7f605ad2-source.tar.gz",
+  "archiveUrl": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-v11.0.0-c94e7f605ad2/bdobb-v11.0.0-agpl-c94e7f605ad2-source.tar.gz",
   "license": "AGPL-3.0-only",
   "status": "prepared"
 }
