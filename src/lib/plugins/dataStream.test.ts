@@ -57,19 +57,37 @@ describe("openStream (core:data:stream)", () => {
     expect(last().closed).toBe(true);
   });
 
-  test("messages are delivered as parsed JSON, batched every 100 ms or 200 messages", async () => {
+  test("messages are delivered as parsed JSON, one batch a display refresh or 200 messages", async () => {
     const stream = open();
     await settle();
     last().onopen!();
     for (let i = 0; i < 250; i++) last().onmessage!({ data: JSON.stringify({ i }) });
-    // The 200th message flushes at once; the rest wait for the 100 ms tick.
+    // The 200th message flushes at once; the rest wait for the next refresh, not for the 100 ms timer.
     expect(batches.map((b) => b.length)).toEqual([200]);
     expect(batches[0][0]).toEqual({ i: 0 });
-    await vi.advanceTimersByTimeAsync(99);
-    expect(batches).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(17);
     expect(batches.map((b) => b.length)).toEqual([200, 50]);
+    // Messages within one refresh are one batch, and nothing is delivered twice when the timer comes round.
+    for (let i = 0; i < 3; i++) last().onmessage!({ data: JSON.stringify({ i }) });
+    await vi.advanceTimersByTimeAsync(17);
+    expect(batches.map((b) => b.length)).toEqual([200, 50, 3]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(batches).toHaveLength(3);
     stream.close();
+  });
+
+  test("where no refresh comes (a hidden window) a message waits 100 ms at most", async () => {
+    const frames = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(() => 0); // never called back
+    const stream = open();
+    await settle();
+    last().onopen!();
+    last().onmessage!({ data: JSON.stringify({ ok: 1 }) });
+    await vi.advanceTimersByTimeAsync(99);
+    expect(batches).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(batches).toEqual([[{ ok: 1 }]]);
+    stream.close();
+    frames.mockRestore();
   });
 
   test("a message that is not JSON text, or longer than 256,000 characters, is dropped", async () => {
