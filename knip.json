@@ -38,16 +38,6 @@
         "stock-artifact",
         "before-artifact"
       ]
-    },
-    "plugins/maps": {
-      "entry": [
-        "src/render.ts",
-        "test/*.test.ts"
-      ],
-      "ignoreDependencies": [
-        "sane-topojson",
-        "us-atlas"
-      ]
     }
   }
 }

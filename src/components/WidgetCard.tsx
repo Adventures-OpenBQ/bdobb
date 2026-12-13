@@ -1328,7 +1328,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     if (portWatch && widget && (view === "chart" || widget.type === "chart" && !view)) {
       if ("message" in portWatch) return <p className="empty-state">{portWatch.message}</p>;
       const maps = resolvePluginType("imf-portwatch-map");
-      return maps ? <PluginRenderer widget={widget} data={portWatch} card={card} resolved={maps} params={params} onApplyParams={applyPluginParams} />
+      return maps ? <PluginRenderer widget={widget} data={portWatch} card={card} resolved={maps} handleType="imf-portwatch-map" params={params} onApplyParams={applyPluginParams} />
         : <p className="empty-state">Install the Maps add-in with PortWatch support to open this chart.</p>;
     }
     if (view === "chart") return <ChartRenderer
