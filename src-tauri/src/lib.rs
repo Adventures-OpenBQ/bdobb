@@ -148,6 +148,65 @@ fn cover_screen_edges(window: &tauri::WebviewWindow) {
     }
 }
 
+/// Whether a page is the app's own (the bundled frontend, or the dev server), not a site shown in a player window.
+#[cfg(any(target_os = "macos", test))]
+fn is_app_page(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => true,
+        "http" | "https" => matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "tauri.localhost")),
+        _ => false,
+    }
+}
+
+/// macOS: let the app's pages draw at the display's refresh rate.
+///
+/// WKWebView holds a page's rendering updates near 60 a second whatever the
+/// display does (WebKit's "prefer page rendering updates near 60fps" feature,
+/// on by default), so on a 120 Hz display the charts drew every other refresh:
+/// measured 2026-12-13 on Tauri 2.11.5 / wry 0.55.1, the page's frame callback
+/// ran at 60 Hz with the feature on and 120 Hz with it off -- when it is turned
+/// off as the web view is made; turned off at the page's load it stayed at 60.
+/// The feature is only reachable through WKPreferences' private `_features`
+/// list, so this is macOS only (a notarized DMG; not for an App Store build),
+/// and a WebKit that no longer has the methods or the feature leaves the page
+/// as it was.
+#[cfg(target_os = "macos")]
+fn follow_display_refresh(webview: &tauri::Webview) {
+    let result = webview.with_webview(|webview| unsafe {
+        use objc2::{msg_send, runtime::{AnyClass, AnyObject, Bool}, sel};
+        use std::ffi::{c_char, CStr};
+        let view: *mut AnyObject = webview.inner().cast();
+        let configuration: *mut AnyObject = msg_send![view, configuration];
+        let preferences: *mut AnyObject = msg_send![configuration, preferences];
+        let Some(class) = AnyClass::get(c"WKPreferences") else { return };
+        if preferences.is_null()
+            || class.class_method(sel!(_features)).is_none()
+            || !class.responds_to(sel!(_setEnabled:forFeature:))
+        {
+            return;
+        }
+        let features: *mut AnyObject = msg_send![class, _features];
+        if features.is_null() {
+            return;
+        }
+        let count: usize = msg_send![features, count];
+        for index in 0..count {
+            let feature: *mut AnyObject = msg_send![features, objectAtIndex: index];
+            let key: *mut AnyObject = msg_send![feature, key];
+            if key.is_null() {
+                continue;
+            }
+            let text: *const c_char = msg_send![key, UTF8String];
+            if !text.is_null() && CStr::from_ptr(text).to_bytes() == b"PreferPageRenderingUpdatesNear60FPSEnabled" {
+                let _: () = msg_send![preferences, _setEnabled: Bool::NO, forFeature: feature];
+            }
+        }
+    });
+    if let Err(error) = result {
+        eprintln!("macos: cannot reach the web view to follow the display's refresh rate: {error}");
+    }
+}
+
 // The iOS Swift shim calls start_app() to launch the Rust runtime; this
 // attribute is what exports it on mobile targets, so it is not decorative
 // and must not be removed as unused. Inert on desktop.
@@ -221,6 +280,19 @@ pub fn run() {
             Ok(())
         });
 
+    // Every window of the app's own pages, the ones the frontend opens too, as its web view is made: set once a
+    // page has begun to load, the preference changes nothing (measured; see follow_display_refresh).
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(
+        tauri::plugin::Builder::<tauri::Wry>::new("display-refresh")
+            .on_webview_ready(|webview| {
+                if webview.url().is_ok_and(|url| is_app_page(&url)) {
+                    follow_display_refresh(&webview);
+                }
+            })
+            .build(),
+    );
+
     #[cfg(desktop)]
     let builder = builder
         .on_menu_event(|app, event| {
@@ -274,5 +346,31 @@ mod menu_tests {
         assert!(focuses_main_window(IMPORT_MENU_ID));
         assert!(focuses_main_window(NEW_WORKSPACE_MENU_ID));
         assert!(!focuses_main_window("quit"));
+    }
+}
+
+#[cfg(test)]
+mod app_page_tests {
+    use super::is_app_page;
+
+    fn page(url: &str) -> bool {
+        is_app_page(&url.parse().unwrap())
+    }
+
+    #[test]
+    fn the_bundled_frontend_and_the_dev_server_are_the_apps_pages() {
+        assert!(page("tauri://localhost/"));
+        assert!(page("tauri://localhost/index.html?window=2"));
+        assert!(page("http://localhost:1420/"));
+        assert!(page("http://127.0.0.1:1420/"));
+        assert!(page("https://tauri.localhost/"));
+    }
+
+    #[test]
+    fn a_site_shown_in_a_player_window_is_not() {
+        assert!(!page("https://www.youtube.com/embed/abc"));
+        assert!(!page("https://localhost.example.com/"));
+        assert!(!page("about:blank"));
+        assert!(!page("data:text/html,hi"));
     }
 }
