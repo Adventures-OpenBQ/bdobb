@@ -6,7 +6,7 @@ import { isTableSnapshotEnvelope } from "../lib/tableRowValues";
 import { filterDateContext } from "../lib/dateFilters";
 import { calendarOf } from "../lib/calendar";
 import { LibreFinancialStatement } from "./renderers/LibreFinancialStatement";
-import { financialStatementKind, supportedStatementRows } from "../lib/libreFinancialStatement";
+import { financialStatementKind, supportedStatementRows, type Reading } from "../lib/libreFinancialStatement";
 import { CalendarRenderer } from "./renderers/CalendarRenderer";
 import type { CalendarCardState } from "../lib/types";
 import { PivotParamRow } from './PivotParamRow';
@@ -198,6 +198,7 @@ function autoScrollOf(v: string | undefined): NewsAutoScroll {
 export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, viewer = false, locked = false }: Props) {
   // Everything the viewer window hides, a locked card hides too.
   const readOnly = viewer || locked;
+  const [financialReading, setFinancialReading] = useState<Reading>('values');
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
   // Re-render when plugins finish loading at startup: the body's resolvePluginType reads the registry directly.
   usePluginRegistryStore((s) => s.vizHandlers);
@@ -1570,7 +1571,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       case "table":
         if (showsFinancial && financialKind && financialRows) {
           const period = widget?.params.find(p => p.paramName === "period");
-          return <LibreFinancialStatement kind={financialKind} rows={financialRows}
+          return <LibreFinancialStatement chosen={financialReading} choose={setFinancialReading} kind={financialKind} rows={financialRows}
             period={acquisition?.parameters.period ?? query.period ?? period?.value ?? "annual"}
             provider={query.provider ?? query.source ?? ""} options={period?.options}
             onPeriod={readOnly ? undefined : value => void applyPluginParams({ period: value })} />;

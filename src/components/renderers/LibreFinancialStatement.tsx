@@ -7,10 +7,10 @@ import type { Row } from '../../lib/tableRowValues';
 import type { ParamOption } from '../../lib/types';
 import './LibreFinancialStatement.css';
 
-export function LibreFinancialStatement({ kind, rows, period, provider, options, onPeriod }: {
+export function LibreFinancialStatement({ kind, rows, period, provider, options, onPeriod, chosen, choose }: {
+  chosen: Reading; choose: (reading: Reading) => void;
   kind: Statement; rows: Row[]; period: string; provider: string; options?: ParamOption[]; onPeriod?: (period: string) => void;
 }) {
-  const [chosen, choose] = useState<Reading>('values');
   const [all, setAll] = useState(false);
   const model = useMemo(() => financialPresentation(kind, rows, period, provider, all), [kind, rows, period, provider, all]);
   const common = kind !== 'cash' && model.periods.some(p => p.base !== undefined && p.base > 0);

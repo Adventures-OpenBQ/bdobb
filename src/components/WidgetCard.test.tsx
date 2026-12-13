@@ -6571,9 +6571,18 @@ it('opens a Libre balance sheet as a financial statement and commits its period 
   useDashboardStore.setState({ dashboards: [{ id: 'financials', name: 'Company', tabs: [{ id: 'financial-tab', name: 'Financials', cards: [current] }] }],
     activeId: 'financials', activeTabId: 'financial-tab' });
   useWidgetData.mockReturnValue({ status: 'ready', data: [{ period_ending: '2026-09-26', reported_currency: 'USD', total_assets: 9e9 }], retry: vi.fn() });
-  render(<WidgetCard card={current} onRemove={vi.fn()} />);
+  const { rerender } = render(<WidgetCard card={current} onRemove={vi.fn()} />);
   expect(screen.getByRole('columnheader', { name: 'USD mn' })).toBeInTheDocument();
   expect(screen.getByRole('row', { name: 'Total assets 9,000' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '% of total assets' }));
   fireEvent.click(screen.getByRole('button', { name: 'Quarterly' }));
   await waitFor(() => expect(useDashboardStore.getState().dashboards[0].tabs[0].cards[0].params.period).toBe('quarter'));
+  const quarter = useDashboardStore.getState().dashboards[0].tabs[0].cards[0];
+  useWidgetData.mockReturnValue({ status: 'loading', data: null, retry: vi.fn() });
+  rerender(<WidgetCard card={quarter} onRemove={vi.fn()} />);
+  expect(screen.queryByRole('table')).toBeNull();
+  useWidgetData.mockReturnValue({ status: 'ready', data: [{ period_ending: '2026-06-30', reported_currency: 'USD', total_assets: 8e9 }], retry: vi.fn() });
+  rerender(<WidgetCard card={quarter} onRemove={vi.fn()} />);
+  expect(screen.getByRole('row', { name: 'Total assets 100.0%' })).toBeInTheDocument();
+
 });

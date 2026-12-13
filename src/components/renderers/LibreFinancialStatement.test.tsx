@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { LibreFinancialStatement } from './LibreFinancialStatement';
-import { financialStatementKind } from '../../lib/libreFinancialStatement';
+import { useState, type ComponentProps } from 'react';
+import { LibreFinancialStatement as FinancialStatementView } from './LibreFinancialStatement';
+import { financialStatementKind, type Reading } from '../../lib/libreFinancialStatement';
 import apple from '../../lib/statementModel/fixtures/libre/aapl-sec-income-annual.json';
+
+function LibreFinancialStatement(props: Omit<ComponentProps<typeof FinancialStatementView>, 'chosen' | 'choose'>) {
+  const [chosen, choose] = useState<Reading>('values');
+  return <FinancialStatementView {...props} chosen={chosen} choose={choose} />;
+}
 
 const options = [{ value: 'annual', label: 'Annual' }, { value: 'quarter', label: 'Quarterly' }];
 it('presents reported Apple figures by period with common units, per-share figures and readings', () => {
