@@ -8,9 +8,17 @@
 // for the host's own refresh first would make that two), while a burst is still at most two hand-overs a refresh.
 // STREAM_BATCH_MS remains the longest a message waits where no refresh comes (a hidden window paints nothing, so its
 // frame callback never runs).
+//
+// onRefresh (not upstream's; BDOBB's own): a plugin's frame has another origin than this page, and WebKit gives such
+// a frame about a third of its animation frames until the user has touched it (46 of 120 a second in the macOS
+// app's web view). This page is given all of its own, so it says when its display refreshed: at each refresh from
+// a message's arrival until STREAM_REFRESH_TAIL_MS after the last one, after that refresh's batch. A plugin that
+// draws on it draws at the display's rate; one that ignores it is as it was. None is sent where no refresh comes.
 
 export const STREAM_BATCH_MS = 100;
 export const MAX_STREAM_BATCH = 200;
+/** How long after a message the refreshes are still told: what the message changed may take a plugin several frames to draw. */
+export const STREAM_REFRESH_TAIL_MS = 100;
 export const MAX_STREAM_MESSAGE_CHARS = 256_000;
 export const STREAM_RETRY_MAX_MS = 15_000;
 
@@ -29,6 +37,8 @@ export type SocketFactory = (url: string) => SocketLike;
 export interface StreamHandlers {
   onMessages: (messages: unknown[]) => void;
   onState: (state: StreamState, retryInSeconds?: number) => void;
+  /** The display refreshed, and messages arrived within STREAM_REFRESH_TAIL_MS before it. */
+  onRefresh?: () => void;
   socket?: SocketFactory;
 }
 
@@ -61,6 +71,8 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
   let buffer: unknown[] = [];
   let frame: number | undefined;
   let fallback: ReturnType<typeof setTimeout> | undefined;
+  let telling: number | undefined;
+  let tellUntil = 0;
 
   function unschedule() {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -87,6 +99,20 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
     if (fallback !== undefined) return;
     if (typeof requestAnimationFrame === "function") frame = requestAnimationFrame(flush);
     fallback = setTimeout(flush, STREAM_BATCH_MS);
+  }
+
+  /** A refresh while a plugin may still be drawing: its batch first, then the word that the display refreshed. */
+  function tell() {
+    telling = undefined;
+    if (fallback !== undefined) flush();
+    handlers.onRefresh?.();
+    if (performance.now() < tellUntil) telling = requestAnimationFrame(tell);
+  }
+
+  function keepTelling() {
+    if (!handlers.onRefresh || typeof requestAnimationFrame !== "function") return;
+    tellUntil = performance.now() + STREAM_REFRESH_TAIL_MS;
+    telling ??= requestAnimationFrame(tell);
   }
 
   function release(current: SocketLike) {
@@ -140,6 +166,7 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
           // Nothing handed over since the last refresh: this one goes now. Otherwise it waits for the refresh.
           if (fallback === undefined || buffer.length >= MAX_STREAM_BATCH) send();
           schedule();
+          keepTelling();
         };
         current.onclose = end;
         current.onerror = end;
@@ -156,6 +183,8 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
     close() {
       stopped = true;
       unschedule();
+      if (telling !== undefined) cancelAnimationFrame(telling);
+      telling = undefined;
       clearTimeout(retryTimer);
       if (socket) release(socket);
       socket = null;
