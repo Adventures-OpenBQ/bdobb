@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "12ad83d2224b60d4218e5345d3311e7e5084157a",
-  "sourceId": "25f926226ed21aef8628c2798903e199a2db49e4f3cc7057b4bd5ba8c6b01a24",
+  "baseCommit": "61bfe4a8dbd90eee186461419440d4f6fae9fd36",
+  "sourceId": "94632917b34377b196ee94e3a3d961e955b7ca0dc4225b2f4db6fb4b6644c6d1",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15085,7 +15085,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "752bac5cf50c7b44c45c6ed9ca0d3d66d22e2aab70dc9fa1f2588c960c55cba8"
+      "sha256": "591b3274b824e9dd842013b9a4e1264cd53da86d5532f8f0da85f9cf789eaed9"
     },
     {
       "path": "source_bundle.py",
@@ -19858,8 +19858,8 @@
       "path": "src/lib/plugins/registry.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 4715,
-      "sha256": "d1db20e38ba6b2557863142fdf877332ca2aa2afdf48a05b5023b7e16ceeec21"
+      "size": 4770,
+      "sha256": "fa491d385043fb220e7035efc8ff1042acbe198e0d6811e8ae885b1bea8072ee"
     },
     {
       "path": "src/lib/plugins/registry.ts",
