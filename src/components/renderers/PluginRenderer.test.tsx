@@ -571,7 +571,7 @@ describe("PluginRenderer", () => {
       vi.stubGlobal("WebSocket", FakeWebSocket);
     });
 
-    test("once the frame runs, the host opens streamEndpoint with the card's params and a ticket, and sends both events", async () => {
+    test("once the frame runs, the host opens streamEndpoint with the card's params and a ticket, and sends its events", async () => {
       await running(streaming);
       expect(FakeWebSocket.all.map((s) => s.url)).toEqual(["ws://h/charts/arts_chart_ws?symbol=AAPL&interval=1d&ticket=T"]);
       expect(ticketedWsUrl).toHaveBeenCalledWith(backend, "ws://h/charts/arts_chart_ws?symbol=AAPL&interval=1d");
@@ -579,11 +579,16 @@ describe("PluginRenderer", () => {
       act(() => socket.onopen!());
       act(() => socket.onmessage!({ data: '{"kind":"candles","type":"change","candles":[]}' }));
       await act(() => new Promise((r) => setTimeout(r, 150)));
-      expect(events()).toEqual([
+      const refresh = { kind: "workspace-event", name: "refresh" };
+      expect(events().filter((event) => (event as { name?: string }).name !== "refresh")).toEqual([
         { kind: "workspace-event", name: "stream-status", state: "connecting" },
         { kind: "workspace-event", name: "stream-status", state: "live" },
         { kind: "workspace-event", name: "stream", messages: [{ kind: "candles", type: "change", candles: [] }] },
       ]);
+      // BDOBB's own third event: the display's refreshes, told for a short while after a message and not before one.
+      expect(events().slice(0, 3).some((event) => (event as { name?: string }).name === "refresh")).toBe(false);
+      expect(events().slice(3).length).toBeGreaterThan(0);
+      expect(events().slice(3).every((event) => JSON.stringify(event) === JSON.stringify(refresh))).toBe(true);
     });
 
     test("a param change reconnects with the new query", async () => {

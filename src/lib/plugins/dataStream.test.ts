@@ -78,6 +78,65 @@ describe("openStream (core:data:stream)", () => {
     stream.close();
   });
 
+  test("tells each display refresh from a message until 100 ms after the last, after that refresh's batch", async () => {
+    const log: string[] = [];
+    const stream = openStream(target, {
+      onMessages: (messages) => log.push(`batch ${messages.length}`),
+      onState: () => {},
+      onRefresh: () => log.push("refresh"),
+      socket: (url) => {
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s;
+      },
+    });
+    await settle();
+    last().onopen!();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(log).toEqual([]); // nothing arrived: nothing told
+    for (let i = 0; i < 3; i++) last().onmessage!({ data: JSON.stringify({ i }) });
+    expect(log).toEqual(["batch 1"]);
+    await vi.advanceTimersByTimeAsync(16);
+    expect(log).toEqual(["batch 1", "batch 2", "refresh"]);
+    // A message in a later refresh: handed over at once, and the refreshes are told for 100 ms from it.
+    await vi.advanceTimersByTimeAsync(32);
+    last().onmessage!({ data: JSON.stringify({ i: 3 }) });
+    await vi.advanceTimersByTimeAsync(200);
+    const told = log.filter((entry) => entry === "refresh").length;
+    expect(log.filter((entry) => entry !== "refresh")).toEqual(["batch 1", "batch 2", "batch 1"]);
+    expect(told).toBeGreaterThanOrEqual(8);
+    expect(told).toBeLessThanOrEqual(11);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(log.filter((entry) => entry === "refresh")).toHaveLength(told);
+    // Closed: no more.
+    last().onmessage!({ data: JSON.stringify({ i: 4 }) });
+    stream.close();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(log.filter((entry) => entry === "refresh")).toHaveLength(told);
+  });
+
+  test("tells no refresh where none comes (a hidden window), and none to a host that does not ask", async () => {
+    const frames = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(() => 0); // never called back
+    let told = 0;
+    const stream = openStream(target, {
+      onMessages: () => {},
+      onState: () => {},
+      onRefresh: () => { told += 1; },
+      socket: (url) => {
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s;
+      },
+    });
+    await settle();
+    last().onopen!();
+    last().onmessage!({ data: JSON.stringify({ ok: 1 }) });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(told).toBe(0);
+    stream.close();
+    frames.mockRestore();
+  });
+
   test("where no refresh comes (a hidden window) a message behind the first waits 100 ms at most", async () => {
     const frames = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(() => 0); // never called back
     const stream = open();

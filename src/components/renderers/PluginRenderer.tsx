@@ -279,6 +279,8 @@ export function PluginRenderer({ widget, data, card, resolved, handleType, backe
       {
         onMessages: (messages) => running.sendEvent({ kind: "workspace-event", name: "stream", messages }),
         onState: (state, retryIn) => running.sendEvent({ kind: "workspace-event", name: "stream-status", state, retryIn }),
+        // BDOBB's own event, not FINOS's: when this page's display refreshed (see dataStream.ts, onRefresh).
+        onRefresh: () => running.sendEvent({ kind: "workspace-event", name: "refresh" }),
       },
     );
     return () => opened.close();
