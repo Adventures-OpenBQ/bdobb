@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "5c6c89a2df7543e0373b3f9d5ce7b8b984e036a3",
-  "sourceId": "3e0cbfe5dd9db93f3061c49c608e9d529030793a79bbc3da845af5c70b6e7751",
+  "baseCommit": "60a605df09857e2884e16f7dfa0b121573c96610",
+  "sourceId": "1eec7765b8ef9be9f6dba9808f91b73ccb3242fec580637e275fe13bc51471a4",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26166,7 +26166,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "e531646d42156a5067e6935b52388357f8086adb297baf862285c5acf01577ff"
+      "sha256": "8469ac9f01b13f438ed470540f9ba59278d9aa56bcd76f2e2cbb72c44d5cf849"
     },
     {
       "path": "source_bundle.py",
@@ -33144,15 +33144,15 @@
       "path": "src/lib/plugins/dataStream.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 6409,
-      "sha256": "22cee8eb2956710c2f1f3817b18435862e735d8bf26cedbc5fe2db7835cac94b"
+      "size": 7716,
+      "sha256": "d7db9284d673344483d42a96c3332fb5c66a2eecf9ab48922a8dc5641dc483ba"
     },
     {
       "path": "src/lib/plugins/dataStream.ts",
       "type": "file",
       "mode": 420,
-      "size": 4108,
-      "sha256": "e6c6c42bc1732132d7ff67a327f8c43a79c5db77516a35b8a1a823451fffc811"
+      "size": 5499,
+      "sha256": "b0f04737280703acc6a7d3a30cdeefb924cb318a3feb206ef909834876be3343"
     },
     {
       "path": "src/lib/plugins/definition.test.ts",
@@ -38597,8 +38597,8 @@
       "path": "src-tauri/src/lib.rs",
       "type": "file",
       "mode": 420,
-      "size": 12391,
-      "sha256": "67dfa2bf497d16693e426b27c0ca03d0d1b83eb4cbedbd8c6ecd837a4d4f8600"
+      "size": 16550,
+      "sha256": "150a7fcd515f734741e7e068a956e055e998a06f42bedd6f1500ee999e7f568c"
     },
     {
       "path": "src-tauri/src/main.rs",
