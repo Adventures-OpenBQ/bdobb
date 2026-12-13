@@ -1,6 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { GRID, TEXT, type PlotlyFigure } from "./chartShapes";
+import { CARD_BG, GRID, TEXT, type PlotlyFigure } from "./chartShapes";
 import { isRecord } from "./isRecord";
 import type { WidgetDef } from "./types";
 
@@ -36,4 +36,18 @@ export function lightFinraFigure(figure: PlotlyFigure): PlotlyFigure {
   const data = figure.data.map(trace => isRecord(trace) && trace.name === "Close"
     ? { ...trace, line: lightStyle(trace.line) } : trace);
   return { ...figure, layout, data };
+}
+
+// Plotly 2.4.0 treats a transparent background as an authored palette. Its
+// isolated frame has its own canvas, so use the host card color for that fill.
+export function pluginFinraFigure(figure: PlotlyFigure, mode: "dark" | "light"): PlotlyFigure {
+  const display = mode === "light" ? lightFinraFigure(figure) : figure;
+  const layout = { ...display.layout };
+  for (const key of ["paper_bgcolor", "plot_bgcolor"]) {
+    const color = layout[key];
+    if (color === undefined || color === "transparent" || color === "rgba(0,0,0,0)") {
+      layout[key] = CARD_BG[mode];
+    }
+  }
+  return { ...display, layout };
 }

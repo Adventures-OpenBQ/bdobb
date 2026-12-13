@@ -278,16 +278,32 @@ describe("PluginRenderer", () => {
   test("a Plotly add-in draws the Libre FINRA figure in both palettes on the same frame", async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } });
     const widget = { ...widgetDef, id: "x_darkpool_ats", endpoint: "/x/short_volume" };
-    const figure = { data: [{ type: "bar", y: [324000] }], layout: { legend: { font: { color: "#c3c2b7" } } } };
+    const figure = { data: [{ type: "bar", y: [324000] }], layout: { paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", legend: { font: { color: "#c3c2b7" } } } };
     const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widget} data={figure} card={card} resolved={resolved} />);
     const frame = container.querySelector("iframe");
     ready();
     send(HELLO);
     send({ t: "loaded", exports: [] });
-    expect(sent("load")[0]).toMatchObject({ state: { data: figure, theme: { mode: "dark" } } });
+    const darkFigure = { ...figure, layout: { ...figure.layout, paper_bgcolor: "#1e242e", plot_bgcolor: "#1e242e" } };
+    expect(sent("load")[0]).toMatchObject({ state: { data: darkFigure, theme: { mode: "dark" } } });
     act(() => useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "light" } }));
     expect(container.querySelector("iframe")).toBe(frame);
-    expect(sent("push").at(-1)).toMatchObject({ traits: { data: { data: figure.data, layout: { legend: { font: { color: "#374151" } } } }, theme: { mode: "light" } } });
+    expect(sent("push").at(-1)).toMatchObject({ traits: { data: { data: figure.data, layout: { paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", legend: { font: { color: "#374151" } } } }, theme: { mode: "light" } } });
+    act(() => useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } }));
+    expect(sent("push").at(-1)).toMatchObject({ traits: { data: darkFigure, theme: { mode: "dark" } } });
+    expect(figure.layout.paper_bgcolor).toBe("rgba(0,0,0,0)");
+  });
+
+  test("keeps an authored FINRA plot fill while supplying missing paper in the plugin frame", async () => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } });
+    const widget = { ...widgetDef, id: "x_short_volume", endpoint: "/x/short_volume" };
+    const figure = { data: [{ type: "bar", y: [34200] }], layout: { plot_bgcolor: "#112233" } };
+    await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widget} data={figure} card={card} resolved={resolved} />);
+    ready();
+    send(HELLO);
+    expect(sent("load")[0]).toMatchObject({ state: { data: {
+      data: figure.data, layout: { paper_bgcolor: "#1e242e", plot_bgcolor: "#112233" },
+    } } });
   });
 
   test("a theme change reaches the running frame without remounting it", async () => {

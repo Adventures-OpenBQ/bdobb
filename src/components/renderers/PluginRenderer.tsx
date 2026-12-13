@@ -15,7 +15,7 @@ import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
 import { isPlotlyFigure } from "../../lib/chartShapes";
-import { isLibreFinraChart, lightFinraFigure } from "../../lib/libreFinra";
+import { isLibreFinraChart, pluginFinraFigure } from "../../lib/libreFinra";
 import { pluginTheme } from "../../lib/plugins/theme";
 import { buildTraitState } from "../../lib/plugins/traits";
 import { MapResourceClient } from "../../lib/plugins/mapResources";
@@ -76,8 +76,8 @@ export function PluginRenderer({ widget, data, card, resolved, handleType, backe
     const t = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(t);
   }, [notice]);
-  const displayData = useMemo(() => mode === "light" && isLibreFinraChart(widget) && isPlotlyFigure(data)
-    ? lightFinraFigure(data) : data, [data, mode, widget]);
+  const displayData = useMemo(() => isLibreFinraChart(widget) && isPlotlyFigure(data)
+    ? pluginFinraFigure(data, mode) : data, [data, mode, widget]);
   const traits = useMemo(
     () =>
       buildTraitState(resolved.widget, {
