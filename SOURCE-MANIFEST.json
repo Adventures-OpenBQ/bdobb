@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "f39a73802c8f4d93449a608efc9ec6734f1ef73c",
-  "sourceId": "6a97ffe7bcf0404fd07fb259dd3062de67f0c7aad271bc9551c9329b8fcf8ca8",
+  "baseCommit": "12ad83d2224b60d4218e5345d3311e7e5084157a",
+  "sourceId": "25f926226ed21aef8628c2798903e199a2db49e4f3cc7057b4bd5ba8c6b01a24",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -41,8 +41,8 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 9610,
-      "sha256": "87d08a5b6624b609cc6f87e64a472447cbd0974c82f6cbb0d669ca88c7b14357"
+      "size": 9938,
+      "sha256": "fc73c644a22579a6ac5ee3eda36c63b4aa78b9012a48e71cf6d1d24aa2f49339"
     },
     {
       "path": ".github/workflows/pivot-qualification.yml",
@@ -13901,8 +13901,8 @@
       "path": "knip.json",
       "type": "file",
       "mode": 420,
-      "size": 1259,
-      "sha256": "8d2570a3fccbec6527176de37cd40441749180cd0bbfe5aa18aefe768802fb3b"
+      "size": 1072,
+      "sha256": "c5d1309900f6fb14fbbc94c307d56e15e91d8e212601c5cdb2846c3ce5c80b1c"
     },
     {
       "path": "package.json",
@@ -13945,321 +13945,6 @@
       "mode": 420,
       "size": 577,
       "sha256": "1997a3284e06246d9412c5198693f30133524bd7c0b8956d613afa2986286bcc"
-    },
-    {
-      "path": "plugins/maps/WORKER.md",
-      "type": "file",
-      "mode": 420,
-      "size": 1665,
-      "sha256": "a0f887948232d345d1d0326064fc527855deea905a16873e131826b6c795e5c4"
-    },
-    {
-      "path": "plugins/maps/build.mjs",
-      "type": "file",
-      "mode": 420,
-      "size": 5519,
-      "sha256": "6309d1c515040031ea1cad7018eaa414908187f2a262794c6a14c256012d09f0"
-    },
-    {
-      "path": "plugins/maps/data/country-names.json",
-      "type": "file",
-      "mode": 420,
-      "size": 8370,
-      "sha256": "e46cebb103d10d8326aed5bb33d1f6bda2aada9a6cbc028d4ff2f40a15f8334b"
-    },
-    {
-      "path": "plugins/maps/data/dateline-countries.json",
-      "type": "file",
-      "mode": 420,
-      "size": 29743,
-      "sha256": "a461f5e0a3e83267dcffa0db93bc6e105526c060048477bd684247a2e24ddf81"
-    },
-    {
-      "path": "plugins/maps/data/places-provenance.json",
-      "type": "file",
-      "mode": 420,
-      "size": 814,
-      "sha256": "af566b4de5b70e9dc37166057ce5cfeae44f822b3d00724cfec3221c1b1a6b7e"
-    },
-    {
-      "path": "plugins/maps/data/places.json",
-      "type": "file",
-      "mode": 420,
-      "size": 701120,
-      "sha256": "e6d2b173c0028d97d242a8632194d6103ec1863abb83a2d86ef558cc76e4a0b7"
-    },
-    {
-      "path": "plugins/maps/data/region-names.json",
-      "type": "file",
-      "mode": 420,
-      "size": 1873,
-      "sha256": "d6ead943c1fde019e046d6518c684e7080f94ece2f4e561af75e1ee0e5eec537"
-    },
-    {
-      "path": "plugins/maps/geography-build.mjs",
-      "type": "file",
-      "mode": 420,
-      "size": 3461,
-      "sha256": "1cc6152faf49fb1097d7a27d43fe73f08d53b5ef8c1699aef337fcba0cbec932"
-    },
-    {
-      "path": "plugins/maps/package.json",
-      "type": "file",
-      "mode": 420,
-      "size": 632,
-      "sha256": "9d989b577d15380fce497b5977ecbb8d94fe853c5ad3df4900b2819c26a0a848"
-    },
-    {
-      "path": "plugins/maps/plugin.json",
-      "type": "file",
-      "mode": 420,
-      "size": 972,
-      "sha256": "326ae3d12efbc636fb4f4ffc5addc260bb8ed5adabcb05aa4909ad730c1920a5"
-    },
-    {
-      "path": "plugins/maps/pnpm-lock.yaml",
-      "type": "file",
-      "mode": 420,
-      "size": 18261,
-      "sha256": "dab3188ab5e10dde3bccb46acb7771be4fb9c8ffcb7f46a5993dbb3c401ae372"
-    },
-    {
-      "path": "plugins/maps/src/archive.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 5015,
-      "sha256": "30af4248cb1113858f71bd19e758fd3d47730ee3458cfad1e4b079434059a119"
-    },
-    {
-      "path": "plugins/maps/src/colors.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 2424,
-      "sha256": "3efe405b9fe0b17fbaab0acd58dd8833d626f826071a3c5a5d5d217d32a0844b"
-    },
-    {
-      "path": "plugins/maps/src/formats.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 6199,
-      "sha256": "42566574cc561a340161159e3f2b798d853cb78784ae264566bb921267c2e3d4"
-    },
-    {
-      "path": "plugins/maps/src/geography.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 8782,
-      "sha256": "4baa565d560980e8bee676b19f866c7282c15d7ee5bc9e6f423f0db9914b4c9e"
-    },
-    {
-      "path": "plugins/maps/src/interaction.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 3207,
-      "sha256": "293063e0e1893de6813abcfdffa3748a9042ee4d92715205c45e0351d21463c3"
-    },
-    {
-      "path": "plugins/maps/src/model.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 954,
-      "sha256": "a4fec6bb5d9cf096fb1b52d21e2a6acdec921ffb0b32134a50d8729b6c1ac923"
-    },
-    {
-      "path": "plugins/maps/src/normalize.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 9868,
-      "sha256": "893c15de2e9b34552568766744aa30f31ac62400e0e00f35dfd2de99af8d7ef9"
-    },
-    {
-      "path": "plugins/maps/src/render.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 19657,
-      "sha256": "0a6485416b214342d508b48746756493b83365192301d9cf255526e4d9d6de82"
-    },
-    {
-      "path": "plugins/maps/src/resources.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 3435,
-      "sha256": "4fe0186de123770342fcdc1094bc489f1663f09d689a0523732b85362dfcdd49"
-    },
-    {
-      "path": "plugins/maps/src/source-controls.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 4620,
-      "sha256": "ee9fc54b540214436be4f8873bf4d85fbe2be21069a854f21ca96af282f47a38"
-    },
-    {
-      "path": "plugins/maps/src/sources.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 5258,
-      "sha256": "fe23083dcfedc56242f5cfb7c2b3f0fd23098facddebcb97971139e01f2172d6"
-    },
-    {
-      "path": "plugins/maps/src/style.css",
-      "type": "file",
-      "mode": 420,
-      "size": 1548,
-      "sha256": "3663c737094e605b958b83f581b483e1c8bca18f6dec8fe1ebacfa977d7d327f"
-    },
-    {
-      "path": "plugins/maps/src/timeline.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 1057,
-      "sha256": "4cea0a41b89557913bc235a200f216fb1175a0612a1b7c0f1730b48f93d9b6ac"
-    },
-    {
-      "path": "plugins/maps/src/vendor.d.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 276,
-      "sha256": "7533a42f8774c7cb395e600302b09f5643e56ad79761bdc6aa7c7a03286cc964"
-    },
-    {
-      "path": "plugins/maps/test/browser.mjs",
-      "type": "file",
-      "mode": 420,
-      "size": 23947,
-      "sha256": "e8d062cb51c8a951cbcd6c154bfdd5af54b66df5c3703f8c143ad9edf6d2311b"
-    },
-    {
-      "path": "plugins/maps/test/colors.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 2645,
-      "sha256": "e7873f52f3b7c66b67ce499b36b09241af69d4da10b67597c33176c844413e4f"
-    },
-    {
-      "path": "plugins/maps/test/fixtures/LICENSE.upstream",
-      "type": "file",
-      "mode": 420,
-      "size": 1063,
-      "sha256": "ba781842bfbca5168028136e38f1c724d1ae005385ba39a01041e0f75652eec9"
-    },
-    {
-      "path": "plugins/maps/test/fixtures/dynamic-options.json",
-      "type": "file",
-      "mode": 420,
-      "size": 1545,
-      "sha256": "f88af1a4bd1599c9b6f024fdfc771c18b9ce65ff74a3d7691271abb0c965c8ea"
-    },
-    {
-      "path": "plugins/maps/test/fixtures/provenance.json",
-      "type": "file",
-      "mode": 420,
-      "size": 691,
-      "sha256": "a52a1416eac8e1a9d70a294518fa49579e579f510339084120da1c9e8a4d5de2"
-    },
-    {
-      "path": "plugins/maps/test/fixtures/reference.json",
-      "type": "file",
-      "mode": 420,
-      "size": 686677,
-      "sha256": "2410042ee61facf606bbcdeb3363f1eb6e77cfcefc2686278b0e2d8c2b8e81e9"
-    },
-    {
-      "path": "plugins/maps/test/formats.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 5213,
-      "sha256": "1062663f171ca4dd8538415e6540796a78629db34fa3efa5575a04008e9b2ded"
-    },
-    {
-      "path": "plugins/maps/test/geography.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 3982,
-      "sha256": "25efda7ebc81130e3e72c7e73c35325b76a605ee4cef9f998d8e08bdfc4a3e77"
-    },
-    {
-      "path": "plugins/maps/test/install.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 2282,
-      "sha256": "7a6288741e28f7c1a935fbe27277f6caa6e4ec5c80f57e95a5ccbdb76e44af31"
-    },
-    {
-      "path": "plugins/maps/test/interaction.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 2988,
-      "sha256": "fdff2d6f185c2cd1b6660b3945e36953bd80b3b93fac64b854d38f103bd7d717"
-    },
-    {
-      "path": "plugins/maps/test/normalize.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 4567,
-      "sha256": "35b39ad1b96628b8be0a1689852f94d5b47e56c07faf324e480e8b6d9720c607"
-    },
-    {
-      "path": "plugins/maps/test/package.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 1131,
-      "sha256": "893f3c29db316bc07798574e4c506e30ff89e133c16a3877b69dd0fbe3bf92b8"
-    },
-    {
-      "path": "plugins/maps/test/reference-bridge.mjs",
-      "type": "file",
-      "mode": 420,
-      "size": 2626,
-      "sha256": "f655c37338b3bf8ead57589e1706104b8b646099c0112e0631d799b56a1d6a61"
-    },
-    {
-      "path": "plugins/maps/test/render-races.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 2590,
-      "sha256": "f19eb7ceb600187850fe4ffe953f4321ec2384042e4a5c525f48980b2531abeb"
-    },
-    {
-      "path": "plugins/maps/test/render-sources.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 3362,
-      "sha256": "7dc9cb1b9ce3f94c639399d81180213963ecb538335f3de8c01c99ac3c7ae2d5"
-    },
-    {
-      "path": "plugins/maps/test/resources.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 2733,
-      "sha256": "8695a50258fa5d8c98520b17d139669b27cf552d6a64b8021feca00a2150c769"
-    },
-    {
-      "path": "plugins/maps/test/source-controls.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 2052,
-      "sha256": "8ce058d24e9f2d36a120c0baad3d060abae594f2ff7d6e6e29a546932b6c4d3d"
-    },
-    {
-      "path": "plugins/maps/test/sources.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 3579,
-      "sha256": "2e1b4de3331d22a21d2f46f3305356ef3c66587f0bf92057a7a5f828ff3ac284"
-    },
-    {
-      "path": "plugins/maps/test/timeline.test.ts",
-      "type": "file",
-      "mode": 420,
-      "size": 862,
-      "sha256": "34080a05e9bf2cca19bf363586e5cacb2faf9123f3ece99ca8b9b7ec85602cfc"
-    },
-    {
-      "path": "plugins/maps/tsconfig.json",
-      "type": "file",
-      "mode": 420,
-      "size": 205,
-      "sha256": "905cefcf401dc15292e20144d41c964f3e55bbd46a7e639f5c247eb44255a57f"
     },
     {
       "path": "plugins/vega/render.mjs",
@@ -15400,7 +15085,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "3bf16011b53838f897e9a39cbe4c3e08f735c268675c0490c41bbe271a7aa289"
+      "sha256": "752bac5cf50c7b44c45c6ed9ca0d3d66d22e2aab70dc9fa1f2588c960c55cba8"
     },
     {
       "path": "source_bundle.py",
@@ -16001,8 +15686,8 @@
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 112967,
-      "sha256": "1b7593dde28bcac28bcd7ea7ec96916baf4083da2d2b90dcdc02527af9df66a1"
+      "size": 112998,
+      "sha256": "52047a691dadb78790d24b9a0bdb5958339f6185b2a4fb174ddf255f81838c42"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -16904,15 +16589,15 @@
       "path": "src/components/renderers/PluginRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 21862,
-      "sha256": "4b2f6affb6b00f48892657d85abd21041acab5c7117d5a0c9401eb46c7390a90"
+      "size": 26320,
+      "sha256": "7f9157da95175bb6ac8e3c09241b4d0ad2663f1d7d1fc9beffb91f09e6add64d"
     },
     {
       "path": "src/components/renderers/PluginRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 12193,
-      "sha256": "53026aa5c4ba07774e595f2474fd4e1045fafed5557aa9cf5a5e51009f46a984"
+      "size": 13676,
+      "sha256": "e916a9420dc778ae847c73286af7b3297ac303da025cc43ab187027e08fa5b11"
     },
     {
       "path": "src/components/renderers/PluginSettingsForm.tsx",
@@ -18220,8 +17905,8 @@
       "path": "src/help/topics/charts.md",
       "type": "file",
       "mode": 420,
-      "size": 4892,
-      "sha256": "d64fec84ba8398adeb48ebb96c36258c2c5cde33e8bf29c931edbc2300af5afb"
+      "size": 5121,
+      "sha256": "6250e57e02641641e54b4208f30c56a9f91158284a121200d4a04acafb32619e"
     },
     {
       "path": "src/help/topics/connections.md",
@@ -20019,15 +19704,29 @@
       "path": "src/lib/plugins/commands.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 13725,
-      "sha256": "0ccee5e0f4e09edff2db97a2cfc56b0e982eeed4bdff33a67d2458a3c229ad5f"
+      "size": 15586,
+      "sha256": "6a2bada78eafa74a51167d616ba92eb8c07b176416b4ca83597f94be22cd5874"
     },
     {
       "path": "src/lib/plugins/commands.ts",
       "type": "file",
       "mode": 420,
-      "size": 9364,
-      "sha256": "17dd447eff1daeb8dd89da2627a2da2db5a90644cae8082c66e97a51e193e7b4"
+      "size": 10993,
+      "sha256": "a4c7fb26393722ea9db8c72ced3e0de6418d4e685bbf8a2fe4317ba047779e12"
+    },
+    {
+      "path": "src/lib/plugins/definition.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1921,
+      "sha256": "e123defcb89244b30b49934e6f92363413828b41baf2e9e116eca2affda9f5c0"
+    },
+    {
+      "path": "src/lib/plugins/definition.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 7096,
+      "sha256": "08ea5b2b455ba130f4d603eb6eb58d1779cb8b42c01a3060357e5b3c3d117e7f"
     },
     {
       "path": "src/lib/plugins/exports.test.ts",
@@ -20075,15 +19774,15 @@
       "path": "src/lib/plugins/manifest.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 2743,
-      "sha256": "89beb1a3e355ba13004ff6d1b036a6a3709b21593c218c5727b1a94e8a1e6868"
+      "size": 4973,
+      "sha256": "24dd2c5570a07ba32810b0ec753c1312774d908bf2add278b192cfd220558a1a"
     },
     {
       "path": "src/lib/plugins/manifest.ts",
       "type": "file",
       "mode": 420,
-      "size": 11390,
-      "sha256": "bcd9d0b9f8aa9495ad5f84fd7022c907246b5309eaddf46bf21871c0fdbeac39"
+      "size": 15235,
+      "sha256": "50c1d2d30d1ab5921a4724e3bb4f75b16650197ebf170f84056d933675e5fb12"
     },
     {
       "path": "src/lib/plugins/mapResources.http.test.ts",
@@ -20110,15 +19809,15 @@
       "path": "src/lib/plugins/packages.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 13885,
-      "sha256": "077471fe87d8406d099fc89bcdc3ba728794dd633551a626f858e96e87e77d4b"
+      "size": 17372,
+      "sha256": "a1dbb1fdf17a03fd72c406ad6233cfefbc419406bd63f1e0f286576a25e0d00f"
     },
     {
       "path": "src/lib/plugins/packages.ts",
       "type": "file",
       "mode": 420,
-      "size": 10836,
-      "sha256": "8d26cbc71c4ce0f2811645a32ee27c8e8945e9ac0617ad112c517e115d195230"
+      "size": 11709,
+      "sha256": "52faf1fe3f52c76a3566d4b2096d3937e76d421ba829364bcb04dcc3d5cd7562"
     },
     {
       "path": "src/lib/plugins/platform.test.ts",
@@ -20187,8 +19886,8 @@
       "path": "src/lib/plugins/traits.ts",
       "type": "file",
       "mode": 420,
-      "size": 2132,
-      "sha256": "62f676e97c81673c807f3c970b9498e549f28b38ced4a0f306a222f7b6fc6229"
+      "size": 2282,
+      "sha256": "35c4b7c1aaa45e64ea7485be4bdf52dec4c9bd3f78df9fa15705ae23d22e73bb"
     },
     {
       "path": "src/lib/presets.test.ts",
