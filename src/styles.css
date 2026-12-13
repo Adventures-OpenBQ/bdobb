@@ -1188,6 +1188,14 @@ body {
 .widget-table.pivot th:first-child { z-index: 3; }
 .widget-table.pivot td:not(.pivot-label) { text-align: right; }
 /* A section row is one full-width button: the whole row toggles. */
+.widget-table .market-board-section td {
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  text-align: left;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.market-board-section span { position: sticky; left: 8px; }
 .widget-table.statement-model { min-width: 100%; }
 .widget-table .pivot-section td { padding: 0; }
 .pivot-section button {
@@ -3952,6 +3960,14 @@ td[data-flash="down"] { animation: cell-flash-down 0.7s ease-out; }
 .widget-table.statement th:first-child { z-index: 3; }
 .widget-table.statement td:not(.statement-label) { text-align: right; }
 /* A section row is one full-width button: the whole row toggles. */
+.widget-table .market-board-section td {
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  text-align: left;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.market-board-section span { position: sticky; left: 8px; }
 .widget-table.statement-model { min-width: 100%; }
 .widget-table .statement-section td:not(.selection-cell) {
   padding: 0;

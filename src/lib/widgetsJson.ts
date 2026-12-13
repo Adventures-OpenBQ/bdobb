@@ -332,7 +332,7 @@ function toColumnSpec(c: Record<string, unknown>): ColumnSpec | null {
   if (typeof c.field !== "string") return null;
   const column: ColumnSpec = { field: c.field };
   copyTyped(column, c, "string", ["headerName", "headerTooltip", "prefix", "suffix"]);
-  copyTyped(column, c, "boolean", ["abbreviate", "hide", "enableCellChangeWs"]);
+  copyTyped(column, c, "boolean", ["abbreviate", "hide", "enableCellChangeWs", "signed"]);
   copyTyped(column, c, "number", ["width", "minWidth", "maxWidth"]);
   if (typeof c.cellDataType === "string" && CELL_DATA_TYPES.has(c.cellDataType)) {
     column.cellDataType = c.cellDataType as ColumnSpec["cellDataType"];

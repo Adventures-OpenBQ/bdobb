@@ -442,6 +442,22 @@ beforeEach(() => {
 });
 
 describe("WidgetCard", () => {
+  it("names imported Market Board cards from the effective preset and preserves custom titles", () => {
+    register({ id: "x_board", name: "Market Board", endpoint: "/x/board", params: [
+      { paramName: "preset", value: "us_equity", options: [{ value: "us_equity", label: "U.S. equity markets" }, { value: "fx", label: "Currencies" }] },
+      { paramName: "symbols" },
+    ] });
+    const imported = { ...card, widgetId: "x_board", title: "Market Board" };
+    const { container, rerender } = render(<WidgetCard card={imported} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-title")).toHaveTextContent("U.S. equity markets");
+    rerender(<WidgetCard card={{ ...imported, params: { preset: "fx" } }} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-title")).toHaveTextContent("Currencies");
+    rerender(<WidgetCard card={{ ...imported, params: { symbols: "MSFT,AAPL" } }} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-title")).toHaveTextContent("MSFT,AAPL");
+    rerender(<WidgetCard card={{ ...imported, title: "My board" }} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-title")).toHaveTextContent("My board");
+  });
+
   it("keeps only row zero in the compact title and exposes later rows in the parameter card", async () => {
     register(normalizeWidgets({w1: {name: "One", endpoint: "/a", params: [{paramName: "symbol", label: "Symbol", type: "text"}, {paramName: "start", label: "Start", type: "date", row: 1}]}}, "b1").widgets[0]);
     useWidgetData.mockReturnValue({status: "ready", data: [], retry: vi.fn()});
@@ -6544,4 +6560,20 @@ describe("WidgetCard Vega-Lite (a delegated type)", () => {
     expect(screen.queryByTestId("map-effective-params")).toBeNull();
     expect(container.querySelector(".chart-plot, .raw-json")).not.toBeNull();
   });
+});
+
+it('opens a Libre balance sheet as a financial statement and commits its period control to the card', async () => {
+  register({ type: 'table', endpoint: '/x/financials', params: [
+    { paramName: 'statement', value: 'balance', show: false },
+    { paramName: 'period', value: 'annual', options: [{ value: 'annual', label: 'Annual' }, { value: 'quarter', label: 'Quarterly' }] },
+  ] });
+  const current = { ...card, params: { statement: 'balance', period: 'annual' } };
+  useDashboardStore.setState({ dashboards: [{ id: 'financials', name: 'Company', tabs: [{ id: 'financial-tab', name: 'Financials', cards: [current] }] }],
+    activeId: 'financials', activeTabId: 'financial-tab' });
+  useWidgetData.mockReturnValue({ status: 'ready', data: [{ period_ending: '2026-09-26', reported_currency: 'USD', total_assets: 9e9 }], retry: vi.fn() });
+  render(<WidgetCard card={current} onRemove={vi.fn()} />);
+  expect(screen.getByRole('columnheader', { name: 'USD mn' })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: 'Total assets 9,000' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Quarterly' }));
+  await waitFor(() => expect(useDashboardStore.getState().dashboards[0].tabs[0].cards[0].params.period).toBe('quarter'));
 });

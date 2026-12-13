@@ -176,7 +176,7 @@ export function schemaColumns(columns: NonNullable<ReturnType<typeof useTableRes
   const declared = spec ? new Map(tableColumns([Object.fromEntries(columns.map(c => [c.id, null]))], spec).map(c => [c.field, c])) : undefined;
   return columns.map(c => declared?.has(c.id) && !c.splitPath && !c.analytical && !c.aggregation ? { ...declared.get(c.id)!, cellDataType: declared.get(c.id)!.cellDataType ?? c.dtype } : ({ field: c.id, header: c.label, cellDataType: c.dtype, format: c.format, renderFn: [], colorRules: [], hiddenByDefault: false, ...(c.splitPath ? { groupPath: c.splitPath.map(m => m.label ?? String(m.value)), source: c.sourceFieldId } : {}) }));
 }
-function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosizeKey, dateContext, spec, onCellClick, boundsRows }: { identity: TableExecutionIdentity } & RuntimeExtras & Parameters<typeof LegacyLocalTableRenderer>[0]) {
+function RuntimeTable({ identity, marketBoard, refreshKey, state: _state, filterRow, autosizeKey, dateContext, spec, onCellClick, boundsRows }: { identity: TableExecutionIdentity } & RuntimeExtras & Parameters<typeof LegacyLocalTableRenderer>[0]) {
   const { dashboardId, widgetId } = identity;
   const { view, blocks, totals, requestRows } = useTableResult(dashboardId, widgetId);
   const viewer = useDashboardStore(s => s.viewer);
@@ -361,12 +361,12 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
    {view.ready&&index.count===0?<p className="empty-state" hidden={tableHidden}>{view.ready.diagnostics.find(d=>d.code.startsWith('PIVOT_PARAM_'))?.message??view.ready.diagnostics.find(d=>d.severity==='error')?.message??'No rows.'}</p>:null}
    <PivotDrawer dashboardId={dashboardId} widgetId={widgetId} sections={sections} layout={geometry} splitPct={clampSplitPct(splitPct)}/>
    {drawer.open&&geometry.mode==='split'?<PivotSplitter bodyH={geometry.bodyH} splitPct={splitPct} onChange={setSplitPct}/>:null}
-   {view.ready?<TableRenderer data={rows} autosizeKey={autosizeKey} execution={execution} executionHidden={tableHidden&&geometry.measured} executionIdentity={identity} onExecutionOutside={()=>dispatchDrawer(dashboardId,widgetId,{kind:'outside'})} onCellClick={onCellClick} state={view.definition.table} onStateChange={patch} filterRow={filterRow&&!analytical} dateContext={dateContext}/>:null}
+   {view.ready?<TableRenderer marketBoard={marketBoard && !analytical?.enabled && !statementRecognized && !view.definition.table.pivot?.enabled} data={rows} autosizeKey={autosizeKey} execution={execution} executionHidden={tableHidden&&geometry.measured} executionIdentity={identity} onExecutionOutside={()=>dispatchDrawer(dashboardId,widgetId,{kind:'outside'})} onCellClick={onCellClick} state={view.definition.table} onStateChange={patch} filterRow={filterRow&&!analytical} dateContext={dateContext}/>:null}
    <PivotFooterStrip dashboardId={dashboardId} widgetId={widgetId} summary={summary} tableHidden={tableHidden}/>
   </div>;
 }
 /** What a backend table brings to the runtime table that a local file has not. */
-type RuntimeExtras = { spec?: TableSpec; onCellClick?: (click: CellClickEvent) => void; boundsRows?: Row[] };
+type RuntimeExtras = { marketBoard?: boolean; spec?: TableSpec; onCellClick?: (click: CellClickEvent) => void; boundsRows?: Row[] };
 export function LocalTableRenderer(props: Parameters<typeof LegacyLocalTableRenderer>[0] & RuntimeExtras & { executionIdentity?: TableExecutionIdentity }) {
   return props.executionIdentity && !props.transposed
     ? <RuntimeTable key={JSON.stringify(props.executionIdentity)} {...props} identity={props.executionIdentity} />

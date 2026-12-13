@@ -42,7 +42,7 @@ it("draws with the installed add-in's verified bundle, on FINOS traits, in an is
   // A copy: the host transfers the module, which must not detach the cached bundle.
   expect(m.config().module).not.toBe(module);
   expect(m.config().styles).toEqual([".kline{}"]);
-  expect(m.config().initialTraits).toEqual({data:{bars:[]},theme:{mode:"dark"},config:{showVolume:true,upColor:"#0f0"},symbol:"MSFT",interval:"60s"});
+  expect(m.config().initialTraits).toMatchObject({data:{bars:[]},theme:{mode:"dark",tokens:{card:"#1e242e",foreground:"#dfe4ec"}},config:{showVolume:true,upColor:"#0f0"},symbol:"MSFT",interval:"60s"});
   expect(m.config().permissions).toEqual([]);
   expect(m.container.querySelector("iframe")?.getAttribute("sandbox")).toBe("allow-scripts");
   m.container.remove();
@@ -74,7 +74,7 @@ it("sends a replaced series as the data trait; the first tail bars since a refre
   expect(m.host.pushTraits).toHaveBeenCalledTimes(1);
   chart.applyTheme("light");
   expect(m.host.setScheme).toHaveBeenLastCalledWith("light");
-  expect(m.host.pushTraits).toHaveBeenLastCalledWith({theme:{mode:"light"}});
+  expect(m.host.pushTraits).toHaveBeenLastCalledWith({theme:{mode:"light",tokens:expect.objectContaining({card:"#ffffff",foreground:"#1a1f28"})}});
   chart.dispose();
   expect(m.container.childElementCount).toBe(0);
   expect(m.host.dispose).toHaveBeenCalledTimes(1);

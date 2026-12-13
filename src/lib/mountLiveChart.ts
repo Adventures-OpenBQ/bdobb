@@ -1,5 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
+import { pluginTheme } from "./plugins/theme";
 import { isPluginHostPlatform } from "./plugins/platform";
 import { KLINE_MISSING_MESSAGE } from "./liveChartEngine";
 import { mountKlineCandleChart } from "./klineChart";
@@ -112,7 +113,7 @@ export async function mountLiveChart(el: HTMLElement, options: CandleChartOption
     signal.addEventListener("abort", abort, {once:true});
     const host = startPluginHost(frame.contentWindow!, {
       module: bundle.module, styles: bundle.styles,
-      initialTraits: {data:{bars:[]}, theme:{mode:options.theme}, config:configOf(options, config), symbol,
+      initialTraits: {data:{bars:[]}, theme:pluginTheme(options.theme), config:configOf(options, config), symbol,
         interval:options.barSeconds ? `${options.barSeconds}s` : ""},
       writable:[], permissions:[],
       async onInvoke() { throw new CommandError("not_granted", "the Live Chart gets its bars from the card, not by command"); },
@@ -132,7 +133,7 @@ export async function mountLiveChart(el: HTMLElement, options: CandleChartOption
             } else queueBars(paint.bars);
           },
           updateBar(bar) { queueBars([bar]); },
-          applyTheme(theme) { host.setScheme(theme); host.pushTraits({theme:{mode:theme}}); },
+          applyTheme(theme) { host.setScheme(theme); host.pushTraits({theme:pluginTheme(theme)}); },
           applyConfig(next) {
             const traits = configOf(options, next), text = JSON.stringify(traits);
             if (text === sentConfig) return;

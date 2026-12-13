@@ -209,6 +209,7 @@ export type ColumnFormatterFn =
 export type ColumnSpec = {
   aggregation?: AggregationHint;
   field: string;
+  signed?: boolean;
   headerName?: string;
   headerTooltip?: string;
   cellDataType?: "text" | "number" | "boolean" | "date" | "dateString" | "object";

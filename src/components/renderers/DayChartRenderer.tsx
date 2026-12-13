@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useRef, useState } from "react";
+import { pluginTheme } from "../../lib/plugins/theme";
 import { isPluginHostPlatform } from "../../lib/plugins/platform";
 import { DayChartAddIn } from "./DayChartAddIn";
 import { DayChartStrip } from "./DayChartStrip";
@@ -16,10 +17,6 @@ import type { BackendConfig } from "../../lib/types";
 import { validDayOrder } from "./dayChartIntent";
 
 export const DAY_CHART_TYPE = "day_chart";
-/** bdobb's colours under the FINOS Workspace theme token names the add-in reads. */
-const finosTokens: Record<string,string> = {background:"--bg", card:"--bg-card", "card-foreground":"--text", foreground:"--text", border:"--border",
-  accent:"--accent", "alert-success":"--positive", "alert-error":"--negative"};
-
 /**
  * The Day Chart. The card fetches in both editions: tiles for the symbols near
  * the viewport (`day_charts`), quotes over `live_grid_ws`, logos. Browser and Android fallback modes
@@ -80,12 +77,7 @@ function useDayChartBase({tiles,logos,params,mode,config,selectable,reorderable,
 }): DayChartBase {
   const stableTiles = useShallowStable(tiles), stableLogos = useShallowStable(logos);
   const data = useMemo(() => ({schema_version:1, tiles:Object.values(stableTiles), logos:stableLogos}), [stableTiles,stableLogos]);
-  const theme = useMemo(() => {
-    const style = getComputedStyle(document.documentElement);
-    const tokens = Object.fromEntries(Object.entries(finosTokens).map(([token,name]) => [token,style.getPropertyValue(name).trim()]).filter(([,v]) => v));
-    const font = getComputedStyle(document.body).fontFamily;
-    return {mode, tokens: font && font.length <= 200 ? {...tokens, "font-family": font} : tokens};
-  }, [mode]);
+  const theme = useMemo(() => pluginTheme(mode), [mode]);
   const settings = useMemo(() => ({...config, ...(selectable ? {} : {select:false}), ...(reorderable ? {} : {reorder:false})}),
     [config,selectable,reorderable]);
   const state = useMemo(() => ({visible:viewport}), [viewport]);

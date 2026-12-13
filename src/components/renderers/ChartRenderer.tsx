@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lightFinraFigure } from "../../lib/libreFinra";
 import { isPlotlyFigure, rowFigure, rowsOf, type PlotlyFigure } from "../../lib/chartShapes";
 import type { ColumnSpec } from "../../lib/types";
 import { logError } from "../../lib/logger";
@@ -12,17 +13,16 @@ import { prepareMeshView, type MeshCameraMemory } from "../../lib/meshCamera";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 
-// A native openbb-charting figure is drawn exactly as it arrives, whatever
-// colours it already carries -- re-theming a provider's own figure is out of
-// scope. Only a figure this app builds itself, from raw rows, takes the
-// current theme.
+// Providers generally theme their own figures. The strict Libre FINRA views
+// supply one palette for both modes, so adapt their light presentation locally.
 function figureFor(
   data: unknown,
   theme: "dark" | "light",
   columns?: ColumnSpec[],
   chartType?: string,
+  libreFinra?: boolean,
 ): PlotlyFigure | null {
-  if (isPlotlyFigure(data)) return data;
+  if (isPlotlyFigure(data)) return libreFinra && theme === "light" ? lightFinraFigure(data) : data;
   const rows = rowsOf(data);
   if (rows === null) return null;
   return rowFigure(rows, columns, chartType, theme);
@@ -115,6 +115,7 @@ export function ChartRenderer({
   uirevision = "chart",
   columns,
   chartType,
+  libreFinra,
   scrollHeight,
   touchScroll = false,
   inspectSankeyOnTouch = false,
@@ -157,13 +158,14 @@ export function ChartRenderer({
   columns?: ColumnSpec[];
   /** The widget's chartView.chartType. */
   chartType?: string;
+  libreFinra?: boolean;
 }) {
   const node = useRef<HTMLDivElement | null>(null);
   const localCamera = useRef<MeshCameraMemory["current"]>(null);
   const resolvedTheme = useResolvedTheme();
   const figure = useMemo(
-    () => figureFor(data, resolvedTheme, columns, chartType),
-    [data, resolvedTheme, columns, chartType],
+    () => figureFor(data, resolvedTheme, columns, chartType, libreFinra),
+    [data, resolvedTheme, columns, chartType, libreFinra],
   );
   const unregisteredType = useMemo(
     () => (figure ? unregisteredTraceType(figure) : null),
