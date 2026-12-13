@@ -25,14 +25,18 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --dir plugins/maps install --frozen-lockfile
-      - run: pnpm --dir plugins/maps build
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           targets: wasm32-unknown-unknown
       - name: Install pinned Wasm glue generator
         run: cargo +1.98.1 install wasm-bindgen-cli --version 0.2.128 --locked --root .pivot-tools
       - run: pnpm pivot:build
+      - name: Verify the published Maps add-in with the V5 installer
+        env:
+          MAPS_RELEASE_ZIP: ${{ runner.temp }}/bdobb-maps-0.3.1.zip
+        run: |
+          curl --fail --location --retry 3 --output "$MAPS_RELEASE_ZIP" https://github.com/Adventures-OpenBQ/charting-plugins/releases/download/maps-v0.3.1/bdobb-maps-0.3.1.zip
+          pnpm exec vitest run src/lib/plugins/packages.test.ts -t "the published Maps ZIP"
       # Native-order integration bundles TypeScript and needs installed dev
       # dependencies; the artifact smoke also runs in dependency-free temp roots.
       - run: node --test scripts/pivot-wasm-native-order.mjs

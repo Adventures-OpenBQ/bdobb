@@ -52,6 +52,36 @@ test("map resources need their own permission and return only metadata plus a bu
   expect(mapResource).toHaveBeenCalledExactlyOnceWith({ id: "r" });
 });
 
+describe("core:backend:call", () => {
+  const bytes = new Uint8Array([1, 2, 3]).buffer;
+  const call = (route: unknown, args: unknown) => dispatchCommand(ctx, "core:backend:call", { route, args });
+  beforeEach(() => {
+    Object.assign(ctx, { permissions: ["core:backend:call"], routes: ["map-resource"], mapResource: vi.fn().mockResolvedValue({ contentType: "application/json", attribution: "A", bytes }) });
+  });
+
+  test("answers map-resource by id from the card's declarations, ignoring endpoint and kind", async () => {
+    await expect(call("map-resource", { id: "tiles", endpoint: "/elsewhere", kind: "geojson", z: 1, x: 0, y: 1 }))
+      .resolves.toEqual({ value: { contentType: "application/json", attribution: "A", size: 3 }, buffers: [bytes] });
+    expect(ctx.mapResource).toHaveBeenCalledExactlyOnceWith({ id: "tiles", z: 1, x: 0, y: 1 });
+  });
+  test("needs the permission and a declared route", async () => {
+    ctx.permissions = [];
+    await expect(call("map-resource", { id: "r" })).rejects.toMatchObject({ code: "not_granted" });
+    ctx.permissions = ["core:backend:call"];
+    ctx.routes = [];
+    await expect(call("map-resource", { id: "r" })).rejects.toMatchObject({ code: "out_of_scope" });
+    expect(ctx.mapResource).not.toHaveBeenCalled();
+  });
+  test("refuses bad arguments and routes this host does not answer", async () => {
+    await expect(call("map-resource", [])).rejects.toMatchObject({ code: "invalid_args" });
+    await expect(call("map-resource", { id: "r", url: "https://x" })).rejects.toMatchObject({ code: "invalid_args" });
+    ctx.routes = ["map-resource", "other"];
+    await expect(call("other", {})).rejects.toMatchObject({ code: "unavailable" });
+    delete ctx.mapResource;
+    await expect(call("map-resource", { id: "r" })).rejects.toMatchObject({ code: "unavailable" });
+  });
+});
+
 test("a granted map permission without a card resource client stays unavailable", async () => {
   ctx.permissions = ["core:map:resource"];
   await expect(dispatchCommand(ctx, "core:map:resource", { id: "r" })).rejects.toMatchObject({ code: "unavailable" });
@@ -77,9 +107,10 @@ describe("brief", () => {
   test("an unknown command rejects with unavailable", async () => {
     await expect(dispatchCommand(ctx, "core:proxy:call", {})).rejects.toMatchObject({ code: "unavailable" });
   });
-  test("capabilities lists exactly the five implemented commands", () => {
+  test("capabilities lists exactly the implemented commands", () => {
     const every = [...ALL, "core:proxy:call", "core:backend:call", "core:data:query", "core:presets", "core:dashboard:add-widget"];
     expect(capabilitiesTrait(every)).toEqual([
+      "core:backend:call",
       "core:clipboard:write",
       "core:default",
       "core:download:save",
