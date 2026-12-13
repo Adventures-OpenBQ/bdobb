@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v8.0.0",
-  "baseCommit": "b0a6c9506a94651574c0a2ae0336903ad30edb7f",
-  "sourceId": "298364d5c9df1f4242198b85bfd73ede86678145218d632db3440c5b74c9f207",
+  "baseCommit": "7fb52a43949dbd874ed64f257f37b05e98945fd5",
+  "sourceId": "6aaac2a3bf76c1a09e086e8ff95be07f0c291aaddea026854a78c9e781175b60",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -48,8 +48,8 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 9802,
-      "sha256": "f023c79801592bc57221b73ffb103a0445cc3d66ae8f394e5d02d77ea1f45d3b"
+      "size": 10067,
+      "sha256": "9a71976d7ede91ddb9d75b4a530c1bf9a5e2871f583522a6b56a6c44d62049cc"
     },
     {
       "path": ".github/workflows/pivot-qualification.yml",
@@ -21087,6 +21087,13 @@
       "sha256": "66218b8727aebd3b0e32b0797644e7a63d223dc7fb68eb2e9d17e9e0dd7adbd5"
     },
     {
+      "path": "refresh-source.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1933,
+      "sha256": "fbd9e8b1bcce5ec08085c7785feb356a930513176396ca51cdb3066048ba0b07"
+    },
+    {
       "path": "scripts/TEST-STORAGE.md",
       "type": "file",
       "mode": 420,
@@ -22309,7 +22316,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "82cd82c550bc1b10d2fee3dd06acd550f04a5fb432d2a7617021b7ebc1914a3f"
+      "sha256": "203e826eee3586f6a71a355295b58adc6d8840cb1f9f8425fe7c9452e1901d3b"
     },
     {
       "path": "source_bundle.py",
