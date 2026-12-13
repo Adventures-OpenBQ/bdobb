@@ -39,7 +39,8 @@ it('labels SEC quarters from filing ends and compares the matching quarter from 
   expect(screen.getByRole('rowheader', { name: 'Operating activities' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '% of revenue' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'YoY %' }));
-  expect(within(screen.getByRole('row', { name: /^Net income / })).getAllByRole('cell').map(el => el.textContent)).toEqual(['25.0%', '–', '–']);
+  expect(within(screen.getByRole('row', { name: /^Net income / })).getAllByRole('cell').map(el => el.textContent)).toEqual(['25.0%']);
+  expect(screen.getAllByRole('columnheader').map(el => el.textContent)).toEqual(['YoY %', 'Jun 2026']);
 });
 
 it('groups SEC income and cash lines and keeps distinct continuing-operations figures', () => {

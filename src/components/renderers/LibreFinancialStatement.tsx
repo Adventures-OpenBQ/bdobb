@@ -16,6 +16,7 @@ export function LibreFinancialStatement({ kind, rows, period, provider, options,
   const common = kind !== 'cash' && model.periods.some(p => p.base !== undefined && p.base > 0);
   const yoy = model.periods.some(p => p.prior);
   const reading = (chosen === 'common' && !common || chosen === 'yoy' && !yoy) ? 'values' : chosen;
+  const periods = reading === 'yoy' ? model.periods.filter(p => p.prior) : model.periods;
   const base = kind === 'income' ? '% of revenue' : '% of total assets';
   const money = (model.currency || 'Reporting currency') + ' ' + model.money.label;
   const title = { income: 'Income statement', balance: 'Balance sheet', cash: 'Cash flow' }[kind];
@@ -38,12 +39,12 @@ export function LibreFinancialStatement({ kind, rows, period, provider, options,
       <caption>{title}, {period.startsWith('quarter') ? 'quarterly' : period === 'ttm' ? 'trailing twelve months' : 'annual'}, newest first · {unit}
         {reading === 'values' && (model.groups.some(group => group.lines.some(line => line.unit === 'per_share')) ? ' · per-share figures in ' + (model.currency || 'reporting currency') : '')}
         {reading === 'values' && ' · negatives in (brackets)'}</caption>
-      <thead><tr><th scope="col">{unit}</th>{model.periods.map((p, i) => <th key={i} scope="col" title={p.date}>{p.name}</th>)}</tr></thead>
+      <thead><tr><th scope="col">{unit}</th>{periods.map((p, i) => <th key={i} scope="col" title={p.date}>{p.name}</th>)}</tr></thead>
       <tbody>{model.groups.map(group => <Fragment key={group.name}>
-        {(kind !== 'income' || group.name !== 'Income') && <tr className="statement-section"><th scope="rowgroup" colSpan={model.periods.length + 1}>{group.name}</th></tr>}
+        {(kind !== 'income' || group.name !== 'Income') && <tr className="statement-section"><th scope="rowgroup" colSpan={periods.length + 1}>{group.name}</th></tr>}
         {group.lines.map(line => <tr key={line.field} className={line.emphasis ? 'financial-total' : undefined}>
           <th scope="row">{line.label}{line.unit === 'shares' && model.shares.label === 'mn' ? ' (mn)' : ''}</th>
-          {model.periods.map((column, i) => <td key={i}>{financialCell(model, column, line, reading)}</td>)}
+          {periods.map((column, i) => <td key={i}>{financialCell(model, column, line, reading)}</td>)}
         </tr>)}
       </Fragment>)}</tbody>
     </table>
