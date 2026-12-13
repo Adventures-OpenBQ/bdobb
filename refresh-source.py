@@ -22,11 +22,11 @@ import source_bundle as sb
 root = Path(__file__).resolve().parent
 base = sys.argv[1] if len(sys.argv) > 1 else subprocess.check_output(
     ['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
-offer = json.loads((root / 'source-offer.json').read_text())
-dependencies = json.loads((root / 'SOURCE-MANIFEST.json').read_text())['thirdPartySources']
 with tempfile.TemporaryDirectory() as tmp:
     # The index, not the working tree: untracked and ignored files are not source.
     subprocess.run(['git', 'checkout-index', '-a', f'--prefix={tmp}/'], cwd=root, check=True)
+    offer = json.loads(Path(tmp, 'source-offer.json').read_text())
+    dependencies = json.loads(Path(tmp, 'SOURCE-MANIFEST.json').read_text())['thirdPartySources']
     source = sb.tree_identity(tmp)
     name = f"bdobb-{offer['release']}-agpl-{source[:12]}-source.tar.gz"
     offer.update(baseCommit=base, sourceId=source, archiveFilename=name, archiveUrl=(
