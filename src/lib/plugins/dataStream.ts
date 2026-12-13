@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // core:data:stream: the host-owned, receive-only WebSocket behind a widget's data.streamEndpoint. Ported from
 // upstream frontend/src/plugins/stream.ts (Apache-2.0); the one change is that the address is resolved afresh on
-// every (re)connect, because a socket ticket is single-use.
+// every (re)connect, because a socket ticket is single-use; and that a message is not held for a 100 ms timer. The
+// first message since the last display refresh is handed over at once, and those that follow it wait for the next
+// refresh as one batch: a plugin that draws once a refresh then has a bar in the refresh after it arrived (holding it
+// for the host's own refresh first would make that two), while a burst is still at most two hand-overs a refresh.
+// STREAM_BATCH_MS remains the longest a message waits where no refresh comes (a hidden window paints nothing, so its
+// frame callback never runs).
 
 export const STREAM_BATCH_MS = 100;
 export const MAX_STREAM_BATCH = 200;
@@ -54,13 +59,34 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
   let stopped = false;
   let cycle = 0;
   let buffer: unknown[] = [];
-  const flusher = setInterval(() => flush(), STREAM_BATCH_MS);
+  let frame: number | undefined;
+  let fallback: ReturnType<typeof setTimeout> | undefined;
 
-  function flush() {
+  function unschedule() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    clearTimeout(fallback);
+    frame = undefined;
+    fallback = undefined;
+  }
+
+  function send() {
     if (buffer.length === 0) return;
     const messages = buffer;
     buffer = [];
     handlers.onMessages(messages);
+  }
+
+  /** The refresh (or, where none comes, the timer) after a hand-over: whatever arrived since goes as one batch. */
+  function flush() {
+    unschedule();
+    send();
+  }
+
+  /** A hand-over asks for the next refresh, and for the timer in case none comes; until then messages wait. */
+  function schedule() {
+    if (fallback !== undefined) return;
+    if (typeof requestAnimationFrame === "function") frame = requestAnimationFrame(flush);
+    fallback = setTimeout(flush, STREAM_BATCH_MS);
   }
 
   function release(current: SocketLike) {
@@ -111,7 +137,9 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
           const parsed = messageOf(event.data);
           if (!parsed) return;
           buffer.push(parsed.message);
-          if (buffer.length >= MAX_STREAM_BATCH) flush();
+          // Nothing handed over since the last refresh: this one goes now. Otherwise it waits for the refresh.
+          if (fallback === undefined || buffer.length >= MAX_STREAM_BATCH) send();
+          schedule();
         };
         current.onclose = end;
         current.onerror = end;
@@ -127,7 +155,7 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
   return {
     close() {
       stopped = true;
-      clearInterval(flusher);
+      unschedule();
       clearTimeout(retryTimer);
       if (socket) release(socket);
       socket = null;
