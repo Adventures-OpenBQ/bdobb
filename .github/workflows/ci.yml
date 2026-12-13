@@ -239,3 +239,12 @@ jobs:
           node-version: 24
       - name: Verify owned descendant teardown
         run: node --test scripts/test-runner.node.mjs
+
+  source-records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir "$RUNNER_TEMP/source"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source"
+          python3 -B "$RUNNER_TEMP/source/verify-source.py"
