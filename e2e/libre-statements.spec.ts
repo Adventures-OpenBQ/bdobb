@@ -78,6 +78,8 @@ test('a balance sheet offers its share of total assets and a cash flow statement
 test('the Statement panel opens bound on template 1.1.0, shows the card\'s lines, previews and saves', async ({ page }) => {
   await openLibreCard(page, 'income', { symbol: 'WMT' });
   const card = page.getByRole('article');
+  await expect(card.getByRole('columnheader', { name: 'Reporting currency mn' })).toBeVisible();
+  await card.getByRole('combobox', { name: 'View', exact: true }).selectOption('table');
   await expect(card.getByRole('columnheader', { name: /total_revenue/i })).toBeVisible();
   await card.getByRole('button', { name: 'Pivot', exact: true }).click();
   await card.getByRole('tab', { name: 'Saved', exact: true }).click();

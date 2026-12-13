@@ -14,6 +14,9 @@ import { usePluginHandles } from "../../lib/plugins/exports";
 import { NOTIFY_RATE, pluginWriteFits } from "../../lib/plugins/limits";
 import type { ResolvedPluginWidget } from "../../lib/plugins/manifest";
 import { BundleIntegrityError, loadBundle, type VerifiedBundle } from "../../lib/plugins/packages";
+import { isPlotlyFigure } from "../../lib/chartShapes";
+import { isLibreFinraChart, pluginFinraFigure } from "../../lib/libreFinra";
+import { pluginTheme } from "../../lib/plugins/theme";
 import { buildTraitState } from "../../lib/plugins/traits";
 import { MapResourceClient } from "../../lib/plugins/mapResources";
 import { CommandError } from "../../lib/plugins/protocol";
@@ -63,6 +66,7 @@ export function PluginRenderer({ widget, data, card, resolved, handleType, backe
     [handle, definition, readsDefinition],
   );
   const mode = useResolvedTheme();
+  const theme = useMemo(() => pluginTheme(mode), [mode]);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const hostRef = useRef<PluginHostHandle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,20 +76,22 @@ export function PluginRenderer({ widget, data, card, resolved, handleType, backe
     const t = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(t);
   }, [notice]);
+  const displayData = useMemo(() => isLibreFinraChart(widget) && isPlotlyFigure(data)
+    ? pluginFinraFigure(data, mode) : data, [data, mode, widget]);
   const traits = useMemo(
     () =>
       buildTraitState(resolved.widget, {
-        data,
+        data: displayData,
         widgetData: widget.pluginData,
         definition: definition ?? {},
         params,
         boundParams,
-        theme: { mode },
+        theme,
         config: card.plugin?.config ?? {},
         state: card.plugin?.state,
         capabilities: capabilitiesTrait(resolved.widget.permissions, boundParams),
       }),
-    [resolved.widget, data, widget.pluginData, definition, params, boundParams, card.plugin, mode],
+    [resolved.widget, displayData, widget.pluginData, definition, params, boundParams, card.plugin, theme],
   );
   // Read by the host's callbacks, which outlive the render that created them.
   const latest = useRef({ card, traits, mode, resolved, widget, params, onApplyParams, backend });

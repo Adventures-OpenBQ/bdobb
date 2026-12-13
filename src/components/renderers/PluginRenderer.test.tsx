@@ -11,6 +11,7 @@ vi.mock("../../lib/plugins/platform", () => ({ isPluginHostPlatform: () => platf
 const loadBundle = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/plugins/packages", async (actual) => ({ ...(await actual<object>()), loadBundle }));
 
+import { stubMatchMedia } from "../../test/matchMedia";
 import { PluginRenderer } from "./PluginRenderer";
 import { BundleIntegrityError } from "../../lib/plugins/packages";
 import { FRAME_SANDBOX, pluginFrameSrc } from "../../lib/plugins/frame";
@@ -274,6 +275,37 @@ describe("PluginRenderer", () => {
     expect(sent("push").at(-1)).toMatchObject({ traits: { params: { symbol: "MSFT" }, boundParams: ["symbol"] } });
   });
 
+  test("a Plotly add-in draws the Libre FINRA figure in both palettes on the same frame", async () => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } });
+    const widget = { ...widgetDef, id: "x_darkpool_ats", endpoint: "/x/short_volume" };
+    const figure = { data: [{ type: "bar", y: [324000] }], layout: { paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", legend: { font: { color: "#c3c2b7" } } } };
+    const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widget} data={figure} card={card} resolved={resolved} />);
+    const frame = container.querySelector("iframe");
+    ready();
+    send(HELLO);
+    send({ t: "loaded", exports: [] });
+    const darkFigure = { ...figure, layout: { ...figure.layout, paper_bgcolor: "#1e242e", plot_bgcolor: "#1e242e" } };
+    expect(sent("load")[0]).toMatchObject({ state: { data: darkFigure, theme: { mode: "dark" } } });
+    act(() => useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "light" } }));
+    expect(container.querySelector("iframe")).toBe(frame);
+    expect(sent("push").at(-1)).toMatchObject({ traits: { data: { data: figure.data, layout: { paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", legend: { font: { color: "#374151" } } } }, theme: { mode: "light" } } });
+    act(() => useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } }));
+    expect(sent("push").at(-1)).toMatchObject({ traits: { data: darkFigure, theme: { mode: "dark" } } });
+    expect(figure.layout.paper_bgcolor).toBe("rgba(0,0,0,0)");
+  });
+
+  test("keeps an authored FINRA plot fill while supplying missing paper in the plugin frame", async () => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } });
+    const widget = { ...widgetDef, id: "x_short_volume", endpoint: "/x/short_volume" };
+    const figure = { data: [{ type: "bar", y: [34200] }], layout: { plot_bgcolor: "#112233" } };
+    await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widget} data={figure} card={card} resolved={resolved} />);
+    ready();
+    send(HELLO);
+    expect(sent("load")[0]).toMatchObject({ state: { data: {
+      data: figure.data, layout: { paper_bgcolor: "#1e242e", plot_bgcolor: "#112233" },
+    } } });
+  });
+
   test("a theme change reaches the running frame without remounting it", async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "dark" } });
     const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams} widget={widgetDef} data={[1]} card={card} resolved={resolved} />);
@@ -284,7 +316,28 @@ describe("PluginRenderer", () => {
     act(() => useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "light" } }));
     expect(container.querySelector("iframe")).toBe(frame);
     expect(sent("scheme").at(-1)).toEqual({ t: "scheme", mode: "light" });
-    expect(sent("push").at(-1)).toMatchObject({ traits: { theme: { mode: "light" } } });
+    expect(sent("push").at(-1)).toMatchObject({ traits: { theme: { mode: "light", tokens: { card: "#ffffff", foreground: "#1a1f28" } } } });
+  });
+
+  test("the Art's Charts theme binding follows system appearance in place", async () => {
+    const media = stubMatchMedia(true);
+    try {
+      useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "system" } });
+      const arts = { ...resolved, widget: { ...resolved.widget, id: "arts_charts", handles: [{ type: "arts-charts" }],
+        model: { traits: { theme: { bind: "theme", access: "read" as const } } } } };
+      const { container } = await render(<PluginRenderer params={card.params} onApplyParams={applyParams}
+        widget={{ ...widgetDef, type: "arts-charts" }} data={[]} card={card} resolved={arts} />);
+      const frame = container.querySelector("iframe");
+      ready();
+      send(HELLO);
+      send({ t: "loaded", exports: [] });
+      expect(sent("load")[0]).toMatchObject({ state: { theme: { mode: "dark", tokens: { card: "#1e242e" } } } });
+      act(() => media.set(false));
+      expect(container.querySelector("iframe")).toBe(frame);
+      expect(sent("push").at(-1)).toMatchObject({ traits: { theme: { mode: "light", tokens: { card: "#ffffff" } } } });
+    } finally {
+      media.restore();
+    }
   });
 
   test("a re-render with an equal but fresh resolved object keeps the running host", async () => {

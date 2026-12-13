@@ -5,6 +5,8 @@ import { useShallow } from "zustand/react/shallow";
 import { isTableSnapshotEnvelope } from "../lib/tableRowValues";
 import { filterDateContext } from "../lib/dateFilters";
 import { calendarOf } from "../lib/calendar";
+import { LibreFinancialStatement } from "./renderers/LibreFinancialStatement";
+import { financialStatementKind, supportedStatementRows, type Reading } from "../lib/libreFinancialStatement";
 import { CalendarRenderer } from "./renderers/CalendarRenderer";
 import type { CalendarCardState } from "../lib/types";
 import { PivotParamRow } from './PivotParamRow';
@@ -38,6 +40,7 @@ import { availableViews } from "../lib/cardViews";
 import { rowsOf } from "../lib/chartShapes";
 import { useAgTranslation } from "../hooks/useAgTranslation";
 import { dataUpdateText } from "../lib/cron";
+import { isLibreFinraChart } from "../lib/libreFinra";
 import { authHeaders, buildIframeWidgetUrl } from "../lib/dataClient";
 import { originOf } from "../lib/iframeProtocol";
 import { exportFilename, collectPresentedExport, collectSourceExport, rowsForExport, toCsv, toJson, toJsonRows, toXlsx } from "../lib/export";
@@ -195,6 +198,7 @@ function autoScrollOf(v: string | undefined): NewsAutoScroll {
 export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, viewer = false, locked = false }: Props) {
   // Everything the viewer window hides, a locked card hides too.
   const readOnly = viewer || locked;
+  const [financialReading, setFinancialReading] = useState<Reading>('values');
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
   // Re-render when plugins finish loading at startup: the body's resolvePluginType reads the registry directly.
   usePluginRegistryStore((s) => s.vizHandlers);
@@ -552,9 +556,18 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // get here. The rest pivot in-thread with TableRenderer's own panel.
   // Memoised: the table's date filters start from these rows, recomputed per payload.
   const backendRows = useMemo(() => (backendTable ? tableRows(data, tableSpec) ?? undefined : undefined), [backendTable, data, tableSpec]);
+  // The fiscal-normalized worker still supplies analytical views and linked cards.
+  // This filing presentation reads original period kinds (including LTM and MRQ).
+  const financialKind = widget?.type === "table" ? financialStatementKind(widget.endpoint, query.statement ?? "") : undefined;
+  const financialRows = useMemo(() => {
+    if (!financialKind || card.table || card.tableDefinition || card.tableSelection || card.linkedSource) return;
+    const rows = tableRows(isTableSnapshotEnvelope(rawData) ? rawData.rows : rawData) ?? undefined;
+    return supportedStatementRows(rows) ? rows : undefined;
+  }, [financialKind, rawData, card.table, card.tableDefinition, card.tableSelection, card.linkedSource]);
+  const showsFinancial = financialRows !== undefined && view === undefined;
   const workerTable = isWorkerTableProducer(card) && agOk && (!backendTable || fitsTableWorker(data));
   const backendPivot =
-    isTableType(widget?.type) && agOk && !isTransposed && (view === undefined || view === "table") && !card.linkedSource && !workerTable;
+    !showsFinancial && isTableType(widget?.type) && agOk && !isTransposed && (view === undefined || view === "table") && !card.linkedSource && !workerTable;
   // Every outcome reaches the store -- an oversized payload and a failed fetch
   // too -- so linked children show the source's error, not its previous rows.
   // A retry's "loading" keeps whichever was handed over last.
@@ -569,7 +582,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   }, [completedRequest, backendTable, acquired, acquisition, status, failed, error, ag, agOk]);
 
   const managedTable = isManagedTable(card);
-  const modes: ViewMode[] = useMemo(() => availableViews(widget ? { ...widget, table: tableSpec } : widget, data, { linkedSource: linkedMetric ? undefined : card.linkedSource }), [widget, data, tableSpec, card.linkedSource, linkedMetric]);
+  const modes: ViewMode[] = useMemo(() => {
+    const available = availableViews(widget ? { ...widget, table: tableSpec } : widget, data, { linkedSource: linkedMetric ? undefined : card.linkedSource });
+    return financialRows ? [{ value: undefined, label: "Financial statement" }, { value: "table", label: "Table" }, ...available.slice(1)] : available;
+  }, [widget, data, tableSpec, card.linkedSource, linkedMetric, financialRows]);
 
   // No export surface at all for the built-in and document cards: fetchesData
   // is already the "this card has a fetched payload" predicate (it is false
@@ -579,7 +595,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // A worker table (local file or linked table) fetches nothing, but its
   // worker holds the rows it presents: runExport reads those instead (D-018).
   // Not in the Statement view: that exports the Statement it presents.
-  const workerExport = workerTable && dashboard !== undefined && !isStatement;
+  const workerExport = !showsFinancial && workerTable && dashboard !== undefined && !isStatement;
   // The pivot item needs the source rows: a local worker table holds them, and a
   // managed table offers them only when its server can page them out.
   // Read when the submenu opens, which is when the answer is shown.
@@ -601,7 +617,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * is a headline. Everything the header offered lives in that menu instead.
    */
   const railChrome = widget?.type === "news";
-  const cardTitle = card.title ?? (railChrome ? NEWS_RAIL_TITLE : (widget?.name ?? card.widgetId));
+  const marketBoard = widget?.id === "x_board" && widget.endpoint.replace(/^\//, "") === "x/board";
+  const boardPreset = marketBoard ? widget.params.find(param => param.paramName === "preset") : undefined;
+  const presetLabel = boardPreset?.options?.find(option => option.value === (params.preset ?? boardPreset.value))?.label;
+  const defaultTitle = marketBoard ? params.symbols || presetLabel || cardLabel : railChrome ? NEWS_RAIL_TITLE : cardLabel;
+  // Older dashboard imports persisted the catalog name as a card title.
+  const cardTitle = marketBoard && card.title === widget.name ? defaultTitle : card.title ?? defaultTitle;
   // Tagging a card for Rita. Only while Context Sharing is on (off sends
   // nothing, so a tag would mean nothing); never on keys, which
   // buildWidgetRefs never sends; never in a viewer window, which runs its own
@@ -649,7 +670,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * never appear over something that is not a table.
    */
   const showsTable =
-    (isTableType(widget?.type) && agOk &&
+    (!showsFinancial && isTableType(widget?.type) && agOk &&
       view !== "raw" &&
       view !== "chart" &&
       !isTransposed && !isStatement &&
@@ -869,7 +890,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   async function commitTitle(next: string) {
     setRenaming(false);
     // The card and the error, never the typed title.
-    await patchCardField(card.id, "title", next === widget?.name ? null : next).catch((err) =>
+    await patchCardField(card.id, "title", next === widget?.name || next === defaultTitle ? null : next).catch((err) =>
       logError(`failed to rename card ${card.id}: ${err}`),
     );
   }
@@ -1521,6 +1542,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         data={tableRows(data, tableSpec) ?? data}
         uirevision={paramsKey(query)}
         meshCamera={meshCamera}
+        libreFinra={isLibreFinraChart(widget)}
         columns={tableSpec?.columns}
         chartType={widget?.chartView?.chartType}
       />;
@@ -1547,6 +1569,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
 
     switch (renderType) {
       case "table":
+        if (showsFinancial && financialKind && financialRows) {
+          const period = widget?.params.find(p => p.paramName === "period");
+          return <LibreFinancialStatement chosen={financialReading} choose={setFinancialReading} kind={financialKind} rows={financialRows}
+            period={acquisition?.parameters.period ?? query.period ?? period?.value ?? "annual"}
+            provider={query.provider ?? query.source ?? ""} options={period?.options}
+            onPeriod={readOnly ? undefined : value => void applyPluginParams({ period: value })} />;
+        }
         if (workerTable && dashboard)
           return (
             <LocalTableRenderer
@@ -1561,6 +1590,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
               filterRow={filterRowOpen}
               dateContext={dateContext}
               spec={tableSpec}
+              marketBoard={marketBoard}
               boundsRows={backendRows}
               onCellClick={(click) => void handleCellClick(click)}
             />
@@ -1568,6 +1598,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         return (
           <TableRenderer
             key={tableResetKey}
+            marketBoard={marketBoard}
             data={data}
             spec={tableSpec}
             // An AG card too large for the worker gets the same starting pivot
@@ -1595,6 +1626,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         data={data}
         uirevision={paramsKey(query)}
         meshCamera={meshCamera}
+        libreFinra={isLibreFinraChart(widget)}
         columns={widget?.table?.columns}
         chartType={widget?.chartView?.chartType}
       />;
@@ -2127,7 +2159,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           // is the grid's draggableHandle (DashboardGrid's GridLayout), so while the
           // field is open there is no drag handle for typing to fight with.
           <InlineRename
-            value={card.title ?? widget?.name ?? card.widgetId}
+            value={cardTitle}
             ariaLabel="Card title"
             onCommit={(next) => void commitTitle(next)}
             onCancel={() => setRenaming(false)}
@@ -2141,7 +2173,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             title={card.title === undefined ? undefined : widget?.name}
             onDoubleClick={locked ? undefined : () => setRenaming(true)}
           >
-            {card.title ?? widget?.name ?? card.widgetId}
+            {cardTitle}
           </span>
         )}
         {/* The controls row, promoted to its own real flex item (Task 2) so it
@@ -2240,7 +2272,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 {menu}
               </>
             ) : null}
-            {dashboard && !locked && !isTransposed && !isStatement && (workerTable || (!!card.linkedSource && !card.linkedChart && !linkedMetric)) ? <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> : null}
+            {dashboard && !locked && !showsFinancial && !isTransposed && !isStatement && (workerTable || (!!card.linkedSource && !card.linkedChart && !linkedMetric)) ? <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {backendPivot && !locked ? (
               <button
                 type="button"

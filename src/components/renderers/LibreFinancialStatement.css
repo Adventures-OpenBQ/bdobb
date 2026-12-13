@@ -1,0 +1,12 @@
+.libre-financial .statement-tools { width: fit-content; max-width: 100%; }
+.libre-financial caption { text-align: left; padding: 4px 8px; color: var(--text-muted); }
+.libre-financial .widget-table th { white-space: nowrap; }
+.libre-financial .widget-table th[scope="row"],
+.libre-financial .widget-table th:first-child { position: sticky; left: 0; text-align: left; background: var(--bg-card); }
+.libre-financial .widget-table th[scope="row"] { font-weight: normal; }
+.libre-financial .widget-table .financial-total > * { font-weight: 650; }
+.libre-financial .statement-section th { text-transform: uppercase; letter-spacing: .04em; }
+.libre-financial .widget-table tbody th { top: auto; z-index: 1; color: var(--text); }
+.libre-financial .widget-table thead th { z-index: 2; text-align: right; }
+.libre-financial .widget-table thead th:first-child { z-index: 3; text-align: left; }
+.libre-financial .widget-table .statement-section th { background: var(--bg-panel); border-top: 1px solid var(--border); }

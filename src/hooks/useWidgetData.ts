@@ -6,7 +6,7 @@ import { acquisitionParams } from "../lib/widgetData/sources";
 import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
 import { fetchesData } from "../lib/builtins";
 import { peekWidgetCalendars } from "../lib/calendars/bundles";
-import { fetchWidgetData, retryAfterSeconds, THEMED_TYPES } from "../lib/dataClient";
+import { fetchWidgetData, retryAfterSeconds, requestsTheme } from "../lib/dataClient";
 import type { AnswerProvenance } from "../lib/dataClient";
 import { fetchStatementData } from "../lib/statementSource";
 import { cronMatches, cronNext, parseCron, type Cron } from "../lib/cron";
@@ -128,7 +128,7 @@ export function useWidgetData(
   const intervalMs = widget ? refreshIntervalMs(widget, autoRefreshMinutes) : undefined;
   /**
    * A themed widget's answer depends on the theme: buildWidgetUrl puts the
-   * RESOLVED theme on the query string for exactly the types in THEMED_TYPES,
+   * RESOLVED theme on the query string for widgets whose endpoint accepts it,
    * so the backend draws that fragment or that chart for dark or for light.
    * Nothing re-asked when the OS flipped, and the card kept the old rendering
    * until something unrelated happened to refetch it.
@@ -142,7 +142,7 @@ export function useWidgetData(
    * refetching would ask exactly the same question twice.
    */
   const resolved = useResolvedTheme();
-  const themeKey = widget && THEMED_TYPES.has(widget.type) ? resolved : "";
+  const themeKey = widget && requestsTheme(widget) ? resolved : "";
 
   const tableDashboardId = backendTableDashboard?.id;
   const [completedRequest, setCompletedRequest] = useState<BackendRequest>();

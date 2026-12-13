@@ -5,6 +5,7 @@ import { ErrorCell } from './table-model/ErrorCell';
 import { TotalRows } from './table-model/TotalRows';
 import type { DatasetCellError } from '../../lib/widgetData/types';
 import type { SelectionAction, SelectionSummary } from '../../lib/tableExecution/types';
+import { boardNumber, boardHeatScales, boardSources } from "../../lib/marketBoard";
 import { accessorFor, declaredKind } from "../../lib/tableFiltering";
 
 import {
@@ -209,6 +210,7 @@ export type ExecutionTableView = {
 };
 
 type TableViewProps = {
+  marketBoard?: boolean;
   /**
    * How a date filter's expression (T-1bd, FQ-4 ...) is resolved: the card's
    * exchange and calendar. Absent: the default exchange's bundled calendar.
@@ -798,6 +800,7 @@ function PivotLabelCell({ meta, onToggle }: { meta: PivotRowMeta; onToggle: (pat
 }
 
 function VirtualTable({
+  marketBoard = false,
   rows,
   spec,
   tableState,
@@ -871,10 +874,15 @@ function VirtualTable({
     [],
   );
 
-  const columns = useMemo<ViewColumn[]>(
-    () => (execution?.columns ?? (pivotResult ? pivotResult.columns : tableColumns(rows, spec))),
-    [execution, pivotResult, rows, spec],
-  );
+  const board = marketBoard && !pivotResult;
+  const columns = useMemo<ViewColumn[]>(() => {
+    const all = execution?.columns ?? (pivotResult ? pivotResult.columns : tableColumns(rows, spec));
+    return board ? all.filter(c => !c.field.startsWith("_")) : all;
+  }, [board, execution, pivotResult, rows, spec]);
+  const boardRows = execution?.boundsRows ?? rows;
+  const acquiredBoardRows = board ? execution?.boundsRows : undefined;
+  const sources = useMemo(() => acquiredBoardRows ? boardSources(acquiredBoardRows) : undefined, [acquiredBoardRows]);
+  const heatScales = useMemo(() => board ? boardHeatScales(boardRows, columns) : undefined, [board, boardRows, columns]);
   /** Field -> its column, for the <th>/<td> that need more than TanStack holds. */
   const byField = useMemo(
     () => new Map<string, TableColumn>(columns.map((c) => [c.field, c])),
@@ -1669,6 +1677,12 @@ function VirtualTable({
             // row.index is the DATA index, which is what the showCellChange
             // effect keys by; item.index is the position after sort/filter.
             const original = row.original as Row;
+            const boardRow = sources?.get(row.id) ?? original;
+            if (board && typeof boardRow._section === "string" && boardRow._section) {
+              return <tr key={row.id} data-index={item.index} data-row-id={row.id} ref={virtualizer.measureElement} className="market-board-section">
+                <td colSpan={columnCount}><span>{boardRow._section}</span></td>
+              </tr>;
+            }
             const rowKey = flashRowKey(original, row.index, rowIdColumn);
             return (
               <tr
@@ -1695,6 +1709,9 @@ function VirtualTable({
                   const errors = execution?.rowErrors?.get(row.id);
                   const error = errors && Object.hasOwn(errors, cell.column.id) ? errors[cell.column.id] : undefined;
                   const visual: CellVisual = column ? cellVisual(column, cell.getValue(), original) : {};
+                  const value = cell.getValue();
+                  const boardCell = board && column && typeof value === "number" && Number.isFinite(value)
+                    ? boardNumber(boardRow, column, value, heatScales?.get(column.field)) : undefined;
                   const cellFlash = column?.cellChange?.enabled
                     ? flash.get(`${rowKey}|${cell.column.id}`)
                     : undefined;
@@ -1728,7 +1745,7 @@ function VirtualTable({
                       style={{
                         ...pinStyle(cell.column),
                         color: error || visual.fill ? undefined : visual.color,
-                        background: !error && visual.fill ? visual.color : undefined,
+                        background: error ? undefined : boardCell?.background ?? (visual.fill ? visual.color : undefined),
                       }}
                     >
                       {error ? <ErrorCell error={error} /> : slot?.group && cell.column.id === LABEL_FIELD ? (
@@ -1752,7 +1769,7 @@ function VirtualTable({
                       ) : rowMeta && pivot && cell.column.id === LABEL_FIELD ? (
                         <PivotLabelCell meta={rowMeta} onToggle={pivot.onToggle} />
                       ) : (
-                        flexRender(cell.column.columnDef.cell, cell.getContext())
+                        boardCell?.text ?? flexRender(cell.column.columnDef.cell, cell.getContext())
                       )}
                     </td>
                   );
