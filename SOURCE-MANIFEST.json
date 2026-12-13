@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "3d6d8f29c3bd86feb4b2ddc2e63ea4083794aa9d",
-  "sourceId": "e3fee1550ef889ea27eb3ef9cbef87536f74e9842a4caeea5c372ec02ab7db36",
+  "baseCommit": "3898d98e3f52e400447fb07b399c86c14725c480",
+  "sourceId": "652d3ff5378d34291916dd177411b8e8e9fc7cad3084936a6cd406b73ab63ba1",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23568,8 +23568,8 @@
       "path": "e2e/risk-exposure.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 19717,
-      "sha256": "22e9a4a3af339769400adee846413d61f7ec57ebac6330b2a2929863fd0ca6a6"
+      "size": 20978,
+      "sha256": "66276337df2cc7aae35cdfefa210290c05ad7271d8da7a4648a0853ab21024d2"
     },
     {
       "path": "e2e/rita-arrange.spec.ts",
@@ -25438,7 +25438,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "91b2fead980ede97f0e52b359c5bde9bfeb5401a9d37f5d2e44f365b8e7eeb39"
+      "sha256": "ac73e6914078b5b73c8cefbaf462862c5b4255989587e8e2c7ca4c6cacee459f"
     },
     {
       "path": "source_bundle.py",
