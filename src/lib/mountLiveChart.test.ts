@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import {beforeEach,expect,it,vi} from "vitest";
-import {mountLiveChart} from "./mountLiveChart";
+import {mountLiveChart, PAINT_WAIT_MS} from "./mountLiveChart";
 import {startPluginHost, type PluginHostOptions} from "./plugins/host";
 import {loadBundle} from "./plugins/packages";
 import type {ResolvedPluginWidget} from "./plugins/manifest";
@@ -48,19 +48,30 @@ it("draws with the installed add-in's verified bundle, on FINOS traits, in an is
   m.container.remove();
 });
 
-it("sends a replaced series as the data trait and batches tail bars as stream events, then releases the frame",async()=>{
+it("sends a replaced series as the data trait; the first tail bars since a refresh at once, the rest as one batch at the refresh",async()=>{
   vi.mocked(loadBundle).mockResolvedValue({entry:entry(),styles:[]});
   const m=setup();
   await vi.waitFor(()=>expect(m.config()).toBeDefined());
   m.config().onLoaded([]);
   const chart=await m.mounting;
-  chart.setBars([bar]); chart.updateBar({...bar,volume:104}); chart.updateBar({...bar,volume:110});
+  chart.setBars([bar]);
+  expect(m.host.pushTraits.mock.calls).toEqual([[{data:{bars:[bar]}}]]);
+  // Nothing sent since the last refresh: this goes now, not at the refresh.
+  chart.updateBar({...bar,volume:104});
+  expect(m.host.sendEvent.mock.calls).toEqual([[stream([{...bar,volume:104}])]]);
+  // What follows before the refresh waits for it, the latest word on each bar only, and a bar added goes with the bar it closed.
+  chart.updateBar({...bar,volume:107}); chart.updateBar({...bar,volume:110});
   chart.setBars([{...bar,volume:110}]);
   const next={...bar,time:120};
   chart.setBars([{...bar,volume:110},next]);
-  await vi.waitFor(()=>expect(m.host.sendEvent).toHaveBeenCalledTimes(1));
-  expect(m.host.pushTraits.mock.calls).toEqual([[{data:{bars:[bar]}}]]);
-  expect(m.host.sendEvent.mock.calls).toEqual([[stream([{...bar,volume:110},next])]]);
+  expect(m.host.sendEvent).toHaveBeenCalledTimes(1);
+  await vi.waitFor(()=>expect(m.host.sendEvent).toHaveBeenCalledTimes(2));
+  expect(m.host.sendEvent.mock.calls[1]).toEqual([stream([{...bar,volume:110},next])]);
+  // After the refresh the next goes at once again; several bars in one update go together.
+  const after={...bar,time:180};
+  chart.setBars([{...bar,volume:110},{...next,volume:9},after]);
+  expect(m.host.sendEvent.mock.calls[2]).toEqual([stream([{...next,volume:9},after])]);
+  expect(m.host.pushTraits).toHaveBeenCalledTimes(1);
   chart.applyTheme("light");
   expect(m.host.setScheme).toHaveBeenLastCalledWith("light");
   expect(m.host.pushTraits).toHaveBeenLastCalledWith({theme:{mode:"light"}});
@@ -70,7 +81,7 @@ it("sends a replaced series as the data trait and batches tail bars as stream ev
   m.container.remove();
 });
 
-it("drops a pending tail batch when the series is replaced",async()=>{
+it("drops a waiting tail batch when the series is replaced",async()=>{
   vi.mocked(loadBundle).mockResolvedValue({entry:entry(),styles:[]});
   const m=setup();
   await vi.waitFor(()=>expect(m.config()).toBeDefined());
@@ -78,11 +89,31 @@ it("drops a pending tail batch when the series is replaced",async()=>{
   const chart=await m.mounting;
   chart.setBars([bar]);
   chart.updateBar({...bar,volume:104});
+  chart.updateBar({...bar,volume:108});
   const other={...bar,time:600};
   chart.setBars([other]);
   await new Promise(resolve=>requestAnimationFrame(()=>resolve(undefined)));
-  expect(m.host.sendEvent).not.toHaveBeenCalled();
+  // The first went at once, before the replacement; the one waiting for the refresh is dropped.
+  expect(m.host.sendEvent.mock.calls).toEqual([[stream([{...bar,volume:104}])]]);
   expect(m.host.pushTraits.mock.calls).toEqual([[{data:{bars:[bar]}}],[{data:{bars:[other]}}]]);
+  chart.dispose();
+  m.container.remove();
+});
+
+it("where no refresh comes (a hidden window) a waiting tail bar is sent after 100 ms",async()=>{
+  vi.mocked(loadBundle).mockResolvedValue({entry:entry(),styles:[]});
+  const m=setup();
+  await vi.waitFor(()=>expect(m.config()).toBeDefined());
+  m.config().onLoaded([]);
+  const chart=await m.mounting;
+  chart.setBars([bar]);
+  const frames=vi.spyOn(globalThis,"requestAnimationFrame").mockImplementation(()=>0); // never called back
+  chart.updateBar({...bar,volume:104});
+  chart.updateBar({...bar,volume:108});
+  expect(m.host.sendEvent).toHaveBeenCalledTimes(1);
+  await new Promise(resolve=>setTimeout(resolve,PAINT_WAIT_MS+20));
+  expect(m.host.sendEvent.mock.calls[1]).toEqual([stream([{...bar,volume:108}])]);
+  frames.mockRestore();
   chart.dispose();
   m.container.remove();
 });
