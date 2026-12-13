@@ -42,6 +42,7 @@ describe("buildTraitState", () => {
   const base = {
     data: [1],
     widgetData: { map: { latitude: "lat", longitude: "lon" } },
+    definition: { latitude: "lat", longitude: "lon" },
     params: { filter: "x", other: "y" },
     theme: { mode: "dark" },
     config: { k: 1 },
