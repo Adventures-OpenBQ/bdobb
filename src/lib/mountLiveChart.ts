@@ -23,6 +23,9 @@ async function addInPackage(addIn: ResolvedPluginWidget): Promise<{module: Array
   return {module: bundle.entry.slice(0), styles: bundle.styles};
 }
 
+/** The longest a tail bar waits to be sent where the window is given no display refresh. */
+export const PAINT_WAIT_MS = 100;
+
 /**
  * The add-in's `config` trait: the card's drawing options under its settings'
  * keys (volume pane, candle colours), then the card's own settings for the
@@ -36,8 +39,8 @@ function configOf(options: CandleChartOptions, config?: Record<string, unknown>)
  * The Live Chart in the native app draws in a sandboxed frame with the
  * installed kline add-in (charting-plugins, 2026-12-06), on FINOS Workspace
  * traits and events only, so FINOS Workspace and bdobb drive it the same way:
- * a replaced series is the `data` trait, and each frame's batch of tail bars
- * is a `stream` workspace event. bdobb keeps its own feed (the socket and the
+ * a replaced series is the `data` trait, and tail bars are `stream` workspace
+ * events (the first since a display refresh at once, the rest at the refresh). bdobb keeps its own feed (the socket and the
  * fold), so the add-in never asks the host for data. Browser mode has no
  * plugin host: it draws with KLineChart directly (klineChart.ts, the add-in's
  * chart; user ruling 2026-12-07), so both editions draw the same chart.
@@ -63,22 +66,39 @@ export async function mountLiveChart(el: HTMLElement, options: CandleChartOption
     }
     let ready = false;
     let sentConfig = JSON.stringify(configOf(options, config));
+    // Tail bars not yet sent. The first since the last display refresh are sent at once, and those that follow wait
+    // for the refresh as one batch: the add-in is in a frame of its own and draws at its next refresh, so a bar held
+    // here for this window's refresh first is drawn a refresh later than it need be. PAINT_WAIT_MS is the longest a
+    // bar waits where no refresh comes (a hidden window).
     let pending: UdfBar[] = [];
     let animation: number | undefined;
-    const cancelPaint = () => {
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+    const unschedule = () => {
       if (animation !== undefined) cancelAnimationFrame(animation);
+      clearTimeout(fallback);
       animation = undefined;
+      fallback = undefined;
+    };
+    const cancelPaint = () => {
+      unschedule();
       pending = [];
     };
-    function queueBar(bar: UdfBar) {
-      remember(bar);
-      if (pending.at(-1)?.time === bar.time) pending[pending.length-1] = bar;
-      else pending.push(bar);
-      animation ??= requestAnimationFrame(() => {
-        animation = undefined;
-        host.sendEvent({kind:"workspace-event", name:"stream", messages:[{op:"update", bars:pending}]});
-        pending = [];
-      });
+    function send() {
+      if (pending.length === 0) return;
+      host.sendEvent({kind:"workspace-event", name:"stream", messages:[{op:"update", bars:pending}]});
+      pending = [];
+    }
+    function queueBars(next: UdfBar[]) {
+      for (const bar of next) {
+        remember(bar);
+        if (pending.at(-1)?.time === bar.time) pending[pending.length-1] = bar;
+        else pending.push(bar);
+      }
+      if (fallback !== undefined) return;
+      send();
+      const refresh = () => { unschedule(); send(); };
+      animation = requestAnimationFrame(refresh);
+      fallback = setTimeout(refresh, PAINT_WAIT_MS);
     }
     const dispose = () => {
       cancelPaint();
@@ -109,9 +129,9 @@ export async function mountLiveChart(el: HTMLElement, options: CandleChartOption
               cancelPaint();
               bars = next.slice();
               host.pushTraits({data:{bars:paint.bars}});
-            } else for (const bar of paint.bars) queueBar(bar);
+            } else queueBars(paint.bars);
           },
-          updateBar: queueBar,
+          updateBar(bar) { queueBars([bar]); },
           applyTheme(theme) { host.setScheme(theme); host.pushTraits({theme:{mode:theme}}); },
           applyConfig(next) {
             const traits = configOf(options, next), text = JSON.stringify(traits);
