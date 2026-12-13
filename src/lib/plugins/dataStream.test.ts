@@ -57,35 +57,38 @@ describe("openStream (core:data:stream)", () => {
     expect(last().closed).toBe(true);
   });
 
-  test("messages are delivered as parsed JSON, one batch a display refresh or 200 messages", async () => {
+  test("the first message since a refresh is delivered at once; the rest wait for the refresh, 200 at most", async () => {
     const stream = open();
     await settle();
     last().onopen!();
-    for (let i = 0; i < 250; i++) last().onmessage!({ data: JSON.stringify({ i }) });
-    // The 200th message flushes at once; the rest wait for the next refresh, not for the 100 ms timer.
-    expect(batches.map((b) => b.length)).toEqual([200]);
-    expect(batches[0][0]).toEqual({ i: 0 });
+    last().onmessage!({ data: JSON.stringify({ i: 0 }) });
+    expect(batches).toEqual([[{ i: 0 }]]);
+    // The 200th waiting message is handed over at once; the rest wait for the next refresh, not for the 100 ms timer.
+    for (let i = 1; i <= 250; i++) last().onmessage!({ data: JSON.stringify({ i }) });
+    expect(batches.map((b) => b.length)).toEqual([1, 200]);
     await vi.advanceTimersByTimeAsync(17);
-    expect(batches.map((b) => b.length)).toEqual([200, 50]);
-    // Messages within one refresh are one batch, and nothing is delivered twice when the timer comes round.
+    expect(batches.map((b) => b.length)).toEqual([1, 200, 50]);
+    // After a refresh the next message goes at once again, those behind it as one batch, and nothing twice.
     for (let i = 0; i < 3; i++) last().onmessage!({ data: JSON.stringify({ i }) });
+    expect(batches.map((b) => b.length)).toEqual([1, 200, 50, 1]);
     await vi.advanceTimersByTimeAsync(17);
-    expect(batches.map((b) => b.length)).toEqual([200, 50, 3]);
+    expect(batches.map((b) => b.length)).toEqual([1, 200, 50, 1, 2]);
     await vi.advanceTimersByTimeAsync(200);
-    expect(batches).toHaveLength(3);
+    expect(batches).toHaveLength(5);
     stream.close();
   });
 
-  test("where no refresh comes (a hidden window) a message waits 100 ms at most", async () => {
+  test("where no refresh comes (a hidden window) a message behind the first waits 100 ms at most", async () => {
     const frames = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(() => 0); // never called back
     const stream = open();
     await settle();
     last().onopen!();
     last().onmessage!({ data: JSON.stringify({ ok: 1 }) });
+    last().onmessage!({ data: JSON.stringify({ ok: 2 }) });
     await vi.advanceTimersByTimeAsync(99);
-    expect(batches).toHaveLength(0);
-    await vi.advanceTimersByTimeAsync(1);
     expect(batches).toEqual([[{ ok: 1 }]]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(batches).toEqual([[{ ok: 1 }], [{ ok: 2 }]]);
     stream.close();
     frames.mockRestore();
   });
@@ -144,11 +147,13 @@ describe("openStream (core:data:stream)", () => {
     await settle();
     last().onopen!();
     last().onmessage!({ data: "{}" });
+    last().onmessage!({ data: JSON.stringify({ waiting: true }) });
     last().onclose!();
     stream.close();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(sockets).toHaveLength(1);
-    expect(batches).toEqual([]);
+    // The first went at once; the one waiting for the refresh is dropped.
+    expect(batches).toEqual([[{}]]);
     expect(states.at(-1)).toEqual(["closed", undefined]);
   });
 
