@@ -323,11 +323,12 @@ function declared(column: ColumnSpec, spec: TableSpec): TableColumn {
 export function tableColumns(rows: Row[], spec: TableSpec | undefined): TableColumn[] {
   if (!spec) return Object.keys(rows[0] ?? {}).map((field) => undeclared(field, undefined));
 
-  const fields = columnsOf(rows);
+  const fields = columnsOf(rows).filter(field => field !== spec.rowFormatField);
   const present = new Set(fields);
   const taken = new Set<string>();
   const out: TableColumn[] = [];
   for (const column of spec.columns) {
+    if (column.field === spec.rowFormatField) continue;
     if (taken.has(column.field)) continue;
     // A rangeBar column is presentation-only: its content comes from other
     // keys of the row (lowKey/highKey/valueKey), so no row carries its own

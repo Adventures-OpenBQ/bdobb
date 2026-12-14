@@ -157,3 +157,36 @@ it('preserves the first cached match when a row ID occurs in overlapping deliver
   expect(screen.getByText('First delivery')).toBeInTheDocument();
   expect(screen.queryByText('Later delivery')).not.toBeInTheDocument();
 });
+
+it('row precision inherits the declared formatter and disabled abbreviation', () => {
+ const execution: ExecutionTableView={columns:[
+  {field:'rate',header:'Rate',format:{formatterFn:'normalizedPercent'},renderFn:[],colorRules:[],hiddenByDefault:false},
+  {field:'amount',header:'Amount',format:{abbreviate:false},renderFn:[],colorRules:[],hiddenByDefault:false},
+ ],count:1,rowIds:['r'],slot:()=>({rowId:'r',groupPath:[],offset:0}),requestRange:()=>{},toggle:()=>{},totals:{},rowFormats:new Map([['r',{rate:{decimalPlaces:3},amount:{decimalPlaces:2}}]])};
+ render(<TableRenderer data={[{rate:0.123456,amount:1234.5}]} execution={execution}/>);
+ expect(screen.getByText('12.346 %')).toBeInTheDocument();
+ expect(screen.getByText('1,234.5')).toBeInTheDocument();
+});
+
+it('renders captured JPY cross rates at their declared row precision', async () => {
+ const {default:fixture}=await import('../../test/fixtures/libre/fx-cross-rates.json');
+ const {rowFormats}=await import('../../lib/rowFormats');
+ const row=fixture.rows.find(row=>row.ccy==='JPY')!;
+ const execution:ExecutionTableView={columns:['GBP','USD'].map(field=>({field,header:field,cellDataType:'number',renderFn:[],colorRules:[],hiddenByDefault:false})),count:1,rowIds:['jpy'],slot:()=>({rowId:'jpy',groupPath:[],offset:0}),requestRange:()=>{},toggle:()=>{},totals:{},rowFormats:new Map([['jpy',rowFormats([row],'_fmt')[0]]])};
+ const {container}=render(<TableRenderer data={[row]} execution={execution}/>);
+ expect(container.querySelector('tbody [data-field="GBP"]')).toHaveTextContent('0.004796');
+ expect(container.querySelector('tbody [data-field="USD"]')).toHaveTextContent('0.006196');
+ expect(container.querySelector('[data-field="_fmt"]')).toBeNull();
+});
+
+it('keeps captured FX precision in the in-thread sorted table fallback', async () => {
+ const {default:fixture}=await import('../../test/fixtures/libre/fx-cross-rates.json');
+ const {normalizeWidgets}=await import('../../lib/widgetsJson');
+ const raw=structuredClone(fixture.widget);Object.assign(raw.data.table,{rowFormatField:'_fmt'});
+ const spec=normalizeWidgets({x_fx_matrix:raw},'fx-fallback').widgets[0].table;
+ const {container}=render(<TableRenderer data={fixture.rows} spec={spec} state={{sorting:[{id:'ccy',desc:false}]}}/>);
+ const jpy=[...container.querySelectorAll('tbody tr')].find(row=>row.querySelector('[data-field="ccy"]')?.textContent==='JPY')!;
+ expect(jpy.querySelector('[data-field="GBP"]')).toHaveTextContent('0.004796');
+ expect(jpy.querySelector('[data-field="USD"]')).toHaveTextContent('0.006196');
+ expect(container.querySelector('[data-field="_fmt"]')).toBeNull();
+});
