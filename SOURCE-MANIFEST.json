@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "48247b6dd38d8a3734b7f0975200e78bc25f72d0",
-  "sourceId": "f8dea622f6e347979d0a59a25a1c9067571be6e4b755eaebda6b385d5a0e7f98",
+  "baseCommit": "3a69245eeea96cb510597a3e2e66e4fcb54cd4f5",
+  "sourceId": "cca13b9cbdb775c2ea9a813b46258a39c8d8dd9acc407c8be16bfd7eea3b1255",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26166,7 +26166,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "efd7015b976224c714d348c047019906ea3956a023cf60a89436c7063341e327"
+      "sha256": "f4094ec99d0822fdd5bb859b86e951254e5f464cf859b67bb21cd6170bf3681f"
     },
     {
       "path": "source_bundle.py",
@@ -28678,8 +28678,8 @@
       "path": "src/components/renderers/table-model/FormulaPanel.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 24424,
-      "sha256": "294a0d497d65104a80dbb06cc72ad2a08a2e0c9d8590800b8d499595410cbe26"
+      "size": 24879,
+      "sha256": "b064d6bcfbb869c07c062fb15a7110a99a941638500a592a0a3212e4549679e9"
     },
     {
       "path": "src/components/renderers/table-model/FormulaPanel.tsx",
