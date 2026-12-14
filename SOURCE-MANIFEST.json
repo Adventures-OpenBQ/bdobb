@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "4bdee3d62615bf261e1fad166a6baf0fdd7fbb7c",
-  "sourceId": "6edca919724a939450b5ae3b2f7d31df54ae6bdfefa0535a425c65aa626f995a",
+  "baseCommit": "e8bc0a08f3e1ad8fb30bda75e9b28850aac0a104",
+  "sourceId": "def6ccc806015803bbefd26cddaee89e6c528e131ce987155a20719e4a9437ba",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -21829,6 +21829,13 @@
       "sha256": "62075468e5050e19bbd3790290978ab2bc27c29ed1c5233f4cea655d2aa6628d"
     },
     {
+      "path": "docs/row-format-metadata.md",
+      "type": "file",
+      "mode": 420,
+      "size": 1538,
+      "sha256": "05e8538e044fa0678342cf7e752ed444f8e6cf16d1927905f59f75e48ac19ce6"
+    },
+    {
       "path": "docs/settings-widgets.md",
       "type": "file",
       "mode": 420,
@@ -26222,7 +26229,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "670bcb66edc88322f9e1e8b922da1f8c5dfb9f143812b7bbbb659d3dd2cd78ea"
+      "sha256": "fd541576bedf21581a5e332a36862c2272ce8dd07bb752e748900bf93761df59"
     },
     {
       "path": "source_bundle.py",
@@ -28412,8 +28419,8 @@
       "path": "src/components/renderers/TableRenderer.execution.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 12431,
-      "sha256": "454be6a1ad48a6bb00dd2d87022fc9f2c566c0993329380ef0da620165d1802b"
+      "size": 15057,
+      "sha256": "21785c94a98549caa7e74a050fff8d6a5f8c3e9452fc023d2cfee522800291de"
     },
     {
       "path": "src/components/renderers/TableRenderer.frame.test.tsx",
@@ -28440,8 +28447,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 89498,
-      "sha256": "27d156f2731e3ca800e25958cb89772b62e940b4a553d5936ab52d8bd10a04d9"
+      "size": 89957,
+      "sha256": "2ebaf31bae5ed8976a1b082376a4e9c82d033a7b8064dd9722e814cfd68359a4"
     },
     {
       "path": "src/components/renderers/TemporalExplorerRenderer.test.tsx",
@@ -33505,6 +33512,20 @@
       "sha256": "dc7aedbafd2d282b83d8eaf5940d157e9bd5e4e79366befae2820a5795b07c3a"
     },
     {
+      "path": "src/lib/rowFormats.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 2110,
+      "sha256": "8d2a44fba5637cadb6b4323aecef63e320402de1668b5fd1c3459c0a96d100d1"
+    },
+    {
+      "path": "src/lib/rowFormats.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1836,
+      "sha256": "12507d322f3fadbf74d51fea8926da03146ad3fafea72e3169a0aed8f92a27e2"
+    },
+    {
       "path": "src/lib/rowTemplate.test.ts",
       "type": "file",
       "mode": 420,
@@ -34516,8 +34537,8 @@
       "path": "src/lib/tableColumns.ts",
       "type": "file",
       "mode": 420,
-      "size": 20867,
-      "sha256": "60bebf6631f51db74f81f8fbf48723b83728f489d778bb1e0ef54963788c3b21"
+      "size": 20970,
+      "sha256": "05461b7778397424d95db19d6ee34e36940d81ff1b440c1302eec44dd4d1e258"
     },
     {
       "path": "src/lib/tableExecution/activeRuntimeKeys.test.ts",
@@ -35874,8 +35895,8 @@
       "path": "src/lib/types.ts",
       "type": "file",
       "mode": 420,
-      "size": 39303,
-      "sha256": "ee8f86255d03bf897a138587ed1c2f28ec38bb219409aec88212c30b89849eef"
+      "size": 39418,
+      "sha256": "85f4c655307cdd83c4a41a49d86318d5d731fc46e25e19ccd2e5994023f802ab"
     },
     {
       "path": "src/lib/udf.test.ts",
@@ -36840,8 +36861,8 @@
       "path": "src/lib/widgetsJson.ts",
       "type": "file",
       "mode": 420,
-      "size": 33088,
-      "sha256": "e7603bd4a15a57c8cf355ce73bac90a5ca2f221dd0793cd67620b8173382e750"
+      "size": 33258,
+      "sha256": "a35eb71cd8d9082461885884031b39fc3f0b677151f0b3528f5e13bcca09832b"
     },
     {
       "path": "src/lib/windowTheme.test.ts",
@@ -37390,6 +37411,13 @@
       "sha256": "81712911b184c5df96fd58d9bc0ac8f2be5992e5558c8d19e5090577d9dedbc2"
     },
     {
+      "path": "src/stores/tableExecutionStore.rowFormats.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 4156,
+      "sha256": "00f0074ea470d62626209727ba594e1f841a830c1455d737b85167195f6cc63d"
+    },
+    {
       "path": "src/stores/tableExecutionStore.runOwnership.test.ts",
       "type": "file",
       "mode": 420,
@@ -37435,8 +37463,8 @@
       "path": "src/stores/tableExecutionStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 74433,
-      "sha256": "3d7b985a6e4f69b5dc77c10ed0bd798e48b2931a8674ad5bb16bbe95eb79e8e4"
+      "size": 74805,
+      "sha256": "fe404ae73b6fac1b1a51816abdf304583885d52ab0fd0b393a4937a571fe7e76"
     },
     {
       "path": "src/stores/transientLifecycle.test.ts",
@@ -37570,6 +37598,13 @@
       "mode": 420,
       "size": 6498,
       "sha256": "7ef9623c512fde5a2e211b8176d0d2909c88c9172c234f77ed1c7e05b44d3318"
+    },
+    {
+      "path": "src/test/fixtures/libre/fx-cross-rates.json",
+      "type": "file",
+      "mode": 420,
+      "size": 5728,
+      "sha256": "f5c446c806f3b624115dc89cf09f96471adca3fa63eb260537224a51004c109b"
     },
     {
       "path": "src/test/fixtures/liveDailyPrices.ts",
