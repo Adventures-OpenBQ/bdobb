@@ -662,6 +662,8 @@ export type PinEdge = "top" | "bottom";
 export const PIN_EDGES: readonly PinEdge[] = ["top", "bottom"];
 
 export type DashboardCard = {
+  /** Explicit source chart selection, independent of parameter acquisition. */
+  rowChart?: import("./rowChart").RowChartSpec;
   /** Private source reference only. Bytes and connection credentials never enter the card. */
   managedSource?: ManagedSourceReference;
   linkedSource?: LinkedSource;
