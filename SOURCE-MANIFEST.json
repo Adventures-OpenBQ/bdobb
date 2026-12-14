@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "5ce2145fe46375a9218ec104e64b17722cd61661",
-  "sourceId": "a8b48af8ffcd953234c175c230577102efd0f916497859f1934d537f57eafef5",
+  "baseCommit": "4bdee3d62615bf261e1fad166a6baf0fdd7fbb7c",
+  "sourceId": "6edca919724a939450b5ae3b2f7d31df54ae6bdfefa0535a425c65aa626f995a",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24016,8 +24016,8 @@
       "path": "libre-bdobb/Dockerfile",
       "type": "file",
       "mode": 420,
-      "size": 4817,
-      "sha256": "ca6b7841ee8e24eff5a68eb4146a8ce2cf093630c76e5cf0f01cf633b7e4a7d3"
+      "size": 4879,
+      "sha256": "13c0852b13e923f5c9ac54ee100da4ffbcf9e16e0998c4c8738f5abbab74a437"
     },
     {
       "path": "libre-bdobb/NOTICE",
@@ -24198,15 +24198,15 @@
       "path": "libre-bdobb/guard/test_watchlist.py",
       "type": "file",
       "mode": 420,
-      "size": 1951,
-      "sha256": "3fbe6391e0646550d57936ad0f1c55ecd97cca91ac7fa74834e798a928f56264"
+      "size": 2993,
+      "sha256": "38ae322fe3446ec989b5d51c3ffc9e1e11e238f3584fcdfa3238423fb973cfb1"
     },
     {
       "path": "libre-bdobb/guard/watchlist.py",
       "type": "file",
       "mode": 420,
-      "size": 1551,
-      "sha256": "04097eecb63e653cc7b9a71eac7f52f9ebdba7c7133dae1b8bc0e501fc4f5bab"
+      "size": 2256,
+      "sha256": "9cd65b04d6f5d2757a0655a11ce797da89884790189103b4dbd6248cde489f5b"
     },
     {
       "path": "libre-bdobb/remove_tornado_test_key.py",
@@ -24669,6 +24669,62 @@
       "mode": 420,
       "size": 407,
       "sha256": "f739b33a32428399dfd3a89d225b2bf9f8e834f40c7eb696b955826d0007ea75"
+    },
+    {
+      "path": "libre-bdobb/repairs/treasury-auction-dates/NOTICE",
+      "type": "file",
+      "mode": 420,
+      "size": 840,
+      "sha256": "88fef4d5bb8bba45d712e9a710104daebbde588515fe104c4dfaf602ecaf9258"
+    },
+    {
+      "path": "libre-bdobb/repairs/treasury-auction-dates/files/treasury_auctions.py",
+      "type": "file",
+      "mode": 420,
+      "size": 11694,
+      "sha256": "9362234d29a5ab9df3fa992e1537e1cea9ae7a928c9958304cafb3072e90c353"
+    },
+    {
+      "path": "libre-bdobb/repairs/treasury-auction-dates/install.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1151,
+      "sha256": "299b50fbdec12a0096ddc01683718393abb67b4908af035f4eed6ac356ffae27"
+    },
+    {
+      "path": "libre-bdobb/repairs/treasury-auction-dates/licenses/Apache-2.0.txt",
+      "type": "file",
+      "mode": 420,
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "libre-bdobb/repairs/treasury-auction-dates/manifest.json",
+      "type": "file",
+      "mode": 420,
+      "size": 314,
+      "sha256": "9feca8c0fb0c4755d80a9805a5590d362e031a77f404b29d837079c94d12b6e2"
+    },
+    {
+      "path": "libre-bdobb/repairs/treasury-auction-dates/test_dates.py",
+      "type": "file",
+      "mode": 420,
+      "size": 2572,
+      "sha256": "9ecb9f4ae4e6fe196173303b68a6f5a4fb27476e421cf7fd0b0e904ff33ec393"
+    },
+    {
+      "path": "libre-bdobb/repairs/treasury-auction-dates/test_install.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1815,
+      "sha256": "60401fbce03f48bf77271dae729086c73897967a57597e3e1801e7bfc06222ea"
+    },
+    {
+      "path": "libre-bdobb/repairs/treasury-auction-dates/tests/original.py",
+      "type": "file",
+      "mode": 420,
+      "size": 10200,
+      "sha256": "ae8f40b17d052de45bd9f22feb4124027b6ac1de6b43628f04a4517e696ec546"
     },
     {
       "path": "libre-bdobb/repairs/usda-current/install.py",
@@ -26166,7 +26222,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "16e8d26f0bc0465e6c378fb8f656c2b8de2ef6629acd46af275304795140cc67"
+      "sha256": "670bcb66edc88322f9e1e8b922da1f8c5dfb9f143812b7bbbb659d3dd2cd78ea"
     },
     {
       "path": "source_bundle.py",
