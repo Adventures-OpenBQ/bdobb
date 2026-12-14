@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useResolvedFilters, useFilteredRows } from '../../hooks/useTableFilters';
 import { rowFormats as decodeRowFormats } from '../../lib/rowFormats';
 import { ErrorCell } from './table-model/ErrorCell';
 import { TotalRows } from './table-model/TotalRows';
@@ -63,7 +64,7 @@ import { PivotPanel, PivotStrip } from "./PivotPanel";
 import { RawJsonView } from "./RawJsonView";
 import { FilterControl, filterFnFor, filterKindFor, type DateBounds } from "./TableFilterRow";
 import type { ResolveContext } from "../../lib/dateExpressions";
-import { filterDateContext, resolveDateFilters } from "../../lib/dateFilters";
+import { filterDateContext } from "../../lib/dateFilters";
 import { tableCellValue, tableDateDay } from "../../lib/tableFiltering";
 
 // Keep layout input separate from its measured output: fractional transforms
@@ -122,10 +123,6 @@ const DEFAULT_DATE_CONTEXT = filterDateContext();
  * to its day now. Keyed on `rows` too, so every refresh -- a new payload --
  * resolves again and a "T-1bd" bound moves with the calendar.
  */
-function useResolvedFilters(columnFilters: ColumnFiltersState, rows: unknown, ctx: ResolveContext | undefined): ColumnFiltersState {
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- rows is the refresh signal
-  return useMemo(() => resolveDateFilters(columnFilters, ctx ?? DEFAULT_DATE_CONTEXT), [columnFilters, rows, ctx]);
-}
 
 /** Verbatim from the spec: "column widths are debounced 300 ms". */
 const WIDTH_SAVE_MS = 300;
@@ -553,32 +550,6 @@ function useKnownSorting(all: SortingState, known: { has(id: string): boolean } 
  * there is no plain function to call instead. With no filters set table-core
  * returns the core model untouched, so this costs nothing until it is needed.
  */
-function useFilteredRows(
-  rows: Row[],
-  columns: TableColumn[],
-  kinds: ReadonlyMap<string, FieldKind>,
-  columnFilters: ColumnFiltersState,
-): Row[] {
-  const defs = useMemo<ColumnDef<Row>[]>(
-    () =>
-      columns.map((column) => ({
-        id: column.field,
-        accessorFn: accessorFor(column),
-        filterFn: filterFnFor(kinds.get(column.field) ?? "none"),
-        enableColumnFilter: kinds.get(column.field) !== "none",
-      })),
-    [columns, kinds],
-  );
-  const table = useReactTable({
-    data: rows,
-    columns: defs,
-    state: { columnFilters },
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-  });
-  const model = table.getFilteredRowModel().rows;
-  return useMemo(() => model.map((r) => r.original), [model]);
-}
 
 /**
  * Owns the table state and picks the path. useTableState lives HERE, not in

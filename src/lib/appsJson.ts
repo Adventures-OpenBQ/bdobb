@@ -14,6 +14,7 @@ import type { V3AppExtension, V3CardExtension, ExtensionIssue, ExtensionResult }
 import { IMPORT_MAX_BYTES, importRefusal } from "./importLimits";
 import { parseExchange } from "./calendar";
 import { isRecord } from "./isRecord";
+import { parseRowChart, type RowChartSpec } from "./rowChart";
 import { paramGroupType } from "./paramGroups";
 import { parseFyEndMonth } from "./periods";
 import { parsePresets } from "./presets";
@@ -33,7 +34,7 @@ import { renamedWidgetId } from "./widgetIdRenames";
  */
 export const UNRESOLVED_BACKEND_ID = "unresolved";
 
-export type AppChartView = { enabled: boolean; chartType: string };
+export type AppChartView = { enabled: boolean; chartType: string; bdobbRecipe?: RowChartSpec };
 
 export type AppLayoutItem = {
   /** The widget id. apps.json identifies a card by the widget it shows. */
@@ -470,7 +471,7 @@ export function exportApp(dashboard: Dashboard): App {
     };
   }
 
-  return {
+  const app: App = {
     name: dashboard.name,
     description: "",
     img: "",
@@ -491,6 +492,7 @@ export function exportApp(dashboard: Dashboard): App {
     ...(dashboard.presets && dashboard.presets.length > 0 ? { presets: dashboard.presets.map((p) => ({ name: p.name, expr: p.expr })) } : {}),
     ...(dashboard.exchange ? { exchange: dashboard.exchange } : {}),
   };
+  return projectRowCharts(app, dashboard);
 }
 
 /** A portable projection with per-instance overlays, never local card IDs. */
@@ -498,7 +500,33 @@ export function exportCompatibleApp(dashboard: Dashboard): ExtensionResult<App> 
   const baseExport = (base: Dashboard) => needsV4(base) ? exportV4(base, exportCompatibleV3) : exportCompatibleV3(base);
   const v5Export = (base: Dashboard) => needsV5(base) ? exportV5(base, baseExport) : baseExport(base);
   // v8 wraps whatever the older profiles wrote; they never see a v8 field (R1).
-  return exportTemporalApp(dashboard, base => needsV8(base) ? exportV8(base, v5Export) : v5Export(base));
+  try {
+    // These hints already have a standard-layout projection. Do not relax any legacy codec.
+    const projected = { ...dashboard, tabs: dashboard.tabs.map(tab => ({ ...tab, cards: tab.cards.map(card => {
+      if (card.rowChart === undefined) return card;
+      if (!parseRowChart(card.rowChart)) extensionError("$.tabs", "Invalid saved chart selection.");
+      const plain = { ...card }; delete plain.rowChart; return plain;
+    }) })) };
+    const result = exportTemporalApp(projected, base => needsV8(base) ? exportV8(base, v5Export) : v5Export(base));
+    return result.ok ? { ok: true, value: projectRowCharts(result.value, dashboard) } : result;
+  } catch (err) {
+    if (err instanceof AppExtensionError) return { ok: false, issue: err.issue };
+    throw err;
+  }
+}
+
+/** Match instances, not widget IDs: one widget can appear with different selections. */
+function projectRowCharts(app: App, dashboard: Dashboard): App {
+  for (const tab of dashboard.tabs) for (const [index, card] of tab.cards.entries()) {
+    if (card.rowChart === undefined) continue;
+    const recipe = parseRowChart(card.rowChart);
+    if (!recipe) extensionError("$.tabs", "Invalid saved chart selection.");
+    const item = Object.hasOwn(app.tabs, tab.id) ? app.tabs[tab.id].layout[index] : undefined;
+    if (!item || item.i !== card.widgetId) extensionError("$.tabs", "Missing chart layout instance.");
+    item.state ??= { params: { ...card.params }, chartView: { enabled: card.view === "chart", chartType: "line" } };
+    item.state.chartView = { ...item.state.chartView, chartType: recipe.type === "bar" ? "column" : recipe.type, bdobbRecipe: recipe };
+  }
+  return app;
 }
 
 /**
@@ -630,6 +658,8 @@ function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
         const itemPath = `${path}.tabs.${key}.layout[${i}]`;
         if (!isRecord(item)) { if (ext) extensionError(itemPath, "Invalid layout item."); continue; }
         const state = isRecord(item.state) ? item.state : {};
+        if (isRecord(state.chartView) && Object.hasOwn(state.chartView, "bdobbRecipe") && !parseRowChart(state.chartView.bdobbRecipe))
+          extensionError(`${itemPath}.state.chartView.bdobbRecipe`, "Invalid or unsupported saved chart selection.");
         const cardExt = unwrapExtension(decodeV3CardExtension(bdobbNamespace(state, itemPath), `${itemPath}.state.extensions.bdobb`));
         if (cardExt?.view) {
           const chart = isRecord(state.chartView) && state.chartView.enabled === true;
@@ -728,6 +758,11 @@ function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
           },
         };
         // Workspace's own field is authoritative when both are set.
+        if (chartView && Object.hasOwn(chartView, "bdobbRecipe")) {
+          const recipe = parseRowChart(chartView.bdobbRecipe);
+          if (!recipe) extensionError("$.state.chartView.bdobbRecipe", "Invalid or unsupported saved chart selection.");
+          card.rowChart = recipe;
+        }
         if (chartView?.enabled === true) card.view = "chart";
         else if (state?.transpose === true) card.view = "transposed";
 

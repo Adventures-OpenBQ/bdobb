@@ -533,3 +533,38 @@ it('reports the current mounted tick failure as a chart-local draw error', async
   await act(async () => currentError?.(new Error('detached zoom failed')));
   expect(logError.mock.calls).toEqual([['chart render failed: current zoom failed']]);
 });
+
+const libreCurve={schemaVersion:1 as const,kind:'libre-quick-chart' as const,x:'expiration',ys:['price'],type:'line' as const};
+it('plots the saved expiration and only its selected price series',()=>{
+ const data=[{date:'2026-12-11',expiration:'2026-12',price:23.2551,open_interest:100},{date:'2026-12-11',expiration:'2027-01',price:22.6516,open_interest:200}];
+ render(<ChartRenderer data={data} rowChart={libreCurve}/>);
+ const figure=renderPlot.mock.calls.at(-1)![1] as {data:Array<{x:unknown[];y:unknown[];type:string;mode:string}>};
+ expect(figure.data).toHaveLength(1);expect(figure.data[0]).toMatchObject({type:'scatter',mode:'lines',x:['2026-12','2027-01'],y:[23.2551,22.6516]});
+});
+it('retains numeric tenor spacing and sorts the selected curve by tenor',()=>{
+ const rowChart={...libreCurve,x:'tenor_years',ys:['rate']};
+ render(<ChartRenderer data={[{date:'2026-12-11',tenor_years:30.019178,rate:3},{date:'2026-12-11',tenor_years:0.019178,rate:4}]} columns={[{field:'tenor_years',cellDataType:'number'},{field:'rate',cellDataType:'number'}]} rowChart={rowChart}/>);
+ const figure=renderPlot.mock.calls.at(-1)![1] as {data:Array<{x:unknown[];y:unknown[]}>;layout:{xaxis:{type:string}}};
+ expect(figure.data).toHaveLength(1);expect(figure.data[0].x).toEqual([0.019178,30.019178]);expect(figure.data[0].y).toEqual([4,3]);expect(figure.layout.xaxis.type).toBe('linear');
+});
+it('plots a declared fractional percentage in percentage units without changing acquisition',()=>{
+ const data=[{date:'2026-12-08',ratio:0.234}];
+ render(<ChartRenderer data={data} columns={[{field:'date',cellDataType:'date'},{field:'ratio',cellDataType:'number',formatterFn:'normalizedPercent'}]} rowChart={{...libreCurve,x:'date',ys:['ratio']}}/>);
+ const figure=renderPlot.mock.calls.at(-1)![1] as {data:Array<{y:number[]}>;layout:{yaxis:{ticksuffix:string}}};
+ expect(figure.data[0].y[0]).toBeCloseTo(23.4,10);expect(figure.layout.yaxis.ticksuffix).toBe('%');expect(data[0].ratio).toBe(0.234);
+});
+
+it('applies saved table filters and the existing relative-date grammar to an explicit chart',()=>{
+ const data=[{date:'2026-01-05',price:1},{date:'2026-01-06',price:2},{date:'2026-01-07',price:3}];
+ const tableFilters=[{id:'date',value:{from:'T-1bd',to:'T'}}];
+ const {rerender}=render(<ChartRenderer data={data} rowChart={{...libreCurve,x:'date'}} columns={[{field:'date',cellDataType:'date'},{field:'price',cellDataType:'number'}]} tableFilters={tableFilters} dateContext={{exchange:'XNYS',now:new Date('2026-01-07T17:00:00Z'),zone:'America/New_York'}}/>);
+ expect((renderPlot.mock.calls.at(-1)![1] as {data:Array<{y:number[]}>}).data[0].y).toEqual([2,3]);
+ rerender(<ChartRenderer data={data} rowChart={{...libreCurve,x:'date'}} columns={[{field:'date',cellDataType:'date'},{field:'price',cellDataType:'number'}]} tableFilters={tableFilters} dateContext={{exchange:'XNYS',now:new Date('2026-01-06T17:00:00Z'),zone:'America/New_York'}}/>);
+ expect((renderPlot.mock.calls.at(-1)![1] as {data:Array<{y:number[]}>}).data[0].y).toEqual([1,2]);
+ expect(tableFilters[0].value.from).toBe('T-1bd');expect(data).toHaveLength(3);
+});
+it('never applies row filters to a foreign Plotly figure',()=>{
+ const data={data:[{type:'scatter',x:[1],y:[2]}],layout:{title:'Foreign'}};
+ render(<ChartRenderer data={data} rowChart={{...libreCurve,x:'date'}} tableFilters={[{id:'date',value:{from:'2099-01-01'}}]}/>);
+ expect(renderPlot.mock.calls.at(-1)![1]).toEqual(data);
+});

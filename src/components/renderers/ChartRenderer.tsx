@@ -2,8 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ColumnFiltersState } from '@tanstack/react-table';
+import type { ResolveContext } from '../../lib/dateExpressions';
+import { useResolvedFilters, useFilteredRows } from '../../hooks/useTableFilters';
+import { tableColumns } from '../../lib/tableColumns';
+import { filterKindFor } from '../../lib/tableFiltering';
 import { isPlotlyFigure, rowFigure, rowsOf, type PlotlyFigure } from "../../lib/chartShapes";
 import type { ColumnSpec } from "../../lib/types";
+import { rowRecipeFigure, type RowChartSpec } from "../../lib/rowChart";
 import { logError } from "../../lib/logger";
 import { followSunburstLevel, followTreemapLevel, followPlotYAxisTicks, followPlotZoom, purgePlot, REGISTERED_TRACE_TYPES,
   renderPlot, resizePlot, restorePlotZoom, type AxisTickFormatter, type PlotZoomRanges } from "../../lib/plotly";
@@ -21,11 +27,13 @@ function figureFor(
   theme: "dark" | "light",
   columns?: ColumnSpec[],
   chartType?: string,
+  libreFinra?: boolean,
+  rowChart?: RowChartSpec,
 ): PlotlyFigure | null {
   if (isPlotlyFigure(data)) return data;
   const rows = rowsOf(data);
   if (rows === null) return null;
-  return rowFigure(rows, columns, chartType, theme);
+  return rowChart ? rowRecipeFigure(rows, columns, rowChart, theme) : rowFigure(rows, columns, chartType, theme);
 }
 
 // Plotly's own default when a trace omits `type` is "scatter" — which is
@@ -110,27 +118,8 @@ function inspectPlotTaps(plot: HTMLDivElement, kind: 'sankey' | 'annotation' | '
  * theme flip; a new value (new params) resets the view. Absent, the chart
  * keeps one revision for as long as it is mounted.
  */
-export function ChartRenderer({
-  data,
-  uirevision = "chart",
-  columns,
-  chartType,
-  scrollHeight,
-  touchScroll = false,
-  inspectSankeyOnTouch = false,
-  inspectAnnotationsOnTouch = false,
-  onPlotWidthChange,
-  onViewportWidthChange,
-  minPlotWidth,
-  onDrawingSurfaceChange,
-  retainedSurface,
-  formatYAxisTicks,
-  formatSecondYAxisTicks,
-  preserveCartesianZoom,
-  meshCamera,
-  onSunburstLevelChange,
-  onTreemapLevelChange,
-}: {
+
+export type ChartRendererProps = {
   data: unknown;
   uirevision?: string;
   scrollHeight?: number;
@@ -157,13 +146,56 @@ export function ChartRenderer({
   columns?: ColumnSpec[];
   /** The widget's chartView.chartType. */
   chartType?: string;
-}) {
+  /** An explicit saved source recipe; foreign figures and unmarked rows keep their existing paths. */
+  rowChart?: RowChartSpec;
+  tableFilters?: ColumnFiltersState;
+  dateContext?: ResolveContext;
+};
+const NO_FILTERS: ColumnFiltersState = [];
+export function ChartRenderer(props: ChartRendererProps) {
+  // Foreign figures retain their provider-owned layout and data. Ordinary row
+  // charts keep the legacy path; only an explicit source recipe opts in.
+  return props.rowChart && !isPlotlyFigure(props.data)
+    ? <FilteredRecipeChart {...props}/>
+    : <ChartCanvas {...props}/>;
+}
+function FilteredRecipeChart(props: ChartRendererProps) {
+  const rows = useMemo(() => rowsOf(props.data) ?? [], [props.data]);
+  const columns = useMemo(() => tableColumns(rows, { columns: props.columns ?? [] }), [rows, props.columns]);
+  const kinds = useMemo(() => new Map(columns.map(column => [column.field, filterKindFor(column, rows)])), [columns, rows]);
+  const filters = useResolvedFilters(props.tableFilters ?? NO_FILTERS, rows, props.dateContext);
+  const filtered = useFilteredRows(rows, columns, kinds, filters);
+  return <ChartCanvas {...props} data={filtered}/>;
+}
+
+function ChartCanvas({
+  data,
+  uirevision = "chart",
+  columns,
+  chartType,
+  rowChart,
+  scrollHeight,
+  touchScroll = false,
+  inspectSankeyOnTouch = false,
+  inspectAnnotationsOnTouch = false,
+  onPlotWidthChange,
+  onViewportWidthChange,
+  minPlotWidth,
+  onDrawingSurfaceChange,
+  retainedSurface,
+  formatYAxisTicks,
+  formatSecondYAxisTicks,
+  preserveCartesianZoom,
+  meshCamera,
+  onSunburstLevelChange,
+  onTreemapLevelChange,
+}: ChartRendererProps) {
   const node = useRef<HTMLDivElement | null>(null);
   const localCamera = useRef<MeshCameraMemory["current"]>(null);
   const resolvedTheme = useResolvedTheme();
   const figure = useMemo(
-    () => figureFor(data, resolvedTheme, columns, chartType),
-    [data, resolvedTheme, columns, chartType],
+    () => figureFor(data, resolvedTheme, columns, chartType, rowChart),
+    [data, resolvedTheme, columns, chartType, rowChart],
   );
   const unregisteredType = useMemo(
     () => (figure ? unregisteredTraceType(figure) : null),
