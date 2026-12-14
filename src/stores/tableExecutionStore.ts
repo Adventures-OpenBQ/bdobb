@@ -18,6 +18,7 @@ import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financia
 import { datasetFromRows, parseTableSnapshot } from "../lib/localTableData";
 import { copyStatementSourceRow } from "../lib/statementFiscal";
 import { tableColumns, tableRows } from "../lib/tableColumns";
+import { rowFormats } from '../lib/rowFormats';
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
 import { isLinkedMetricCard, LOCAL_TABLE_ID } from '../lib/builtins';
 import { readLocalFile } from '../lib/localFiles';
@@ -172,7 +173,11 @@ function backendTableSource(card: DashboardCard, entry: BackendRows): SourceAdap
     const rows = (tableRows(parsed.data, spec) ?? []).map(copyStatementSourceRow);
     // The provider's aggregation hint rides as column metadata, so a linked table's input keeps it for Rita's describe_table (V9-P2).
     const columns = spec ? tableColumns(rows, spec).map(c => ({ id: c.field, label: c.header, ...(c.cellDataType ? { dtype: c.cellDataType } : {}), ...(c.format ? { format: c.format } : {}), ...(c.hint ? { metadata: { aggregationHint: c.hint } } : {}) })) : [];
-    return { kind: 'dataset', dataset: datasetFromRows(rows, card.id, 0, 'backend', undefined, columns, parsed.snapshot, entry.acquisition) };
+    const formats = spec?.rowFormatField ? rowFormats(rows, spec.rowFormatField) : undefined;
+    const dataset = datasetFromRows(rows, card.id, 0, 'backend', formats, columns, parsed.snapshot, entry.acquisition);
+    // Preserve acquired values and row identities; metadata is not an analytical data column.
+    if (spec?.rowFormatField) dataset.columns = dataset.columns.filter(column => column.id !== spec.rowFormatField);
+    return { kind: 'dataset', dataset };
   } };
 }
 /** Only this store owns acquisition and activation; UI caches consume exact active revisions. */

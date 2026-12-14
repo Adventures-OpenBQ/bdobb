@@ -259,6 +259,8 @@ export type ColumnSpec = {
 export type TableSpec = {
   pivot?: PivotConfig;
   columns: ColumnSpec[];
+  /** Explicit row field containing declarative per-cell formats, not a data column. */
+  rowFormatField?: string;
   /** The default applied to any column that names no formatterFn of its own. */
   formatterFn?: ColumnFormatterFn;
 };

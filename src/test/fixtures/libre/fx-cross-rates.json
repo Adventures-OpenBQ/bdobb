@@ -1,0 +1,217 @@
+{
+  "sourceBodySHA256": "60ea993aafaba2c7f50956c62623362aac774a42e0419ade37f14f2653ba65ab",
+  "widget": {
+    "name": "Currency Cross Rates",
+    "description": "Cross rates of the major currencies (like Bloomberg FXC): each row is one unit of that currency priced in the column currency, with its change against the dollar today and this year.",
+    "category": "Markets",
+    "subCategory": "Boards",
+    "type": "table",
+    "widgetId": "x_fx_matrix",
+    "params": [],
+    "endpoint": "/x/fx_matrix",
+    "runButton": false,
+    "gridData": {
+      "w": 24,
+      "h": 12
+    },
+    "source": [
+      "Yahoo Finance"
+    ],
+    "data": {
+      "dataKey": "results",
+      "table": {
+        "showAll": true,
+        "columnsDefs": [
+          {
+            "field": "ccy",
+            "headerName": "1 unit of",
+            "cellDataType": "text",
+            "headerTooltip": "1 unit of",
+            "formatterFn": null,
+            "pinned": "left"
+          },
+          {
+            "field": "USD",
+            "headerName": "USD",
+            "cellDataType": "number",
+            "headerTooltip": "Price in USD.",
+            "formatterFn": null,
+            "unit": "USD"
+          },
+          {
+            "field": "EUR",
+            "headerName": "EUR",
+            "cellDataType": "number",
+            "headerTooltip": "Price in EUR.",
+            "formatterFn": null,
+            "unit": "EUR"
+          },
+          {
+            "field": "JPY",
+            "headerName": "JPY",
+            "cellDataType": "number",
+            "headerTooltip": "Price in JPY.",
+            "formatterFn": null,
+            "unit": "JPY"
+          },
+          {
+            "field": "GBP",
+            "headerName": "GBP",
+            "cellDataType": "number",
+            "headerTooltip": "Price in GBP.",
+            "formatterFn": null,
+            "unit": "GBP"
+          },
+          {
+            "field": "CHF",
+            "headerName": "CHF",
+            "cellDataType": "number",
+            "headerTooltip": "Price in CHF.",
+            "formatterFn": null,
+            "unit": "CHF"
+          },
+          {
+            "field": "CAD",
+            "headerName": "CAD",
+            "cellDataType": "number",
+            "headerTooltip": "Price in CAD.",
+            "formatterFn": null,
+            "unit": "CAD"
+          },
+          {
+            "field": "AUD",
+            "headerName": "AUD",
+            "cellDataType": "number",
+            "headerTooltip": "Price in AUD.",
+            "formatterFn": null,
+            "unit": "AUD"
+          },
+          {
+            "field": "NZD",
+            "headerName": "NZD",
+            "cellDataType": "number",
+            "headerTooltip": "Price in NZD.",
+            "formatterFn": null,
+            "unit": "NZD"
+          },
+          {
+            "field": "CNY",
+            "headerName": "CNY",
+            "cellDataType": "number",
+            "headerTooltip": "Price in CNY.",
+            "formatterFn": null,
+            "unit": "CNY"
+          },
+          {
+            "field": "chg_1d",
+            "headerName": "vs USD 1D",
+            "cellDataType": "number",
+            "headerTooltip": "Change of the row currency against the U.S. dollar since the previous close.",
+            "formatterFn": "normalizedPercent",
+            "renderFn": "heat",
+            "unit": "fraction"
+          },
+          {
+            "field": "ytd",
+            "headerName": "vs USD YTD",
+            "cellDataType": "number",
+            "headerTooltip": "Change of the row currency against the U.S. dollar this year.",
+            "formatterFn": "normalizedPercent",
+            "renderFn": "heat",
+            "unit": "fraction"
+          },
+          {
+            "field": "as_of",
+            "headerName": "As of",
+            "cellDataType": "dateString",
+            "headerTooltip": "As of",
+            "formatterFn": null,
+            "hide": true
+          }
+        ]
+      }
+    },
+    "refetchInterval": 300000
+  },
+  "rows": [
+    {
+      "ccy": "USD",
+      "_fmt": {
+        "EUR": {
+          "decimalPlaces": 4
+        },
+        "JPY": {
+          "decimalPlaces": 2
+        },
+        "GBP": {
+          "decimalPlaces": 4
+        },
+        "CHF": {
+          "decimalPlaces": 4
+        },
+        "CAD": {
+          "decimalPlaces": 4
+        },
+        "AUD": {
+          "decimalPlaces": 4
+        },
+        "NZD": {
+          "decimalPlaces": 4
+        },
+        "CNY": {
+          "decimalPlaces": 4
+        }
+      },
+      "USD": null,
+      "EUR": 0.92689998514946,
+      "JPY": 161.40499877929688,
+      "GBP": 0.7740399827080855,
+      "CHF": 0.8632299900054933,
+      "CAD": 1.4381500482559204,
+      "AUD": 1.5346000427527464,
+      "NZD": 1.8585999938184095,
+      "CNY": 6.681799888610841
+    },
+    {
+      "ccy": "JPY",
+      "_fmt": {
+        "USD": {
+          "decimalPlaces": 6
+        },
+        "EUR": {
+          "decimalPlaces": 6
+        },
+        "GBP": {
+          "decimalPlaces": 6
+        },
+        "CHF": {
+          "decimalPlaces": 6
+        },
+        "CAD": {
+          "decimalPlaces": 6
+        },
+        "AUD": {
+          "decimalPlaces": 6
+        },
+        "NZD": {
+          "decimalPlaces": 6
+        },
+        "CNY": {
+          "decimalPlaces": 6
+        }
+      },
+      "USD": 0.006195594978860519,
+      "EUR": 0.005742696893897885,
+      "JPY": null,
+      "GBP": 0.004795638230303497,
+      "CHF": 0.00534822339167985,
+      "CAD": 0.008910195217822393,
+      "AUD": 0.009507760319438053,
+      "NZD": 0.01151513278941153,
+      "CNY": 0.0413977258396281,
+      "chg_1d": -0.00021686851320668055,
+      "ytd": -0.029416691766313785,
+      "as_of": "2026-12-14"
+    }
+  ]
+}
