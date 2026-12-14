@@ -31,3 +31,18 @@ class QuoteBoardTests(unittest.TestCase):
                        {"type": "table", "data": {"table": {"columnsDefs": [{"field": "spark"}]}}}]:
             catalog = {"x_board": widget}
             self.assertEqual(adapt_views_widgets(catalog), catalog)
+
+class CurrencyFormattingTests(unittest.TestCase):
+    def test_fx_explicitly_declares_row_metadata_without_changing_native_columns(self):
+        columns = [{"field": "ccy", "headerName": "1 unit of"}, {"field": "USD", "cellDataType": "number"}]
+        original = {"x_fx_matrix": {"type": "table", "endpoint": "/x/fx_matrix", "data": {"table": {"columnsDefs": columns}}},
+                    "other": {"type": "table", "data": {"table": {"columnsDefs": columns}}}}
+        before = copy.deepcopy(original)
+        adapted = adapt_views_widgets(original)
+        table = adapted["x_fx_matrix"]["data"]["table"]
+        self.assertEqual(table["rowFormatField"], "_fmt")
+        self.assertEqual(table["columnsDefs"][:-1], columns)
+        self.assertEqual(table["columnsDefs"][-1], {"field": "_fmt", "headerName": "Row formatting", "hide": True, "cellDataType": "object"})
+        self.assertEqual(adapted["other"], original["other"])
+        self.assertEqual(original, before)
+        self.assertEqual(adapt_views_widgets(adapted), adapted)

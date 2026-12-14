@@ -1,6 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useResolvedFilters, useFilteredRows } from '../../hooks/useTableFilters';
+import { rowFormats as decodeRowFormats } from '../../lib/rowFormats';
 import { ErrorCell } from './table-model/ErrorCell';
 import { TotalRows } from './table-model/TotalRows';
 import type { DatasetCellError } from '../../lib/widgetData/types';
@@ -62,7 +64,7 @@ import { PivotPanel, PivotStrip } from "./PivotPanel";
 import { RawJsonView } from "./RawJsonView";
 import { FilterControl, filterFnFor, filterKindFor, type DateBounds } from "./TableFilterRow";
 import type { ResolveContext } from "../../lib/dateExpressions";
-import { filterDateContext, resolveDateFilters } from "../../lib/dateFilters";
+import { filterDateContext } from "../../lib/dateFilters";
 import { tableCellValue, tableDateDay } from "../../lib/tableFiltering";
 
 // Keep layout input separate from its measured output: fractional transforms
@@ -121,10 +123,6 @@ const DEFAULT_DATE_CONTEXT = filterDateContext();
  * to its day now. Keyed on `rows` too, so every refresh -- a new payload --
  * resolves again and a "T-1bd" bound moves with the calendar.
  */
-function useResolvedFilters(columnFilters: ColumnFiltersState, rows: unknown, ctx: ResolveContext | undefined): ColumnFiltersState {
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- rows is the refresh signal
-  return useMemo(() => resolveDateFilters(columnFilters, ctx ?? DEFAULT_DATE_CONTEXT), [columnFilters, rows, ctx]);
-}
 
 /** Verbatim from the spec: "column widths are debounced 300 ms". */
 const WIDTH_SAVE_MS = 300;
@@ -505,7 +503,8 @@ function TableCell(ctx: CellContext<Row, unknown>) {
       />
     );
   }
-  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format, defaultCurrency);
+  const rowFormat = rowFormats?.get(ctx.row.id)?.[column.field];
+  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormat ? { ...column.format, ...rowFormat } : column.format, defaultCurrency);
   const titled = column.renderFn.includes("titleCase") ? titleCase(text) : text;
   // A percent companion decorates the value rather than replacing it, so
   // `change` reads "1.24 (3.40%)" in one cell. The row holds a fraction
@@ -551,32 +550,6 @@ function useKnownSorting(all: SortingState, known: { has(id: string): boolean } 
  * there is no plain function to call instead. With no filters set table-core
  * returns the core model untouched, so this costs nothing until it is needed.
  */
-function useFilteredRows(
-  rows: Row[],
-  columns: TableColumn[],
-  kinds: ReadonlyMap<string, FieldKind>,
-  columnFilters: ColumnFiltersState,
-): Row[] {
-  const defs = useMemo<ColumnDef<Row>[]>(
-    () =>
-      columns.map((column) => ({
-        id: column.field,
-        accessorFn: accessorFor(column),
-        filterFn: filterFnFor(kinds.get(column.field) ?? "none"),
-        enableColumnFilter: kinds.get(column.field) !== "none",
-      })),
-    [columns, kinds],
-  );
-  const table = useReactTable({
-    data: rows,
-    columns: defs,
-    state: { columnFilters },
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-  });
-  const model = table.getFilteredRowModel().rows;
-  return useMemo(() => model.map((r) => r.original), [model]);
-}
 
 /**
  * Owns the table state and picks the path. useTableState lives HERE, not in
@@ -814,6 +787,11 @@ function VirtualTable({
   TableStateProps & { rows: Row[]; pivot?: PivotView }) {
   const pivotResult = pivot?.result;
   const pivotKinds = pivot?.kinds;
+  const displayRowFormats = useMemo(() => {
+    if (execution) return execution.rowFormats;
+    if (pivotResult || !spec?.rowFormatField) return undefined;
+    return new Map(decodeRowFormats(rows, spec.rowFormatField).map((format, index) => [String(index), format]));
+  }, [execution, pivotResult, rows, spec?.rowFormatField]);
   // TableFilter and TanStack's ColumnFilter are both { id: string; value:
   // unknown }, so the persisted array IS a ColumnFiltersState.
   const columnFilters = tableState.columnFilters ?? NO_FILTERS;
@@ -1092,7 +1070,7 @@ function VirtualTable({
               maxDecimalPlaces,
               defaultCurrency,
               rowMeta: pivotResult?.meta,
-              rowFormats: execution?.rowFormats,
+              rowFormats: displayRowFormats,
             } satisfies CellMeta,
             cell: TableCell,
           };
@@ -1100,7 +1078,7 @@ function VirtualTable({
           return { def, path: hasSplit && column.source === undefined ? [] : column.groupPath ?? [] };
         }),
       ),
-    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting, pivotResult, execution?.rowFormats, hasSplit],
+    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting, pivotResult, displayRowFormats, hasSplit],
   );
 
   const selectionRows = new Map(execution?.selection?.rows.map(row => [row.rowId, row]));

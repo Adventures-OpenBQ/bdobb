@@ -258,6 +258,8 @@ export type ColumnSpec = {
 export type TableSpec = {
   pivot?: PivotConfig;
   columns: ColumnSpec[];
+  /** Explicit row field containing declarative per-cell formats, not a data column. */
+  rowFormatField?: string;
   /** The default applied to any column that names no formatterFn of its own. */
   formatterFn?: ColumnFormatterFn;
 };
@@ -661,6 +663,8 @@ export type PinEdge = "top" | "bottom";
 export const PIN_EDGES: readonly PinEdge[] = ["top", "bottom"];
 
 export type DashboardCard = {
+  /** Explicit source chart selection, independent of parameter acquisition. */
+  rowChart?: import("./rowChart").RowChartSpec;
   /** Private source reference only. Bytes and connection credentials never enter the card. */
   managedSource?: ManagedSourceReference;
   queryBinding?: import("./temporal/bindings").QueryBinding;

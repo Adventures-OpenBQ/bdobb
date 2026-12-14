@@ -1,0 +1,10 @@
+{
+  "files": [
+    {
+      "path": "openbb_government_us/treasury/models/treasury_auctions.py",
+      "source": "treasury_auctions.py",
+      "before": "ae8f40b17d052de45bd9f22feb4124027b6ac1de6b43628f04a4517e696ec546",
+      "after": "9362234d29a5ab9df3fa992e1537e1cea9ae7a928c9958304cafb3072e90c353"
+    }
+  ]
+}

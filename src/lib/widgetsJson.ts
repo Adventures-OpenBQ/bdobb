@@ -388,6 +388,8 @@ function toTable(data: Record<string, unknown> | undefined): TableSpec | undefin
     .filter((c): c is ColumnSpec => c !== null);
   if (columns.length === 0) return undefined;
   const spec: TableSpec = { columns };
+  if (typeof table.rowFormatField === "string" && table.rowFormatField.length > 0 && table.rowFormatField.length <= 4096)
+    spec.rowFormatField = table.rowFormatField;
   const formatterFn = toFormatterFn(table.formatterFn);
   if (formatterFn) spec.formatterFn = formatterFn;
   return spec;

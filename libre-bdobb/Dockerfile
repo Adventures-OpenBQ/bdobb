@@ -64,6 +64,7 @@ RUN --mount=type=bind,source=repairs,target=/build/repairs,readonly \
     "$py" /build/repairs/ny-mct/install.py; \
     "$py" /build/repairs/sec-filing-scale/install.py; \
     "$py" /build/repairs/deribit-settlements/install.py; \
+    "$py" /build/repairs/treasury-auction-dates/install.py; \
     "$py" /build/repairs/core/apply.py; \
     "$py" /build/repairs/fallbacks-supplement/install.py; \
     "$py" /build/repairs/standalone-charts/apply.py; \

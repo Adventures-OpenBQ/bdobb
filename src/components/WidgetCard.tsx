@@ -1664,6 +1664,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         meshCamera={meshCamera}
         columns={tableSpec?.columns}
         chartType={widget?.chartView?.chartType}
+        rowChart={card.rowChart}
+        tableFilters={card.table?.columnFilters}
+        dateContext={dateContext}
       />;
     if (view === "calendar") {
       const rows = rowsOf(data);
@@ -1738,6 +1741,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         meshCamera={meshCamera}
         columns={widget?.table?.columns}
         chartType={widget?.chartView?.chartType}
+        rowChart={card.rowChart}
+        tableFilters={card.table?.columnFilters}
+        dateContext={dateContext}
       />;
       case "markdown":
         return <MarkdownRenderer data={data} />;

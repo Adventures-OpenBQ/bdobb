@@ -1,12 +1,22 @@
 # Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Translate the two Libre quote boards' display hints in the Views catalog."""
+"""Translate Libre quote-board and FX display hints in the adapter catalog."""
 
 
 def adapt_views_widgets(widgets):
     if not isinstance(widgets, dict):
         return widgets
     adapted = dict(widgets)
+    fx = widgets.get("x_fx_matrix")
+    if isinstance(fx, dict) and fx.get("type") == "table":
+        data = fx.get("data")
+        table = data.get("table") if isinstance(data, dict) else None
+        columns = table.get("columnsDefs") if isinstance(table, dict) else None
+        if isinstance(columns, list) and columns:
+            updated = list(columns)
+            if not any(isinstance(col, dict) and col.get("field") == "_fmt" for col in columns):
+                updated.append({"field": "_fmt", "headerName": "Row formatting", "hide": True, "cellDataType": "object"})
+            adapted["x_fx_matrix"] = dict(fx, data=dict(data, table=dict(table, columnsDefs=updated, rowFormatField="_fmt")))
     for widget_id in ("x_watchlist", "x_board"):
         widget = widgets.get(widget_id)
         if not isinstance(widget, dict) or widget.get("type") != "table":

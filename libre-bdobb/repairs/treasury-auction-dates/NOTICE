@@ -1,0 +1,14 @@
+Treasury auction date compatibility repair
+
+Adapted from OpenBB openbb-government-us 2.0.0 (Apache-2.0):
+https://github.com/openbq-org/OpenBB/blob/97d575ea360144bafb71e986040f27f9df5d6cef/openbb_platform/providers/government_us/openbb_government_us/treasury/models/treasury_auctions.py
+
+Local changes normalize copied records before model validation. The explicit
+auction date and competitive auction close date must agree; no noncompetitive,
+issue, or announcement date is substituted. Fiscal Data defines competitive
+auction close date as the auction date of the announced security:
+https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/auctions
+
+Copyright OpenBB contributors. Local modifications 2026 Adventures in OpenBQ.
+Licensed under the Apache License, Version 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
