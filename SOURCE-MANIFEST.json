@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "8d55b7d1c48fd6bea19413196e3003f6f9ccd5f1",
-  "sourceId": "c006d7d28f3997b53b8471eb9dadfc1121d207acfb427c6e09f6c0b0d8912f4d",
+  "baseCommit": "b068ee104333f8d1c961bd11401969f4d1d2cb8c",
+  "sourceId": "cf5b36223b7053597f414556cae32b755bdea814e243bf98e474699acd24f279",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -5440,6 +5440,13 @@
       "mode": 420,
       "size": 4014,
       "sha256": "70500595057083d967ab720aa0c77362cf2da2d791954aa7f147d7607215e1eb"
+    },
+    {
+      "path": "docs/libre-chart-recipes.md",
+      "type": "file",
+      "mode": 420,
+      "size": 1901,
+      "sha256": "e525b425523a15e3f11ca99887dc29b697fca946b606a0e087e7dde33bd7ec27"
     },
     {
       "path": "docs/reference-manual/v3/README.md",
@@ -23439,6 +23446,13 @@
       "sha256": "133798e57e62e7dd54942854e811c33ef8f2c8332096e8bef1571ec0f9abca8b"
     },
     {
+      "path": "e2e/libre-saved-chart.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 3630,
+      "sha256": "f8b690254578bca5802fa93cd6e419356ea813c67c26bdf01c66a45eec37ae87"
+    },
+    {
       "path": "e2e/libre-statements.spec.ts",
       "type": "file",
       "mode": 420,
@@ -24072,8 +24086,8 @@
       "path": "libre-bdobb/guard/catalog.py",
       "type": "file",
       "mode": 420,
-      "size": 15563,
-      "sha256": "fbc5f094b103bc84db7f4a382c738ea96a7cd4782c32b91a0b9da2b16c696ce2"
+      "size": 18443,
+      "sha256": "ba7d6ff96ccd03c9d479fb97f28f36832e5a920211c55cf46c42e3e0991f2e16"
     },
     {
       "path": "libre-bdobb/guard/cboe_table_metadata.py",
@@ -24144,6 +24158,13 @@
       "mode": 420,
       "size": 19537,
       "sha256": "938f6ad8971f16b6afe437499c96ad7ab3a611465ffa8a4ab02b27ce54509f56"
+    },
+    {
+      "path": "libre-bdobb/guard/test_chart_recipes.py",
+      "type": "file",
+      "mode": 420,
+      "size": 2745,
+      "sha256": "8c9d237224acb9da1a05268a10c1144917592642f9496d664aa8c5d656279868"
     },
     {
       "path": "libre-bdobb/guard/test_eia_frame.py",
@@ -26229,7 +26250,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "749a7b985adf41e394cee8adda9e52729156a11a4b0f33993a451a57457fcd84"
+      "sha256": "1713ec29076e91bed0cb8df8fedf9bddd6ce1abfdf2623c7badd9719a1cbe95e"
     },
     {
       "path": "source_bundle.py",
@@ -26970,8 +26991,8 @@
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 137556,
-      "sha256": "0077e9a12740cce25414e0187c9fe28e1fc161fd3b1976393ba64ac2f98284a2"
+      "size": 137788,
+      "sha256": "416e50c3431e6bf6948a6540d3b7cdb2c3956b39c7de6c505e1ce15956ab5844"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -27691,15 +27712,15 @@
       "path": "src/components/renderers/ChartRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 24915,
-      "sha256": "d17a09eeb709e451f51f46b7516ab99ca52743d009d263f05bbaa36d158fb594"
+      "size": 28359,
+      "sha256": "819dbb1bc2ce156265424535b681702257c75656f9f22684fbde26cfed9538f4"
     },
     {
       "path": "src/components/renderers/ChartRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 18875,
-      "sha256": "ba724e9e7dd733d1143aad6ab592f97ec6df85e4241643084be02cd1375a510c"
+      "size": 20605,
+      "sha256": "520c4c68d5dd77aa0e21f4c87b78279d1e4313cb0cf53eea2b5695889e29db13"
     },
     {
       "path": "src/components/renderers/ChartStreamRenderer.tsx",
@@ -28447,8 +28468,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 89957,
-      "sha256": "2ebaf31bae5ed8976a1b082376a4e9c82d033a7b8064dd9722e814cfd68359a4"
+      "size": 88899,
+      "sha256": "607f9d0a5c07fdc36b7f4f7f3b8e981e6fd9693c0c5491d72df719a9074178c3"
     },
     {
       "path": "src/components/renderers/TemporalExplorerRenderer.test.tsx",
@@ -28741,8 +28762,8 @@
       "path": "src/components/renderers/table-model/FormulaPanel.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 24424,
-      "sha256": "294a0d497d65104a80dbb06cc72ad2a08a2e0c9d8590800b8d499595410cbe26"
+      "size": 24879,
+      "sha256": "b064d6bcfbb869c07c062fb15a7110a99a941638500a592a0a3212e4549679e9"
     },
     {
       "path": "src/components/renderers/table-model/FormulaPanel.tsx",
@@ -30740,6 +30761,13 @@
       "sha256": "ce94824414ba662ef5acd3cee2e6e69f4a1d065ac8b9e9e00004930322c19d00"
     },
     {
+      "path": "src/hooks/useTableFilters.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1829,
+      "sha256": "6a97a35ad20fa8350d44a7fe2d6b074bf2872b0d8e5d36da29d3869fe2c2b59c"
+    },
+    {
       "path": "src/hooks/useTableMetadata.test.tsx",
       "type": "file",
       "mode": 420,
@@ -31552,6 +31580,13 @@
       "sha256": "c0a4e7cdea54aa50a6fd29b9256225ac072aa65fb868dbbd16792dd8627df20f"
     },
     {
+      "path": "src/lib/appsJson.rowChart.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 6229,
+      "sha256": "8c4c1ae974cf5d2fd311bfc326d6ec9bdda263b096e4028c5cec4a5ca175ae86"
+    },
+    {
       "path": "src/lib/appsJson.test.ts",
       "type": "file",
       "mode": 420,
@@ -31562,8 +31597,8 @@
       "path": "src/lib/appsJson.ts",
       "type": "file",
       "mode": 420,
-      "size": 47214,
-      "sha256": "de4ecec611937ff1cc756308771d81707e5a6f683c2668831a0a6aa9196acb7e"
+      "size": 49468,
+      "sha256": "417176f65b3da9d9dc0e834457188a708ebac6b6f573f52df4da210b4f6d2741"
     },
     {
       "path": "src/lib/backendsFile.test.ts",
@@ -33510,6 +33545,27 @@
       "mode": 420,
       "size": 2402,
       "sha256": "dc7aedbafd2d282b83d8eaf5940d157e9bd5e4e79366befae2820a5795b07c3a"
+    },
+    {
+      "path": "src/lib/rowChart.cohort.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1744,
+      "sha256": "ce97e809c916b902f45c79eaa12fd4dd7971686ad61b418cf09364296d22bed7"
+    },
+    {
+      "path": "src/lib/rowChart.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 6254,
+      "sha256": "7126d00e4760709a690a0b8edebc039e251c2f4d66c127be546b34e1186944d3"
+    },
+    {
+      "path": "src/lib/rowChart.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 12261,
+      "sha256": "a9cebde755e74d059be7d8a4d0175f29c227cde65966f4039309bf0497a2159c"
     },
     {
       "path": "src/lib/rowFormats.test.ts",
@@ -35895,8 +35951,8 @@
       "path": "src/lib/types.ts",
       "type": "file",
       "mode": 420,
-      "size": 39418,
-      "sha256": "85f4c655307cdd83c4a41a49d86318d5d731fc46e25e19ccd2e5994023f802ab"
+      "size": 39546,
+      "sha256": "86733b4e9083b46d82203fe997a96586139bdeb8824ec2e275ab92ee7f7e5e8d"
     },
     {
       "path": "src/lib/udf.test.ts",
@@ -37605,6 +37661,13 @@
       "mode": 420,
       "size": 5728,
       "sha256": "f5c446c806f3b624115dc89cf09f96471adca3fa63eb260537224a51004c109b"
+    },
+    {
+      "path": "src/test/fixtures/libreChartRecipes.json",
+      "type": "file",
+      "mode": 420,
+      "size": 100040,
+      "sha256": "66d7d16f4e0f74beb42b7a0e5e1f23c6615c855b9081f4f6f246ebb5e9480ca9"
     },
     {
       "path": "src/test/fixtures/liveDailyPrices.ts",
