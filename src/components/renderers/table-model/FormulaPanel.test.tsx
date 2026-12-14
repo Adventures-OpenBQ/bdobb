@@ -3,13 +3,13 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { FormulaPanel } from '../../../test/formulaEditorAdapter';
 import { bindFormulaDraft, retainDraftMembers, rememberFormulaBindings } from './authoringValidation';
 import type { TableModelV1 } from '../../../lib/tableModel/types';
 const initial:TableModelV1={schemaVersion: 1, params: { promotePage: true, filters: [] }, enabled: true,categories:[],measures:[{id:'average',sourceFieldId:'raw',aggregation:'mean'},{id:'total',sourceFieldId:'raw',aggregation:'sum'}],formulas:[{id:'ratio',name:'Ratio',scope:'aggregate',expression:'1',ast:{kind:'literal',value:1}}],layout:{rows:[],columns:[], values: ['ratio']},checklists:[],resultFilters:[],subtotals:{grandTotal:true,groups:false}};
 const columns=[{id:'raw',label:'Volume',dtype:'number' as const}];
-afterEach(cleanup);
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
 function Editor({readonly=false,model:seed=initial}:{readonly?:boolean;model?:TableModelV1}){const [model,setModel]=useState(seed);return <><FormulaPanel model={model} columns={columns} readonly={readonly} selectedId="ratio" onCommitModel={next=>{setModel(next);return Promise.resolve(true);}}/><output aria-label="Saved model">{JSON.stringify(model.formulas)}</output></>;}
 it('keeps the last valid formula on a cycle and requires an explicit sibling measure choice',async()=>{
  render(<Editor/>);fireEvent.change(screen.getByLabelText('Expression'),{target:{value:'Ratio+1'}});fireEvent.click(screen.getByRole('button',{name:'Save formula'}));
@@ -61,12 +61,17 @@ for(const existing of [false,true])it(`retains inserted selectors across facets 
  expect(screen.getByLabelText('Saved model')).toHaveTextContent('"categoryId":"year"');expect(screen.getByLabelText('Saved model')).toHaveTextContent('Actual');
 });
 it('binds observed members independently of the displayed page and refuses an unobserved edited member',async()=>{
+ vi.spyOn(crypto,'randomUUID').mockReturnValue('20270000-0000-4000-8000-000000000000');
  render(<ComparisonEditor/>);fireEvent.change(screen.getByLabelText('Comparison category'),{target:{value:'year'}});fireEvent.change(screen.getByLabelText('Expression'),{target:{value:'[Volume — Average]'}});fireEvent.click(await screen.findByRole('button',{name:'Insert 2026'}));
  fireEvent.change(screen.getByLabelText('Expression'),{target:{value:'[Volume — Average]'}});
  fireEvent.change(screen.getByLabelText('Comparison category'),{target:{value:'scenario'}});
  fireEvent.change(screen.getByLabelText('Expression'),{target:{value:'[Volume — Average][[Year]=2026]'}});fireEvent.click(screen.getByRole('button',{name:'Save formula'}));await waitFor(()=>expect(screen.getByLabelText('Saved model')).toHaveTextContent('2026'));
  fireEvent.change(screen.getByLabelText('Expression'),{target:{value:'[Volume — Average][[Year]=2027]'}});fireEvent.click(screen.getByRole('button',{name:'Save formula'}));expect(await screen.findByRole('alert')).toHaveTextContent('Missing member');
- expect(screen.getByLabelText('Saved model')).not.toHaveTextContent('2027');
+ const saved=JSON.parse(screen.getByLabelText('Saved model').textContent!);
+ expect(saved).toHaveLength(1);
+ expect(saved[0].id).toBe('20270000-0000-4000-8000-000000000000');
+ expect(saved[0].expression).toBe('[Volume — Average][[Year]=2026]');
+ expect(saved[0].ast).toEqual({kind:'member',value:{kind:'reference',target:'measure',id:'average'},selectors:[{categoryId:'year',memberKey:'["number",2026]'}]});
 });
 it('resets inserted member proof when switching formula drafts',async()=>{
  render(<ComparisonEditor existing/>);fireEvent.change(screen.getByLabelText('Comparison category'),{target:{value:'year'}});fireEvent.change(screen.getByLabelText('Expression'),{target:{value:'[Volume — Average]'}});fireEvent.click(await screen.findByRole('button',{name:'Insert 2026'}));
