@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { rowFormats as decodeRowFormats } from '../../lib/rowFormats';
 import { ErrorCell } from './table-model/ErrorCell';
 import { TotalRows } from './table-model/TotalRows';
 import type { DatasetCellError } from '../../lib/widgetData/types';
@@ -505,7 +506,8 @@ function TableCell(ctx: CellContext<Row, unknown>) {
       />
     );
   }
-  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format, defaultCurrency);
+  const rowFormat = rowFormats?.get(ctx.row.id)?.[column.field];
+  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormat ? { ...column.format, ...rowFormat } : column.format, defaultCurrency);
   const titled = column.renderFn.includes("titleCase") ? titleCase(text) : text;
   // A percent companion decorates the value rather than replacing it, so
   // `change` reads "1.24 (3.40%)" in one cell. The row holds a fraction
@@ -814,6 +816,11 @@ function VirtualTable({
   TableStateProps & { rows: Row[]; pivot?: PivotView }) {
   const pivotResult = pivot?.result;
   const pivotKinds = pivot?.kinds;
+  const displayRowFormats = useMemo(() => {
+    if (execution) return execution.rowFormats;
+    if (pivotResult || !spec?.rowFormatField) return undefined;
+    return new Map(decodeRowFormats(rows, spec.rowFormatField).map((format, index) => [String(index), format]));
+  }, [execution, pivotResult, rows, spec?.rowFormatField]);
   // TableFilter and TanStack's ColumnFilter are both { id: string; value:
   // unknown }, so the persisted array IS a ColumnFiltersState.
   const columnFilters = tableState.columnFilters ?? NO_FILTERS;
@@ -1092,7 +1099,7 @@ function VirtualTable({
               maxDecimalPlaces,
               defaultCurrency,
               rowMeta: pivotResult?.meta,
-              rowFormats: execution?.rowFormats,
+              rowFormats: displayRowFormats,
             } satisfies CellMeta,
             cell: TableCell,
           };
@@ -1100,7 +1107,7 @@ function VirtualTable({
           return { def, path: hasSplit && column.source === undefined ? [] : column.groupPath ?? [] };
         }),
       ),
-    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting, pivotResult, execution?.rowFormats, hasSplit],
+    [columns, filterKinds, maxDecimalPlaces, defaultCurrency, sorting, pivotResult, displayRowFormats, hasSplit],
   );
 
   const selectionRows = new Map(execution?.selection?.rows.map(row => [row.rowId, row]));
