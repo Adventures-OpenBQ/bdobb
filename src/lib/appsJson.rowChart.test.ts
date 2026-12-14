@@ -74,3 +74,14 @@ it('does not silently discard a recipe in workspace-native export',async()=>{
  const {toWorkspace}=await import('./workspaceDashboards');
  expect(()=>toWorkspace(dashboard,'dashboard')).toThrow(/outside the v3 profile/);
 });
+
+it('preserves the main Temporal overlay beside a saved Libre chart',async()=>{
+ const {fixed}=await import('./temporal/fixtures');
+ const linked=card({id:'query-card',widgetId:'query',backendId:'exact-original',queryBinding:fixed});
+ const mixed={...dashboard,tabs:[...dashboard.tabs,{id:'query-tab',name:'Query',cards:[linked]}]};
+ const exported=exportCompatibleApp(mixed);expect(exported.ok).toBe(true);if(!exported.ok)throw Error(exported.issue.message);
+ const restored=importApps(JSON.parse(JSON.stringify([exported.value])),[...registry,widget({id:'query',backendId:'different-service'})]).dashboards[0];
+ expect(restored.tabs[0].cards[0].rowChart).toEqual(recipe);
+ expect(restored.tabs[1].cards[0].queryBinding).toEqual(fixed);
+ expect(restored.tabs[1].cards[0].backendId).toBe('exact-original');
+});

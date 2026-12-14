@@ -27,7 +27,6 @@ function figureFor(
   theme: "dark" | "light",
   columns?: ColumnSpec[],
   chartType?: string,
-  libreFinra?: boolean,
   rowChart?: RowChartSpec,
 ): PlotlyFigure | null {
   if (isPlotlyFigure(data)) return data;
