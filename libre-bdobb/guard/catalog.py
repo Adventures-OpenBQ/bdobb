@@ -139,9 +139,63 @@ REPAIRED_PROVIDER_HOLDS = {
 }
 
 
+_CHART_TYPES = {"line", "bar", "area", "scatter", "step"}
+_CHART_FORMATTERS = {"int", "none", "percent", "normalized", "normalizedPercent", "dateToYear", "currency"}
+
+
+def _chart_field(value):
+    return isinstance(value, str) and bool(value.strip()) and len(value) <= 4096
+
+
+def _chart_recipe(chart, columns):
+    """Versioned transport for the source's explicit row-chart choices only."""
+    if not isinstance(chart, dict) or set(chart) - {"x", "ys", "type", "split"}:
+        raise ValueError("Invalid Libre chart recipe")
+    x, ys, style = chart.get("x"), chart.get("ys"), chart.get("type", "line")
+    if not _chart_field(x) or not isinstance(ys, list) or not 1 <= len(ys) <= 8 or not all(_chart_field(y) for y in ys) or len(set(ys)) != len(ys) or not isinstance(style, str) or style not in _CHART_TYPES:
+        raise ValueError("Invalid Libre chart selection")
+    split = chart.get("split", "")
+    if not isinstance(split, str) or len(split) > 4096:
+        raise ValueError("Invalid Libre chart split")
+    recipe = {"schemaVersion": 1, "kind": "libre-quick-chart", "x": x, "ys": list(ys), "type": style}
+    if "split" in chart:
+        recipe["split"] = split
+    formats = []
+    if not isinstance(columns, dict):
+        raise ValueError("Invalid Libre chart columns")
+    headers, fields = columns.get("h", {}), columns.get("f", {})
+    if not isinstance(headers, dict) or not isinstance(fields, dict):
+        raise ValueError("Invalid Libre chart column controls")
+    for key in dict.fromkeys([x, *ys, *([split] if split else [])]):
+        entry = {"field": key}
+        if key in headers:
+            if not _chart_field(headers[key]):
+                raise ValueError("Invalid Libre chart header")
+            entry["headerName"] = headers[key]
+        controls = fields.get(key, {})
+        if not isinstance(controls, dict):
+            raise ValueError("Invalid Libre chart field controls")
+        if "formatterFn" in controls:
+            formatter = controls["formatterFn"]
+            if formatter is not None and (not isinstance(formatter, str) or formatter not in _CHART_FORMATTERS):
+                raise ValueError("Unknown Libre chart formatter")
+            entry["formatterFn"] = formatter
+        if "suffix" in controls:
+            suffix = controls["suffix"]
+            if suffix is not None and (not isinstance(suffix, str) or len(suffix) > 256):
+                raise ValueError("Invalid Libre chart suffix")
+            entry["suffix"] = suffix
+        if len(entry) > 1:
+            formats.append(entry)
+    if formats:
+        recipe["formats"] = formats
+    return recipe
+
+
 class Layouts:
     def __init__(self, bundle):
         self.apps = []
+        self.columns = bundle.get("columns", {})
         self.gates = {}
         self.manual_widgets = set()
         for dashboard in bundle["dashboards"]:
@@ -184,7 +238,10 @@ class Layouts:
             native["table"] = table
         state = {"params": params, "extensions": {"bdobb": native}}
         if item.get("view") == "chart":
-            state["chartView"] = {"enabled": True, "chartType": item.get("chart", {}).get("type", "line")}
+            chart = item.get("chart")
+            state["chartView"] = {"enabled": True, "chartType": chart.get("type", "line") if isinstance(chart, dict) else "line"}
+            if chart is not None:
+                state["chartView"]["bdobbRecipe"] = _chart_recipe(chart, self.columns.get(item["widgetId"], {}))
         return {**{k: item[k] for k in ("x", "y", "w", "h")}, "i": item["widgetId"],
                        "state": state, "groups": item.get("groups", [])}
 
