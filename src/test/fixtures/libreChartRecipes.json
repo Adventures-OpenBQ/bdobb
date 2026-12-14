@@ -1,0 +1,4292 @@
+[
+  {
+    "id": "d06t003/volatility-2",
+    "widgetId": "derivatives_futures_curve_cboe_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "f": {
+        "symbol": {
+          "renderFn": "cellOnClick",
+          "renderFnParams": {
+            "groupByParamName": "symbol"
+          }
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d06t003-volatility-2",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 16,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_cboe_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "VIX futures curve"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d07t002/mutual-funds-0",
+    "widgetId": "yfinance_funds_historical_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "close"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "close"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "f": {
+        "symbol": {
+          "renderFn": "cellOnClick",
+          "renderFnParams": {
+            "groupByParamName": "symbol"
+          }
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The date of the data.",
+        "cellDataType": "dateString",
+        "sort": "desc"
+      },
+      {
+        "field": "close",
+        "formatterFn": null,
+        "headerName": "Close",
+        "headerTooltip": "The close price.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "close": 0.234
+      },
+      {
+        "date": "2026-12-01",
+        "close": 0.1
+      },
+      {
+        "date": "2026-12-02",
+        "close": 0.345
+      }
+    ],
+    "app": {
+      "name": "d07t002-mutual-funds-0",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 22,
+              "h": 18,
+              "i": "yfinance_funds_historical_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Fund price chart"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "close"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": [
+                "Fund"
+              ]
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Symbol",
+          "paramName": "symbol",
+          "defaultValue": "SPY"
+        },
+        {
+          "type": "param",
+          "name": "Fund",
+          "paramName": "symbol",
+          "defaultValue": "VFIAX"
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Close",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d08t005/swaps-ois-0",
+    "widgetId": "cftc_ois_curve_cftc_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "tenor_years",
+      "ys": [
+        "rate"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "tenor_years",
+      "ys": [
+        "rate"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "as_of_date": "As of Date",
+        "num_trades": "No. Trades"
+      }
+    },
+    "columns": [
+      {
+        "field": "tenor_years",
+        "formatterFn": null,
+        "headerName": "Tenor (Years)",
+        "headerTooltip": "Tenor of the node, in years, on an ACT/365F basis.",
+        "cellDataType": "number",
+        "chartDataType": "excluded"
+      },
+      {
+        "field": "rate",
+        "formatterFn": "percent",
+        "headerName": "Rate",
+        "headerTooltip": "Rate of the selected `curve_type` at the node, in percent (4.32 is 4.32%): the par swap rate or the annually compounded zero rate. In percent rather than a decimal so the chart axis reads as a rate - the grid formatter is not applied to the chart. Omitted where the bootstrap degenerates.",
+        "cellDataType": "number",
+        "chartDataType": "series"
+      }
+    ],
+    "rows": [
+      {
+        "tenor_years": 30,
+        "rate": 0.234
+      },
+      {
+        "tenor_years": 1,
+        "rate": 0.1
+      },
+      {
+        "tenor_years": 5,
+        "rate": 0.345
+      }
+    ],
+    "app": {
+      "name": "d08t005-swaps-ois-0",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 14,
+              "i": "cftc_ois_curve_cftc_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Overnight Index Swap Curve"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "tenor_years",
+                    "ys": [
+                      "rate"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Country",
+          "paramName": "country",
+          "defaultValue": "united_states"
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Rate (%)",
+          "x": [
+            1,
+            5,
+            30
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        "%"
+      ],
+      "msg": ""
+    },
+    "expectedXType": "number"
+  },
+  {
+    "id": "d08t005/swaps-ois-1",
+    "widgetId": "cftc_ois_forward_curve_cftc_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "start_years",
+      "ys": [
+        "forward_rate"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "start_years",
+      "ys": [
+        "forward_rate"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "index": "Index",
+        "tenor": "Tenor",
+        "num_trades": "No. Trades"
+      }
+    },
+    "columns": [
+      {
+        "field": "start_years",
+        "formatterFn": null,
+        "headerName": "Start (Years)",
+        "headerTooltip": "Forward start of the swap, in years. 0 is spot.",
+        "cellDataType": "number",
+        "chartDataType": "excluded"
+      },
+      {
+        "field": "forward_rate",
+        "formatterFn": "percent",
+        "headerName": "Forward Rate",
+        "headerTooltip": "Forward par swap rate, in percent (4.32 is 4.32%).",
+        "cellDataType": "number",
+        "chartDataType": "series"
+      }
+    ],
+    "rows": [
+      {
+        "start_years": 30,
+        "forward_rate": 0.234
+      },
+      {
+        "start_years": 1,
+        "forward_rate": 0.1
+      },
+      {
+        "start_years": 5,
+        "forward_rate": 0.345
+      }
+    ],
+    "app": {
+      "name": "d08t005-swaps-ois-1",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 0,
+              "w": 20,
+              "h": 14,
+              "i": "cftc_ois_forward_curve_cftc_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "OIS Forward Rate Curve"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "start_years",
+                    "ys": [
+                      "forward_rate"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Country",
+          "paramName": "country",
+          "defaultValue": "united_states"
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Forward Rate (%)",
+          "x": [
+            1,
+            5,
+            30
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        "%"
+      ],
+      "msg": ""
+    },
+    "expectedXType": "number"
+  },
+  {
+    "id": "d08t006/policy-expectations-3",
+    "widgetId": "sf_term_premium_federal_reserve_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "yield_zero_coupon",
+        "expected_short_rate",
+        "term_premium"
+      ],
+      "type": "line",
+      "split": "",
+      "formats": [
+        {
+          "field": "yield_zero_coupon",
+          "headerName": "Yield Zero Coupon"
+        }
+      ]
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "yield_zero_coupon",
+        "expected_short_rate",
+        "term_premium"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "yield_zero_coupon": "Yield Zero Coupon"
+      },
+      "f": {
+        "yield_zero_coupon": {
+          "renderFn": null
+        },
+        "expected_short_rate": {
+          "renderFn": null
+        },
+        "term_premium": {
+          "renderFn": null
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The observation date.",
+        "cellDataType": "date",
+        "sort": "desc"
+      },
+      {
+        "field": "yield_zero_coupon",
+        "formatterFn": "percent",
+        "headerName": "Zero-Coupon Yield",
+        "headerTooltip": "The zero-coupon Treasury yield, in percent.",
+        "cellDataType": "number",
+        "renderFn": "greenRed"
+      },
+      {
+        "field": "expected_short_rate",
+        "formatterFn": "percent",
+        "headerName": "Expected Short Rate",
+        "headerTooltip": "The average expected short-rate component, in percent.",
+        "cellDataType": "number",
+        "renderFn": "greenRed"
+      },
+      {
+        "field": "term_premium",
+        "formatterFn": "percent",
+        "headerName": "Term Premium",
+        "headerTooltip": "The term premium, in percent.",
+        "cellDataType": "number",
+        "renderFn": "greenRed"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "yield_zero_coupon": 0.234,
+        "expected_short_rate": 0.468,
+        "term_premium": 0.7020000000000001
+      },
+      {
+        "date": "2026-12-01",
+        "yield_zero_coupon": 0.1,
+        "expected_short_rate": 0.2,
+        "term_premium": 0.30000000000000004
+      },
+      {
+        "date": "2026-12-02",
+        "yield_zero_coupon": 0.345,
+        "expected_short_rate": 0.69,
+        "term_premium": 1.035
+      }
+    ],
+    "app": {
+      "name": "d08t006-policy-expectations-3",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 44,
+              "w": 20,
+              "h": 16,
+              "i": "sf_term_premium_federal_reserve_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "10-year yield, expected short rate and term premium (SF Fed model, %)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "yield_zero_coupon",
+                      "expected_short_rate",
+                      "term_premium"
+                    ],
+                    "type": "line",
+                    "split": "",
+                    "formats": [
+                      {
+                        "field": "yield_zero_coupon",
+                        "headerName": "Yield Zero Coupon"
+                      }
+                    ]
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Country",
+          "paramName": "country",
+          "defaultValue": "united_states"
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Yield Zero Coupon (%)",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Expected Short Rate (%)",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.2,
+            0.69,
+            0.468
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Term Premium (%)",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.30000000000000004,
+            1.035,
+            0.7020000000000001
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        "%"
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d08t006/policy-expectations-4",
+    "widgetId": "sf_proxy_funds_rate_federal_reserve_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "proxy_funds_rate",
+        "effective_funds_rate"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "proxy_funds_rate",
+        "effective_funds_rate"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {},
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The observation date.",
+        "cellDataType": "date",
+        "sort": "desc"
+      },
+      {
+        "field": "effective_funds_rate",
+        "formatterFn": "percent",
+        "headerName": "Effective Funds Rate",
+        "headerTooltip": "The effective federal funds rate.",
+        "cellDataType": "number"
+      },
+      {
+        "field": "proxy_funds_rate",
+        "formatterFn": "percent",
+        "headerName": "Proxy Funds Rate",
+        "headerTooltip": "The proxy funds rate.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "proxy_funds_rate": 0.234,
+        "effective_funds_rate": 0.468
+      },
+      {
+        "date": "2026-12-01",
+        "proxy_funds_rate": 0.1,
+        "effective_funds_rate": 0.2
+      },
+      {
+        "date": "2026-12-02",
+        "proxy_funds_rate": 0.345,
+        "effective_funds_rate": 0.69
+      }
+    ],
+    "app": {
+      "name": "d08t006-policy-expectations-4",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 44,
+              "w": 20,
+              "h": 16,
+              "i": "sf_proxy_funds_rate_federal_reserve_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Proxy funds rate vs effective fed funds (SF Fed, %)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "proxy_funds_rate",
+                      "effective_funds_rate"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Country",
+          "paramName": "country",
+          "defaultValue": "united_states"
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Proxy Funds Rate (%)",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Effective Funds Rate (%)",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.2,
+            0.69,
+            0.468
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        "%"
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d09t003/lending-stress-1",
+    "widgetId": "ny_corporate_bond_distress_federal_reserve_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "market",
+        "investment_grade",
+        "high_yield"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "market",
+        "investment_grade",
+        "high_yield"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {},
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The end-of-week (Friday) observation date.",
+        "cellDataType": "date",
+        "sort": "desc"
+      },
+      {
+        "field": "market",
+        "formatterFn": "none",
+        "headerName": "Market",
+        "headerTooltip": "The aggregate market CMDI.",
+        "cellDataType": "number"
+      },
+      {
+        "field": "investment_grade",
+        "formatterFn": "none",
+        "headerName": "Investment Grade",
+        "headerTooltip": "The investment-grade CMDI.",
+        "cellDataType": "number"
+      },
+      {
+        "field": "high_yield",
+        "formatterFn": "none",
+        "headerName": "High Yield",
+        "headerTooltip": "The high-yield CMDI.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "market": 0.234,
+        "investment_grade": 0.468,
+        "high_yield": 0.7020000000000001
+      },
+      {
+        "date": "2026-12-01",
+        "market": 0.1,
+        "investment_grade": 0.2,
+        "high_yield": 0.30000000000000004
+      },
+      {
+        "date": "2026-12-02",
+        "market": 0.345,
+        "investment_grade": 0.69,
+        "high_yield": 1.035
+      }
+    ],
+    "app": {
+      "name": "d09t003-lending-stress-1",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 0,
+              "w": 20,
+              "h": 16,
+              "i": "ny_corporate_bond_distress_federal_reserve_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Corporate bond distress index (NY Fed; 0-1, percentile of history)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "market",
+                      "investment_grade",
+                      "high_yield"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Issuer",
+          "paramName": "company",
+          "defaultValue": "AAPL"
+        },
+        {
+          "type": "param",
+          "name": "Bond",
+          "paramName": "cusip",
+          "defaultValue": ""
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Market",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Investment Grade",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.2,
+            0.69,
+            0.468
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "High Yield",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.30000000000000004,
+            1.035,
+            0.7020000000000001
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d09t004/bond-lookup-trace-4",
+    "widgetId": "finra_fixedincome_bond_historical_finra_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "show": [
+        "date",
+        "price",
+        "last_sale_yield",
+        "yield_direction",
+        "cusip",
+        "symbol"
+      ],
+      "f": {
+        "cusip": {
+          "renderFn": "cellOnClick",
+          "renderFnParams": {
+            "groupByParamName": "cusip"
+          }
+        },
+        "symbol": {
+          "renderFn": "cellOnClick",
+          "renderFnParams": {
+            "groupByParamName": "symbol"
+          }
+        },
+        "finra_security_id": {
+          "kind": "id"
+        },
+        "last_sale_yield": {
+          "renderFn": null
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The trade date.",
+        "cellDataType": "dateString",
+        "sort": "desc"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the last sale of the day.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "date": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "date": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d09t004-bond-lookup-trace-4",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 34,
+              "w": 40,
+              "h": 18,
+              "i": "finra_fixedincome_bond_historical_finra_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Bond price history (TRACE, the bond clicked above)",
+                    "table": {
+                      "sorting": [
+                        {
+                          "id": "date",
+                          "desc": true
+                        }
+                      ]
+                    }
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": [
+                "Bond"
+              ]
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Issuer",
+          "paramName": "company",
+          "defaultValue": "AAPL"
+        },
+        {
+          "type": "param",
+          "name": "Bond",
+          "paramName": "cusip",
+          "defaultValue": ""
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d10t000/debt-cash-1",
+    "widgetId": "ustreasury_daily_statement_us_treasury_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "Treasury General Account (TGA) Closing Balance (Open Today)"
+      ],
+      "type": "line",
+      "split": "",
+      "formats": [
+        {
+          "field": "Treasury General Account (TGA) Closing Balance (Open Today)",
+          "headerName": "TGA closing balance ($)"
+        }
+      ]
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "Treasury General Account (TGA) Closing Balance (Open Today)"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "show": [
+        "date",
+        "Treasury General Account (TGA) Closing Balance (Open Today)",
+        "Total TGA Deposits (Table II) (Open Today)",
+        "Total TGA Withdrawals (Table II) (-) (Open Today)",
+        "Treasury General Account (TGA) Opening Balance (Open Today)",
+        "Total TGA Deposits (Table II) (Open Month)",
+        "Total TGA Withdrawals (Table II) (-) (Open Month)",
+        "Treasury General Account (TGA) Opening Balance (Open Month)",
+        "Total TGA Deposits (Table II) (Open Fiscal Year)",
+        "Total TGA Withdrawals (Table II) (-) (Open Fiscal Year)",
+        "Treasury General Account (TGA) Opening Balance (Open Fiscal Year)"
+      ],
+      "h": {
+        "Treasury General Account (TGA) Closing Balance (Open Today)": "TGA closing balance ($)",
+        "Treasury General Account (TGA) Closing Balance (Open Month)": "TGA closing ($, repeated)",
+        "Treasury General Account (TGA) Closing Balance (Open Fiscal Year)": "TGA closing ($, repeated FY)",
+        "Treasury General Account (TGA) Opening Balance (Open Today)": "TGA opening, today ($)",
+        "Treasury General Account (TGA) Opening Balance (Open Month)": "TGA at start of month ($)",
+        "Treasury General Account (TGA) Opening Balance (Open Fiscal Year)": "TGA at start of fiscal year ($)",
+        "Total TGA Deposits (Table II) (Open Today)": "Deposits, today ($)",
+        "Total TGA Deposits (Table II) (Open Month)": "Deposits, month to date ($)",
+        "Total TGA Deposits (Table II) (Open Fiscal Year)": "Deposits, fiscal year to date ($)",
+        "Total TGA Withdrawals (Table II) (-) (Open Today)": "Withdrawals, today ($)",
+        "Total TGA Withdrawals (Table II) (-) (Open Month)": "Withdrawals, month to date ($)",
+        "Total TGA Withdrawals (Table II) (-) (Open Fiscal Year)": "Withdrawals, fiscal year to date ($)"
+      }
+    },
+    "columns": [],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "Treasury General Account (TGA) Closing Balance (Open Today)": 0.234
+      },
+      {
+        "date": "2026-12-01",
+        "Treasury General Account (TGA) Closing Balance (Open Today)": 0.1
+      },
+      {
+        "date": "2026-12-02",
+        "Treasury General Account (TGA) Closing Balance (Open Today)": 0.345
+      }
+    ],
+    "app": {
+      "name": "d10t000-debt-cash-1",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 0,
+              "w": 20,
+              "h": 14,
+              "i": "ustreasury_daily_statement_us_treasury_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Treasury cash (TGA closing balance, Daily Treasury Statement)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "Treasury General Account (TGA) Closing Balance (Open Today)"
+                    ],
+                    "type": "line",
+                    "split": "",
+                    "formats": [
+                      {
+                        "field": "Treasury General Account (TGA) Closing Balance (Open Today)",
+                        "headerName": "TGA closing balance ($)"
+                      }
+                    ]
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "TGA closing balance ($)",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d10t002/fed-holdings-primary-dealers-2",
+    "widgetId": "economy_primary_dealer_fails_federal_reserve_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "FTD Total",
+        "FTR Total"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "FTD Total",
+        "FTR Total"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {},
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The observation date.",
+        "cellDataType": "dateString",
+        "sort": "desc"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "FTD Total": 0.234,
+        "FTR Total": 0.468
+      },
+      {
+        "date": "2026-12-01",
+        "FTD Total": 0.1,
+        "FTR Total": 0.2
+      },
+      {
+        "date": "2026-12-02",
+        "FTD Total": 0.345,
+        "FTR Total": 0.69
+      }
+    ],
+    "app": {
+      "name": "d10t002-fed-holdings-primary-dealers-2",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 14,
+              "w": 20,
+              "h": 14,
+              "i": "economy_primary_dealer_fails_federal_reserve_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Primary Dealer Fails"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "FTD Total",
+                      "FTR Total"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "FTD Total",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "FTR Total",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.2,
+            0.69,
+            0.468
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d12t000/futures-3",
+    "widgetId": "derivatives_futures_curve_cboe_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "f": {
+        "symbol": {
+          "renderFn": "cellOnClick",
+          "renderFnParams": {
+            "groupByParamName": "symbol"
+          }
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d12t000-futures-3",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 32,
+              "w": 14,
+              "h": 16,
+              "i": "derivatives_futures_curve_cboe_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "VIX futures curve (term structure)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d12t000/futures-4",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "implied_rate"
+      ],
+      "type": "line",
+      "split": "",
+      "formats": [
+        {
+          "field": "implied_rate",
+          "headerName": "Implied rate (100 - price)",
+          "formatterFn": "percent"
+        }
+      ]
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "implied_rate"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "implied_rate": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "implied_rate": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "implied_rate": 0.345
+      }
+    ],
+    "app": {
+      "name": "d12t000-futures-4",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 14,
+              "y": 32,
+              "w": 13,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Fed funds futures: implied policy rate by month (%)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "implied_rate"
+                    ],
+                    "type": "line",
+                    "split": "",
+                    "formats": [
+                      {
+                        "field": "implied_rate",
+                        "headerName": "Implied rate (100 - price)",
+                        "formatterFn": "percent"
+                      }
+                    ]
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Implied rate (100 - price) (%)",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        "%"
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d12t000/futures-5",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d12t000-futures-5",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 27,
+              "y": 32,
+              "w": 13,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Crude oil futures curve (WTI)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d12t001/positioning-cot-4",
+    "widgetId": "cftc_cot_positioning_cftc_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "report_date",
+      "ys": [
+        "large_specs_net_pct_oi",
+        "commercials_net_pct_oi",
+        "small_specs_net_pct_oi"
+      ],
+      "type": "line",
+      "split": "",
+      "formats": [
+        {
+          "field": "large_specs_net_pct_oi",
+          "formatterFn": "percent"
+        },
+        {
+          "field": "commercials_net_pct_oi",
+          "formatterFn": "percent"
+        },
+        {
+          "field": "small_specs_net_pct_oi",
+          "formatterFn": "percent"
+        }
+      ]
+    },
+    "sourceRecipe": {
+      "x": "report_date",
+      "ys": [
+        "large_specs_net_pct_oi",
+        "commercials_net_pct_oi",
+        "small_specs_net_pct_oi"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "large_specs_net": "Large Specs Net",
+        "large_specs_score": "Large Specs Score",
+        "small_specs_net": "Small Specs Net",
+        "small_specs_score": "Small Specs Score",
+        "commercials_net": "Commercials Net",
+        "commercials_score": "Commercials Score"
+      },
+      "f": {
+        "large_specs_net_pct_oi": {
+          "formatterFn": "percent"
+        },
+        "small_specs_net_pct_oi": {
+          "formatterFn": "percent"
+        },
+        "commercials_net_pct_oi": {
+          "formatterFn": "percent"
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "report_date",
+        "formatterFn": null,
+        "headerName": "Report Date",
+        "headerTooltip": "Date of the CFTC report.",
+        "cellDataType": "dateString"
+      },
+      {
+        "field": "large_specs_net_pct_oi",
+        "formatterFn": null,
+        "headerName": "Large Net/OI %",
+        "headerTooltip": "Large speculators' net position as a percent of open interest.",
+        "cellDataType": "number",
+        "decimalPlaces": 2
+      },
+      {
+        "field": "small_specs_net_pct_oi",
+        "formatterFn": null,
+        "headerName": "Small Net/OI %",
+        "headerTooltip": "Small speculators' net position as a percent of open interest.",
+        "cellDataType": "number",
+        "decimalPlaces": 2
+      },
+      {
+        "field": "commercials_net_pct_oi",
+        "formatterFn": null,
+        "headerName": "Comm Net/OI %",
+        "headerTooltip": "Commercials' net position as a percent of open interest.",
+        "cellDataType": "number",
+        "decimalPlaces": 2
+      }
+    ],
+    "rows": [
+      {
+        "report_date": "2026-12-03",
+        "large_specs_net_pct_oi": 0.234,
+        "commercials_net_pct_oi": 0.468,
+        "small_specs_net_pct_oi": 0.7020000000000001
+      },
+      {
+        "report_date": "2026-12-01",
+        "large_specs_net_pct_oi": 0.1,
+        "commercials_net_pct_oi": 0.2,
+        "small_specs_net_pct_oi": 0.30000000000000004
+      },
+      {
+        "report_date": "2026-12-02",
+        "large_specs_net_pct_oi": 0.345,
+        "commercials_net_pct_oi": 0.69,
+        "small_specs_net_pct_oi": 1.035
+      }
+    ],
+    "app": {
+      "name": "d12t001-positioning-cot-4",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 34,
+              "w": 20,
+              "h": 14,
+              "i": "cftc_cot_positioning_cftc_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "COT Positioning History"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "report_date",
+                    "ys": [
+                      "large_specs_net_pct_oi",
+                      "commercials_net_pct_oi",
+                      "small_specs_net_pct_oi"
+                    ],
+                    "type": "line",
+                    "split": "",
+                    "formats": [
+                      {
+                        "field": "large_specs_net_pct_oi",
+                        "formatterFn": "percent"
+                      },
+                      {
+                        "field": "commercials_net_pct_oi",
+                        "formatterFn": "percent"
+                      },
+                      {
+                        "field": "small_specs_net_pct_oi",
+                        "formatterFn": "percent"
+                      }
+                    ]
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Large Net/OI %",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Comm Net/OI %",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.2,
+            0.69,
+            0.468
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Small Net/OI %",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.30000000000000004,
+            1.035,
+            0.7020000000000001
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        "%"
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d14t001/prices-curves-0",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d14t001-prices-curves-0",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Crude oil futures curve (WTI)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d14t001/prices-curves-1",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d14t001-prices-curves-1",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 0,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Natural gas futures curve (Henry Hub)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d14t001/prices-curves-2",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d14t001-prices-curves-2",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 16,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Gold futures curve"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d14t001/prices-curves-3",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d14t001-prices-curves-3",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 16,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Copper futures curve"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d15t000/overview-8",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d15t000-overview-8",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 14,
+              "y": 30,
+              "w": 13,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Crude oil futures curve (WTI)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d15t001/oil-11",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d15t001-oil-11",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 16,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Crude oil futures curve (WTI)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d15t002/natural-gas-lng-5",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d15t002-natural-gas-lng-5",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Natural gas futures curve (Henry Hub)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d15t003/power-uranium-5",
+    "widgetId": "eia_electricity_grid_demand_eia_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "value"
+      ],
+      "type": "line",
+      "split": "series_type_name",
+      "formats": [
+        {
+          "field": "value",
+          "headerName": "Value (MWh)"
+        }
+      ]
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "value"
+      ],
+      "split": "series_type_name",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "value": "Value (MWh)"
+      }
+    },
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "Start of the period the record covers. Hourly frequencies return a timestamp.",
+        "cellDataType": "date",
+        "sort": "desc"
+      },
+      {
+        "field": "series_type_name",
+        "formatterFn": null,
+        "headerName": "Series Type Name",
+        "headerTooltip": "Metric name.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "value",
+        "formatterFn": null,
+        "headerName": "Value",
+        "headerTooltip": "Demand, Demand Forecast, Net Generation, or Interchange (megawatthours). Withheld or unavailable values return as null.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "value": 0.234,
+        "series_type_name": "Group A"
+      },
+      {
+        "date": "2026-12-01",
+        "value": 0.1,
+        "series_type_name": "Group B"
+      },
+      {
+        "date": "2026-12-02",
+        "value": 0.345,
+        "series_type_name": "Group A"
+      }
+    ],
+    "app": {
+      "name": "d15t003-power-uranium-5",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 38,
+              "w": 20,
+              "h": 16,
+              "i": "eia_electricity_grid_demand_eia_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "U.S. lower-48 demand, forecast and generation (hourly, MWh)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "value"
+                    ],
+                    "type": "line",
+                    "split": "series_type_name",
+                    "formats": [
+                      {
+                        "field": "value",
+                        "headerName": "Value (MWh)"
+                      }
+                    ]
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Group B",
+          "x": [
+            "2026-12-01"
+          ],
+          "y": [
+            0.1
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Group A",
+          "x": [
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d15t003/power-uranium-6",
+    "widgetId": "eia_electricity_grid_generation_by_fuel_eia_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "value"
+      ],
+      "type": "line",
+      "split": "type_name",
+      "formats": [
+        {
+          "field": "value",
+          "headerName": "Value (MWh)"
+        }
+      ]
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "value"
+      ],
+      "split": "type_name",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "value": "Value (MWh)"
+      }
+    },
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "Start of the period the record covers. Hourly frequencies return a timestamp.",
+        "cellDataType": "date",
+        "sort": "desc"
+      },
+      {
+        "field": "value",
+        "formatterFn": null,
+        "headerName": "Value",
+        "headerTooltip": "Net Generation (megawatthours). Withheld or unavailable values return as null.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "value": 0.234,
+        "type_name": "Group A"
+      },
+      {
+        "date": "2026-12-01",
+        "value": 0.1,
+        "type_name": "Group B"
+      },
+      {
+        "date": "2026-12-02",
+        "value": 0.345,
+        "type_name": "Group A"
+      }
+    ],
+    "app": {
+      "name": "d15t003-power-uranium-6",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 38,
+              "w": 20,
+              "h": 16,
+              "i": "eia_electricity_grid_generation_by_fuel_eia_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "U.S. lower-48 generation by fuel (hourly, MWh)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "value"
+                    ],
+                    "type": "line",
+                    "split": "type_name",
+                    "formats": [
+                      {
+                        "field": "value",
+                        "headerName": "Value (MWh)"
+                      }
+                    ]
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Group B",
+          "x": [
+            "2026-12-01"
+          ],
+          "y": [
+            0.1
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Group A",
+          "x": [
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d16t000/markets-2",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d16t000-markets-2",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 30,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Soybean futures curve"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d16t000/markets-3",
+    "widgetId": "derivatives_futures_curve_yfinance_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "expiration",
+      "ys": [
+        "price"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "implied_rate": "Implied rate (100 - price)"
+      },
+      "f": {
+        "implied_rate": {
+          "formatterFn": "percent",
+          "decimalPlaces": 2
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "expiration",
+        "formatterFn": null,
+        "headerName": "Expiration",
+        "headerTooltip": "Futures expiration month.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "price",
+        "formatterFn": null,
+        "headerName": "Price",
+        "headerTooltip": "The price of the futures contract.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "expiration": "2026-12-03",
+        "price": 0.234
+      },
+      {
+        "expiration": "2026-12-01",
+        "price": 0.1
+      },
+      {
+        "expiration": "2026-12-02",
+        "price": 0.345
+      }
+    ],
+    "app": {
+      "name": "d16t000-markets-3",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 30,
+              "w": 20,
+              "h": 16,
+              "i": "derivatives_futures_curve_yfinance_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Coffee futures curve"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "expiration",
+                    "ys": [
+                      "price"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Price",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "text"
+  },
+  {
+    "id": "d18t004/imf-world-data-0",
+    "widgetId": "economy_indicators_imf_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "value"
+      ],
+      "type": "line",
+      "split": "country"
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "value"
+      ],
+      "split": "country",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "f": {
+        "symbol": {
+          "renderFn": "cellOnClick",
+          "renderFnParams": {
+            "groupByParamName": "symbol"
+          }
+        },
+        "country_code": {
+          "kind": "id"
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The date of the data.",
+        "cellDataType": "dateString",
+        "sort": "desc"
+      },
+      {
+        "field": "country",
+        "formatterFn": null,
+        "headerName": "Country",
+        "headerTooltip": "The country represented by the data.",
+        "cellDataType": "text"
+      },
+      {
+        "field": "value",
+        "formatterFn": null,
+        "headerName": "Value",
+        "headerTooltip": "",
+        "cellDataType": "number",
+        "pinned": "left"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "value": 0.234,
+        "country": "Group A"
+      },
+      {
+        "date": "2026-12-01",
+        "value": 0.1,
+        "country": "Group B"
+      },
+      {
+        "date": "2026-12-02",
+        "value": 0.345,
+        "country": "Group A"
+      }
+    ],
+    "app": {
+      "name": "d18t004-imf-world-data-0",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 40,
+              "h": 18,
+              "i": "economy_indicators_imf_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "IMF World Economic Outlook: inflation with forecasts (any IMF symbol in settings)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "value"
+                    ],
+                    "type": "line",
+                    "split": "country"
+                  }
+                }
+              },
+              "groups": [
+                "Country"
+              ]
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Country",
+          "paramName": "country",
+          "defaultValue": "united_states"
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Group B",
+          "x": [
+            "2026-12-01"
+          ],
+          "y": [
+            0.1
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "Group A",
+          "x": [
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d19t001/growth-activity-4",
+    "widgetId": "ny_supply_chain_pressure_federal_reserve_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "gscpi"
+      ],
+      "type": "line",
+      "split": "",
+      "formats": [
+        {
+          "field": "gscpi",
+          "headerName": "Gscpi"
+        }
+      ]
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "gscpi"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {
+      "h": {
+        "gscpi": "Gscpi"
+      }
+    },
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The observation month.",
+        "cellDataType": "date",
+        "sort": "desc"
+      },
+      {
+        "field": "gscpi",
+        "formatterFn": "none",
+        "headerName": "GSCPI",
+        "headerTooltip": "The Global Supply Chain Pressure Index value.",
+        "cellDataType": "number"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "gscpi": 0.234
+      },
+      {
+        "date": "2026-12-01",
+        "gscpi": 0.1
+      },
+      {
+        "date": "2026-12-02",
+        "gscpi": 0.345
+      }
+    ],
+    "app": {
+      "name": "d19t001-growth-activity-4",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 16,
+              "w": 20,
+              "h": 16,
+              "i": "ny_supply_chain_pressure_federal_reserve_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Global supply chain pressure index (NY Fed; standard deviations from average)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "gscpi"
+                    ],
+                    "type": "line",
+                    "split": "",
+                    "formats": [
+                      {
+                        "field": "gscpi",
+                        "headerName": "Gscpi"
+                      }
+                    ]
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Gscpi",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  },
+  {
+    "id": "d19t003/jobs-6",
+    "widgetId": "bls_jolts_beveridge_curve_bls_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "unemployment_rate",
+      "ys": [
+        "job_openings_rate"
+      ],
+      "type": "scatter",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "unemployment_rate",
+      "ys": [
+        "job_openings_rate"
+      ],
+      "split": "",
+      "type": "scatter"
+    },
+    "sourceColumns": {
+      "h": {
+        "date": "Date"
+      },
+      "f": {
+        "table_id": {
+          "kind": "id"
+        },
+        "job_openings_rate": {
+          "renderFn": null
+        },
+        "unemployment_rate": {
+          "renderFn": null
+        }
+      }
+    },
+    "columns": [
+      {
+        "field": "job_openings_rate",
+        "formatterFn": "percent",
+        "headerName": "Job openings rate",
+        "headerTooltip": "Job openings rate.",
+        "cellDataType": "number",
+        "chartDataType": "series",
+        "renderFn": "greenRed"
+      },
+      {
+        "field": "unemployment_rate",
+        "formatterFn": "percent",
+        "headerName": "Unemployment rate",
+        "headerTooltip": "Unemployment rate.",
+        "cellDataType": "number",
+        "chartDataType": "series",
+        "renderFn": "greenRed"
+      }
+    ],
+    "rows": [
+      {
+        "unemployment_rate": 30,
+        "job_openings_rate": 0.234
+      },
+      {
+        "unemployment_rate": 1,
+        "job_openings_rate": 0.1
+      },
+      {
+        "unemployment_rate": 5,
+        "job_openings_rate": 0.345
+      }
+    ],
+    "app": {
+      "name": "d19t003-jobs-6",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 20,
+              "y": 56,
+              "w": 20,
+              "h": 24,
+              "i": "bls_jolts_beveridge_curve_bls_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Job openings and turnover (JOLTS)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "scatter",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "unemployment_rate",
+                    "ys": [
+                      "job_openings_rate"
+                    ],
+                    "type": "scatter",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "Job openings rate (%)",
+          "x": [
+            1,
+            5,
+            30
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        "%"
+      ],
+      "msg": ""
+    },
+    "expectedXType": "number"
+  },
+  {
+    "id": "d20t000/credit-quality-3",
+    "widgetId": "ny_household_debt_federal_reserve_obb",
+    "recipe": {
+      "schemaVersion": 1,
+      "kind": "libre-quick-chart",
+      "x": "date",
+      "ys": [
+        "CC",
+        "AUTO",
+        "STUDENT LOAN",
+        "MORTGAGE",
+        "HELOC",
+        "ALL"
+      ],
+      "type": "line",
+      "split": ""
+    },
+    "sourceRecipe": {
+      "x": "date",
+      "ys": [
+        "CC",
+        "AUTO",
+        "STUDENT LOAN",
+        "MORTGAGE",
+        "HELOC",
+        "ALL"
+      ],
+      "split": "",
+      "type": "line"
+    },
+    "sourceColumns": {},
+    "columns": [
+      {
+        "field": "date",
+        "pinned": "left",
+        "formatterFn": null,
+        "headerName": "Date",
+        "headerTooltip": "The quarter, as the quarter-end date.",
+        "cellDataType": "date",
+        "sort": "desc"
+      }
+    ],
+    "rows": [
+      {
+        "date": "2026-12-03",
+        "CC": 0.234,
+        "AUTO": 0.468,
+        "STUDENT LOAN": 0.7020000000000001,
+        "MORTGAGE": 0.936,
+        "HELOC": 1.1700000000000002,
+        "ALL": 1.4040000000000001
+      },
+      {
+        "date": "2026-12-01",
+        "CC": 0.1,
+        "AUTO": 0.2,
+        "STUDENT LOAN": 0.30000000000000004,
+        "MORTGAGE": 0.4,
+        "HELOC": 0.5,
+        "ALL": 0.6000000000000001
+      },
+      {
+        "date": "2026-12-02",
+        "CC": 0.345,
+        "AUTO": 0.69,
+        "STUDENT LOAN": 1.035,
+        "MORTGAGE": 1.38,
+        "HELOC": 1.7249999999999999,
+        "ALL": 2.07
+      }
+    ],
+    "app": {
+      "name": "d20t000-credit-quality-3",
+      "tabs": {
+        "chart": {
+          "name": "Chart",
+          "layout": [
+            {
+              "x": 0,
+              "y": 16,
+              "w": 20,
+              "h": 16,
+              "i": "ny_household_debt_federal_reserve_obb",
+              "state": {
+                "params": {},
+                "extensions": {
+                  "bdobb": {
+                    "schemaVersion": 1,
+                    "profile": "v3",
+                    "title": "Households: % of balances moving into 90+ day delinquency, by loan type (NY Fed, annualized)"
+                  }
+                },
+                "chartView": {
+                  "enabled": true,
+                  "chartType": "line",
+                  "bdobbRecipe": {
+                    "schemaVersion": 1,
+                    "kind": "libre-quick-chart",
+                    "x": "date",
+                    "ys": [
+                      "CC",
+                      "AUTO",
+                      "STUDENT LOAN",
+                      "MORTGAGE",
+                      "HELOC",
+                      "ALL"
+                    ],
+                    "type": "line",
+                    "split": ""
+                  }
+                }
+              },
+              "groups": []
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "type": "param",
+          "name": "Bank",
+          "paramName": "symbol",
+          "defaultValue": "JPM"
+        },
+        {
+          "type": "param",
+          "name": "RSSD",
+          "paramName": "rssd_id",
+          "defaultValue": "1039502"
+        }
+      ]
+    },
+    "expected": {
+      "series": [
+        {
+          "name": "CC",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.1,
+            0.345,
+            0.234
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "AUTO",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.2,
+            0.69,
+            0.468
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "STUDENT LOAN",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.30000000000000004,
+            1.035,
+            0.7020000000000001
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "MORTGAGE",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.4,
+            1.38,
+            0.936
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "HELOC",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.5,
+            1.7249999999999999,
+            1.1700000000000002
+          ],
+          "yaxis": "y"
+        },
+        {
+          "name": "ALL",
+          "x": [
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03"
+          ],
+          "y": [
+            0.6000000000000001,
+            2.07,
+            1.4040000000000001
+          ],
+          "yaxis": "y"
+        }
+      ],
+      "units": [
+        ""
+      ],
+      "msg": ""
+    },
+    "expectedXType": "date"
+  }
+]
