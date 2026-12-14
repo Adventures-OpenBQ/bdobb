@@ -210,6 +210,12 @@ def data_widgets(widgets, manual_widgets):
             if column.get("field") == "mct_upper_2":
                 column.update(field="mct_normalized", headerName="MCT (Normalized)",
                               headerTooltip="The normalized Multivariate Core Trend series used in sector charts.")
+    dividends = widgets.get("equity_fundamental_dividends_yfinance_obb", {})
+    if dividends.get("endpoint") == "/api/v1/equity/fundamental/dividends":
+        for column in dividends.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if column.get("field") == "amount" and column.get("cellDataType") == "number":
+                # Match the Libre card's four-place per-share amounts after stock splits.
+                column.setdefault("decimalPlaces", 4)
     treasury = widgets.get("fixedincome_government_treasury_prices_us_treasury_obb", {})
     if treasury.get("endpoint") == "/api/v1/fixedincome/government/treasury_prices":
         # The route returns a provider union, not one shared fixed column schema.

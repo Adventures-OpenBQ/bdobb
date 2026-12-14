@@ -78,6 +78,25 @@ class CatalogTest(unittest.TestCase):
         con.close()
         return response, data
 
+    def test_yahoo_dividend_amount_precision_on_bdobb_catalog(self):
+        wid = "equity_fundamental_dividends_yfinance_obb"
+        route = "/api/v1/equity/fundamental/dividends"
+        date = {"field": "ex_dividend_date", "cellDataType": "dateString"}
+        amount = {"field": "amount", "cellDataType": "number", "formatterFn": None}
+        for places in (None, 0, 6):
+            numeric = amount if places is None else {**amount, "decimalPlaces": places}
+            widget = {"endpoint": route, "data": {"table": {"columnsDefs": [date, numeric]}}}
+            upstream = {wid: widget, "other": widget}
+            self.docs["/widgets.json"] = upstream
+            adapted = json.loads(self.get(0, "/widgets.json")[1])
+            self.assertEqual(adapted[wid]["data"]["table"]["columnsDefs"],
+                             [date, {**numeric, "decimalPlaces": 4 if places is None else places}])
+            self.assertEqual(adapted["other"], widget)
+        query = route + "?symbol=AAPL&provider=yfinance"
+        rows = [{"ex_dividend_date": "1990-11-16", "amount": 0.001071}]
+        self.docs[query] = rows
+        self.assertEqual(json.loads(self.get(0, query)[1]), rows)
+
     def test_unconfigured_original_quote_stays_on_eodhd_without_provider_request(self):
         wid = "equity_price_quote_cboe_obb"
         self.docs["/widgets.json"] = {wid: {
