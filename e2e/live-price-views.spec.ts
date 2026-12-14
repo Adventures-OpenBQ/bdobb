@@ -239,6 +239,9 @@ test('synthetic transport: retains stale charts on matching failure and retires 
     await expect.poll(() => completed.includes(retired)).toBe(true);
     for (const [title, , scope] of chartTypes) await expect(status(card(page, title), scope)).toHaveCount(0);
     next.resolve();
+    // Replacing bounds recreates the table worker before the chart workers.
+    // Observe the new source first; its cold startup is a separate operation.
+    await expect(source.getByRole('row').nth(1).getByRole('cell', { name: '2026-10-13', exact: true })).toBeVisible();
     await expect(count(hist, 27, 'AAPL.US', '2026-10-14')).toBeVisible();
     await expect.poll(async () => (await traces(page, drawdown)).filter(t => t.mode === 'lines+markers').map(t => t.x[0]))
       .toEqual(['2026-10-13', '2026-10-13']);
