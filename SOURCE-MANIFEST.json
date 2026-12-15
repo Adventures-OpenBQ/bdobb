@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "11bd6a600b73e31f02902243e6a2ba631ed565d4",
-  "sourceId": "5da0d5da1921a92768b18793a32314ddf864be1c4a97a2edabddeabdf4580580",
+  "baseCommit": "f423defe2292ce0398c2889b7c052a3575ddb25a",
+  "sourceId": "1f790da068db601e1da3794742de8b2e138b18be3923276efdb401d09301e3ce",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -4941,8 +4941,8 @@
       "path": "docs/reference-manual/v5/README.md",
       "type": "file",
       "mode": 420,
-      "size": 10624,
-      "sha256": "80c3715edd13c350e8c1ada4fd20db25fef3ebe744ae922d6b14cd55bceecc24"
+      "size": 10872,
+      "sha256": "981a4bc3beba34f6111a4f831ff3744478d46d8909220ad91bda2a380e2bd074"
     },
     {
       "path": "docs/reference-manual/v5/images/linked-sql-describe.png",
@@ -15169,7 +15169,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "d208c738f1ec6ce9fcbc4b152acf421565d525f57d878302e365d21b5b91b0c3"
+      "sha256": "3e9939de9fd98cbd65d4a38fd59438843c8dae273cc314a4f6f7ee4eb166d6b9"
     },
     {
       "path": "source_bundle.py",
