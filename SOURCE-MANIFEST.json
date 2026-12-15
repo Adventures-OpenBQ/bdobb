@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "4a5bef5e0e170938ccd93bd8d9a438eaa1e9a728",
-  "sourceId": "72148ed8b798344da9208e7dcf5edc03bce88f0bffbe9be7b2a0c8a2a8f0836b",
+  "baseCommit": "d0a06707dd52becba9fbafb7146ffcfc6693540c",
+  "sourceId": "3c583f3abb533e9d5cbc5c7bb796b0e10fb6501935582fd690f285a49a12b4c3",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -13789,8 +13789,8 @@
       "path": "e2e/sector-heatmap.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 8409,
-      "sha256": "002e42ecfc88ae3db546e0edd84a93add034b95a701fe58a88c22220a181cdb4"
+      "size": 8781,
+      "sha256": "37ad5e5a98b59f338650ae67b362dcc3c72d3c6c3c99e9023270edac9f6dd511"
     },
     {
       "path": "e2e/settings-addins.spec.ts",
@@ -15183,7 +15183,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "e6c4ca94228cf749bb3ed39c808b135218ef3bd87aeb293d9ccafa1a02c001e1"
+      "sha256": "7c56f087dde58a4ae41319745b7c8c8d18b07a06aa6ac5e892c72890ae9fcccf"
     },
     {
       "path": "source_bundle.py",
@@ -21888,8 +21888,8 @@
       "path": "src/lib/widgetData/persistence.cleanV5.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 1195,
-      "sha256": "4735c79e5581ed3f2057462b78e3108d000ad00d035f02f4c9ebcf74fdb3e6b5"
+      "size": 1771,
+      "sha256": "36d792a980a081ff68be1f4b443dd75ff20db4219f070c6e87a52e2f4bf0597f"
     },
     {
       "path": "src/lib/widgetData/persistence.test.ts",
@@ -21902,8 +21902,8 @@
       "path": "src/lib/widgetData/persistence.ts",
       "type": "file",
       "mode": 420,
-      "size": 4243,
-      "sha256": "03092bbb81c32b0bb1c0a5280ed24594c0b51d4e4cff8bb9c0d745d7636c3feb"
+      "size": 4269,
+      "sha256": "a914331158029ca7b2003aa85826d06782c2379951b68bf3bf190b7f1ed16055"
     },
     {
       "path": "src/lib/widgetData/source.ts",
