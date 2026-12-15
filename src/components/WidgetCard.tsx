@@ -1731,6 +1731,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             autosizeKey={autosizeKey}
             dateContext={dateContext}
             presentation={card.pivotPresentation?.pivot}
+            onSaveFolds={readOnly ? undefined : (pivot, foldPivot, closed) => patchPresentation(card.id, {pivot, foldPivot, closed})}
             onPresentation={readOnly ? undefined : pivot => patchPresentation(card.id, {pivotPresentation:{pivot}})}
             pivotOpen={pivotPanelOpen}
             onPivotOpen={locked ? undefined : () => setPivotPanelOpen(true)}

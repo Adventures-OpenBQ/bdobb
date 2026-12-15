@@ -1,5 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
+import { setExpanded } from "../lib/pivotConfig";
+import { changeFolds } from "../lib/pivotPresentation/policy";
+import type { PivotConfig } from "../lib/types";
 import { editCard } from "../lib/pivotPresentation/card";
 import { validatePivotGroupPlan, type PivotGroupPlan } from "../lib/pivotGroupChange";
 import { type PivotGroupProofContext } from "../lib/tableExecution/pivotGroupProof";
@@ -336,7 +339,9 @@ type DashboardState = {
    * the old model. Without a layout the card keeps its own.
    */
   bindQueryCard: (cardId: string, binding: import("../lib/temporal/bindings").QueryBinding, tableDefinition?: TableDefinition) => Promise<void>;
-  patchPresentation: (cardId: string, patch: Parameters<typeof editCard>[1] | { toggleSection: string }) => Promise<void>;
+  patchPresentation: (cardId: string, patch: Parameters<typeof editCard>[1] | { toggleSection: string }
+    | { foldSections: string[]; closed: boolean }
+    | { foldPivot: string[]; pivot: PivotConfig; closed: boolean }) => Promise<void>;
   patchCardField: <K extends CardField>(
     cardId: string,
     field: K,
@@ -1709,11 +1714,17 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       if (!id) return;
       const captured = structuredClone(patch);
       const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => {
-        if (!("toggleSection" in captured)) return editCard(c, captured);
         // Resolve relative edits only after preceding saves have published.
-        const section = captured.toggleSection;
-        const folded = c.statement?.collapsed ?? [];
-        const collapsed = folded.includes(section) ? folded.filter(key => key !== section) : [...folded, section];
+        if ("foldPivot" in captured) {
+          const current = c.table?.pivot ?? captured.pivot;
+          const table = { ...c.table, ...setExpanded(current, captured.foldPivot, captured.closed) };
+          return { ...c, table, ...(c.tableDefinition && {tableDefinition: {...c.tableDefinition, table}}) };
+        }
+        if (!("toggleSection" in captured || "foldSections" in captured)) return editCard(c, captured);
+        const folded = new Set(c.statement?.collapsed);
+        const collapsed = [...("toggleSection" in captured
+          ? changeFolds(folded, [captured.toggleSection], !folded.has(captured.toggleSection))
+          : changeFolds(folded, captured.foldSections, captured.closed))];
         return editCard(c, { statement: collapsed.length ? { collapsed } : undefined });
       });
       // View changes in a viewer remain local to that window.

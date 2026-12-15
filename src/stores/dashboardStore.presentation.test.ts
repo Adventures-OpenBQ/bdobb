@@ -78,3 +78,35 @@ it("applies both section toggles when the first save is delayed", async () => {
   expect(saved?.statement?.collapsed).toEqual(["A", "B"]);
   expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)?.statement?.collapsed).toEqual(["A", "B"]);
 });
+
+it("applies bulk edits after a pending toggle even if that heading is filtered out", async () => {
+  const store = useDashboardStore.getState;
+  await store().load();
+  const id = (await store().addCard(widget()))!;
+  let release!: () => void;
+  vi.mocked(saveDashboard).mockImplementationOnce(() => new Promise<void>(resolve => { release = resolve; }));
+  const first = store().patchPresentation(id, { toggleSection: "A" });
+  await vi.waitFor(() => expect(release).toBeDefined());
+  const second = store().patchPresentation(id, { foldSections: ["B", "C"], closed: true });
+  release();
+  await Promise.all([first, second]);
+  const saved = () => vi.mocked(saveDashboard).mock.lastCall?.[0].tabs[0].cards.find(c => c.id === id);
+  expect(saved()?.statement?.collapsed).toEqual(["A", "B", "C"]);
+  await store().patchPresentation(id, { foldSections: ["B", "C"], closed: false });
+  expect(saved()?.statement?.collapsed).toEqual(["A"]);
+});
+
+it("does not publish a legacy bulk fold when persistence fails", async () => {
+  const store = useDashboardStore.getState;
+  await store().load();
+  const id = (await store().addCard(widget()))!;
+  const prior = store().activeDashboard()?.tabs[0].cards.find(c => c.id === id);
+  vi.mocked(saveDashboard).mockRejectedValueOnce(new Error("disk full"));
+  const pivot = {enabled:true, grouping:["sector"], split:[]};
+  await expect(store().patchPresentation(id, {foldPivot:["Tech"], pivot, closed:true})).rejects.toThrow("disk full");
+  expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)).toBe(prior);
+  await store().patchPresentation(id, {foldPivot:["Tech"], pivot, closed:true});
+  const saved = vi.mocked(saveDashboard).mock.lastCall?.[0].tabs[0].cards.find(c => c.id === id);
+  expect(saved?.table?.pivot?.expanded).toEqual({Tech:false});
+  expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)).toEqual(saved);
+});

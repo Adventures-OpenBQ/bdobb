@@ -214,6 +214,7 @@ export type ExecutionTableView = {
 };
 
 type TableViewProps = {
+  onSaveFolds?: (pivot: PivotConfig, paths: string[], closed: boolean) => Promise<void>;
   onPresentation?: (style: Style) => Promise<void>;
   presentation?: Style;
   /**
@@ -596,7 +597,7 @@ function TableView({
     [columns, rows],
   );
 
-  const folds = useRef<((closed: boolean) => void) | null>(null);
+  const folds = useRef<((closed: boolean) => Promise<void> | void) | null>(null);
   const table = pivoting ? (
     <PivotedTable
       folds={folds}
@@ -655,7 +656,7 @@ function PivotedTable({
   ...view
 }: TableViewProps &
   TableStateProps & {
-    folds: React.MutableRefObject<((closed:boolean) => void) | null>;
+    folds: React.MutableRefObject<((closed:boolean) => Promise<void> | void) | null>;
     rows: Row[];
     columns: TableColumn[];
     kinds: ReadonlyMap<string, FieldKind>;
@@ -693,10 +694,12 @@ function PivotedTable({
     [full, config, view.presentation?.collapsible]);
   useLayoutEffect(() => {
     if (!full?.ok) return;
-    folds.current = closed => patch(setExpanded(config, full.meta.flatMap(item =>
-      item.kind === "group" && item.expandable ? [item.path] : []), closed));
+    folds.current = closed => {
+      const paths = full.meta.flatMap(item => item.kind === "group" && item.expandable ? [item.path] : []);
+      return view.onSaveFolds ? view.onSaveFolds(config, paths, closed) : patch(setExpanded(config, paths, closed));
+    };
     return () => { folds.current = null; };
-  }, [folds, full, config, patch]);
+  }, [folds, full, config, patch, view.onSaveFolds]);
   const onToggle = useCallback((path: string) => patch(toggleExpanded(config, path)), [config, patch]);
 
   // null cannot happen — TableView only mounts this while isPivoting — but the

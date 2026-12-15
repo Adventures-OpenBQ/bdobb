@@ -16,7 +16,7 @@ import { useDrawerGeometry } from './pivot-drawer/useDrawerGeometry';
 import { SavedPresentation, plainPivot } from './pivot-drawer/PresentationPanel';
 import { legacyStatementStyle } from '../../lib/pivotPresentation/card';
 import { useDashboardStore } from '../../stores/dashboardStore';
-import { changeFolds, type Style } from '../../lib/pivotPresentation/policy';
+import type { Style } from '../../lib/pivotPresentation/policy';
 import { StatementRenderer } from './StatementRenderer';
 
 export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, definition, selection, sourceLoading, sourceError, collapsed, readOnly, presentation, onToggle, onSnapshot }: {
@@ -86,10 +86,7 @@ export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, 
       render: () => <SavedPresentation value={presentation ?? legacyStatementStyle} plain={plainPivot}
         grouped={keys.length > 0} locked={!!updating || !snapshot?.statement}
         onChange={statement => save(widgetId, {pivotPresentation:{statement}})}
-        onFoldAll={closed => {
-          const next = [...changeFolds(collapsed, keys, closed)];
-          return save(widgetId, {statement:next.length ? {collapsed:next} : undefined});
-        }}/>
+        onFoldAll={closed => save(widgetId, {foldSections: keys, closed})}/>
     }]}/>;
   return <div ref={root} className="statement-view table-with-pivot">
     {!snapshot?.statement && renderDrawer([])}
