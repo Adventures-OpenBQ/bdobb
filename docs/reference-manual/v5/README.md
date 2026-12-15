@@ -90,7 +90,9 @@ CSV, JSON and XLSX exports from a Statement contain every line item, folded sect
 
 ## Examples
 
-openbq-docker v5 serves the earlier examples plus **V5 Statement Example**, a synthetic quarterly and TTM cash flow that needs no key, and *Example Dashboard - Version 5.0.0 - Treasury Auctions*, a Calendar of U.S. Treasury auctions on the API's own keyless Treasury widgets. The [synthetic financial demo](../../examples/v5-financial-demo/README.md) runs the Statement example from a local static backend.
+openbq-docker v5 adds two keyless dashboards to the earlier examples. **V5 Statement Example** shows synthetic quarterly and trailing twelve-month cash flow. **Example Dashboard - Version 5.0.0 - Treasury Auctions** shows a calendar of U.S. Treasury auctions using the API’s Treasury widgets.
+
+Run the [synthetic financial demo](https://github.com/Adventures-OpenBQ/bdobb/blob/6317a8df2c17e5361bf924afdb2fcdbcdbdbb677/docs/examples/v5-financial-demo/README.md) from a local static backend. In v5, click a section heading to fold or reopen it. In builds with **Presentation**, try **Collapse all**, **Expand all** and **Horizontal lines → Every row**.
 
 ---
 
