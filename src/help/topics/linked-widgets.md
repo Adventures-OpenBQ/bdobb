@@ -38,64 +38,7 @@ card, so one source can feed several differently arranged tables. See
 
 ## A linked SQL table
 
-On the linked SQL table, choose **⋯ → Parameters** or **Show parameters** in the title bar. Edit the **SQL** box there or choose **Expand editor**. The card body shows the applied result. For a chart or metric, edit the source SQL table. Ordinary linked tables have no SQL editor.
-
-To combine tables, choose **Create linked SQL table** on the first card
-or **Linked SQL table** in the library. Open **Parameters** and choose
-**Expand editor**. Use **+ Add card** to bind tables from other tabs of
-this dashboard. Give each a distinct alias. **Schema** shows the field
-names, row counts and hidden input fields available to the query.
-
-For example, name two sources `holdings` and `companies`. Check some
-holdings and run this query to show the sector for each selected lot.
-Make sure companies has one row per symbol to avoid duplicating lots.
-
-```sql
-SELECT h.lot_id, h.symbol, c.sector
-FROM holdings.selected AS h
-LEFT JOIN companies AS c ON c.symbol = h.symbol
-ORDER BY h.lot_id
-```
-
-- `holdings` reads all rows received by that card before its own filters.
-- `holdings.filtered` keeps rows passing its filters.
-- `holdings.selected` keeps checked rows that still pass. No checks gives
-  zero rows. A checked pivot group includes its contributing detail rows.
-- `holdings.presented` reads the same output as an ordinary linked table,
-  including grouping and projection. For detail queries, `_row_id`,
-  `_filtered` and `_selected` identify rows and their membership.
-
-Open each source tab first. Only complete, authorized local snapshots
-qualify. A partial response, unavailable table or unsupported managed
-source blocks execution. SQL uses the acquired data locally and never
-fetches missing pages. Use one read-only SELECT. External scans, writes
-and extensions are disabled.
-
-### Describe query output
-
-Use **Schema** beside a source to inspect its input fields. To inspect the output, leave a single read-only query in the **SQL** box. Do not type `DESCRIBE`. Review the query and sources, choose **Enable locally**, then **Check SQL**. Scroll down to **DESCRIBE result** for column names and DuckDB types in query order. For example, `SELECT COUNT(*) AS lots FROM holdings.selected` describes one column called `lots` with type `BIGINT`.
-
-Use a table alias to qualify an ambiguous field and `AS` to give repeated names unique labels. After editing, enable and check again. A successful check verifies the output schema without calculating result rows. **Preview** runs the query to test actual values and shows up to 100 rows. **Apply** saves and publishes the full result on success. **Revert** discards the edits.
-
-Changing a source selection or filter updates the result and clears old
-result checks. If an update fails, repair the source or field before
-exporting. **Revoke access** clears the affected results.
-
-For a local metric, return one numeric row and column, for example
-`SELECT SUM(market_value) AS portfolio FROM lots`. Apply the query and
-choose **Create linked metric** on the SQL table. The card shows the field
-and value marked **SQL result**, without inferring units. Empty results
-and nulls have no value.
-
-Use **BDOBB Workspace** for sharing. It carries applied SQL, including
-literal values, so keep secrets out of queries. Recipients must review
-and enable queries locally. Viewers cannot edit or enable SQL.
-
-SQL requires a supported secure browser or enabled macOS desktop build
-with WebAssembly and workers. The native iPad app and other native
-platforms are disabled. Web startup needs access to the app and its
-worker assets. Each query allows 32 MiB of input, 16 MiB and 100,000
-rows of output, and 10 seconds to run. Filter or aggregate large results.
+Choose **Create linked SQL table** from a source table’s menu. On the new card, **Parameters** opens the SQL editor. See **Linked SQL and DESCRIBE** in Quick Help for the steps to check a query, preview rows and apply the result.
 
 ## A linked chart
 

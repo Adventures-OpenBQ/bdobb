@@ -62,6 +62,7 @@ export const TOPIC_ORDER = [
   "charts",
   "calendar-view",
   "linked-widgets",
+  "linked-sql",
   "documents-pdf-and-files",
   "built-in-widgets",
   "html-and-iframe-widgets",

@@ -57,62 +57,9 @@ A **BDOBB Workspace** save carries the link and the chart settings; a **Strict O
 
 A Page or category filter promoted from a pivot can be linked to a dashboard parameter group (see [[tables|Tables]]). Such a control carries a **Group** button that opens a *Linked group* panel: the group's name and value, whether a viewer-session choice is overriding it, why the link cannot apply when it cannot (*Grouping is disabled*, *Group is unavailable*, and so on), and the members the table has actually seen, a hundred at a time with **Previous group page** and **Next group page**. Escape or a click outside closes it. **Saved → Model** lists the same panel for every linked pivot group, up to 64.
 
----
 ## Linked SQL tables
 
-On the linked SQL table, choose **⋯ → Parameters** or **Show parameters** in the title bar. Edit the **SQL** box there or choose **Expand editor**. The card body shows the applied result. For a chart or metric, edit the source SQL table. Ordinary linked tables have no SQL editor.
-
-In a supported web browser or macOS desktop build, choose **Create linked SQL table** on a table. The editor opens in **Parameters** with the alias `source` and `SELECT * FROM source.presented`. **Linked SQL table** in the library starts without a source. Use **Expand editor** for the full screen.
-
-1. Press **+ Add card** for each input. Choose the exact tab and card. Give each a different alias. Changing an alias requires updating the SQL too. Renaming a card leaves its alias intact.
-2. Open **Schema** to check counts and insert quoted field names. The bare alias includes every authorized input column, even hidden ones. Use `.filtered` for matching details, `.selected` for checked matches, or `.presented` for the table as shaped by selection, grouping and projection. No checks means zero selected rows. Use business keys for joins. The system field `_row_id` belongs to one input.
-3. Review the query and bindings, then choose **Enable locally**. Enabling an unchanged saved query can start it. Use **Check SQL** to inspect the proposed columns, **Preview** to inspect the values and **Apply** to publish. A new result clears the result table’s checks.
-4. Use the result like any other table, including pivot, export and linked chart or metric creation. Refresh reads the current inputs locally. A stale result cannot be exported. If a source is missing, choose its replacement in Parameters, review and apply again. Open unavailable source tabs to load complete tables first. Managed or paged sources cannot be used.
-
-For a local metric, return one numeric row and column, for example
-`SELECT SUM(market_value) AS portfolio FROM lots`. Apply the query and
-choose **Create linked metric** on the SQL table. The card shows the field
-and value marked **SQL result**, without inferring units. Empty results
-and nulls have no value.
-
-Workspace sync and exports include SQL literals. Keep credentials and sensitive values out of SQL. Local approval and result rows stay out of the saved definition. Viewers cannot grant approval. Other native platforms, including iPadOS, do not yet run SQL.
-
-### Describe query output
-
-Use **Schema** beside a source to inspect its input fields. To inspect the output, leave a single read-only query in the **SQL** box. Do not type `DESCRIBE`. Review the query and sources, choose **Enable locally**, then **Check SQL**. Scroll down to **DESCRIBE result** for column names and DuckDB types in query order. For example, `SELECT COUNT(*) AS lots FROM holdings.selected` describes one column called `lots` with type `BIGINT`.
-
-Use a table alias to qualify an ambiguous field and `AS` to give repeated names unique labels. After editing, enable and check again. A successful check verifies the output schema without calculating result rows. **Preview** runs the query to test actual values and shows up to 100 rows. **Apply** saves and publishes the full result on success. **Revert** discards the edits.
-
-### Value selected lots
-
-Bind `holdings`, `prices` and `companies` across tabs. Select the lots to value. This example assumes one currency, one close per symbol and date, and one company per symbol. The latest matching price is chosen before the join. Missing quotes leave null values.
-
-```sql
-WITH latest AS (
-    SELECT symbol, trade_date, close
-    FROM prices.filtered
-    WHERE trade_date IS NOT NULL
-    QUALIFY row_number() OVER (
-        PARTITION BY symbol ORDER BY trade_date DESC
-    ) = 1
-)
-SELECT h.lot_id, h.symbol, c.sector, h.quantity,
-       p.trade_date, p.close, h.quantity * p.close AS market_value
-FROM holdings.selected AS h
-LEFT JOIN latest AS p ON p.symbol = h.symbol
-LEFT JOIN companies AS c ON c.symbol = h.symbol
-ORDER BY h.lot_id
-```
-
-### Compare a selection with the whole portfolio
-
-For holdings that already contain `market_value`, use the integer flags `_selected` and `_filtered` to calculate conditional totals.
-
-```sql
-SELECT sum(market_value) AS portfolio,
-       sum(market_value) FILTER (WHERE _selected = 1) AS chosen
-FROM holdings
-```
+A linked SQL table can join multiple cards. Open **Parameters** on that table to see its SQL. Follow [[linked-sql|Linked SQL and DESCRIBE]] to check column names and types, preview actual values and apply a query.
 
 *Source: BDOBB v5.0.0 `src/components/LinkedSqlParameters.tsx`, `src/components/LinkedWidgetDialog.tsx`, `src/components/LinkedGroupInspector.tsx`, `src/components/WidgetCard.tsx`, `src/components/renderers/LinkedChartRenderer.tsx`, `src/lib/widgetData/sources.ts`, `src/lib/tableExecution/eligibility.ts` and `src/stores/dashboardStore.ts`.*
 *See also: [[tables|Tables]] · [[charts|Charts]] · [[widget-cards|Widget Cards]]*

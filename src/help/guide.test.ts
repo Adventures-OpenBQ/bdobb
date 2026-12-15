@@ -13,7 +13,7 @@ describe("the help guide", () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(slugs).toEqual(GUIDE_PAGES.map((p) => p.slug));
     // Added v4 Calendar and Linked Widgets, and v5 Workspace/Statement pages, are deliberate.
-    expect(GUIDE_PAGES).toHaveLength(36);
+    expect(GUIDE_PAGES).toHaveLength(37);
   });
 
   it("gives every page a title from its own H1, with the frontmatter gone", () => {
