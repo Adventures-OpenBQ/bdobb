@@ -38,7 +38,7 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
       ? {rows:results,completeness:'complete',receipt:{interval:'1d'}} : {};
     await route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json});
   });
-  await page.setViewportSize({width:1515,height:1640});
+  await page.setViewportSize({width:1280,height:720});
   await seedApp(page, seed);
   await openRail(page);
   await page.locator('nav.left-rail').getByRole('button',{name:'Apps'}).click();
@@ -77,6 +77,14 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   expect(trace.z[trace.y.indexOf('Consumer discretionary')][0]).toBe(5);
   expect(trace.z[trace.y.indexOf('Communication services')].slice(0, 4)).toEqual([-4, null, null, -4.55]);
   await expect(plot.locator('.hm image')).toBeVisible();
+  // Enabling SQL scrolls to the source cards below the synchronized pair.
+  await page.locator('main').evaluate(el => { el.scrollTop = 0; });
+  const checkFit = async () => {
+    await expect(chart).toBeInViewport({ ratio: 1 });
+    await expect(matrix).toBeInViewport({ ratio: 1 });
+    await expect(matrix.locator('.table-scroll > table')).toBeInViewport({ ratio: 1 });
+  };
+  await checkFit();
   await page.screenshot({ path: info.outputPath('dashboard.png'), fullPage: true });
   await chart.screenshot({ path: info.outputPath('sector-grid.png') });
   writeFileSync(info.outputPath('dashboard.ax.txt'), await page.locator('body').ariaSnapshot());
@@ -111,6 +119,7 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   const firstCell = () => plot.evaluate(el => (el as unknown as {data: {z:number[][]}[]}).data[0].z[0][0]);
   await expect.poll(firstCell).toBe(0);
   await checkMatrix('2024');
+  await checkFit();
   const fs = memfs(page);
   const path = (await fs.list()).find(key => key.startsWith('dashboards/') && key !== 'dashboards/d1.json');
   expect(path).toBeDefined();

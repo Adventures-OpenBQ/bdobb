@@ -1080,6 +1080,14 @@ body {
   white-space: nowrap;
 }
 
+.widget-card[data-compact-rows] .widget-table.sized :is(th, td):not(.table-spacer td) {
+  padding-block: 0;
+  line-height: 16px;
+  height: 18px;
+}
+.widget-card[data-compact-rows] .widget-table.sized input[type="checkbox"] { margin-block: 0; }
+.widget-card[data-compact-rows] > .card-body { padding-block: 2px; }
+
 .column-resizer {
   position: absolute;
   top: 0;

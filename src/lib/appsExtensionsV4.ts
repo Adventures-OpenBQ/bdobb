@@ -10,7 +10,7 @@ import { reservedPivotName } from './paramGroups';
 import { AGG_NAMES, BUCKETS } from './types';
 import type { Dashboard, DashboardCard, PivotConfig } from './types';
 
-type Extras = Partial<Pick<DashboardCard, 'managedSource' | 'tableDefinition' | 'tableSelection' | 'linkedChart' | 'fiscalYearEnd' | 'hideTitleParams' | 'paramsOpen' | 'calendar'>> & {
+type Extras = Partial<Pick<DashboardCard, 'managedSource' | 'tableDefinition' | 'tableSelection' | 'linkedChart' | 'fiscalYearEnd' | 'hideTitleParams' | 'compactRows' | 'paramsOpen' | 'calendar'>> & {
   view?: 'calendar';
   pivot?: PivotConfig;
   sourceRef?: string;
@@ -19,7 +19,7 @@ type Extras = Partial<Pick<DashboardCard, 'managedSource' | 'tableDefinition' | 
 };
 type PortableCard = { ref: string; tab: string; index: number; extras: Extras };
 export type V4AppExtension = { schemaVersion: 1; profile: 'v4'; base: V3AppExtension; cards: PortableCard[] };
-export const EXTRA_FIELDS = ['managedSource', 'tableDefinition', 'tableSelection', 'linkedChart', 'fiscalYearEnd', 'hideTitleParams', 'paramsOpen', 'calendar'] as const;
+export const EXTRA_FIELDS = ['managedSource', 'tableDefinition', 'tableSelection', 'linkedChart', 'fiscalYearEnd', 'hideTitleParams', 'compactRows', 'paramsOpen', 'calendar'] as const;
 const BASE_FIELDS = ['id', 'widgetId', 'backendId', 'params', 'layout', 'title', 'view', 'minimized', 'bindings', 'table', 'groupIds', 'extensions'];
 export function keys(value: Record<string, unknown>, allowed: readonly string[], path: string, profile = 'v4') {
   if (Object.keys(value).some(key => !allowed.includes(key))) extensionError(path, `Unknown ${profile} extension field.`);
@@ -55,6 +55,7 @@ export function extras(value: unknown, path: string): Extras {
   keys(value, [...EXTRA_FIELDS, 'view', 'pivot', 'sourceRef', 'linkedSql', 'pivotBindings'], path);
   checkedJson(value, path);
   for (const field of ['hideTitleParams', 'paramsOpen']) if (value[field] !== undefined && typeof value[field] !== 'boolean') extensionError(path, 'Invalid parameter-panel choice.');
+  if (value.compactRows !== undefined && typeof value.compactRows !== 'boolean') extensionError(path, 'Invalid compactRows choice.');
   if (value.fiscalYearEnd !== undefined && (!Number.isInteger(value.fiscalYearEnd) || (value.fiscalYearEnd as number) < 1 || (value.fiscalYearEnd as number) > 12)) extensionError(path, 'Invalid fiscal-year month.');
   if (value.view !== undefined && value.view !== 'calendar') extensionError(path, 'Invalid additional view.');
   if (value.sourceRef !== undefined && typeof value.sourceRef !== 'string') extensionError(path, 'Invalid source reference.');

@@ -14,7 +14,7 @@
           {
             "i": "openbq_sector_prices",
             "x": 0,
-            "y": 35,
+            "y": 22,
             "w": 12,
             "h": 14,
             "state": {
@@ -35,7 +35,7 @@
           {
             "i": "linked_table",
             "x": 12,
-            "y": 35,
+            "y": 22,
             "w": 28,
             "h": 14,
             "state": {
@@ -58,7 +58,7 @@
             "x": 0,
             "y": 0,
             "w": 40,
-            "h": 20,
+            "h": 11,
             "groups": [
               "Report year"
             ],
@@ -86,9 +86,9 @@
           {
             "i": "linked_table",
             "x": 0,
-            "y": 20,
+            "y": 11,
             "w": 40,
-            "h": 15,
+            "h": 11,
             "state": {
               "params": {},
               "chartView": {
@@ -186,22 +186,23 @@
             "tab": "t1",
             "index": 3,
             "extras": {
+              "compactRows": true,
               "tableDefinition": {
                 "table": {
                   "widths": {
-                    "\u001egroup": 222,
-                    "rJan": 84,
-                    "rFeb": 84,
-                    "rMar": 84,
-                    "rApr": 84,
-                    "rMay": 84,
-                    "rJun": 84,
-                    "rJul": 84,
-                    "rAug": 84,
-                    "rSep": 84,
-                    "rOct": 84,
-                    "rNov": 84,
-                    "rDec": 84
+                    "\u001egroup": 196,
+                    "rJan": 73,
+                    "rFeb": 73,
+                    "rMar": 73,
+                    "rApr": 73,
+                    "rMay": 73,
+                    "rJun": 73,
+                    "rJul": 73,
+                    "rAug": 73,
+                    "rSep": 73,
+                    "rOct": 73,
+                    "rNov": 73,
+                    "rDec": 73
                   }
                 },
                 "search": "",
