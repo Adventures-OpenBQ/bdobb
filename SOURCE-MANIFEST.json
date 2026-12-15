@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "793d24478a7c1f8e3e571fb60e41bc0b86be801f",
-  "sourceId": "1da7402f7c5eb70d4b76c8f9d987a1e2a2411808d5f7db7146de2afe1ae9065e",
+  "baseCommit": "83751afdf2520c336e30db30d44f61f69acb4b8d",
+  "sourceId": "0497fd79190b0bb25b1d02b0da4a5d69dc955bd1ddc6234930d6d4314a6cd40d",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15155,7 +15155,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "c7b8c08ad088dab0fb7d68f0da3b1117224b0ab0406485dc824e0bc80bf8caca"
+      "sha256": "beef4620b63fff05da6d4010e3769e1877ba3ab2c92a37588b4aca3b924cab87"
     },
     {
       "path": "source_bundle.py",
@@ -15784,8 +15784,8 @@
       "path": "src/components/WidgetCard.workerExport.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 14931,
-      "sha256": "8d03ff24ff2e8fba8ebc53b1666797a2059a4856ff02b4293062bb2f5204e1ce"
+      "size": 14941,
+      "sha256": "e3bcf621db6d7bba49f437789a6069a64618116a11428b370b32d4bfb1a18dcb"
     },
     {
       "path": "src/components/WidgetFormPanel.tsx",
@@ -18479,15 +18479,15 @@
       "path": "src/hooks/useWidgetData.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 58298,
-      "sha256": "f0947d069bb8a74d2fec1b56923a8d29c7b8c10758150bf8ee51633325563696"
+      "size": 60850,
+      "sha256": "bbb260f38844efef362b3e430f52edf63d9226b3c2711630014a6c0819db72d6"
     },
     {
       "path": "src/hooks/useWidgetData.ts",
       "type": "file",
       "mode": 420,
-      "size": 38568,
-      "sha256": "2ffd2d6de6805316d518888f14a754560c1563d276b1a8d3dfabef4083b8fb26"
+      "size": 40064,
+      "sha256": "d43d4842ea3d3bb053e03b332d7a6fe7303b5ad7cd9fd33662ab51821ee4547f"
     },
     {
       "path": "src/hooks/useWindowMenuPins.test.tsx",
@@ -19123,8 +19123,8 @@
       "path": "src/lib/dashboardsFile.ts",
       "type": "file",
       "mode": 420,
-      "size": 10854,
-      "sha256": "2915346b0f15ebb78bbb374db92cb271cef638c8ea92d5caebd7fa7c91e7c410"
+      "size": 11318,
+      "sha256": "6cc8b24fc44356f468546a3f02e0ff129ad4bb98770c7c920d1931ed35f398cd"
     },
     {
       "path": "src/lib/dataBounds.test.ts",
@@ -19480,22 +19480,22 @@
       "path": "src/lib/linkedSql/coordinator.ts",
       "type": "file",
       "mode": 420,
-      "size": 4710,
-      "sha256": "0579926636f8072931c07f981781c42d4aca438e9c01662e98fb8b918c1789a4"
+      "size": 4973,
+      "sha256": "d3cf0bf7e0f7b581f9471d9c53b74b2f2b5bdf31efacad149254f8d7b49071ad"
     },
     {
       "path": "src/lib/linkedSql/executor.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 1666,
-      "sha256": "b5c542cf4cf01b5e6ac9f65ec10a3761caacf6667f6ff9b92134bcc9717ac2c9"
+      "size": 2778,
+      "sha256": "0e72246eb48ce2cc36edd25d03e60e9c938bb63ee84cdac87681d1faf8f4996e"
     },
     {
       "path": "src/lib/linkedSql/executor.ts",
       "type": "file",
       "mode": 420,
-      "size": 4837,
-      "sha256": "0c772f7aa0e88ca03f53c2a2f55b9ebda952610c7e4b647f63ec488d669c2446"
+      "size": 5304,
+      "sha256": "95b7784844baf62dbe6061aeffadd69b9ebcc15bdbe81a4b82617a66532e792e"
     },
     {
       "path": "src/lib/linkedSql/fields.ts",
@@ -19529,8 +19529,8 @@
       "path": "src/lib/linkedSql/persistence.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 13228,
-      "sha256": "f5dcc8a98214e95a06a9278c674a302941e64822e5d550640b555cd91b926517"
+      "size": 15617,
+      "sha256": "6ca2b4bee5d6db10ef0f041289b2d29dc26387951f2a333f3209d53d2961f6d1"
     },
     {
       "path": "src/lib/linkedSql/persistence.ts",
@@ -19557,8 +19557,8 @@
       "path": "src/lib/linkedSql/prepare.ts",
       "type": "file",
       "mode": 420,
-      "size": 4007,
-      "sha256": "a9be059cf1f628a444e70e15bc64c5f1c3a5cb43feba556e8ffd39aee4cd0cce"
+      "size": 3947,
+      "sha256": "9c4435e15d31a7bd88895b550a4eb708f062bc02a43aef4beec1ff6a04d5082f"
     },
     {
       "path": "src/lib/linkedSql/snapshot.test.ts",
@@ -19585,29 +19585,29 @@
       "path": "src/lib/linkedSql/transfer.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 9017,
-      "sha256": "06e4075616ebd07128cda4715062b9c5453297b0f01d2e307cb1b821ff83ed28"
+      "size": 10040,
+      "sha256": "2dd1d146165caf36b92471891809ffd32518248b25a2b3b6edaa3ae45f1a839e"
     },
     {
       "path": "src/lib/linkedSql/transfer.ts",
       "type": "file",
       "mode": 420,
-      "size": 4916,
-      "sha256": "7ab8da99da86c6ddf2e923d8d15e0ee3b3d140d450403d8635dbc2b0ac772110"
+      "size": 6661,
+      "sha256": "29086470a72bab82c37734622619fd12b9a78c56cccdddb1805d2af518b8d9c9"
     },
     {
       "path": "src/lib/linkedSql/trust.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 11023,
-      "sha256": "03f518db9a254c5164936d8ddb0a245adefbcc8ecc30d11f397ad291dc080021"
+      "size": 15455,
+      "sha256": "54ea3e1fb1a2f272741a20937a4df2730c1abea698c8e9fae050004a993796f2"
     },
     {
       "path": "src/lib/linkedSql/trust.ts",
       "type": "file",
       "mode": 420,
-      "size": 7100,
-      "sha256": "8356270db9c1fd9cb277497164e596fc6455d1c4e179706a07d9d66f0366d865"
+      "size": 8064,
+      "sha256": "53046d4116cf984e7b74c0ad4c7cc97f0381a87c7aa24de665cd7c4966ed6176"
     },
     {
       "path": "src/lib/localFiles.test.ts",
@@ -21202,8 +21202,8 @@
       "path": "src/lib/tableExecution/types.ts",
       "type": "file",
       "mode": 420,
-      "size": 19103,
-      "sha256": "a562c3059fa3d81ffa6988063b808665dd3e7933b847c331aab0e50065ac357c"
+      "size": 19323,
+      "sha256": "5f48bb28ed45458653a786ffad32c3d2ab2f605fc45fe948bc0767c5386c61c3"
     },
     {
       "path": "src/lib/tableExecution/validation.test.ts",
@@ -21230,8 +21230,8 @@
       "path": "src/lib/tableExecution/workerClient.ts",
       "type": "file",
       "mode": 420,
-      "size": 16388,
-      "sha256": "8f24318186f361f4ed9682687af4a1896c0e76e76f9221be9c999c3b6dfbf875"
+      "size": 16404,
+      "sha256": "5ee788bd9036169b055f36cd33f2ef2157318407bce6fccaf50988a3c562aee8"
     },
     {
       "path": "src/lib/tableFiltering.ts",
@@ -21755,8 +21755,8 @@
       "path": "src/lib/widgetData/persistence.ts",
       "type": "file",
       "mode": 420,
-      "size": 4129,
-      "sha256": "03ece9b5d643e4b15a1948c5e7e7161909a4ac53c2a25c16dfed27c7a305622f"
+      "size": 4243,
+      "sha256": "03092bbb81c32b0bb1c0a5280ed24594c0b51d4e4cff8bb9c0d745d7636c3feb"
     },
     {
       "path": "src/lib/widgetData/source.ts",
@@ -21790,8 +21790,8 @@
       "path": "src/lib/widgetData/types.ts",
       "type": "file",
       "mode": 420,
-      "size": 4668,
-      "sha256": "632ddf8406ae6ca649ca388506b9e099d3f438aebaddd7e14bf5ddece4dd8958"
+      "size": 4787,
+      "sha256": "674610bdb776a7d397533c9f6e998aeaa6b24be271b4b11aa2505231d560c2a8"
     },
     {
       "path": "src/lib/widgetData/waterfallFigure.test.ts",
@@ -21979,8 +21979,8 @@
       "path": "src/stores/backendsStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 11009,
-      "sha256": "ab8bc252bc3c5a7b689fd6f9566c5310d9593533104a4d7f469e6bea01f149a3"
+      "size": 12022,
+      "sha256": "34dd1ab5b32774803b9b9142ca4430178b93ca9f342b82a187b348d8ab675ad2"
     },
     {
       "path": "src/stores/cleanV4Boundary.test.ts",
@@ -22140,8 +22140,8 @@
       "path": "src/stores/tableExecutionStore.linkedSql.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 17115,
-      "sha256": "fb54bafe8df93eccecb6107a4a086f8a40649689164cd5b12546452eab1d2836"
+      "size": 19403,
+      "sha256": "cba0ff59944f00bb90e0461f7935ce33a115ca7a8895354622f6e317b0ddc5e8"
     },
     {
       "path": "src/stores/tableExecutionStore.managed.test.ts",
@@ -22168,8 +22168,8 @@
       "path": "src/stores/tableExecutionStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 69546,
-      "sha256": "65f0c325cb22fb923a07a78d66250f8777b726660b2aaefb142c01aa3ef06eab"
+      "size": 71517,
+      "sha256": "066b9d32dc4e24a5b729f12be1a42ccc02225b54941e229b85d2f3d411f80953"
     },
     {
       "path": "src/stores/widgetRegistryStore.test.ts",
