@@ -103,7 +103,10 @@ async function bootstrap() {
   self.fetch = async input => {
     const request = new Request(input);
     if (request.url !== asset.href || request.method !== 'GET') throw new Failure('SQL_ISOLATION');
-    return fetchAsset(asset.href,{credentials:'omit',redirect:'error',mode:'same-origin'});
+    // Only this pinned, same-origin GET can use the private web session.
+    // The worker disables fetch before accepting its first message.
+    const credentials = import.meta.env.PROD && import.meta.env.MODE === 'browser' ? 'same-origin' : 'omit';
+    return fetchAsset(asset.href,{credentials,redirect:'error',mode:'same-origin'});
   };
   // Require exception handling. The MVP build masks memory-limit failures.
   if (!('Exception' in WebAssembly)) throw new Failure('SQL_ISOLATION');

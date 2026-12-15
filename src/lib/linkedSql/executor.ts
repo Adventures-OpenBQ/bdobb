@@ -66,7 +66,11 @@ function run(job: SqlJob, signal: AbortSignal): Promise<WidgetDataset> {
       const deadline = performance.now() + 10000;
       timer = window.setTimeout(() => finish('SQL_TIMEOUT'), 10000);
       try {
-        worker = new Worker(new URL('./sql.worker.ts', import.meta.url), { type: 'module', credentials: 'omit' });
+        // The private browser build serves its own immutable assets behind
+        // session auth. No query or rows leave this page before worker lockdown.
+        worker = import.meta.env.PROD && import.meta.env.MODE === 'browser'
+          ? new Worker(new URL('./sql.worker.ts', import.meta.url), { type: 'module', credentials: 'same-origin' })
+          : new Worker(new URL('./sql.worker.ts', import.meta.url), { type: 'module', credentials: 'omit' });
       } catch {
         return finish('SQL_ISOLATION');
       }

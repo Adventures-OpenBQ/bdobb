@@ -63,6 +63,10 @@ import type { ResolveContext } from "../../lib/dateExpressions";
 import { filterDateContext, resolveDateFilters } from "../../lib/dateFilters";
 import { tableCellValue, tableDateDay } from "../../lib/tableFiltering";
 
+// A transformed card may measure a fractional pixel narrower on each pass.
+// Only the sticky offsets and footer follow that measurement.
+const SELECTION_GUTTER_WIDTH = 32;
+
 /**
  * Shallow. `b` is always the null-prototype map built below, so a field named
  * "toString" reads as undefined rather than as an inherited function.
@@ -1126,7 +1130,7 @@ function VirtualTable({
   /** field -> its sticky offset, in px, or empty when nothing was measurable. */
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const [totalWidths, setTotalWidths] = useState<Record<string, number>>(() => Object.create(null));
-  const [totalGutterWidth,setTotalGutterWidth]=useState(32);
+  const [totalGutterWidth,setTotalGutterWidth]=useState(SELECTION_GUTTER_WIDTH);
   const workerBacked = execution !== undefined;
   const [offscreenColumns, setOffscreenColumns] = useState(0);
   const measureOverflow = useCallback(() => {
@@ -1342,11 +1346,11 @@ function VirtualTable({
       </div> : null}
       {/* As wide as its columns (bdobb#10): widths are exact, a wide table
           scrolls in .table-scroll, a narrow one leaves space on the right. */}
-      <table className="widget-table sized" ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? totalGutterWidth : 0) }}>
+      <table className="widget-table sized" ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? SELECTION_GUTTER_WIDTH : 0) }}>
         {/* Fixed layout takes widths from the first row, which in a pivoted
             table is the group header row; the columns carry the leaf widths. */}
         <colgroup>
-          {execution?.selection ? <col style={{ width: totalGutterWidth }} /> : null}
+          {execution?.selection ? <col style={{ width: SELECTION_GUTTER_WIDTH }} /> : null}
           {leafHeaders.map((h) => (
             <col
               key={h.id}
@@ -1366,7 +1370,7 @@ function VirtualTable({
         <thead ref={theadRef}>
           {table.getHeaderGroups().map((group, groupIndex) => (
             <tr key={group.id}>
-              {execution?.selection && groupIndex === 0 ? <th className="selection-cell pin-left" data-selection-gutter rowSpan={table.getHeaderGroups().length} style={{ width: 32, left: 0 }}>
+              {execution?.selection && groupIndex === 0 ? <th className="selection-cell pin-left" data-selection-gutter rowSpan={table.getHeaderGroups().length} style={{ width: SELECTION_GUTTER_WIDTH, left: 0 }}>
                 <SelectionCheckbox label="Select all rows" checked={execution.selection.checked} indeterminate={execution.selection.indeterminate} disabled={execution.selectionPending || execution.selection.eligibleCount === 0} onChange={() => execution.onSelection?.({ kind: execution.selection?.checked ? 'clear' : 'all' })} />
               </th> : null}
               {group.headers.map((header) => {
@@ -1601,7 +1605,7 @@ function VirtualTable({
               >
                 {/* Named by position: a row id can be a content hash (the row's cells as JSON), which a
                     screen reader would read out. Tests that need one row use the tr's data-row-id. */}
-                {execution?.selection ? <td className="selection-cell pin-left" style={{ width: 32, left: 0 }}>{row.getCanSelect() ? <SelectionCheckbox label={`Select row ${item.index + 1}`} checked={row.getIsSelected()} indeterminate={selectionRows.get(row.id)?.indeterminate ?? false} disabled={execution.selectionPending} onChange={row.getToggleSelectedHandler()} /> : null}</td> : null}
+                {execution?.selection ? <td className="selection-cell pin-left" style={{ width: SELECTION_GUTTER_WIDTH, left: 0 }}>{row.getCanSelect() ? <SelectionCheckbox label={`Select row ${item.index + 1}`} checked={row.getIsSelected()} indeterminate={selectionRows.get(row.id)?.indeterminate ?? false} disabled={execution.selectionPending} onChange={row.getToggleSelectedHandler()} /> : null}</td> : null}
                 {row.getVisibleCells().map((cell) => {
                   const column = byField.get(cell.column.id);
                   const side = cell.column.getIsPinned();
