@@ -1,7 +1,7 @@
 [
   {
     "name": "V5 Statement Example",
-    "description": "Synthetic Q3 and TTM cash flow; no provider key required. Opens in BDOBB 5.0.0 or later.",
+    "description": "Explore synthetic Q3 and TTM cash flow with collapsible sections. Builds with Presentation controls also let you change row separators. No provider key required. Opens in BDOBB 5.0.0 or later.",
     "allowCustomization": true,
     "tabs": {
       "cash": {
@@ -39,6 +39,24 @@
             "view": "statement",
             "statement": {
               "collapsed": []
+            }
+          }
+        ]
+      },
+      "bdobbPresentation": {
+        "schemaVersion": 1,
+        "cards": [
+          {
+            "tab": "cash",
+            "index": 0,
+            "settings": {
+              "statement": {
+                "collapsible": true,
+                "indent": true,
+                "bold": true,
+                "keepTotals": true,
+                "lines": "sections"
+              }
             }
           }
         ]
