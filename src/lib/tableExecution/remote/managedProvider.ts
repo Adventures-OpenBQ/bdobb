@@ -38,6 +38,7 @@ function parseCapabilities(raw:unknown):ProviderCapabilities {
  list('protocolVersions',[1]);list('definitionVersions',[1,2]);list('aggregations',AGG_NAMES);list('formulaFunctions',[...AGG_NAMES,'IF','LN','SQRT']);
  list('features',['grouping','splits','sourceFormulas','aggregateFormulas','memberScope','runtimeParams','checklists','resultFilters','statement','preview','bindFormula','memberDomain','columnProfile','chart','export','sourceExport']);
  for(const name of ['fiscal','inspection','selection','identityWitness','remoteAcquisition'])if(typeof c[name]!=='boolean')invalid('Malformed managed capabilities');
+ if(c.headingReads!==undefined&&typeof c.headingReads!=='boolean')invalid('Malformed managed capabilities');
  if(c.linkedDerivation!==undefined&&typeof c.linkedDerivation!=='boolean')invalid('Malformed managed capabilities');
  if(c.safeExactCountAdmission!==undefined&&typeof c.safeExactCountAdmission!=='boolean')invalid('Malformed managed capabilities');
  return freezeCapabilities(c as unknown as ProviderCapabilities);
@@ -132,10 +133,11 @@ export function createManagedProvider(config:RemoteProviderConfig):ExecutionProv
     active={revision:{...value.revision},id:{sessionId,sourceSnapshotId:snapshotId,resultId:value.resultId!},shape:presentationShape((q as Extract<ExecutionRequest,{kind:'applyModel'}>).definition)};
     return {...value,resultId:value.resultId!,topLevelCount:{kind:'exact',value:value.topLevelCount}};
    },
-   async rows(revision,request,signal){
+   async rows(revision,request,signal,mode,groupOffsets){
     inert(request);request=structuredClone(request);
     if(request.limit>maxRows)invalid('Managed row block limit exceeded');
-    const value=await read(revision,{kind:'rows',request},signal);if(value.kind!=='rows')invalid('Expected managed rows');
+    const headingsOnly=mode==='headings'&&capabilities.headingReads===true;
+    const value=await read(revision,{kind:'rows',request,...(headingsOnly&&{headingsOnly,...(groupOffsets&&{groupOffsets})})},signal);if(value.kind!=='rows')invalid('Expected managed rows');
     if(value.rows.length>request.limit||value.offset!==request.offset||JSON.stringify(value.groupPath)!==JSON.stringify(request.groupPath))invalid('Managed row block does not match request');
     return {...value,resultId:value.resultId!,siblingCount:{kind:'exact',value:value.siblingCount},groups:value.groups.map(g=>({...g,childCount:{kind:'exact' as const,value:g.childCount}}))};
    },

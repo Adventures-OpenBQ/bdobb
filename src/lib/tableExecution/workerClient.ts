@@ -211,9 +211,8 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     },
     identityWitness: (revision, path, ids, signal) => read(revision, { kind: 'identityWitness', path, ids }, 'identityWitness', signal) as Promise<IdentityWitnessResult>,
     selection: (revision, action, visibleIds, signal) => read(revision, { kind: 'selection', action, visibleIds }, 'selection', signal) as Promise<SelectionResult>,
-    // The built-in JS worker supports lightweight heading reads. Other providers can return ordinary pages.
-    rows: (revision, request, signal, mode) => read(revision, { kind: 'rows', request,
-      ...(!initialization && mode === 'headings' && {headingsOnly:true}) }, 'rows', signal) as Promise<RowBlock>,
+    rows: (revision, request, signal, mode, groupOffsets) => read(revision, { kind: 'rows', request,
+      ...(mode === 'headings' && {headingsOnly:true, ...(groupOffsets && {groupOffsets})}) }, 'rows', signal) as Promise<RowBlock>,
     facets: (revision, categoryId, signal) => read(revision, { kind: 'facets', categoryId }, 'facets', signal) as Promise<FacetResult>,
     inspect: (revision, request, signal) => {runtimePlainData(request);return read(revision, { kind: 'inspect', ...request }, 'inspect', signal) as Promise<InspectionResult>;},
     totals: (revision, signal) => read(revision, { kind: 'totals' }, 'totals', signal) as Promise<TotalResult>,

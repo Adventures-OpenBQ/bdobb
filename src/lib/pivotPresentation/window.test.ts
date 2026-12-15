@@ -77,7 +77,8 @@ it("discovers 1,000 parents in one pass without reading leaf values or mutating 
   }
   const pages = new Set(Array.from({length:10},(_,i)=>JSON.stringify([[],i*100])));
   let reads = 0;
-  const tree = await discoverHierarchy({groups,pages,roles:new Map()},1000,2,100,async ({groupPath,offset})=>{
+  const tree = await discoverHierarchy({groups,pages,roles:new Map()},1000,2,100,async ({groupPath,offset},positions)=>{
+    expect(positions).toEqual([reads]);
     reads++;
     return {groupPath,offset,rows:[{id:"child",values:{}}],groups:[{path:[...groupPath,"child"],rowId:"child",childCount:1}],
       kind:"rows",revision,requestId:"test",diagnostics:[],completeness:input.completeness,siblingCount:1};

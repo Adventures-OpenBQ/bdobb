@@ -81,7 +81,7 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
         "columnProfile" => &["definition", "scope", "offset", "limit", "fields"],
         "identityWitness" => &["path", "ids"],
         "selection" => &["action", "visibleIds"],
-        "rows" => &["request"],
+        "rows" => &["request", "headingsOnly", "groupOffsets"],
         "facets" => &["categoryId"],
         "inspect" => &[
             "collection",
@@ -161,7 +161,16 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
             action: get(v, "action")?,
             visible_ids: get(v, "visibleIds")?,
         },
-        "rows" => Operation::Rows(get(v, "request")?),
+        "rows" => {
+            let request = get(v, "request")?;
+            if optional::<bool>(v, "headingsOnly")?.unwrap_or(false) {
+                Operation::Headings(request, optional(v, "groupOffsets")?)
+            } else if v.contains_key("groupOffsets") {
+                return Err("Group offsets require a heading request".into());
+            } else {
+                Operation::Rows(request)
+            }
+        }
         "facets" => Operation::Facets {
             category_id: get(v, "categoryId")?,
         },

@@ -812,7 +812,7 @@ impl SessionManager {
     }
     fn preflight(&self, q: &CoreRequest) -> Result<(), ServiceError> {
         let requested = match &q.operation {
-            Operation::Rows(r) => Some(r.limit),
+            Operation::Rows(r) | Operation::Headings(r, _) => Some(r.limit),
             Operation::MemberDomain { limit, .. } => Some(*limit),
             Operation::ColumnProfile {
                 limit: page,
@@ -1174,7 +1174,7 @@ fn empty_completeness() -> pivot_core::contract::Completeness {
     serde_json::from_value(json!({"kind":"unknown","warnings":[]})).unwrap()
 }
 pub fn capabilities() -> Value {
-    json!({"protocolVersions":[1],"definitionVersions":[1,2],"aggregations":["sum","min","max","mean","median","count","uniqueCount","first","last"],"formulaFunctions":["sum","min","max","mean","median","count","uniqueCount","first","last","IF","LN","SQRT"],"fiscal":true,"inspection":true,"selection":true,"identityWitness":true,"remoteAcquisition":true,"linkedDerivation":true,"safeExactCountAdmission":true,"features":["grouping","splits","sourceFormulas","aggregateFormulas","memberScope","runtimeParams","checklists","resultFilters","statement","preview","bindFormula","memberDomain","columnProfile","chart","export","sourceExport"]})
+    json!({"protocolVersions":[1],"definitionVersions":[1,2],"aggregations":["sum","min","max","mean","median","count","uniqueCount","first","last"],"formulaFunctions":["sum","min","max","mean","median","count","uniqueCount","first","last","IF","LN","SQRT"],"fiscal":true,"inspection":true,"selection":true,"identityWitness":true,"remoteAcquisition":true,"linkedDerivation":true,"safeExactCountAdmission":true,"headingReads":true,"features":["grouping","splits","sourceFormulas","aggregateFormulas","memberScope","runtimeParams","checklists","resultFilters","statement","preview","bindFormula","memberDomain","columnProfile","chart","export","sourceExport"]})
 }
 
 impl SessionManager {

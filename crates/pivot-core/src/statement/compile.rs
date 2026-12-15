@@ -59,6 +59,26 @@ pub fn compile_statement(
             "Explicit fiscal bindings require year, start/end bounds and a quarter for FQ.",
         ));
     }
+    let column_categories = if i.layout == Some(StatementLayout::LinesByCompany) {
+        if b.fiscal.fiscal_year_field_id.is_none() {
+            return Err(problem(
+                "missing-reference",
+                "layout",
+                "Companies side by side require fiscal year and period dates.",
+            ));
+        }
+        let company = format!("{p}category/company");
+        if i.page
+            .as_ref()
+            .is_some_and(|page| page.category_id == period)
+        {
+            vec![company]
+        } else {
+            vec![period.clone(), company]
+        }
+    } else {
+        vec![period.clone()]
+    };
     let section_field = format!("{p}field/section");
     let (item_field, value_field) = if let Some(f) = &b.long_fields {
         (f.item_field_id.clone(), f.value_field_id.clone())
@@ -255,7 +275,7 @@ pub fn compile_statement(
         formulas: formulas.clone(),
         layout: Layout {
             rows: vec![section.clone(), item.clone()],
-            columns: vec![format!("{p}category/period")],
+            columns: column_categories,
             values: vec![value.clone()],
             page: i.page.clone(),
         },

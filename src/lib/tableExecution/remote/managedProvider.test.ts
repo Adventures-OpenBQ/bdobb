@@ -16,7 +16,7 @@ const signal=new AbortController().signal;
 const capabilities={...localCapabilities(),remoteAcquisition:true};
 const context={completeness:{kind:'unknown',warnings:['upstream completeness unknown']},diagnostics:[]};
 type Command={sessionId:string;sourceSnapshotId:string;resultId?:string;wire:string;refresh?:{inputRevision:number}};
-function server(){
+function server(advertised = capabilities){
  const calls:{path:string;method:string;body:unknown}[]=[];
  let snapshot='snapshot-A',result='result-A',opens=0,expired=false;
  let mutate:(reply:Record<string,unknown>,request:Record<string,unknown>)=>void=()=>{};
@@ -48,7 +48,7 @@ function server(){
   calls.push({path,method,body});
   if(method==='DELETE')return Response.json({deleted:true,disposed:true});
   if(path.endsWith('/cancel'))return Response.json({cancelled:true});
-  if(path==='sessions'){opens++;if(opens>1)snapshot=`snapshot-open-${opens}`;return Response.json({sessionId:`session-${opens}`,sourceSnapshotId:snapshot,capabilities,limits:{max_row_block_rows:500,max_export_batch_bytes:1048576},expiresInSeconds:100});}
+  if(path==='sessions'){opens++;if(opens>1)snapshot=`snapshot-open-${opens}`;return Response.json({sessionId:`session-${opens}`,sourceSnapshotId:snapshot,capabilities:advertised,limits:{max_row_block_rows:500,max_export_batch_bytes:1048576},expiresInSeconds:100});}
   if(expired)return Response.json({error:{code:'SNAPSHOT_EXPIRED',message:'gone'}},{status:410});
   if(pending)await pending;
   if(path.startsWith('exports/'))return Response.json(reply(exportCommand,{...exportRequest,kind:'nextSubset',sequence:Number(new URL(String(input)).searchParams.get('sequence'))}));
@@ -308,4 +308,33 @@ it('retains a typed source receipt attested by the server when opening a session
  expect(session.capabilities.formulaFunctions).toEqual(expect.arrayContaining(['LN','SQRT']));
  session.result.dispose();
 });
+});
+
+it.each([true,false])('negotiates heading-only discovery across bounded managed pages (support %s)',async supported=>{
+ const {tableExecutorAdapter}=await import('../rust/providerContract');
+ const http=server({...capabilities,...(supported?{headingReads:true}:{})});
+ const session=await createManagedProvider({baseUrl:'https://service/api/',request:http.request,maxRowBlockRows:1}).open(source,options);
+ const executor=tableExecutorAdapter(session);
+ await apply(session);
+ const requests:Record<string,unknown>[]=[];
+ http.mutate((response,command)=>{
+  const {offset,groupPath}=command.request as {offset:number;groupPath:string[]};
+  requests.push(command);
+  response.offset=offset;response.groupPath=groupPath;
+  response.siblingCount={kind:'exact',value:2};
+  response.rows=[{id:'row'+offset,values:command.headingsOnly?{}:{value:encodeWire(7)}}];
+ });
+ const request={groupPath:['parent'],offset:0,limit:2};
+ const page=await executor.rows(revision,request,signal,'headings',[12]);
+ expect(page.rows).toHaveLength(2);
+ expect(requests).toHaveLength(2);
+ for(const command of requests){
+  expect(command.headingsOnly).toBe(supported?true:undefined);
+  expect(command.groupOffsets).toEqual(supported?[12]:undefined);
+ }
+ expect(page.rows[1].values).toEqual(supported?{}:{value:7});
+ const normal=await executor.rows(revision,request,signal);
+ expect(normal.rows[1].values).toEqual({value:7});
+ expect(requests[2].headingsOnly).toBeUndefined();
+ executor.dispose();
 });

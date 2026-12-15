@@ -87,8 +87,8 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
     const current = () => !controller.signal.aborted && key(store.readView(dashboardId, widgetId).active) === key(revision);
     if (!current()) return;
     try {
-      const tree = await discoverHierarchy(old.hierarchy, old.view.ready.topLevelCount, depth, TABLE_BLOCK_SIZE, async request => {
-        const block = await executor.rows(revision, request, controller.signal, 'headings');
+      const tree = await discoverHierarchy(old.hierarchy, old.view.ready.topLevelCount, depth, TABLE_BLOCK_SIZE, async (request, positions) => {
+        const block = await executor.rows(revision, request, controller.signal, 'headings', positions);
         if (!current() || key(block.revision) !== key(revision)) throw new Error('Table revision changed');
         return block;
       });

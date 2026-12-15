@@ -96,12 +96,15 @@ function addBlock({groups, pages, roles}: Hierarchy, block: RowBlock) {
 
 /** Build a private index, visiting each group once. Map iteration includes newly added children. */
 export async function discoverHierarchy(base: Hierarchy, top: number, depth: number, limit: number,
-  read: (request: RowRequest) => Promise<RowBlock>) {
+  read: (request: RowRequest, groupOffsets: number[]) => Promise<RowBlock>) {
   const tree = copyHierarchy(base);
   async function scan(groupPath: string[], count: number) {
+    let positions: number[] | undefined;
     for (let offset = 0; offset < count; offset += limit) {
       if (tree.pages.has(pageKey(groupPath, offset))) continue;
-      addBlock(tree, await read({groupPath, offset, limit}));
+      // Offsets are scoped to this result. Providers also verify the entire typed path.
+      positions ??= groupPath.map((_,i) => tree.groups.get(key(groupPath.slice(0,i+1)))!.offset);
+      addBlock(tree, await read({groupPath, offset, limit}, positions));
     }
   }
   await scan([], top);
