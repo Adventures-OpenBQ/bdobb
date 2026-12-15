@@ -167,7 +167,7 @@ test("opening an app whose name is taken asks, and Replace swaps the app into yo
   expect(await importedDashboardIds(page)).toEqual(["d2"]);
 });
 
-test("V5 Statement Example opens with the Statement preset and restores folded cash flow", async ({ page }) => {
+test("V5 Statement Example shows detail separators and restores both sections", async ({ page }) => {
   for (const file of ["widgets.json", "apps.json", "cash-flow.json"]) {
     await page.route(`**/${file}*`, route => route.fulfill({
       path: `docs/examples/v5-financial-demo/${file}`,
@@ -185,15 +185,20 @@ test("V5 Statement Example opens with the Statement preset and restores folded c
   await card.hover();
   const button = (name: string) => card.getByRole("button", { name, exact: true });
   await button("Presentation").click();
-  await expect(card.getByRole("combobox", { name: "Preset" })).toHaveValue("statement");
-  await card.getByLabel("Horizontal lines").selectOption("all");
+  await expect(card.getByLabel("Horizontal lines")).toHaveValue("all");
   await button("Collapse all").click();
   await button("Done").click();
-  await expect(button("Investing (1)")).toBeVisible();
+  await expect(button("Operating (4)")).toBeVisible();
+  await expect(button("Investing (4)")).toBeVisible();
+  await expect(card.locator('tr[data-role="detail"]')).toHaveCount(0);
+  await expect(card.locator('tr[data-role="total"]')).toHaveCount(2);
   await expect(capex).toHaveCount(0);
   await button("Presentation").click();
   await button("Expand all").click();
   await button("Done").click();
   await expect(capex).toBeVisible();
-  await expect(capex.locator("..")).toHaveAttribute("data-lines", "all");
+  await expect(card.locator('tr[data-role="detail"]')).toHaveCount(6);
+  const separators = card.locator('tr[data-role="detail"] + tr[data-role="detail"] td:first-child');
+  await expect(separators).toHaveCount(4);
+  for (const cell of await separators.all()) await expect(cell).toHaveCSS("border-top-width", "1px");
 });

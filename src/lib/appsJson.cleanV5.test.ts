@@ -38,10 +38,15 @@ it('imports the published synthetic Q3/TTM Statement demo through the actual com
   const apps = JSON.parse(readFileSync(`${process.cwd()}/docs/examples/v5-financial-demo/apps.json`, 'utf8'));
   const { dashboards } = importApps(apps, []);
   expect(dashboards[0].tabs[0].cards[0]).toMatchObject({ widgetId: 'synthetic_cash_flow', view: 'statement', statement: { collapsed: [] } });
-  expect(dashboards[0].tabs[0].cards[0].pivotPresentation).toEqual({ statement: statementStyle });
+  expect(dashboards[0].tabs[0].cards[0].pivotPresentation).toEqual({ statement: { ...statementStyle, lines: 'all' } });
   const rows = JSON.parse(readFileSync(`${process.cwd()}/docs/examples/v5-financial-demo/cash-flow.json`, 'utf8'));
   const { statementRows } = await import('./statementRows');
-  expect(statementRows(rows)?.rows).toEqual(expect.arrayContaining([expect.objectContaining({ 'Line item': 'Capital Expenditure', 'FY2026-TTM': -18 })]));
+  const statement = statementRows(rows);
+  expect(statement?.sections.map(s => [s.name, s.items.map(i => i.emphasis ?? 'detail')])).toEqual([
+    ['Operating', ['detail', 'detail', 'detail', 'total']],
+    ['Investing', ['detail', 'detail', 'detail', 'total']],
+  ]);
+  expect(statement?.rows).toEqual(expect.arrayContaining([expect.objectContaining({ 'Line item': 'Capital Expenditure', 'FY2026-TTM': -18 })]));
 });
 
 it('round-trips pinned v4 templates and stable v5 folds together, remapping linked card identities', () => {
