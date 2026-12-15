@@ -98,6 +98,8 @@ To coordinate cards, use the group button beside Page and join a dashboard group
 
 ## Linked heatmaps
 
+For a worked example that links a pivot and heatmap by Year, see **yfinance sector returns**.
+
 Choose **Create linked chart** from a table’s card menu. In **Parameters**, set **Chart type** to **Heatmap**. Select a **Category** for the row labels and choose the numeric **Measures** to show across the columns. On a pivoted table, choose **Value** and the split columns to include. All cells share a scale centered on zero. Red marks negative values and teal marks positive values. Zero has a neutral color and a label. Missing cells are blank.
 
 For monthly returns, use one row per year and twelve columns in January through December order. Choose the year as the category and the months as measures. The heatmap follows the table’s order. Check **Percentage points** when the source already expresses a 1.25% return as `1.25`. Hover over a cell to read its row, column and value.
