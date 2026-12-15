@@ -50,6 +50,12 @@ LIVE pages because loaded rows cannot represent the complete result. Warnings
 from the backend, such as FINRA's 250,000-record cap, appear as a notice line
 under the header, and boolean values display even in a column declared text.
 
+In grouped LIVE tables, **Expand all** loads nested groups as you scroll.
+Each group has its own pages. Use its page buttons to see more rows, or
+the arrow beside a group to open it on its own. Expansion stays on across
+pages. **Collapse all** cancels pending group reads. Reopening the table,
+refreshing it or changing the query resets expansion.
+
 The OpenBQ API's largest datasets open as LIVE · paged tables: FINRA bonds and
 bond prices, the FFIEC institution tables, the large EIA series, CFTC swap and
 FX forward trades and the rest of the API's tables over about 10 MB. Each page
