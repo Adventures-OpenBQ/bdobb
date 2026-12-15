@@ -51,14 +51,14 @@ function DrawerShell({dashboardId,widgetId,sections,layout,splitPct}: {dashboard
   const target=candidates.find(e=>e.dataset.dashboard===dashboardId&&(state.returnFocus==='toolbar'?e.dataset.widget:e.dataset.pivotTable)===widgetId&&!e.hidden&&!e.closest('[hidden]'));
   const toolbar=Array.from(document.querySelectorAll<HTMLElement>('.pivot-toggle')).find(e=>e.dataset.dashboard===dashboardId&&e.dataset.widget===widgetId&&!e.hidden&&!e.closest('[hidden]'));
   (target??toolbar)?.focus();
- },[state,activeTab,dashboardId,widgetId,layout.initialized]);
+ },[state.open,state.returnFocus,activeTab,dashboardId,widgetId,layout.initialized]);
  // A bubble listener lets nested menus/popovers consume Escape first.
  useEffect(()=>{
   const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!event.defaultPrevented&&state.open&&root.current?.contains(event.target as Node)){
    event.preventDefault();dispatchDrawer(dashboardId,widgetId,{kind:hasArrange?'escape':'close'});
    if(hasArrange&&state.active!=='arrange')tabs.current.get('arrange')?.focus();
   }};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape);
- },[state,dashboardId,widgetId,hasArrange]);
+ },[state.open,state.active,dashboardId,widgetId,hasArrange]);
  const select=(id:DrawerSection,focus=false)=>{dispatchDrawer(dashboardId,widgetId,{kind:'select',section:id});if(focus)tabs.current.get(owner(id))?.focus();};
  const tab=(section:SectionSpec)=> <button type="button" role="tab" key={`tab:${section.id}`} data-section={section.id} id={`${prefix}-${section.id}-tab`} aria-controls={`${prefix}-${activeTab===section.id?state.active:section.id}-panel`} aria-selected={activeTab===section.id} tabIndex={activeTab===section.id?0:-1} aria-label={section.label} className="pivot-drawer-tab" ref={e=>{if(e)tabs.current.set(section.id,e);else tabs.current.delete(section.id);}} onClick={()=>{if(activeTab!==section.id)select(section.id);}} onKeyDown={e=>{
   const index=tabbed.findIndex(s=>s.id===section.id);let next=index;

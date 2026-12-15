@@ -695,18 +695,19 @@ function PivotedTable({
         : pivotTable({ rows: survivors, columns, kinds, order, config:effectiveConfig, sorting }),
     [draft, sorting, allSorting, survivors, columns, kinds, order, effectiveConfig],
   );
+  const { onSaveFolds, onToggleFold } = view;
   useLayoutEffect(() => {
     if (!result?.ok) return;
     folds.current = closed => {
       const paths = expandablePaths({ rows: survivors, columns, kinds, config });
-      return view.onSaveFolds ? view.onSaveFolds(config, paths, closed) : patch(setExpanded(config, paths, closed));
+      return onSaveFolds ? onSaveFolds(config, paths, closed) : patch(setExpanded(config, paths, closed));
     };
     return () => { folds.current = null; };
-  }, [folds, result, survivors, columns, kinds, config, patch, view.onSaveFolds]);
+  }, [folds, result, survivors, columns, kinds, config, patch, onSaveFolds]);
   const onToggle = useCallback((path: string) => {
-    if (view.onToggleFold) view.onToggleFold(config, path);
+    if (onToggleFold) onToggleFold(config, path);
     else patch(toggleExpanded(config, path));
-  }, [config, patch, view.onToggleFold]);
+  }, [config, patch, onToggleFold]);
 
   // null cannot happen — TableView only mounts this while isPivoting — but the
   // type says it can, and the ordinary table is the honest answer if it did.
