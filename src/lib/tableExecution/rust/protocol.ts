@@ -10,12 +10,12 @@ const column = (value:DatasetColumn) => ({...value,...(value.metadata!==undefine
 const provenance = (value:DatasetProvenance) => {
  const out:Record<string,unknown>={...value};for(const key of ['metadata','parameters','receipt'] as const)if(value[key]!==undefined)out[key]=record(value[key]!);return out;
 };
-const dataset = (value:WidgetDataset) => {
+const dataset = (value:WidgetDataset, headerOnly=false) => {
  // Legacy identity uses the top-level values object as a key. The tagged tree
  // cannot preserve shared keys; distinct equal objects and nested aliases work.
  const seen=new WeakSet<object>();
  for(const row of value.rows){if(seen.has(row.values))throw new ExecutionProtocolError('INVALID_REQUEST','Unsupported input representation: shared top-level row.values object identity; clone values per row');seen.add(row.values);}
- return {...value,columns:value.columns.map(column),provenance:provenance(value.provenance),rows:value.rows.map(row=>({...row,values:record(row.values),...(row.groupPath!==undefined?{groupPath:members(row.groupPath)}:{})}))};
+ return {...value,columns:value.columns.map(column),provenance:provenance(value.provenance),rows:headerOnly ? [] : value.rows.map(row=>({...row,values:record(row.values),...(row.groupPath!==undefined?{groupPath:members(row.groupPath)}:{})}))};
 };
 const definition = (value:TableDefinition,locale:string) => ({
  protocolVersion:PIVOT_PROTOCOL_VERSION,locale,
@@ -24,10 +24,14 @@ const definition = (value:TableDefinition,locale:string) => ({
 });
 /** Every operation passes the existing exact collection/budget guards before conversion. */
 export function encodeRequest(raw:ExecutionRequest,locale:string,sessionId:number):string {
+ return encodeTransport(raw,locale,sessionId).header;
+}
+export function encodeTransport(raw:ExecutionRequest,locale:string,sessionId:number,pack?:(input:WidgetDataset)=>Uint8Array|undefined) {
  assertUnicodeScalarGraph(raw);
  const request=validateExecutionRequest(raw);
  const command:Record<string,unknown>={...request};
- if(request.kind==='registerInput')command.input=dataset(request.input);
+ const bytes=request.kind==='registerInput'?pack?.(request.input):undefined;
+ if(request.kind==='registerInput')command.input=dataset(request.input,bytes!==undefined);
  // The worker consumes supported imports before this seam. Direct core calls
  // still receive its explicit acquisition refusal rather than a transport trap.
  if(request.kind==='importFile')command.bytes=Array.from(request.bytes);
@@ -38,7 +42,7 @@ export function encodeRequest(raw:ExecutionRequest,locale:string,sessionId:numbe
   command.reconcileMissing=request.reconcileMissing??true;command.provenAbsentIds=request.provenAbsentIds??[];
  }
  if(request.kind==='inspect'&&request.groupEvidence)command.groupEvidence=[request.groupEvidence.groupId,request.groupEvidence.transportValue];
- return stringifyRequest({protocolVersion:PIVOT_PROTOCOL_VERSION,sessionId,request:command})!;
+ return {header:stringifyRequest({protocolVersion:PIVOT_PROTOCOL_VERSION,sessionId,request:command})!,bytes};
 }
 /** Reorder inert echo objects for existing serialized UI identities; never substitute returned values. */
 function authoredOrder(value:unknown,template:unknown):unknown {

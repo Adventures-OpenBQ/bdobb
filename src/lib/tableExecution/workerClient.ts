@@ -22,7 +22,7 @@ export const until = <T>(work: Promise<T>, signal: AbortSignal, cancelled = abor
   work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
 });
 
-export type WorkerInitialization = { readyKind: string; failureKind: string; protocolVersion: number };
+export type WorkerInitialization = { renew?: boolean; initialize?:(worker:Worker)=>void; readyKind: string; failureKind: string; protocolVersion: number };
 
 export function createWorkerExecutor(widgetId: string, factory: () => Worker = () => new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' }), initialization?: WorkerInitialization): LocalWorkerExecutor {
   let worker: Worker | undefined;
@@ -42,6 +42,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
   // Acquisition owns its generation even before readiness posts a request.
   let acquiring: number | undefined;
   let operation = 0;
+  let registeredGeneration: number | undefined;
   let hydration: Promise<void> | undefined;
   const pending = new Map<string, Pending>();
   const streamCleanups = new Set<() => void>();
@@ -57,11 +58,11 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     for (const cleanup of streamCleanups) cleanup();
     streamCleanups.clear();
   };
-  const create = () => {
+  const create = (reuse?:Worker) => {
     if (disposed) throw new Error('Table executor disposed');
     if (worker) return;
     const current = ++generation;
-    const created = factory(); worker = created;
+    const created = reuse??factory(); worker = created;
     let resolveReady: (() => void) | undefined;
     if (initialization) {
       ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
@@ -98,6 +99,8 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
       }
     };
     created.onerror = created.onmessageerror = () => { if (current === generation) reset(new Error('Worker failed')); };
+    if(reuse) created.postMessage({kind:'renewSession'});
+    else initialization?.initialize?.(created);
   };
   const send = (request: ExecutionRequest, kind: ExecutionResponse['kind'], signal: AbortSignal, pinned = false): Promise<ExecutionResponse> => {
     try {
@@ -122,18 +125,25 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     } catch (error) { return Promise.reject(error); }
   };
   const requestId = () => `table-${++counter}`;
-  const ensure = async (signal: AbortSignal, restoreModel: boolean, candidateSource?: Source) => {
+  const ensure = async (signal: AbortSignal, restoreModel: boolean, candidateSource?: Source, reuse?: Worker) => {
     if (disposed) throw new Error('Table executor disposed');
     if (signal.aborted) throw aborted();
     if (!worker) {
-      create();
+      create(reuse);
       const current = generation;
       hydration = (async () => {
         await ready;
         if (current !== generation) throw resetReason;
         const acquired = candidateSource ?? source;
-        if (acquired) { const registered = await send({ ...acquired, requestId: requestId(), revision: { widgetId, input: acquired.inputRevision, model: 0, output: 0 } }, 'registered', shared) as Extract<ExecutionResponse, { kind: 'registered' }>; fiscalSymbols = registered.fiscalSymbols; }
-        if (current !== generation) throw resetReason;
+        if (acquired) {
+          const registered = await send({
+            ...acquired, requestId: requestId(),
+            revision: { widgetId, input: acquired.inputRevision, model: 0, output: 0 },
+          }, 'registered', shared) as Extract<ExecutionResponse, { kind: 'registered' }>;
+          if (current !== generation) throw resetReason;
+          fiscalSymbols = registered.fiscalSymbols;
+          registeredGeneration = current;
+        }
       })();
     }
     const expectedGeneration = generation;
@@ -153,10 +163,15 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     if (signal.aborted) throw aborted();
     if (disposed) throw new Error('Table executor disposed');
     const snapshot = structuredClone(next);
+    // Only reuse this executor's quiescent worker. In-flight or failed
+    // generations always take the normal hard termination path.
+    const idle = initialization?.renew && registeredGeneration === generation && source && !applying && !restoring && acquiring===undefined
+      && pending.size===0 && streamCleanups.size===0 ? worker : undefined;
+    if(idle) worker=undefined;
     const token = ++operation; applying = false; reset(superseded());
     acquiring = token;
     try {
-      await ensure(signal, false, snapshot);
+      await ensure(signal, false, snapshot, idle);
       if (token !== operation) throw aborted();
       source = snapshot; model = undefined; hydratedModel = undefined;
     } catch (error) {
