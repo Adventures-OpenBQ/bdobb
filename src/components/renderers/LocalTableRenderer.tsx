@@ -161,7 +161,7 @@ export function schemaColumns(columns: NonNullable<ReturnType<typeof useTableRes
 }
 function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosizeKey, dateContext, spec, onCellClick, boundsRows }: { identity: TableExecutionIdentity } & RuntimeExtras & Parameters<typeof LegacyLocalTableRenderer>[0]) {
   const { dashboardId, widgetId } = identity;
-  const { view, blocks, totals, requestRows, hierarchy } = useTableResult(dashboardId, widgetId);
+  const { view, blocks, totals, requestRows, requestVisible, hierarchy } = useTableResult(dashboardId, widgetId);
   const viewer = useDashboardStore(s => s.viewer);
   const linked = useDashboardStore(s => !!cardsOf(s, dashboardId).find(c => c.id === widgetId)?.linkedSource);
   const sourceContext=useDashboardStore(s=>cardSourceIdentity(cardsOf(s, dashboardId).find(c=>c.id===widgetId)));
@@ -305,10 +305,12 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
     sourceCount: !linked && !analytical?.enabled && !blocks.some(b => b.groups.length) ? view.ready?.completeness.acquiredRowCount : undefined,
     totalLabel: page ? `Grand total · ${pageCategory?.name ?? page.categoryId}: ${pageLabel ?? 'Unavailable page'} · Surviving groups` : 'Grand total · Surviving groups',
     requestRange: (start, end) => {
+      const pages = [];
       for (let i = start; i <= end && i < index.count; i++) {
         const slot = index.slot(i);
-        if (!slot.rowId) requestRows({ groupPath: slot.groupPath, offset: Math.floor(slot.offset / TABLE_BLOCK_SIZE) * TABLE_BLOCK_SIZE, limit: TABLE_BLOCK_SIZE });
+        pages.push({ groupPath: slot.groupPath, offset: Math.floor(slot.offset / TABLE_BLOCK_SIZE) * TABLE_BLOCK_SIZE, limit: TABLE_BLOCK_SIZE });
       }
+      requestVisible(pages);
     },
     foldAll, grouped: !!hierarchy?.groups.size,
     toggle: path => {

@@ -17,11 +17,12 @@ import type { Dashboard } from '../../lib/types';
 import type { TableModelV1 } from '../../lib/tableModel/types';
 import type { ExecutionRequest } from '../../lib/tableExecution/types';
 vi.mock('../../lib/localFiles', () => ({ readLocalFile: vi.fn(async () => new TextEncoder().encode('region,revenue,date\nA,10,2026-01-01\nA,20,2026-01-02\nB,90,2026-01-03\n')) }));
-vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, 8) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
+let viewportRows = 8;
+vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, viewportRows) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
 const realCommitTableDefinition = useDashboardStore.getState().commitTableDefinition;
 describe.each(['typescript','rust'] as const)('%s provider',engine=>{
 beforeEach(()=>{useDashboardStore.setState({commitTableDefinition:realCommitTableDefinition});vi.stubEnv('DEV',true);vi.stubEnv('VITE_TABLE_ENGINE',engine);});
-afterEach(()=>vi.unstubAllEnvs());
+afterEach(()=>{viewportRows = 8; vi.unstubAllEnvs();});
 afterEach(() => { cleanup(); clearDrawerDashboard('execution'); tableExecutionStore.disposeDashboard('execution'); vi.unstubAllGlobals(); });
 function rendererModelFixture() {
  vi.stubGlobal('Worker', Boundary);
@@ -99,6 +100,22 @@ it('reopens a parent with its nested expansion intact', async () => {
  fireEvent.click(screen.getByRole('button',{name:'Expand A'}));
  expect(container.querySelectorAll('tbody tr')).toHaveLength(5);
  expect(container.querySelectorAll('tbody .pivot-fold')[1]).toHaveAttribute('aria-expanded','true');
+});
+it('keeps all thirteen child blocks and their root visible together', async () => {
+ viewportRows = 26;
+ const {readLocalFile} = await import('../../lib/localFiles');
+ vi.mocked(readLocalFile).mockResolvedValueOnce(new TextEncoder().encode('region,revenue,date\n'+Array.from({length:13},(_,i)=>'Group'+i+','+(100+i)+',2026-01-01').join('\n')));
+ rendererModelFixture();
+ const {container} = render(<RuntimeRenderer executionIdentity={{dashboardId:'execution',widgetId:'w'}} file="data.csv" label="Data" refreshKey={0}/>);
+ await screen.findByRole('button',{name:'Expand Group0'});
+ const rows = vi.spyOn(tableExecutionStore.readExecutor('execution','w')!,'rows');
+ const {statementStyle} = await import('../../lib/pivotPresentation/policy');
+ const dashboards = structuredClone(useDashboardStore.getState().dashboards);
+ dashboards[0].tabs[0].cards[0].pivotPresentation = {pivot:{...statementStyle,collapsible:false}};
+ act(()=>useDashboardStore.setState({dashboards}));
+ await waitFor(()=>expect(container.querySelectorAll('tbody tr')).toHaveLength(26));
+ await waitFor(()=>expect(Array.from(container.querySelectorAll('tbody tr')).every(tr=>/1[01]\d/.test(tr.textContent??''))).toBe(true));
+ expect(rows).toHaveBeenCalledTimes(13);
 });
 it('file pivot edits keep source schema and bounded expanded children use stable paths', async () => {
   vi.stubGlobal('Worker', Boundary);
@@ -853,7 +870,7 @@ retainedMainSuite("Preserved walk-public/main feature regressions", () => {
 
 describe.each(['typescript','rust'] as const)('%s provider',engine=>{
 beforeEach(()=>{useDashboardStore.setState({commitTableDefinition:realCommitTableDefinition});vi.stubEnv('DEV',true);vi.stubEnv('VITE_TABLE_ENGINE',engine);});
-afterEach(()=>vi.unstubAllEnvs());
+afterEach(()=>{viewportRows = 8; vi.unstubAllEnvs();});
 afterEach(() => { cleanup(); clearDrawerDashboard('execution'); tableExecutionStore.disposeDashboard('execution'); vi.unstubAllGlobals(); });
 
 

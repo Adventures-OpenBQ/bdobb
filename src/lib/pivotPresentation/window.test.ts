@@ -67,3 +67,15 @@ it("delivers pinned summary offsets through the worker and discovers missing pro
     expect(window.slot(1)).toMatchObject({role:"total",rowId:child.rows[0].id});
   } finally { executor.dispose(); }
 });
+
+it("skips unloaded grandchildren below a collapsed ancestor during bulk discovery", () => {
+  const root = {path:["a"],childCount:1,offset:0,summaries:[],summariesKnown:true};
+  const child = {...root,path:["a","b"],childCount:200};
+  const groups = new Map([root,child].map(group => [JSON.stringify(group.path),group]));
+  const pages = new Set(['[[],0]', '[["a"],0]']);
+  const hierarchy = {groups,pages,roles:new Map()};
+  const folds = {closed:false,exceptions:new Set(['["a"]'])};
+  expect(nextDiscovery(hierarchy,1,3,folds,statementStyle,100)).toBeUndefined();
+  folds.exceptions.clear();
+  expect(nextDiscovery(hierarchy,1,3,folds,statementStyle,100)).toEqual({groupPath:child.path,offset:0,limit:100});
+});

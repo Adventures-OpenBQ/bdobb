@@ -286,3 +286,19 @@ it('clears delivered row caches when privileged activation is evicted', async ()
   expect(hook.result.current.view.active).toBeUndefined();
 });
 });
+
+it('pins visible pages beyond the background budget and releases them on viewport change', async () => {
+  const dataset = {...input, rows:Array.from({length:3000},(_,i)=>({id:String(i),values:{revenue:i}}))};
+  const store = await setup(dataset);
+  const hook = renderHook(()=>useTableResult('d','w',store));
+  await waitFor(()=>expect(hook.result.current.blocks).toHaveLength(1));
+  const rows = vi.spyOn(store.readExecutor('d','w')!, 'rows');
+  const pages = Array.from({length:14},(_,i)=>({groupPath:[],offset:i*100,limit:100}));
+  act(()=>hook.result.current.requestVisible(pages));
+  await waitFor(()=>expect(hook.result.current.blocks).toHaveLength(14));
+  act(()=>hook.result.current.requestVisible(pages));
+  expect(rows).toHaveBeenCalledTimes(13);
+  act(()=>hook.result.current.requestVisible([]));
+  expect(hook.result.current.blocks).toHaveLength(TABLE_CACHE_BLOCKS);
+  hook.unmount(); store.disposeDashboard('d');
+});

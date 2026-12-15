@@ -117,8 +117,10 @@ export function nextDiscovery(hierarchy: Hierarchy, top: number, depth: number, 
     const root = missing([], top);
     if (root) return root;
   }
+  const isOpen = (id: string) => !style.collapsible || folds.closed === folds.exceptions.has(id);
   for (const [id, group] of hierarchy.groups) {
-    const open = !style.collapsible || folds.closed === folds.exceptions.has(id);
+    if (group.path.some((_, i) => i > 0 && !isOpen(key(group.path.slice(0, i))))) continue;
+    const open = isOpen(id);
     if ((expand && open && group.path.length < depth) || (!open && summaries && !group.summariesKnown)) {
       const page = missing(group.path, group.childCount);
       if (page) return page;
