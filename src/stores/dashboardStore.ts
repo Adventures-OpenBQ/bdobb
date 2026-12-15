@@ -1,5 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
+import { editCard } from "../lib/pivotPresentation/card";
 import { validatePivotGroupPlan, type PivotGroupPlan } from "../lib/pivotGroupChange";
 import { type PivotGroupProofContext } from "../lib/tableExecution/pivotGroupProof";
 import { reservedPivotName, effectiveParams, handBackValue, nextGroupName, type ParamEdit } from "../lib/paramGroups";
@@ -335,6 +336,7 @@ type DashboardState = {
    * the old model. Without a layout the card keeps its own.
    */
   bindQueryCard: (cardId: string, binding: import("../lib/temporal/bindings").QueryBinding, tableDefinition?: TableDefinition) => Promise<void>;
+  patchPresentation: (cardId: string, patch: Parameters<typeof editCard>[1]) => Promise<void>;
   patchCardField: <K extends CardField>(
     cardId: string,
     field: K,
@@ -1702,7 +1704,31 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       );
     },
 
+    patchPresentation: async (cardId, patch) => {
+      const id = ownerOfCard(get(), cardId)?.id;
+      if (!id) return;
+      const captured = structuredClone(patch);
+      const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => editCard(c, captured));
+      // View changes in a viewer remain local to that window.
+      if (get().viewer) {
+        await mutateDashboard(id, commit);
+        return;
+      }
+      return lifecycle(async () => {
+        const dashboard = dashboardById(id);
+        if (!dashboard || removing.has(id) || get().viewer || ownerOfCard(get(), cardId)?.id !== id) return;
+        const apply = (d: Dashboard) => pinResolvedBackends(commit(d), useWidgetRegistryStore.getState().widgets);
+        const saved = await saveEdit(apply(dashboard), dashboard);
+        // Preserve unrelated optimistic changes made during the write.
+        const publish = (d: Dashboard) => d === dashboard ? saved : keepRevision(apply(d), saved);
+        if (isDocks(dashboard)) set(state => ({ docks: publish(state.docks) }));
+        else set(state => ({ dashboards: state.dashboards.map(d => d.id === id ? publish(d) : d) }));
+      });
+    },
+
     patchCardField: async (cardId, field, value) => {
+      if (field === "view" || field === "statement")
+        return get().patchPresentation(cardId, { [field]: value ?? undefined });
       if (field === "queryBinding" && value !== null) value = parseQueryBinding(value) as typeof value;
       if (field === "plugin" && value !== null && !pluginWriteFits(value as CardFieldPatch["plugin"]))
         throw new RangeError("The plugin's settings or state are too large to save with the card.");

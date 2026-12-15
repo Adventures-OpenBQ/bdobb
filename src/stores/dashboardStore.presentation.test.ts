@@ -1,0 +1,62 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { expect, it, vi } from "vitest";
+
+vi.mock("../lib/dashboardsFile", async () => {
+  const actual =
+    await vi.importActual<typeof import("../lib/dashboardsFile")>("../lib/dashboardsFile");
+  return { ...actual, saveDashboard: vi.fn(actual.saveDashboard) };
+});
+import { editCard } from "../lib/pivotPresentation/card";
+import { statementStyle } from "../lib/pivotPresentation/policy";
+import type { DashboardCard } from "../lib/types";
+import { saveDashboard } from "../lib/dashboardsFile";
+import { widget } from "../test/fixtures";
+import { useDashboardStore } from "./dashboardStore";
+
+it("retains old defaults after the last fold is cleared", () => {
+  const old = { view: "table", statement: { collapsed: ["cash"] } } as DashboardCard;
+  const opened = editCard(old, { view: "statement" });
+  const cleared = editCard(opened, { statement: undefined });
+  const saved = JSON.parse(JSON.stringify(editCard(cleared, { view: undefined })));
+  expect(editCard(saved, { view: "statement" }).pivotPresentation?.statement)
+    .toMatchObject({ lines: "all", keepTotals: false });
+  expect(editCard({} as DashboardCard, { view: "statement" }).pivotPresentation?.statement).toEqual(statementStyle);
+  expect(old.statement?.collapsed).toEqual(["cash"]);
+});
+
+it("preserves legacy markers and independent overrides", () => {
+  const old = { statement: { collapsed: [] } } as unknown as DashboardCard;
+  const cleared = editCard(old, { statement: undefined, pivotPresentation: { pivot: statementStyle } });
+  expect(cleared.pivotPresentation?.statement).toEqual({ ...statementStyle, lines: "all", keepTotals: false });
+  expect(editCard(cleared, { pivotPresentation: { statement: statementStyle } }).pivotPresentation)
+    .toEqual({ pivot: statementStyle, statement: statementStyle });
+  expect(() => editCard(old, { pivotPresentation: { statement: { ...statementStyle, bold: 1 as never } } })).toThrow();
+});
+
+it("reports a rejected save and retains the prior card", async () => {
+  const store = useDashboardStore.getState;
+  await store().load();
+  await store().addCard(widget());
+  const card = () => store().dashboards[0].tabs[0].cards[0];
+  const prior = card();
+  vi.mocked(saveDashboard).mockRejectedValueOnce(new Error("disk full"));
+  await expect(store().patchPresentation(prior.id, { view: "statement" })).rejects.toThrow("disk full");
+  expect(card()).toBe(prior);
+});
+
+it("serializes view and style edits without losing either context", async () => {
+  const store = useDashboardStore.getState;
+  await store().load();
+  const id = (await store().addCard(widget()))!;
+  await Promise.all([
+    store().patchCardField(id, "view", "statement"),
+    store().patchPresentation(id, { pivotPresentation: { pivot: statementStyle } }),
+  ]);
+  const saved = vi.mocked(saveDashboard).mock.lastCall?.[0].tabs[0].cards.find(c => c.id === id);
+  expect(saved).toMatchObject({
+    view: "statement", pivotPresentation: { statement: statementStyle, pivot: statementStyle },
+  });
+  expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)).toEqual(saved);
+});

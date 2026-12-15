@@ -362,6 +362,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const deletePresetAction = useDashboardStore((s) => s.deletePreset);
   const deletePreset = (name: string) => deletePresetAction(dashboardId, name);
   const setCardMinimized = useDashboardStore((s) => s.setCardMinimized);
+  const patchPresentation = useDashboardStore((s) => s.patchPresentation);
   const patchCardField = useDashboardStore((s) => s.patchCardField);
   const refreshEpoch = useDashboardStore((s) => s.refreshEpoch);
   const setMaximized = useDashboardStore((s) => s.setMaximized);
@@ -1288,7 +1289,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       onToggle={section => {
         const folded = currentCard()?.statement?.collapsed ?? [];
         const collapsed = folded.includes(section) ? folded.filter(name => name !== section) : [...folded, section];
-        void patchCardField(card.id, "statement", collapsed.length ? { collapsed } : null).catch(() => setExportNotice("Could not save Statement sections."));
+        void patchPresentation(card.id, { statement: collapsed.length ? { collapsed } : undefined }).catch(() => setExportNotice("Could not save Statement sections."));
       }} />;
     if (widget?.type === "temporaldb_explorer") return <TemporalExplorerRenderer card={card} readOnly={readOnly} />;
     if ((widget?.type === "query_data" || card.queryBinding) && !card.linkedSource && dashboard) return <QueryDataRenderer dashboardId={dashboard.id} card={card} filterRow={filterRowOpen} onStateChange={patch => void saveTable(patch)} readOnly={readOnly}/>;
@@ -2357,7 +2358,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 current={view}
                 onSelect={(v) =>
                   // Caught like commitTitle's write: the save can reject.
-                  void patchCardField(card.id, "view", v ?? null).catch(logFail("save the view"))
+                  void patchPresentation(card.id, { view: v ?? undefined }).catch(err => {
+                    setExportNotice("Could not save the view.");
+                    void logFail("save the view")(err);
+                  })
                 }
               />
             )}
