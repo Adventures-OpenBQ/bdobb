@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "f423defe2292ce0398c2889b7c052a3575ddb25a",
-  "sourceId": "1f790da068db601e1da3794742de8b2e138b18be3923276efdb401d09301e3ce",
+  "baseCommit": "d19b0359ca761f7a3e288c0501725d98e60975df",
+  "sourceId": "3fe9fe2a95eebcd007f5348a0546b46edc042ea83eba250d2a096f7b9d15490d",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3814,8 +3814,8 @@
       "path": "crates/pivot-core/src/pivot.rs",
       "type": "file",
       "mode": 420,
-      "size": 33303,
-      "sha256": "895716554f11af2d0f30ce942cffd57044d5a15aa87243e6be18358ab59d046f"
+      "size": 33296,
+      "sha256": "2821718c24c73c6a66d4999e110837947dede4a9a5498db2d44242ce96067e16"
     },
     {
       "path": "crates/pivot-core/src/provider_contract.rs",
@@ -4311,8 +4311,15 @@
       "path": "crates/pivot-wasm/src/lib.rs",
       "type": "file",
       "mode": 420,
-      "size": 8054,
-      "sha256": "6fbc30a70dde9aea953f2fc315643293d0439c8bcdcaaef931f66d791154f031"
+      "size": 8735,
+      "sha256": "d83313dae4f16ee5a5386f6e3d1568b86dca82d9dc906cc5b08c8a2787839e50"
+    },
+    {
+      "path": "crates/pivot-wasm/src/packed.rs",
+      "type": "file",
+      "mode": 420,
+      "size": 4717,
+      "sha256": "225c59d53fad1f7e4d1aa8469704332c04c8f4484329d7ac80ea2edbe2f81bc9"
     },
     {
       "path": "crates/pivot-wire/Cargo.lock",
@@ -15169,7 +15176,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "3e9939de9fd98cbd65d4a38fd59438843c8dae273cc314a4f6f7ee4eb166d6b9"
+      "sha256": "5a72163026a5b0a7ef66f1715ab34864621bea188a216cc72b29d4f90dd6ab84"
     },
     {
       "path": "source_bundle.py",
@@ -21080,11 +21087,25 @@
       "sha256": "5dcb25c7f890c0ab179286f0c2f98fc4e6149069eab4991f7b31d42e4ffcb95b"
     },
     {
+      "path": "src/lib/tableExecution/rust/packed.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 4506,
+      "sha256": "377242900e96ce9f5cc37e10485823e7866397b19bce85c382e35155a7e52842"
+    },
+    {
+      "path": "src/lib/tableExecution/rust/packed.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 2422,
+      "sha256": "868a8049eae171d02cacbe7bf3c18592dc56c6c7415bb4523d5968aa49781483"
+    },
+    {
       "path": "src/lib/tableExecution/rust/protocol.ts",
       "type": "file",
       "mode": 420,
-      "size": 12432,
-      "sha256": "726b49a7f289cf298a9058db1dacc9f798729a853dd68c7f774cccf9e958199a"
+      "size": 12771,
+      "sha256": "6a2de3373151f6b0b6aa6c963c5271272f30261ccc1acfca4f2a501e7d80c3ba"
     },
     {
       "path": "src/lib/tableExecution/rust/protocolSerialization.test.ts",
@@ -21125,8 +21146,8 @@
       "path": "src/lib/tableExecution/rust/providerFactory.ts",
       "type": "file",
       "mode": 420,
-      "size": 3257,
-      "sha256": "9fc09eac08b72d47dde351547f01c51c07a068afdba50317a684dfa8836f3ce5"
+      "size": 3341,
+      "sha256": "64c2c7057e36f103867a88535c76148002edccde7dc37d0252822b5bf56505d8"
     },
     {
       "path": "src/lib/tableExecution/rust/remoteProviderFixture.ts",
@@ -21160,22 +21181,22 @@
       "path": "src/lib/tableExecution/rust/runtime.ts",
       "type": "file",
       "mode": 420,
-      "size": 6971,
-      "sha256": "41fb44644b247cff1c6ae0de72128a0aa808a0202b9ca3d0b7986e6d8aefc862"
+      "size": 8475,
+      "sha256": "1c98650d32e09b5365ba300299e2f63b9239c16b990ad3b9b808954fb32f6a5f"
     },
     {
       "path": "src/lib/tableExecution/rust/rust.worker.ts",
       "type": "file",
       "mode": 420,
-      "size": 7779,
-      "sha256": "268deeb6e70d0d92f0b1b9ae4e729a90b59e0abc93b707c5fadedda4a28f9962"
+      "size": 8865,
+      "sha256": "a0f1cbe50dda1435bfd2b48fa5c50b961db7e9796f3f2b4cab03b36df9160247"
     },
     {
       "path": "src/lib/tableExecution/rust/session.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 12674,
-      "sha256": "33f95517c0c4a07d42958b383d0921382ba7a1604ae36d9cba81ad908924c2e9"
+      "size": 12835,
+      "sha256": "bae70e765900198a8e02f1a23e75a694e7acd51a49ec1ac673728b88d69822a4"
     },
     {
       "path": "src/lib/tableExecution/rust/wireCodec.test.ts",
@@ -21314,15 +21335,15 @@
       "path": "src/lib/tableExecution/workerClient.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 40394,
-      "sha256": "8a66c53b136902c07199d5a47fcc6e7e3567f085cd70de948ab53f281edda14a"
+      "size": 43297,
+      "sha256": "965257056e781527b8dbae641380c2e02d7d8694b38cab5c760ef10b2d99818a"
     },
     {
       "path": "src/lib/tableExecution/workerClient.ts",
       "type": "file",
       "mode": 420,
-      "size": 16404,
-      "sha256": "5ee788bd9036169b055f36cd33f2ef2157318407bce6fccaf50988a3c562aee8"
+      "size": 17147,
+      "sha256": "bf2fa9986a65fc88e363d618c9d225c7cc876e2ab6ab3285d9b27cb5f7bf67e6"
     },
     {
       "path": "src/lib/tableFiltering.ts",
