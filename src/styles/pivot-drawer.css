@@ -501,6 +501,8 @@
   .pivot-drawer-strip-arrow { width: 44px; }
   .pivot-drawer :is(.pivot-drawer-head, .pivot-drawer-foot) button { min-height: 44px; }
   .pivot-footer-strip button { min-height: 44px; min-width: 44px; }
+  .pivot-drawer .configuration-name :is(input, button) { min-height: 44px; }
+  .pivot-drawer .configuration-name input { font-size: max(16px, var(--font-size-16)); }
   .pivot-splitter { height: 12px; }
 }
 /* Integration-only seams: preserve legacy frames outside the drawer. */

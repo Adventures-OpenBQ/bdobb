@@ -331,7 +331,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const savedName = view.definition.table.configurationName;
   const configurationName = typeof savedName === 'string' ? savedName.trim() : '';
   const nameForm = (
-    <form key={configurationName} className="pivot-panel-row" onSubmit={event => {
+    <form key={configurationName} className="configuration-name pivot-panel-row" onSubmit={event => {
       event.preventDefault();
       if (locked) return;
       const name = String(new FormData(event.currentTarget).get('configurationName') ?? '').trim();
