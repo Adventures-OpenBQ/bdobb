@@ -1,4 +1,4 @@
-// vendored from openbq-docker v12.0.0 funnel-gateway/policy.mjs sha256:c894e8ee935ce25dc35b16b6f790e7eae226c25e607976eaeeeb30cca34475ef
+// vendored from openbq-docker v12.0.1 funnel-gateway/policy.mjs sha256:c894e8ee935ce25dc35b16b6f790e7eae226c25e607976eaeeeb30cca34475ef
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the Apache License, Version 2.0.
 // SPDX-License-Identifier: Apache-2.0
 
