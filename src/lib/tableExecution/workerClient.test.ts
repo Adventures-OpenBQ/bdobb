@@ -521,3 +521,46 @@ it('streams the source rows in received order, whatever the view sorts, filters 
   await expect(collectSourceExport(provider, revision, signal)).rejects.toThrow(/rows on the server/);
   executor.dispose();
 });
+
+it('renews only an idle generation and terminates instead on a pending read',async()=>{
+  class Renewable extends FakeWorker {
+    renewals=0;
+    ready(){
+      queueMicrotask(()=>this.onmessage?.({data:{kind:'rustReady',protocolVersion:1}} as MessageEvent));
+    }
+    postMessage(message:ExecutionRequest|{kind:'renewSession'}){
+      if(message.kind==='renewSession'){
+        this.renewals++;
+        this.handler=createWorkerHandler(data=>this.onmessage?.({data} as MessageEvent));
+        this.ready();
+      }else super.postMessage(message);
+    }
+  }
+  const workers:Renewable[]=[];
+  const client=createWorkerExecutor('source',()=>{
+    const worker=new Renewable();
+    workers.push(worker);
+    worker.ready();
+    return worker as unknown as Worker;
+  },{renew:true,readyKind:'rustReady',failureKind:'rustFailed',protocolVersion:1});
+  const signal=new AbortController().signal;
+  try {
+    await client.registerInput(input,1,signal);
+    await client.registerInput({...input,resultRevision:2},2,signal);
+    expect(workers).toHaveLength(1);
+    expect(workers[0].renewals).toBe(1);
+    const next={...revision,input:2};
+    await client.applyModel(definition,{kind:'none'},next,signal);
+    workers[0].hold=true;
+    const pending=client.totals(next,signal);
+    await flush();
+    expect(workers[0].held).toHaveLength(1);
+    const rejected=expect(pending).rejects.toMatchObject({descriptor:{code:'REVISION_MISMATCH'}});
+    await client.registerInput({...input,resultRevision:3},3,signal);
+    await rejected;
+    expect(workers).toHaveLength(2);
+    expect(workers[0].terminated).toBe(true);
+    expect(workers[1].renewals).toBe(0);
+  }finally{client.dispose();}
+  expect(workers[1].terminated).toBe(true);
+});
