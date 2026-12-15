@@ -1,5 +1,5 @@
 -- Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only
--- Daily yfinance prices, including December 2024 for the January baseline.
+-- Each January return needs the preceding December close.
 WITH daily AS (
   SELECT symbol, CAST("date" AS DATE) AS day_key,
          CAST(adjusted_close AS DOUBLE) AS px

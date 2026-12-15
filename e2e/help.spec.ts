@@ -117,3 +117,19 @@ for (const name of ["Quick Help", "Reference Manual"]) {
     await dialog.screenshot({path:info.outputPath("help.png")});
   });
 }
+
+for (const name of ["Quick Help", "Reference Manual"]) {
+  test(name + " shows the synchronized yfinance example", async ({ page }) => {
+    await seedApp(page);
+    await openRail(page);
+    await page.getByRole("button", { name: "Help" }).click();
+    await page.getByRole("menuitem", { name: new RegExp(name, "i") }).click();
+    const dialog = page.getByRole("dialog", { name });
+    await dialog.getByLabel("Search help").fill("yfinance");
+    await dialog.getByRole("navigation").getByRole("button", { name: /^yfinance sector returns/i }).click();
+    await expect(dialog.getByRole("heading", { level: 1, name: "yfinance sector returns" })).toBeVisible();
+    await expect(dialog.getByText("Report year", { exact: true }).first()).toBeVisible();
+    const image = dialog.getByRole("img", { name: /Synchronized heatmap/ });
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  });
+}

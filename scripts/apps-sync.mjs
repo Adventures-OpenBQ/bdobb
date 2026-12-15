@@ -52,6 +52,7 @@ const SERVED = {
   "v5-financial-demo": true,
   // openbq-docker's own keyless Treasury auction widgets.
   "v5.0.0-treasury-calendar": true,
+  "v5.0.0-yfinance-sector-returns": true,
   // OpenBB Workspace's CFTC, BLS and IMF dashboards on openbq-docker's widget ids.
   "v3.1.0-openbb-workspace": true,
 };

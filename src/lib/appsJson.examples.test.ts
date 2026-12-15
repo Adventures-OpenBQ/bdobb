@@ -68,6 +68,7 @@ describe("docs/examples", () => {
     "v4.0.0-fx-linked-surface.apps.json",
     "v4.0.0-parameters.apps.json",
     "v5.0.0-treasury-calendar.apps.json",
+    "v5.0.0-yfinance-sector-returns.apps.json",
     "v5-financial-demo/apps.json",
   ];
   it("ships every known example file, and no file the list does not name", () => {
@@ -213,7 +214,7 @@ describe("docs/examples", () => {
     // registry entry, but the fixture registry here has to stand in for
     // every id a file names, built-in or not, since importApps takes one
     // flat registry.
-    const registry = [...new Set(ids)].map(widget);
+    const registry = [...new Set(ids)].map(id => BUILTIN_WIDGETS.find(w => w.id === id) ?? widget(id));
     const { dashboards, cards, unresolved } = importApps(apps, registry);
     expect(unresolved).toBe(0);
     expect(cards).toBe(ids.length);

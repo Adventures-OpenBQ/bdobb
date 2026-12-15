@@ -20,6 +20,10 @@ On a table, choose **⋯ → Create linked SQL table**. To reopen an existing qu
 
 See [DESCRIBE examples and editor screenshots](reference-manual/v5/README.md#describe-the-result-with-check-sql) and the [multi-year heatmap walkthrough](../examples/README.md).
 
+Open **Apps → yfinance sector returns** on an updated V5 yfinance backend. Wait for **Daily prices**. On **Sector returns SQL**, review **Parameters** and choose **Enable locally**.
+
+Click a heatmap cell and scroll up from 2025. The heatmap and **Monthly matrix (%)** should both display 2024. The **Report year** group links their Year pages in edit mode. You can also use the year list or arrow keys. A pivot value of `2.5` means `2.50%` on the chart.
+
 See the [v5 reference manual](reference-manual/v5/README.md), [v4 reference manual](reference-manual/v4/README.md) and [v3 onboarding](reference-manual/v3/README.md). In-app Quick Help and Reference Manual include Workspace and Statement walkthroughs.
 
 Optional User Settings storage on a server (Settings ▸ General ▸ User Settings) syncs display settings with a Workspace connection or a backend serving the Workspace settings API. It does not synchronize dashboards or workspace arrangements.
