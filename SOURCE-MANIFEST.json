@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "ae9f18a221808a5128e8300e95ceafe3277e254d",
-  "sourceId": "7cbc6019e10c24a30c5195e4367c620a5a6a3ecfb6d8759632a9897a7c9182e4",
+  "baseCommit": "7302ab322f308d10ac6c5e01a7d567076ee573bd",
+  "sourceId": "0e7f2a631298539be545a968a3093ccf5025169d95bce82817718a6f0e1e36c2",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24794,7 +24794,7 @@
       "type": "file",
       "mode": 420,
       "size": 6729,
-      "sha256": "a91dede766d7f5ea0509bad523e8bf7194ead2aaea528b589709ba805b3c254f"
+      "sha256": "9cadcad4feabdf2a2583b3023fff525c07aaea38e2f1122f5d0d557e265c791e"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -26250,7 +26250,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "b881b02354e79a611dde689e799abfd7207b8bd0d22b2389a223459ed6a0a51c"
+      "sha256": "afe39886048ded994c9e9d80b2f2ff17667f55097306cd743b5a0184e7ef930d"
     },
     {
       "path": "source_bundle.py",
@@ -40768,14 +40768,14 @@
       "type": "file",
       "mode": 420,
       "size": 8331,
-      "sha256": "b2d2727e6ad2bd29acc6e29c4da3e23c787b4e09b06a4c9c5cbf0668fdaaea1c"
+      "sha256": "61be2cd3f4a39614c6f2e11bbb03a3788fb9c6a8431cb2f2d446875747c43879"
     },
     {
       "path": "web/charts-policy.vendored.json",
       "type": "file",
       "mode": 420,
       "size": 275,
-      "sha256": "6dbf81ee653413e14ec9f4b821112c6a9c4446a034c59e3c28de8ff9d86c39f5"
+      "sha256": "42fbd50a746677a2d9fc6df8b435d3478337649e8d518d0a0554bb4bb74ddfbd"
     },
     {
       "path": "web/charts.test.mjs",
@@ -40845,14 +40845,14 @@
       "type": "file",
       "mode": 420,
       "size": 38486,
-      "sha256": "1f2fb5974d79257b75a04fb25db8049e5f18934f88490edbd68117ea1605ad5a"
+      "sha256": "fa3094784a6eeea2edf21fadbfd76baaec7ee2ee0762560b82e2e1011e3d793d"
     },
     {
       "path": "web/policy.vendored.json",
       "type": "file",
       "mode": 420,
       "size": 268,
-      "sha256": "2f829e5f54400782a883224df22e2039de38ce0d92f8931c970c5764ea2f67cd"
+      "sha256": "cc57acbab00408b4a527f9fe8ba679757c8640e2d7c1a1dd43f78025559bd4a7"
     },
     {
       "path": "web/refdemo-pin.test.mjs",
