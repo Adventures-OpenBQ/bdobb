@@ -3,12 +3,12 @@
 import { expect, it } from "vitest";
 import { statementStyle } from "./policy";
 import { setExpanded } from "../pivotConfig";
-import { projectWindow, executionIndex, indexBlock, lineRoles, nextDiscovery, projectLegacy } from "./window";
+import { projectWindow, executionIndex, indexBlock, lineRoles, discoverHierarchy } from "./window";
 import { fixture } from "../statementModel/compileFixtures";
 import { statementTemplate } from "../statementModel/catalog";
 import { statementOwnedIds } from "../statementModel/types";
 import { createWorkerExecutor } from "../tableExecution/workerClient";
-import { revision } from "../tableExecution/fixtures";
+import { input, revision } from "../tableExecution/fixtures";
 import { Boundary } from "../../test/tableWorkerBoundary";
 
 
@@ -33,12 +33,9 @@ it("retains nested choices and hides descendant summaries when a parent closes",
   expect(projectWindow(groups,2,closed,{...statementStyle,collapsible:false}).count).toBe(7);
 });
 
-it("bulk edits preserve filtered identities and aggregate headings", () => {
+it("bulk edits preserve filtered identities", () => {
   const config = setExpanded({enabled:true, grouping:["region"], split:[], keyEncoding:"typed-v1",
     expanded:{filtered:false}},["a"],true).pivot;
-  const heading = {kind:"group" as const,depth:0,path:"a",label:"A",count:1,expandable:true,open:true};
-  const full = {ok:true as const, rows:[{amount:0},{amount:1}], columns:[], meta:[heading,{kind:"leaf" as const,depth:1}]};
-  expect(projectLegacy(full,config,true).rows).toEqual([{amount:0}]);
   expect(setExpanded(config,["a"],false).pivot.expanded).toEqual({filtered:false});
 });
 
@@ -55,27 +52,39 @@ it("delivers pinned summary offsets through the worker and discovers missing pro
     await executor.applyModel({table:{},search:"",analytical:statement},{kind:"none"},revision,signal);
     const root = await executor.rows(revision,{groupPath:[],offset:0,limit:100},signal);
     const base = {groups:new Map(), pages:new Set<string>(), roles:lineRoles(statement)};
-    const intent = {closed:true, exceptions:new Set<string>()};
     const tree = indexBlock(root,base);
     expect(root.summaryOffsets?.[0]).toContain(0);
     const fallback = indexBlock({...root,summaryOffsets:undefined},base);
-    const page = nextDiscovery(fallback,root.siblingCount,1,intent,statementStyle,100)!;
-    expect(page).toEqual({groupPath:root.groups[0].path,offset:0,limit:100});
-    const child = await executor.rows(revision,page,signal);
-    expect(indexBlock(child,fallback).groups.values().next().value?.summaries).toEqual(root.summaryOffsets![0]);
-    const window = executionIndex([child],root.siblingCount,tree,intent,statementStyle);
-    expect(window.slot(1)).toMatchObject({role:"total",rowId:child.rows[0].id});
+    const discovered = await discoverHierarchy(fallback,root.siblingCount,1,100,async page=>{
+      const metadata = await executor.rows(revision,page,signal,"headings");
+      expect(metadata.selection).toBeUndefined();
+      expect(metadata.rows[0].values).toEqual({});
+      return metadata;
+    });
+    expect(discovered.groups.values().next().value?.summaries).toEqual(root.summaryOffsets![0]);
+    const child = await executor.rows(revision,{groupPath:root.groups[0].path,offset:0,limit:100},signal);
+    const window = executionIndex(root.siblingCount,tree,new Set(),statementStyle,true);
+    expect(window.slot(1,[child])).toMatchObject({role:"total",rowId:child.rows[0].id});
   } finally { executor.dispose(); }
 });
 
-it("skips unloaded grandchildren below a collapsed ancestor during bulk discovery", () => {
-  const root = {path:["a"],childCount:1,offset:0,summaries:[],summariesKnown:true};
-  const child = {...root,path:["a","b"],childCount:200};
-  const groups = new Map([root,child].map(group => [JSON.stringify(group.path),group]));
-  const pages = new Set(['[[],0]', '[["a"],0]']);
-  const hierarchy = {groups,pages,roles:new Map()};
-  const folds = {closed:false,exceptions:new Set(['["a"]'])};
-  expect(nextDiscovery(hierarchy,1,3,folds,statementStyle,100)).toBeUndefined();
-  folds.exceptions.clear();
-  expect(nextDiscovery(hierarchy,1,3,folds,statementStyle,100)).toEqual({groupPath:child.path,offset:0,limit:100});
+it("discovers 1,000 parents in one pass without reading leaf values or mutating the published tree", async () => {
+  const groups = new Map();
+  let visits = 0;
+  for (let i=0; i<1000; i++) {
+    const path = [String(i)];
+    groups.set(JSON.stringify(path), {get path(){ visits++; return path; }, childCount:1, offset:i, summaries:[], summariesKnown:true});
+  }
+  const pages = new Set(Array.from({length:10},(_,i)=>JSON.stringify([[],i*100])));
+  let reads = 0;
+  const tree = await discoverHierarchy({groups,pages,roles:new Map()},1000,2,100,async ({groupPath,offset})=>{
+    reads++;
+    return {groupPath,offset,rows:[{id:"child",values:{}}],groups:[{path:[...groupPath,"child"],rowId:"child",childCount:1}],
+      kind:"rows",revision,requestId:"test",diagnostics:[],completeness:input.completeness,siblingCount:1};
+  });
+  expect(reads).toBe(1000);
+  expect(visits).toBeLessThan(5000);
+  expect(tree.groups.size).toBe(2000);
+  expect(groups.size).toBe(1000);
+  expect(pages.size).toBe(10);
 });

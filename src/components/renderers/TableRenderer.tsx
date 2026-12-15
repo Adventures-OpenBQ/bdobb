@@ -49,13 +49,13 @@ import {
 } from "../../lib/tableColumns";
 import { pivotFoldWarnings } from "../../lib/pivotKeys";
 import { GroupToggle, PivotCell, PivotRow } from "./PivotRows";
-import { projectLegacy } from "../../lib/pivotPresentation/window";
 import type { Role, Style } from "../../lib/pivotPresentation/policy";
 import { plainPivot, SavedPresentation } from "./pivot-drawer/PresentationPanel";
 import { activeLists, EMPTY_PIVOT, setExpanded, isPivoting, toggleExpanded } from "../../lib/pivotConfig";
 import {
   KEY_SEP,
   LABEL_FIELD,
+  expandablePaths,
   pivotTable,
   type FieldKind,
   type PivotResult,
@@ -185,7 +185,7 @@ export type ExecutionSlot = {
   group?: { path: string[]; childCount: number; open: boolean };
 };
 export type ExecutionTableView = {
-  foldAll?: (closed: boolean) => void;
+  foldAll?: (closed: boolean) => void | Promise<void>;
   grouped?: boolean;
   /** Financial section presentation; ordinary pivots retain their cell layout. */
   statement?: boolean;
@@ -677,33 +677,32 @@ function PivotedTable({
 
   // The engine's columns do not depend on the sort, so the first run's are the
   // columns this pivot has; the sort is then filtered against exactly those.
-  const fullConfig = useMemo(() => ({...config, expanded:true as const}), [config]);
+  const effectiveConfig = useMemo(() => view.presentation?.collapsible === false
+    ? {...config, expanded:true as const} : config, [config, view.presentation?.collapsible]);
   const draft = useMemo(
-    () => pivotTable({ rows: survivors, columns, kinds, order, config:fullConfig, sorting: allSorting }),
-    [survivors, columns, kinds, order, fullConfig, allSorting],
+    () => pivotTable({ rows: survivors, columns, kinds, order, config:effectiveConfig, sorting: allSorting }),
+    [survivors, columns, kinds, order, effectiveConfig, allSorting],
   );
   const draftIds = useMemo(
     () => (draft?.ok ? new Set(draft.columns.map((c) => c.field)) : null),
     [draft],
   );
   const sorting = useKnownSorting(allSorting, draftIds);
-  const full = useMemo(
+  const result = useMemo(
     () =>
       sorting === allSorting
         ? draft
-        : pivotTable({ rows: survivors, columns, kinds, order, config:fullConfig, sorting }),
-    [draft, sorting, allSorting, survivors, columns, kinds, order, fullConfig],
+        : pivotTable({ rows: survivors, columns, kinds, order, config:effectiveConfig, sorting }),
+    [draft, sorting, allSorting, survivors, columns, kinds, order, effectiveConfig],
   );
-  const result = useMemo(() => full?.ok ? projectLegacy(full, config, view.presentation?.collapsible ?? true) : full,
-    [full, config, view.presentation?.collapsible]);
   useLayoutEffect(() => {
-    if (!full?.ok) return;
+    if (!result?.ok) return;
     folds.current = closed => {
-      const paths = full.meta.flatMap(item => item.kind === "group" && item.expandable ? [item.path] : []);
+      const paths = expandablePaths({ rows: survivors, columns, kinds, config });
       return view.onSaveFolds ? view.onSaveFolds(config, paths, closed) : patch(setExpanded(config, paths, closed));
     };
     return () => { folds.current = null; };
-  }, [folds, full, config, patch, view.onSaveFolds]);
+  }, [folds, result, survivors, columns, kinds, config, patch, view.onSaveFolds]);
   const onToggle = useCallback((path: string) => {
     if (view.onToggleFold) view.onToggleFold(config, path);
     else patch(toggleExpanded(config, path));

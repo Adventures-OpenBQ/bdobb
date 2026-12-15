@@ -302,3 +302,49 @@ it('pins visible pages beyond the background budget and releases them on viewpor
   expect(hook.result.current.blocks).toHaveLength(TABLE_CACHE_BLOCKS);
   hook.unmount(); store.disposeDashboard('d');
 });
+
+it('discovers offscreen group paths without populating the row cache and drops a superseded scan', async () => {
+  const dataset = {...input, rows:Array.from({length:105}, (_,i) => ({
+    id:String(i), values:{...input.rows[0].values, region:'Region'+i}
+  }))};
+  const store = await setup(dataset);
+  const definition = {table:{pivot:{enabled:true,grouping:['region'],split:[]}},search:''};
+  store.updateDefinition('d','w',definition,{kind:'none'});
+  await store.settled('d');
+  const hook = renderHook(()=>useTableResult('d','w',store));
+  await waitFor(()=>expect(hook.result.current.hierarchy?.groups.size).toBe(100));
+  const executor = store.readExecutor('d','w')!;
+  const rows = executor.rows.bind(executor);
+  let release!: () => void;
+  let pending!: AbortSignal;
+  executor.rows = async (...args) => {
+    const block = await rows(...args);
+    if (args[1].offset === 100) {
+      pending = args[2];
+      await new Promise<void>(resolve=>{release=resolve;});
+    }
+    return block;
+  };
+  const scan = hook.result.current.discover(1);
+  await waitFor(()=>expect(release).toBeDefined());
+  const search = async (search:string) => act(async () => {
+    store.updateDefinition('d','w',{...definition,search},{kind:'none'});
+    await store.settled('d');
+  });
+  await search('Region104');
+  expect(pending.aborted).toBe(true);
+  release();
+  expect(await scan).toBeUndefined();
+  await waitFor(()=>expect(hook.result.current.hierarchy?.groups.size).toBe(1));
+  executor.rows = rows;
+  await search('');
+  await waitFor(()=>expect(hook.result.current.hierarchy?.groups.size).toBe(100));
+  await act(async () => {
+    const paths = await hook.result.current.discover(1);
+    expect(new Set(paths).size).toBe(105);
+  });
+  expect(hook.result.current.hierarchy?.groups.size).toBe(105);
+  expect(hook.result.current.blocks).toHaveLength(1);
+  hook.unmount();
+  store.disposeDashboard('d');
+});

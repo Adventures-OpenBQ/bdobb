@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { indexBlock, lineRoles, type Hierarchy } from '../lib/pivotPresentation/window';
+import { discoverHierarchy, indexBlock, lineRoles, type Hierarchy } from '../lib/pivotPresentation/window';
 import { useTableView } from './useTableView';
 import { tableExecutionStore, type ViewState } from '../stores/tableExecutionStore';
 import type { Revision, RowBlock, RowRequest, TotalResult } from '../lib/tableExecution/types';
@@ -37,6 +37,7 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
   const current = useTableView(dashboardId, widgetId, store);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState<string>();
+  const discovery = useRef<AbortController | undefined>(undefined);
   const generation = useRef(0);
   const visible = useRef(new Set<string>());
   const pending = useRef(new Map<string, PendingRead>());
@@ -70,10 +71,34 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
       if (key(block.revision) !== key(revision) || key(totals.revision) !== key(revision)) return;
       setError(undefined); setSnapshot({ hierarchy: indexBlock(block, {groups:new Map(), pages:new Set(), roles:lineRoles(candidate.ready?.inspection.definition.analytical)}), identity: JSON.stringify([dashboardId, widgetId]), view: candidate, blocks: [block], totals });
     }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setError('Could not load table rows'); });
-    return () => { controller.abort(); for (const read of pendingReads.values()) read.controller.abort(); pendingReads.clear(); };
+    return () => { controller.abort(); discovery.current?.abort(); for (const read of pendingReads.values()) read.controller.abort(); pendingReads.clear(); };
     // New results publish fresh revision objects. Width-only metadata overlays
     // retain them, so they must not restart reads or discard cached blocks.
   }, [store, dashboardId, widgetId, current.ready?.revision, current.active]);
+  // Bulk reads retain metadata only. Publish once, and discard the entire draft on a revision change.
+  const discover = useCallback(async (depth: number) => {
+    const old = snapshotRef.current;
+    const revision = old?.view.active;
+    const executor = store.readExecutor(dashboardId, widgetId);
+    if (!old?.view.ready || !revision || !executor || old.identity !== JSON.stringify([dashboardId, widgetId])) return;
+    const controller = new AbortController();
+    discovery.current?.abort();
+    discovery.current = controller;
+    const current = () => !controller.signal.aborted && key(store.readView(dashboardId, widgetId).active) === key(revision);
+    if (!current()) return;
+    try {
+      const tree = await discoverHierarchy(old.hierarchy, old.view.ready.topLevelCount, depth, TABLE_BLOCK_SIZE, async request => {
+        const block = await executor.rows(revision, request, controller.signal, 'headings');
+        if (!current() || key(block.revision) !== key(revision)) throw new Error('Table revision changed');
+        return block;
+      });
+      if (!current()) return;
+      if (tree !== old.hierarchy) setSnapshot(s => s?.view.active === revision ? {...s, hierarchy:tree} : s);
+      return tree.groups.keys();
+    } catch (error) {
+      if (current() && !superseded(error)) throw error;
+    }
+  }, [store, dashboardId, widgetId]);
   const requestRows = useCallback((request: RowRequest) => {
     const old = snapshotRef.current; const executor = store.readExecutor(dashboardId, widgetId);
     if (!old?.view.active || old.identity !== JSON.stringify([dashboardId, widgetId]) || !executor || key(old.view.active) !== key(store.readView(dashboardId, widgetId).active)) return;
@@ -119,5 +144,5 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
     ready,
     status: current.error ? current.status : key(delivered.view.active) !== key(current.active) || current.status === 'updating' ? 'updating' as const : current.status,
     stale: current.stale, error: current.error ?? error } : { ...current, ready: undefined, active: undefined, error: current.error ?? error };
-  return { view, hierarchy:delivered?.hierarchy, blocks: delivered?.blocks ?? [], totals: delivered?.totals, requestRows, requestVisible };
+  return { view, hierarchy:delivered?.hierarchy, blocks: delivered?.blocks ?? [], totals: delivered?.totals, discover, requestRows, requestVisible };
 }

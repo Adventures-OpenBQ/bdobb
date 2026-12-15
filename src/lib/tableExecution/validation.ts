@@ -243,7 +243,7 @@ export function validateExecutionRequest(raw: unknown): ExecutionRequest {
       strings(v.visibleIds); if ((v.visibleIds as string[]).length > 1200) fail('Selection visible IDs must be bounded');
       const a = obj(v.action); choice(a.kind, ['summary', 'all', 'clear', 'toggle']); if (a.kind === 'toggle') str(a.rowId); break;
     }
-    case "rows": { const r = obj(v.request); strings(r.groupPath); count(r.offset); count(r.limit); break; }
+    case "rows": { optional(v, "headingsOnly", bool); const r = obj(v.request); strings(r.groupPath); count(r.offset); count(r.limit); break; }
     case "facets": str(v.categoryId); break;
     case "chartData": fieldNames(v.fields); break;
     case "presented": str(v.transferId); optional(v, "ignoreSelection", bool); optional(v, "source", bool); break;

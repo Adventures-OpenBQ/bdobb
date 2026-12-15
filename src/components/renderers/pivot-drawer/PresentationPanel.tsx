@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { statementStyle, type Style } from '../../../lib/pivotPresentation/policy';
 
-export const plainPivot: Style = Object.freeze({ ...statementStyle, lines: 'all', keepTotals: false });
+export { legacyStatementStyle as plainPivot } from '../../../lib/pivotPresentation/card';
 
 type Props = {
   value: Style;

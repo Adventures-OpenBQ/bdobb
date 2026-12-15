@@ -235,12 +235,47 @@ it('width metadata changes preserve expanded groups without worker reads or mode
   expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
 });
 
-it.each(['search', 'sorting', 'refresh', 'source', 'analytical'] as const)('still resets expanded groups after %s changes', async change => {
+function renderRegionPivot(split: string[] = []) {
   vi.stubGlobal('Worker', Boundary);
-  const table = { pivot: { enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'mean' as const } } };
+  const table = { pivot: { enabled: true, grouping: ['region'], split, aggregationFns: { revenue: 'mean' as const } } };
   const dashboard = { id: 'execution', name: 'Execution', tabs: [{ id: 't', name: 'T', cards: [{ id: 'w', widgetId: 'local_table', backendId: 'builtin', params: { file: 'data.csv' }, table, layout: { x: 0, y: 0, w: 1, h: 1 } }] }] } as Dashboard;
   useDashboardStore.setState({ dashboards: [dashboard], viewer: false }); tableExecutionStore.syncDashboard(dashboard);
-  render(<LocalTableRenderer executionIdentity={{ dashboardId: 'execution', widgetId: 'w' }} file="data.csv" label="Data" refreshKey={0} />);
+  const {container} = render(<LocalTableRenderer executionIdentity={{ dashboardId: 'execution', widgetId: 'w' }} file="data.csv" label="Data" refreshKey={0} />);
+  return {container, dashboard};
+}
+
+it('styles split aggregates as groups without offering expansion', async () => {
+  const {container} = renderRegionPivot(['date']);
+  await waitFor(()=>expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+  expect(container.querySelectorAll('tbody tr[data-role="group"]')).toHaveLength(2);
+  act(()=>dispatchDrawer('execution','w',{kind:'select',section:'presentation'}));
+  expect(screen.queryByText(/Add a row group/)).toBeNull();
+  expect(screen.getByRole('button',{name:'Expand all'})).toBeDisabled();
+});
+
+it.each(['single','bulk'])('keeps %s edits for matching groups and preserves excluded groups', async mode => {
+  renderRegionPivot();
+  const search = async (search:string) => act(async () => {
+    const before = tableExecutionStore.readView('execution','w');
+    tableExecutionStore.updateDefinition('execution','w',{...before.definition,search},before.selection);
+    await tableExecutionStore.settled('execution');
+  });
+  const button = (name:string) => screen.findByRole('button',{name});
+  fireEvent.click(await button('Expand A'));
+  fireEvent.click(await button('Expand B'));
+  await search('A');
+  await waitFor(()=>expect(screen.queryByRole('button',{name:'Collapse B'})).toBeNull());
+  await button('Collapse A');
+  if (mode === 'bulk') act(()=>dispatchDrawer('execution','w',{kind:'select',section:'presentation'}));
+  fireEvent.click(await button(mode === 'bulk' ? 'Collapse all' : 'Collapse A'));
+  await button('Expand A');
+  await search('');
+  await button('Collapse B');
+  await button('Expand A');
+});
+
+it.each(['sorting', 'refresh', 'source', 'analytical'] as const)('still resets expanded groups after %s changes', async change => {
+  const {dashboard} = renderRegionPivot();
   fireEvent.click(await screen.findByRole('button', { name: 'Expand A' }));
   await screen.findByRole('button', { name: 'Collapse A' });
   const before = tableExecutionStore.readView('execution', 'w');
@@ -248,7 +283,7 @@ it.each(['search', 'sorting', 'refresh', 'source', 'analytical'] as const)('stil
     if (change === 'refresh') tableExecutionStore.refresh('execution', 'w');
     else if (change === 'source') tableExecutionStore.syncDashboard({ ...dashboard, tabs: dashboard.tabs.map(tab => ({ ...tab, cards: tab.cards.map(card => ({ ...card, params: { file: 'replacement.csv' } })) })) });
     else if (change === 'analytical') tableExecutionStore.updateDefinition('execution', 'w', { ...before.definition, analytical: { schemaVersion: 1, enabled: true, params: { promotePage: false, filters: [] }, categories: [{ id: 'region-category', name: 'Region', sourceFieldId: 'region', transform: 'native' }], measures: [{ id: 'mean', sourceFieldId: 'revenue', aggregation: 'mean' }], formulas: [], layout: { rows: ['region-category'], columns: [], values: ['mean'] }, checklists: [], resultFilters: [], subtotals: { grandTotal: true, groups: false } } }, before.selection);
-    else tableExecutionStore.updateDefinition('execution', 'w', { ...before.definition, ...(change === 'search' ? { search: 'A' } : { table: { ...before.definition.table, sorting: [{ id: 'revenue', desc: true }] } }) }, before.selection);
+    else tableExecutionStore.updateDefinition('execution', 'w', { ...before.definition, table: { ...before.definition.table, sorting: [{ id: 'revenue', desc: true }] } }, before.selection);
     await tableExecutionStore.settled('execution');
   });
   await screen.findByRole('button', { name: 'Expand A' });

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, it } from "vitest";
-import { changeFolds, executionKey, parseStyle, pivotKey, sectionKey, statementStyle, visible } from "./policy";
+import { changeFolds, executionKey, parseStyle, sectionKey, statementStyle, visible } from "./policy";
 it("retains direct summaries and independent duplicate labels", () => {
   const s = statementStyle
   expect(s).toEqual({collapsible:true,indent:true,bold:true,keepTotals:true,lines:"sections"})
@@ -21,7 +21,6 @@ it("retains direct summaries and independent duplicate labels", () => {
 it("keys folds by source identity, including the full execution path", () => {
   expect(sectionKey({ id: "s", name: "Renamed" })).toBe("s");
   expect(sectionKey({ name: "Legacy" })).toBe("Legacy");
-  expect(pivotKey({ path: "a\u001fb" })).toBe("a\u001fb");
   const a = executionKey(["a", "Profit"]);
   const b = executionKey(["b", "Profit"]);
   expect(a).toBe('["a","Profit"]');

@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { localPresentation } from "./pivotPresentation/card";
 import { persistedCard } from "./widgetData/persistence";
 import { isLinkedMetricCard } from "./builtins";
 import { decodeLinkedKpiOptions } from "./widgetData/kpi/settings";
@@ -194,6 +195,9 @@ function withGroupType(groups: StoredGroup[] | undefined): ParamGroup[] | undefi
  */
 function withBindings(card: StoredCard, groups: ParamGroup[]): DashboardCard {
   const { groupIds, linkedMetric, ...rest } = card;
+  const presentation = localPresentation(rest.pivotPresentation);
+  if (presentation) rest.pivotPresentation = presentation;
+  else delete rest.pivotPresentation;
   // A plugin part over its cap, or a config that is not an object, is dropped: the store would have refused it.
   if (rest.plugin !== undefined) {
     const plugin = isRecord(rest.plugin) ? { ...rest.plugin } : {};

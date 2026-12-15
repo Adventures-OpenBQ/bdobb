@@ -41,7 +41,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { useTableResult, TABLE_BLOCK_SIZE } from "../../hooks/useTableResult";
 import { isPivoting } from "../../lib/pivotConfig";
 import { tableColumns, type Row, type TableColumn } from "../../lib/tableColumns";
-import { executionIndex, nextDiscovery, type FoldIntent } from "../../lib/pivotPresentation/window";
+import { executionIndex } from "../../lib/pivotPresentation/window";
 import { executionKey, statementStyle } from "../../lib/pivotPresentation/policy";
 import type { SelectionAction } from "../../lib/tableExecution/types";
 import { MeasuresPanel } from "./PivotPanel";
@@ -149,7 +149,7 @@ function LegacyLocalTableRenderer({
 }
 
 export type TableExecutionIdentity = { dashboardId: string; widgetId: string };
-const defaultFolds: FoldIntent = {closed:true, exceptions:new Set()};
+const defaultFolds = new Set<string>();
 const defaultStyle = {...statementStyle, keepTotals:false};
 /** Every card on one dashboard, or none. */
 const cardsOf = (s: { dashboards: Dashboard[] }, dashboardId: string) => s.dashboards.find(d => d.id === dashboardId)?.tabs.flatMap(t => t.cards) ?? [];
@@ -162,7 +162,7 @@ export function schemaColumns(columns: NonNullable<ReturnType<typeof useTableRes
 }
 function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosizeKey, dateContext, spec, onCellClick, boundsRows }: { identity: TableExecutionIdentity } & RuntimeExtras & Parameters<typeof LegacyLocalTableRenderer>[0]) {
   const { dashboardId, widgetId } = identity;
-  const { view, blocks, totals, requestRows, requestVisible, hierarchy } = useTableResult(dashboardId, widgetId);
+  const { view, blocks, totals, discover, requestVisible, hierarchy } = useTableResult(dashboardId, widgetId);
   const viewer = useDashboardStore(s => s.viewer);
   const linked = useDashboardStore(s => !!cardsOf(s, dashboardId).find(c => c.id === widgetId)?.linkedSource);
   const sourceContext=useDashboardStore(s=>cardSourceIdentity(cardsOf(s, dashboardId).find(c=>c.id===widgetId)));
@@ -224,29 +224,43 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const chooseSelection = (action: SelectionAction) => commits.coordinator.chooseSelection(commits.base, action);
   const presentation = useDashboardStore(s => cardsOf(s, dashboardId).find(card => card.id === widgetId)?.pivotPresentation?.pivot);
   const style = presentation ?? defaultStyle;
-  const [folds, setFolds] = useState(() => new Map<string, FoldIntent>());
+  const [folds, setFolds] = useState<{scope:string; opened:Set<string>}>();
   const previousRefresh = useRef(refreshKey);
   useEffect(() => { if (previousRefresh.current !== refreshKey) tableExecutionStore.refresh(dashboardId, widgetId); previousRefresh.current = refreshKey; }, [dashboardId, widgetId, refreshKey]);
-  // Selection and column widths do not change the visible hierarchy. Keep all
-  // other definition fields and the acquired input in the fold identity.
+  // Typed paths are stable across filters. Scope them to the input and grouping, never a search result.
   const foldDefinition = view.ready?.inspection.definition;
-  const revision = useMemo(() => {
-    const foldTable = { ...foldDefinition?.table }; delete foldTable.widths;
-    return JSON.stringify([dashboardId, widgetId, view.active?.input, foldDefinition && { ...foldDefinition, table: foldTable }]);
-  }, [dashboardId, widgetId, view.active?.input, foldDefinition]);
-  // Bulk edits apply to this filtered hierarchy only. Retain earlier choices
-  // when returning from a filter, but never retain result rows or block offsets.
-  const intent = folds.get(revision) ?? defaultFolds;
+  const scope = JSON.stringify([dashboardId, widgetId, view.active?.input, view.ready?.selectionNamespace,
+    foldDefinition?.table.sorting, analytical?.enabled, statementRecognized]);
+  const opened = folds?.scope === scope ? folds.opened : defaultFolds;
   const top = view.ready?.topLevelCount ?? 0;
-  const depth = statementRecognized ? 1 : analytical?.enabled ? analytical.layout.rows.length : foldDefinition?.table.pivot?.grouping.length ?? 0;
-  const index = useMemo(() => executionIndex(blocks, top, hierarchy ?? {groups:new Map(), pages:new Set(), roles:new Map()}, intent, style),
-    [blocks, top, hierarchy, intent, style]);
+  const pivot = foldDefinition?.table.pivot;
+  const depth = statementRecognized ? 1 : analytical?.enabled ? analytical.layout.rows.length : pivot?.enabled ? pivot.grouping.length : 0;
+  const projection = useMemo(() => executionIndex(top, hierarchy ?? {groups:new Map(), pages:new Set(), roles:new Map()},
+    opened, style, statementRecognized), [top, hierarchy, opened, style, statementRecognized]);
+  const index = {count:projection.count, slot:(i:number)=>projection.slot(i,blocks)};
+  const [discoveryFailed, setDiscoveryFailed] = useState(false);
+  const expandable = !!hierarchy?.groups.size;
   useEffect(() => {
-    if (!hierarchy?.groups.size || view.error || view.status !== 'ready') return;
-    const page = nextDiscovery(hierarchy, top, depth, intent, style, TABLE_BLOCK_SIZE);
-    if (page) requestRows(page);
-  }, [hierarchy, top, depth, intent, style, requestRows, view.error, view.status]);
-  const foldAll = (closed: boolean) => setFolds(old => new Map(old).set(revision, {closed, exceptions:new Set()}));
+    setDiscoveryFailed(false);
+    if (!expandable || view.status !== 'ready' || (style.collapsible && !(statementRecognized && style.keepTotals))) return;
+    let active = true;
+    void discover(depth).catch(() => { if (active) setDiscoveryFailed(true); });
+    return () => { active = false; };
+  }, [discover, depth, expandable, view.active, view.status, style.collapsible, style.keepTotals, statementRecognized]);
+  const foldAll = async (closed: boolean) => {
+    const paths = await discover(depth);
+    if (!paths) return;
+    const ids = [...paths];
+    setFolds(old => {
+      const next = new Set(old?.scope === scope ? old.opened : undefined);
+      for (const id of ids) {
+        if (closed) next.delete(id);
+        else next.add(id);
+      }
+      return {scope, opened:next};
+    });
+    setDiscoveryFailed(false);
+  };
   const saveDefinition = async (definition: TableDefinition, latest = tableExecutionStore.readView(dashboardId, widgetId)): Promise<boolean> => {
     if (tableExecutionStore.readView(dashboardId, widgetId) !== latest) return false;
     return (await commits.coordinator.replaceDefinition(commits.coordinator.authoringBase(), definition)).status === 'saved';
@@ -313,15 +327,14 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
       }
       requestVisible(pages);
     },
-    foldAll, grouped: !!hierarchy?.groups.size,
+    foldAll, grouped: depth > 0,
     toggle: path => {
       if (!style.collapsible) return;
       const id = executionKey(path);
       setFolds(old => {
-        const current = old.get(revision) ?? defaultFolds;
-        const exceptions = new Set(current.exceptions);
-        if (!exceptions.delete(id)) exceptions.add(id);
-        return new Map(old).set(revision, {closed:current.closed, exceptions});
+        const next = new Set(old?.scope === scope ? old.opened : undefined);
+        if (!next.delete(id)) next.add(id);
+        return {scope, opened:next};
       });
     },
   };
@@ -338,7 +351,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const sections:SectionSpec[]=[
    {id:'arrange',label:'Arrange',hint:'Drag fields between lists · click a pill for actions',badge:{text:String((analytical?.layout.rows.length??0)+(analytical?.layout.columns.length??0)),tone:'count'},render:()=>analytical?<><div className="pivot-drawer-arrange-actions"><button type="button" disabled={functionalLocked||analytical.layout.rows.length+analytical.layout.columns.length===0} title="Turn the pivot off and empty Row Groups and Column Groups; data columns stay" onClick={()=>void commits.editModel({apply:current=>({...current,enabled:false,layout:{...current.layout,rows:[],columns:[]}})})}>Clear groups</button></div><ArrangePanel model={analytical} columns={columns} readonly={functionalLocked} onCommitModel={commitModel} onEditModel={commits.editModel} sourceInspection={authorMetadata.inspection} onRequestSourceInspection={authorMetadata.requestInspection}/></>:draftModel?<ArrangePanel model={draftModel} columns={columns} readonly={locked} onCommitModel={commitDraft}/>:notReady,foot:()=> <>{draftModel?<button type="button" disabled={locked} onClick={()=>void commitDraft(draftModel)}>Enable report model</button>:null}{analytical?<label><input type="checkbox" role="switch" checked={analytical.enabled} disabled={functionalLocked} onChange={event=>{const enabled=event.target.checked;void commits.editModel({apply:current=>({...current,enabled}),replaceKey:'pivot-enabled'});}}/>Pivot on</label>:null}<label><input type="checkbox" checked={dismissOnOutside} onChange={event=>setDismissOnOutside(dashboardId,widgetId,event.target.checked)}/>Dismiss on table click</label>{waitingForAggregation?<span className="pivot-drawer-foot-warn" title={aggregationWarning}>{aggregationWarning}</span>:null}</>},
    {id:'presentation',label:'Presentation',hint:'Style rows and totals',render:()=> <SavedPresentation
-      value={presentation ?? plainPivot} plain={plainPivot} grouped={!!execution.grouped} locked={locked}
+      value={presentation ?? plainPivot} plain={plainPivot} grouped={!!execution.grouped} expandable={expandable} locked={locked}
       onReset={presentation && (() => useDashboardStore.getState().patchPresentation(widgetId, {resetPivot:true}))}
       onChange={pivot=>useDashboardStore.getState().patchPresentation(widgetId,{pivotPresentation:{pivot}})}
       onFoldAll={closed=>execution.foldAll?.(closed)}/>},
@@ -361,6 +374,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
    {!view.ready&&!view.error?<p className="empty-state">Loading…</p>:null}
    {analytical&&filterRow&&view.ready?<SourceFilterPanel columns={columns} formulas={analytical.formulas.filter(f=>f.scope==='source')} onRequestFormula={setFilterFormulaId} formulaKind={sourceFilterDefinition?.kind==='formula'?sourceFilterDefinition.sourceFilterKind:undefined} pending={sourceMetadata.pending} error={sourceMetadata.error} dateContext={dateContext} filters={view.definition.table.columnFilters??NO_FILTERS} readonly={viewer||!!view.error} busy={locked} onChange={(id,value)=>patch({columnFilters:[...(view.definition.table.columnFilters??[]).filter(f=>f.id!==id),...(value===undefined||value===''?[]:[{id,value}])]})}/>:null}
    {analytical?.enabled&&analytical.measures.some(m=>m.aggregation==='first'||m.aggregation==='last')&&new Set(analytical.categories.filter(c=>c.transform!=='native'||c.legacyBucket).map(c=>c.sourceFieldId)).size!==1?<p role="status">First/Last needs a date category in report mode.</p>:null}
+   {discoveryFailed && <p role="alert">Could not load all group headings.</p>}
    {view.ready&&index.count===0?<p className="empty-state" hidden={tableHidden}>{view.ready.diagnostics.find(d=>d.code.startsWith('PIVOT_PARAM_'))?.message??view.ready.diagnostics.find(d=>d.severity==='error')?.message??'No rows.'}</p>:null}
    <PivotDrawer dashboardId={dashboardId} widgetId={widgetId} sections={sections} layout={geometry} splitPct={clampSplitPct(splitPct)}/>
    {drawer.open&&geometry.mode==='split'?<PivotSplitter bodyH={geometry.bodyH} splitPct={splitPct} onChange={setSplitPct}/>:null}

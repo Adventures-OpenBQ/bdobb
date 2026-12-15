@@ -1,7 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { PivotRowMeta } from "../pivotTable";
 import type { StatementSection } from "../statementRows";
 
 export type Style = {
@@ -37,10 +36,6 @@ export function parseStyle(value: unknown): Style | undefined {
 
 export function sectionKey(section: Pick<StatementSection, "id" | "name">): string {
   return section.id ?? section.name;
-}
-
-export function pivotKey(group: Pick<Extract<PivotRowMeta, { kind: "group" }>, "path">): string {
-  return group.path;
 }
 
 export function executionKey(path: readonly string[]): string {

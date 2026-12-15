@@ -2650,6 +2650,17 @@ describe("the pivot panel and strip in TableView", () => {
     expect(collapse).toBeEnabled();
   });
 
+  it("does not emit hidden leaf rows for collapsed groups", async () => {
+    const engine = vi.spyOn(await import("../../lib/pivotTable"), "pivotTable");
+    try {
+      const pivot = { enabled:true, grouping:["sector"], split:[], keyEncoding:"typed-v1" as const,
+        expanded:{[pivotValueKey("Tech")]:false} };
+      render(<TableRenderer data={data} state={{pivot}} onStateChange={() => {}} />);
+      const result = engine.mock.results.at(-1)?.value;
+      expect(result?.ok && result.meta.find((m:{path?:string})=>m.path===pivotValueKey("Tech"))).toMatchObject({open:false});
+    } finally { engine.mockRestore(); }
+  });
+
   it("shows the panel's three lists while the panel is open", () => {
     render(<TableRenderer data={data} pivotOpen />);
     for (const list of lists()) expect(list).not.toBeNull();

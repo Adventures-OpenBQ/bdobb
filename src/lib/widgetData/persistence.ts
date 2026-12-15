@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { localPresentation } from "../pivotPresentation/card";
 import type { DashboardCard } from '../types';
 import { isLinkedMetricCard } from '../builtins';
 import { decodeLinkedKpiOptions } from './kpi/settings';
@@ -72,9 +73,10 @@ export function persistedCard(card: DashboardCard): DashboardCard {
   const metric = linkedSource && isLinkedMetricCard(card) ? decodeLinkedKpiOptions(linkedMetric) : undefined;
   const source=card.managedSource;
   const managedSource=source&&source.version===1&&typeof source.sourceId==='string'&&(source.kind==='upload'||source.kind==='backend')?{sourceId:source.sourceId,kind:source.kind,version:1 as const}:undefined;
+  const pivotPresentation = localPresentation(card.pivotPresentation);
   const extensions = persistedExtensions(card.extensions);
   const plugin = plainData(card.plugin, []) as DashboardCard['plugin'] | typeof DROP;
-  return { id, widgetId, backendId, params, layout, title, view, minimized, bindings, table, tableDefinition, tableSelection, linkedSource, linkedChart: persistedChart(linkedChart), ...(metric?.ok && { linkedMetric: metric.options }), queryBinding, fiscalYearEnd, hideTitleParams, paramsOpen, calendar, statement, ...(card.pivotPresentation && { pivotPresentation: card.pivotPresentation }), pinned, news, video, extensions, managedSource, ...(plugin === DROP ? {} : { plugin }) };
+  return { id, widgetId, backendId, params, layout, title, view, minimized, bindings, table, tableDefinition, tableSelection, linkedSource, linkedChart: persistedChart(linkedChart), ...(metric?.ok && { linkedMetric: metric.options }), queryBinding, fiscalYearEnd, hideTitleParams, paramsOpen, calendar, statement, ...(pivotPresentation && { pivotPresentation }), pinned, news, video, extensions, managedSource, ...(plugin === DROP ? {} : { plugin }) };
 }
 
 /** Dashboard-scoped ownership remap: preserve unknown references for later validation. */

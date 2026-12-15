@@ -72,7 +72,7 @@ export type ExecutionRequest = RequestEnvelope & (
   | { kind: "applyModel"; definition: TableDefinition; selection: SelectionSpec; reconcileMissing?: boolean; previousSelectionNamespace?: string; provenAbsentIds?: string[]; runtimeParams?: RuntimeParams }
   | { kind: "identityWitness"; path: TableDefinition[]; ids: string[] }
   | { kind: "selection"; action: SelectionAction; visibleIds: string[] }
-  | { kind: "rows"; request: RowRequest }
+  | { kind: "rows"; request: RowRequest; headingsOnly?: boolean }
   | { kind: "facets"; categoryId: string }
   | ({ kind: "inspect" } & InspectionRequest)
   | { kind: "totals" }
@@ -91,7 +91,7 @@ export interface TableExecutor {
   registerInput(input: WidgetDataset, inputRevision: number, signal: AbortSignal): Promise<void>;
   applyModel(definition: TableDefinition, selection: SelectionSpec, revision: Revision, signal: AbortSignal, reconcileMissing?: boolean, previousSelectionNamespace?: string, provenAbsentIds?: string[], runtimeParams?: RuntimeParams): Promise<ViewReady>;
   selection(revision: Revision, action: SelectionAction, visibleIds: string[], signal: AbortSignal): Promise<SelectionResult>;
-  rows(revision: Revision, request: RowRequest, signal: AbortSignal): Promise<RowBlock>;
+  rows(revision: Revision, request: RowRequest, signal: AbortSignal, mode?: "headings"): Promise<RowBlock>;
   facets(revision: Revision, categoryId: string, signal: AbortSignal): Promise<FacetResult>;
   inspect?(revision: Revision, request: InspectionRequest, signal: AbortSignal): Promise<InspectionResult>;
   totals(revision: Revision, signal: AbortSignal): Promise<TotalResult>;

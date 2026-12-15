@@ -8,7 +8,7 @@ import { preparePrices } from '../widgetData/chartRecipes/input';
 import { priceDataset, priceFields } from '../widgetData/chartRecipes/fixtures';
 import { toggleGroupSelection } from '../widgetData/tableOutput';
 import { calculateView } from './engine';
-import { createResultStore } from './resultStore';
+import { createResultStore, createWorkerOwnedResultStore } from './resultStore';
 import { input, definition, revision } from './fixtures';
 it('blocksDoNotChangeMeanOrLast', () => {
   const v = calculateView(input, definition, { kind: 'none' });
@@ -414,4 +414,26 @@ describe.each(['typescript', 'rust'] as const)('%s ETF linked presentation', eng
       }
     } finally { parent.dispose(); child.dispose(); }
   });
+});
+
+it('bounds group visits across a complete nested expansion in the worker store', () => {
+  const dataset = {...input, rows:Array.from({length:200}, (_,i) => ({
+    id:String(i), values:{...input.rows[0].values, region:'Region'+i}
+  }))};
+  const view = calculateView(dataset,definition,{kind:'none'});
+  const paths = view.groups.map(g => g.path);
+  expect(paths).toHaveLength(200);
+  let visits = 0;
+  for (const group of view.groups) {
+    const id = group.id;
+    Object.defineProperty(group,'id',{get:()=>{visits++;return id;}});
+  }
+  const store = createWorkerOwnedResultStore(view,revision);
+  for (const groupPath of paths) {
+    const page = store.rows('nested',revision,{groupPath,offset:0,limit:100},true);
+    expect(page.groups).toHaveLength(1);
+    expect(page.selection).toBeUndefined();
+    expect(page.rows[0].values).toEqual({});
+  }
+  expect(visits).toBeLessThan(2000);
 });

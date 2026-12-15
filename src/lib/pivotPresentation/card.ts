@@ -9,6 +9,14 @@ type Patch = { resetPivot?: true } & Partial<Pick<DashboardCard, "view" | "state
 
 export const legacyStatementStyle: Style = Object.freeze({ ...statementStyle, lines: "all", keepTotals: false });
 
+// Recover independent contexts on local load. Explicit edits and portable imports stay strict.
+export function localPresentation(raw: unknown): Presentation | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+  const pivot = parseStyle("pivot" in raw && raw.pivot);
+  const statement = parseStyle("statement" in raw && raw.statement);
+  if (pivot || statement) return { ...(pivot && { pivot }), ...(statement && { statement }) };
+}
+
 function hasStatement(card: DashboardCard): boolean {
   return card.view === "statement" || card.statement !== undefined;
 }

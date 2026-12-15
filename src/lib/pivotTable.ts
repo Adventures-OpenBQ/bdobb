@@ -160,18 +160,8 @@ function aggregateValues(fn: AggName, sourceValues: unknown[], dates?: unknown[]
 type Group = { key: string; raw: unknown; rows: Row[] };
 type Described = { label: string; incomplete?: { have: number; expected: number } };
 
-export function pivotTable(input: PivotInput): PivotResult | null {
-  const { rows, columns, kinds, order, config, sorting } = input;
-  const byField = new Map(columns.map((c) => [c.field, c]));
-  const known = new Set(byField.keys());
-  if (!isPivoting(config, known) && !(input.aggregateOnly && config.enabled)) return null;
-
-  const { grouping, split } = activeLists(config, known);
-  const measures = resolveMeasures({ ...config, grouping, split }, [], order)
-    .filter(measure => known.has(measure.sourceFieldId) && (config.measures !== undefined || order.includes(measure.sourceFieldId)));
-  const dateField = columns.find((c) => kinds.get(c.field) === "date")?.field;
-  const headerOf = (field: string) => byField.get(field)?.header ?? field;
-
+function groupingKeys({columns, kinds, config}: Pick<PivotInput, "columns" | "kinds" | "config">) {
+  const byField = new Map(columns.map(c => [c.field, c]));
   // A stored bucket only applies to a field the data says is a date: a column
   // whose kind changed under a parameter keeps its bucket in the config, but
   // groups by its plain values until it is a date again.
@@ -194,6 +184,37 @@ export function pivotTable(input: PivotInput): PivotResult | null {
     }
     return { key: pivotValueKey(value), raw: value };
   };
+
+  return { byField, bucketFor, keyOf };
+}
+
+/** Bulk edits include hidden descendants, but only for rows surviving the filters. */
+export function expandablePaths(input: Pick<PivotInput, "rows" | "columns" | "kinds" | "config">) {
+  const { byField, keyOf } = groupingKeys(input);
+  const { grouping, split } = activeLists(input.config, new Set(byField.keys()));
+  const depth = grouping.length - (split.length ? 1 : 0);
+  const paths = new Set<string>();
+  for (const row of input.rows) {
+    let path = "";
+    for (let i = 0; i < depth; i++) {
+      path += (i ? KEY_SEP : "") + keyOf(row, grouping[i]).key;
+      paths.add(path);
+    }
+  }
+  return [...paths];
+}
+
+export function pivotTable(input: PivotInput): PivotResult | null {
+  const { rows, columns, kinds, order, config, sorting } = input;
+  const { byField, bucketFor, keyOf } = groupingKeys(input);
+  const known = new Set(byField.keys());
+  if (!isPivoting(config, known) && !(input.aggregateOnly && config.enabled)) return null;
+
+  const { grouping, split } = activeLists(config, known);
+  const measures = resolveMeasures({ ...config, grouping, split }, [], order)
+    .filter(measure => known.has(measure.sourceFieldId) && (config.measures !== undefined || order.includes(measure.sourceFieldId)));
+  const dateField = columns.find((c) => kinds.get(c.field) === "date")?.field;
+  const headerOf = (field: string) => byField.get(field)?.header ?? field;
 
   /** Groups of `field`, keys ascending, blank last. */
   const partition = (subset: Row[], field: string): Group[] => {

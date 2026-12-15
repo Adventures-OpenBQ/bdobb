@@ -2,12 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { executionKey as key, type Style } from "./policy";
-import type { RowBlock } from "../tableExecution/types";
+import type { RowBlock, RowRequest } from "../tableExecution/types";
 import type { StatementIntent } from "../statementModel/types";
-import { isOpen } from "../pivotConfig";
-import type { PivotConfig } from "../types";
-import type { PivotResult } from "../pivotTable";
-
 export type GroupIndex = { path: string[]; offset: number; childCount: number; summaries: number[] };
 type Span = { start: number; groupPath: string[]; offset: number };
 
@@ -63,9 +59,20 @@ export const pageKey = (path: string[], offset: number) => JSON.stringify([path,
 
 /** Retain offsets and identities across cache eviction, never row data. */
 export function indexBlock(block: RowBlock, previous: Hierarchy): Hierarchy {
-  const { roles } = previous;
-  const groups = new Map(previous.groups);
-  const pages = new Set(previous.pages).add(pageKey(block.groupPath, block.offset));
+  if (previous.pages.has(pageKey(block.groupPath, block.offset))) return previous;
+  const parent = previous.groups.get(key(block.groupPath));
+  if (block.groupPath.length && !block.groups.some(g => g.childCount) && parent?.summariesKnown) return previous;
+  const next = copyHierarchy(previous);
+  addBlock(next, block);
+  return next;
+}
+
+function copyHierarchy({groups, pages, roles}: Hierarchy): Hierarchy {
+  return { groups:new Map(groups), pages:new Set(pages), roles };
+}
+
+function addBlock({groups, pages, roles}: Hierarchy, block: RowBlock) {
+  pages.add(pageKey(block.groupPath, block.offset));
   const offsets = new Map(block.rows.map((row,i) => [row.id, block.offset + i]));
   for (const {path, childCount, rowId} of block.groups) {
     if (!childCount) continue;
@@ -85,60 +92,37 @@ export function indexBlock(block: RowBlock, previous: Hierarchy): Hierarchy {
     });
     groups.set(key(parent.path), {...parent, summaries: [...summaries].sort((a,b) => a-b)});
   }
-  return { groups, pages, roles };
 }
 
-export type FoldIntent = { closed: boolean; exceptions: Set<string> };
-export function executionIndex(blocks: RowBlock[], top: number, hierarchy: Hierarchy, folds: FoldIntent, style: Style) {
+/** Build a private index, visiting each group once. Map iteration includes newly added children. */
+export async function discoverHierarchy(base: Hierarchy, top: number, depth: number, limit: number,
+  read: (request: RowRequest) => Promise<RowBlock>) {
+  const tree = copyHierarchy(base);
+  async function scan(groupPath: string[], count: number) {
+    for (let offset = 0; offset < count; offset += limit) {
+      if (tree.pages.has(pageKey(groupPath, offset))) continue;
+      addBlock(tree, await read({groupPath, offset, limit}));
+    }
+  }
+  await scan([], top);
+  for (const group of tree.groups.values()) {
+    if (group.path.length < depth || !group.summariesKnown) await scan(group.path, group.childCount);
+  }
+  return tree.pages.size === base.pages.size ? base : tree;
+}
+
+export function executionIndex(top: number, hierarchy: Hierarchy, opened: ReadonlySet<string>, style: Style, statement: boolean) {
   const {groups, roles} = hierarchy;
-  const closed = new Set([...groups.keys()].filter(id => folds.closed !== folds.exceptions.has(id)));
+  const closed = new Set([...groups.keys()].filter(id => !opened.has(id)));
   const window = projectWindow([...groups.values()], top, closed, style);
-  return { count: window.count, slot(i: number) {
+  return { count: window.count, slot(i: number, blocks: RowBlock[]) {
     const {groupPath, offset} = window.locate(i);
     const block = blocks.find(b => key(b.groupPath) === key(groupPath) && offset >= b.offset && offset < b.offset + b.rows.length);
     const row = block?.rows[offset - block.offset];
     const group = block?.groups.find(g => g.rowId === row?.id);
     const id = row?.groupPath?.at(-1)?.value;
     const role = typeof id === 'string' ? roles.get(id) : undefined;
-    return { rowId: row?.id, groupPath, offset, role: role ?? (group?.childCount ? "group" as const : "detail" as const),
+    return { rowId: row?.id, groupPath, offset, role: role ?? (group && (!statement || group.childCount) ? "group" as const : "detail" as const),
       ...(group?.childCount ? {group: {...group, open: !style.collapsible || !closed.has(key(group.path))}} : {}) };
   }};
-}
-
-/** Discover only pages that may contain further headings or pinned summaries. */
-export function nextDiscovery(hierarchy: Hierarchy, top: number, depth: number, folds: FoldIntent, style: Style, limit: number) {
-  function missing(path: string[], count: number) {
-    for (let offset = 0; offset < count; offset += limit)
-      if (!hierarchy.pages.has(pageKey(path, offset))) return {groupPath:path, offset, limit};
-  }
-  const expand = !style.collapsible || !folds.closed;
-  const summaries = style.collapsible && style.keepTotals && hierarchy.roles.size > 0;
-  if (expand || summaries) {
-    const root = missing([], top);
-    if (root) return root;
-  }
-  const isOpen = (id: string) => !style.collapsible || folds.closed === folds.exceptions.has(id);
-  for (const [id, group] of hierarchy.groups) {
-    if (group.path.some((_, i) => i > 0 && !isOpen(key(group.path.slice(0, i))))) continue;
-    const open = isOpen(id);
-    if ((expand && open && group.path.length < depth) || (!open && summaries && !group.summariesKnown)) {
-      const page = missing(group.path, group.childCount);
-      if (page) return page;
-    }
-  }
-}
-
-type Success = Extract<PivotResult,{ok:true}>;
-export function projectLegacy(full: Success, config: PivotConfig, collapsible: boolean): Success {
-  if (!collapsible || config.expanded === true || !config.expanded) return full;
-  const rows: Success['rows'] = [], meta: Success['meta'] = [];
-  let hiddenBelow = Infinity;
-  full.meta.forEach((item,i) => {
-    if (item.depth > hiddenBelow) return;
-    const closed = item.kind === "group" && item.expandable && !isOpen(config, item.path);
-    hiddenBelow = closed ? item.depth : Infinity;
-    meta.push(closed ? {...item, open:false} : item);
-    rows.push(full.rows[i]);
-  });
-  return {...full, rows, meta};
 }
