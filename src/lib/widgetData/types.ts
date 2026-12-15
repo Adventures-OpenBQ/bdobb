@@ -98,6 +98,8 @@ export type LinkedChartSettings = {
   type: "bar" | "column" | "line" | "pie" | "waterfall" | "surface" | "heatmap";
   /** Already expressed in percentage points, never rescaled. */
   heatmapPercent?: boolean;
+  /** Dimension to page locally on a single delivered source revision. */
+  pageField?: string;
   category?: string;
   measures: string[];
   display: "grouped" | "stacked" | "percent";

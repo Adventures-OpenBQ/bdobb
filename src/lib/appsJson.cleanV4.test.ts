@@ -57,7 +57,7 @@ it('v4 accepts omitted optional chart fields and refuses malformed chart/calenda
   const exported = exportCompatibleApp(d);
   expect(exported.ok).toBe(true);
   if (!exported.ok) throw new Error(exported.issue.message);
-  for (const invalid of [{ linkedChart: { type: 'heatmap', display: 'grouped', measures: [], heatmapPercent: 1 } }, { linkedChart: { type: 'unknown', display: 'grouped', measures: [] } }, { linkedChart: { type: 'column', display: 'percentage', measures: [] } }, { linkedChart: { type: 'column', display: 'grouped', measures: [], seriesFrom: 'diagonal' } }, { calendar: { businessDays: [0, 8] } }, { calendar: { cursor: 'not-a-date' } }, { calendar: { mode: 'future' } }, { calendar: { future: true } }]) {
+  for (const invalid of [{ linkedChart: { type: 'line', display: 'grouped', measures: [], pageField: 1 } }, { linkedChart: { type: 'heatmap', display: 'grouped', measures: [], heatmapPercent: 1 } }, { linkedChart: { type: 'unknown', display: 'grouped', measures: [] } }, { linkedChart: { type: 'column', display: 'percentage', measures: [] } }, { linkedChart: { type: 'column', display: 'grouped', measures: [], seriesFrom: 'diagonal' } }, { calendar: { businessDays: [0, 8] } }, { calendar: { cursor: 'not-a-date' } }, { calendar: { mode: 'future' } }, { calendar: { future: true } }]) {
     const bad = structuredClone(exported.value);
     Object.assign((bad.extensions!.bdobb as { cards: Array<{ extras: object }> }).cards[0].extras, invalid);
     expect(() => importApps([bad], [])).toThrow(/Invalid|Unknown/);
@@ -68,7 +68,7 @@ it('v4 accepts omitted optional chart fields and refuses malformed chart/calenda
 });
 it('v4 round-trips every new linked chart value, in any combination', () => {
   const cases: LinkedChartSettings[] = [
-    { type: 'heatmap', display: 'grouped', category: 'year', measures: ['jan','feb'], heatmapPercent: true },
+    { type: 'heatmap', display: 'grouped', category: 'sector', pageField: 'year', measures: ['jan','feb'], heatmapPercent: true },
     { type: 'pie', display: 'grouped', category: 'region', measures: ['revenue'] },
     { type: 'column', display: 'percent', category: 'region', measures: ['revenue'], seriesFrom: 'rows' },
     { type: 'pie', display: 'percent', category: 'region', measures: ['revenue'], seriesFrom: 'rows' }, // leftover combination still imports

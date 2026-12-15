@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createTableExecutionStore } from '../../stores/tableExecutionStore';
 import { createWorkerExecutor } from '../../lib/tableExecution/workerClient';
@@ -15,7 +15,7 @@ vi.mock('./ChartRenderer', () => ({ ChartRenderer: ({ data }: {
     }) => <pre data-testid="figure">{JSON.stringify(data)}</pre> }));
 const settings = { type: 'column' as const, category: 'region', measures: ['revenue'], display: 'grouped' as const };
 const chart = { id: 'c', widgetId: 'linked_chart', backendId: 'builtin', params: {}, layout: { x: 0, y: 0, w: 1, h: 1 }, linkedSource: { kind: 'widget' as const, sourceWidgetId: 's' }, linkedChart: settings };
-async function setup(context = {}) { const store = createTableExecutionStore({ executor: id => createWorkerExecutor(id, () => new Boundary() as unknown as Worker), source: () => ({ acquire: async () => ({ kind: 'dataset', dataset: { ...input, ...context, rows: Array.from({ length: 1600 }, (_, i) => ({ id: `r${i}`, values: { region: 'A', revenue: i } })) } }) }) }); store.syncDashboard({ id: 'd', name: 'D', tabs: [{ id: 't', name: 'T', cards: [{ ...chart, id: 's', widgetId: 'local_table', params: { file: 'x' }, linkedSource: undefined, linkedChart: undefined }, chart] }] } as Dashboard); store.ensureTable('d', 'c'); await store.settled('d'); return store; }
+async function setup(context = {}) { const store = createTableExecutionStore({ executor: id => createWorkerExecutor(id, () => new Boundary() as unknown as Worker), source: () => ({ acquire: async () => ({ kind: 'dataset', dataset: { ...input, rows: Array.from({ length: 1600 }, (_, i) => ({ id: `r${i}`, values: { region: 'A', revenue: i } })), ...context } }) }) }); store.syncDashboard({ id: 'd', name: 'D', tabs: [{ id: 't', name: 'T', cards: [{ ...chart, id: 's', widgetId: 'local_table', params: { file: 'x' }, linkedSource: undefined, linkedChart: undefined }, chart] }] } as Dashboard); store.ensureTable('d', 'c'); await store.settled('d'); return store; }
 afterEach(cleanup);
 it('consumes all eligible worker rows and changes only presentation settings through durable callback', async () => { const store = await setup(); const before = store.readView('d', 's'); const commit = vi.fn(async () => true); render(<LinkedChartRenderer dashboardId="d" card={chart} refreshKey={0} store={store} onSettingsChange={commit}/>); await screen.findByTestId('figure'); const f = JSON.parse(screen.getByTestId('figure').textContent!); expect(f.data[0].y).toHaveLength(1600); fireEvent.change(screen.getByLabelText('Chart type'), { target: { value: 'line' } }); await waitFor(() => expect(commit).toHaveBeenCalledWith({ ...settings, type: 'line' })); expect(store.readView('d', 's')).toBe(before); cleanup(); store.disposeDashboard('d'); });
 it('retains the coherent completed figure while newer delivery is pending or fails, then fences stale mapping response', async () => { const store = await setup(); const e = store.readExecutor('d', 's')!; const real = e.chartData.bind(e); let release!: () => void; const { rerender } = render(<LinkedChartRenderer dashboardId="d" card={chart} refreshKey={0} store={store} onSettingsChange={async () => true}/>); await screen.findByTestId('figure'); const old = screen.getByTestId('figure').textContent; e.chartData = async (...args) => { const result = await real(...args); return new Promise<ChartResult>(resolve => { release = () => resolve(result); }); }; await act(async () => { store.updateDefinition('d', 's', { table: {}, search: 'A' }, { kind: 'none' }); await store.settled('d'); }); await waitFor(() => expect(release).toBeDefined()); expect(screen.getByTestId('figure').textContent).toBe(old); expect(screen.getByText(/Updating chart/)).toBeTruthy(); rerender(<LinkedChartRenderer dashboardId="d" card={{ ...chart, linkedChart: { ...settings, measures: ['missing'] } }} refreshKey={0} store={store} onSettingsChange={async () => true}/>); expect(await screen.findByRole('alert')).toHaveTextContent(/missing.*unavailable/); await act(async () => release()); expect(screen.getByTestId('figure').textContent).toBe(old); cleanup(); store.disposeDashboard('d'); });
@@ -350,12 +350,12 @@ it('picking Surface with no fields chosen takes them from the source chartDataTy
     const store = await setup(); const commit = vi.fn(async (_: unknown) => true);
     const hints = [{ field: 'region', chartDataType: 'category' as const }, { field: 'revenue', chartDataType: 'series' as const }, { field: 'gone', chartDataType: 'series' as const }, { field: 'note', chartDataType: 'excluded' as const }];
     render(<LinkedChartRenderer {...withSettings(store, { category: undefined, measures: [] }, commit)} hints={hints}/>);
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Revenue' })).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByLabelText('Category')).getByRole('option', { name: 'Revenue' })).toBeTruthy());
     fireEvent.change(screen.getByLabelText('Chart type'), { target: { value: 'surface' } });
     await waitFor(() => expect(commit).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'surface', category: 'region', measures: ['revenue'] })));
     cleanup(); commit.mockClear();
     render(<LinkedChartRenderer {...withSettings(store, { measures: [] }, commit)} hints={hints}/>);
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Revenue' })).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByLabelText('Category')).getByRole('option', { name: 'Revenue' })).toBeTruthy());
     fireEvent.change(screen.getByLabelText('Chart type'), { target: { value: 'surface' } });
     await waitFor(() => expect(commit).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'surface', category: settings.category, measures: [] })));
     cleanup(); store.disposeDashboard('d');
@@ -584,4 +584,32 @@ it('offers Heatmap with category and measures, and persists percentage points on
     fireEvent.change(screen.getByLabelText('Chart type'), {target:{value:'column'}});
     await waitFor(() => expect(commit).toHaveBeenLastCalledWith(settings));
     cleanup(); store.disposeDashboard('d');
+});
+
+it('pages the delivered rows locally, with no new worker request or dashboard write', async () => {
+    const store = await setup({ rows: input.rows });
+    const read = vi.spyOn(store.readExecutor('d', 's')!, 'chartData');
+    const props = withSettings(store, {pageField: 'team'});
+    render(<LinkedChartRenderer {...props}/>);
+    const figure = await screen.findByTestId('figure');
+    const values = () => JSON.parse(figure.textContent!).data[0].y;
+    expect(values()).toEqual([90]);
+    expect(read.mock.calls[0][1]).toContain('team');
+    fireEvent.click(screen.getByRole('button', {name: 'Previous page'}));
+    expect(values()).toEqual([20]);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(props.onSettingsChange).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Page'), {target: {value: 'date'}});
+    await waitFor(() => expect(props.onSettingsChange).toHaveBeenCalledWith({...settings, pageField: 'date'}));
+    cleanup();
+    store.disposeDashboard('d');
+});
+
+it('does not combine pages if a saved dimension disappears', async () => {
+    const store = await setup();
+    render(<LinkedChartRenderer {...withSettings(store, {pageField: 'gone'})}/>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('gone');
+    expect(screen.queryByTestId('figure')).toBeNull();
+    cleanup();
+    store.disposeDashboard('d');
 });

@@ -19,7 +19,7 @@ test('sector heatmap uses adjacent month ends on a ten-year daily snapshot', asy
   const chart = { ...base, id: 'grid', title: 'Monthly sector returns (%) · Synthetic example', widgetId: 'linked_chart',
     layout: { ...base.layout, y: 14, h: 22 },
     linkedSource: { kind: 'widget', sourceWidgetId: 'returns' },
-    linkedChart: { type: 'heatmap', display: 'grouped', category: 'Sector', measures: months, heatmapPercent: true } };
+    linkedChart: { type: 'heatmap', display: 'grouped', category: 'Sector', pageField: 'Year', measures: months, heatmapPercent: true } };
   const seed = dashboardSeed([source, result, chart]);
   seed['backends.json'] = '[]';
   const lines = ['symbol,date,adjusted_close'];
@@ -42,6 +42,9 @@ test('sector heatmap uses adjacent month ends on a ten-year daily snapshot', asy
   await (await openParameters(table)).getByText('Enable locally').click();
   await table.getByRole('button', { name: 'Hide parameters' }).click();
   await expect(table).toContainText('Technology');
+  const year = card(page, chart.title).getByLabel('Page member', { exact: true });
+  await expect(year).toBeVisible({timeout: 3000});
+  await expect(year.locator('option')).toHaveText(Array.from({length:10}, (_,i) => String(2016+i)));
   const plot = card(page, chart.title).locator('.js-plotly-plot');
   await expect(plot).toBeVisible();
   const trace = await plot.evaluate(el => {
@@ -66,4 +69,19 @@ test('sector heatmap uses adjacent month ends on a ten-year daily snapshot', asy
   writeFileSync(info.outputPath('dashboard.ax.txt'), await page.locator('body').ariaSnapshot());
   writeFileSync(info.outputPath('result.json'), JSON.stringify({ browser: page.context().browser()?.version(),
     viewport: page.viewportSize(), inputRows: lines.length - 1, trace }));
+
+  const revision = await card(page, chart.title).locator('.linked-chart-renderer').getAttribute('data-delivered-revision');
+  const grid = card(page, chart.title).locator('.linked-chart-plot');
+  await grid.hover();
+  await grid.click();
+  await expect(grid).toBeFocused();
+  await page.mouse.wheel(0, -120);
+  await expect(year.locator('option:checked')).toHaveText('2024');
+  const firstCell = () => plot.evaluate(el => (el as unknown as {data: {z:number[][]}[]}).data[0].z[0][0]);
+  await expect.poll(firstCell).toBe(0);
+  await year.selectOption({label:'2016'});
+  await expect.poll(firstCell).toBeNull();
+  await year.selectOption({label:'2025'});
+  await expect.poll(firstCell).toBe(-4);
+  await expect(card(page, chart.title).locator('.linked-chart-renderer')).toHaveAttribute('data-delivered-revision', revision!);
 });

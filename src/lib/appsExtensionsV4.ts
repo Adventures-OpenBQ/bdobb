@@ -85,7 +85,7 @@ export function extras(value: unknown, path: string): Extras {
   }
   if (value.linkedChart !== undefined) {
     const c = value.linkedChart;
-    if (!isRecord(c) || !['bar', 'column', 'line', 'pie', 'waterfall', 'surface', 'heatmap'].includes(c.type as string) || (c.heatmapPercent !== undefined && typeof c.heatmapPercent !== 'boolean') || (c.category !== undefined && typeof c.category !== 'string') || !strings(c.measures) || !['grouped', 'stacked', 'percent'].includes(c.display as string) || (c.seriesFrom !== undefined && !['columns', 'rows'].includes(c.seriesFrom as string)) || ['height', 'spaceRowsBy', 'spaceColumnsBy'].some(k => c[k] !== undefined && typeof c[k] !== 'string')) extensionError(path, 'Invalid linked chart.');
+    if (!isRecord(c) || !['bar', 'column', 'line', 'pie', 'waterfall', 'surface', 'heatmap'].includes(c.type as string) || (c.heatmapPercent !== undefined && typeof c.heatmapPercent !== 'boolean') || (c.category !== undefined && typeof c.category !== 'string') || !strings(c.measures) || !['grouped', 'stacked', 'percent'].includes(c.display as string) || (c.seriesFrom !== undefined && !['columns', 'rows'].includes(c.seriesFrom as string)) || ['pageField', 'height', 'spaceRowsBy', 'spaceColumnsBy'].some(k => c[k] !== undefined && typeof c[k] !== 'string')) extensionError(path, 'Invalid linked chart.');
   }
   if (value.calendar !== undefined) {
     const c = value.calendar;

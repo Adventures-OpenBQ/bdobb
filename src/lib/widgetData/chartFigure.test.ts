@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, it } from 'vitest';
-import { buildLinkedFigure, measureName, expiryColumns, isPivoted, reportValues } from './chartFigure';
+import { chartPages, buildLinkedFigure, measureName, expiryColumns, isPivoted, reportValues } from './chartFigure';
 import type { WidgetDataset, LinkedChartSettings } from './types';
 const settings: LinkedChartSettings = { type: 'column', category: 'label', measures: ['a', 'b'], display: 'grouped' };
 const dataset: WidgetDataset = { rows: [{ id: 'r1', values: { label: 'Same', a: 10, b: null }, groupPath: [{ field: 'region', value: 'US' }] }, { id: 'r2', values: { label: 'Same', a: 20, b: 30 } }], columns: [{ id: 'label', label: 'Label', dtype: 'text' }, { id: 'a', label: 'Revenue', dtype: 'number', aggregation: 'sum' }, { id: 'b', label: 'Cost', dtype: 'number' }], resultRevision: 1, outputRevision: 1, provenance: { sourceWidgetId: 'source' }, completeness: { kind: 'complete', warnings: [] }, freshness: { availability: 'available', stale: false } };
@@ -460,4 +460,27 @@ it('charts only lossless SQL integers for heatmaps and ordinary series', () => {
     expect(figure(one, input(0n, 'uint64')).data[0]).toMatchObject({y: [0]});
     expect(buildLinkedFigure(input(-1n, 'uint64'), one, 'dark').ok).toBe(false);
     expect(buildLinkedFigure(input(9007199254740992n, 'int64'), one, 'dark').ok).toBe(false);
+});
+
+it('groups pages by typed pivot identity and keeps source order within naturally sorted members', () => {
+    const rows = ['FY10', 'FY2', null, 'FY2', '', 2025, 2025n, '2025', 2024].map((label, i) => ({id:String(i), values:{label}}));
+    const pages = chartPages({...dataset, rows}, 'label');
+    expect(pages.label).toBe('Label');
+    expect(pages.members.map(m => m.label)).toEqual(['(Blank)', '2024', '2025 (bigint)', '2025 (number)', '2025 (string)', 'FY2', 'FY10']);
+    expect(pages.members.map(m => m.rows.map(r => r.id))).toEqual([['2','4'],['8'],['6'],['5'],['7'],['1','3'],['0']]);
+    expect(pages.members[3].key).toBe('["number",2025]');
+    expect(pages.members.map(member => member.value)).toEqual([null, 2024, 2025n, 2025, "2025", "FY2", "FY10"]);
+    expect(rows[0].id).toBe('0');
+});
+
+it('uses the selected measures across all pages for color without drawing other pages', () => {
+    const full = {...dataset, rows: [...dataset.rows, {id:'other', values:{a:-40, b:5000}}]};
+    const result = buildLinkedFigure(dataset, {...settings, type:'heatmap', measures:['a']}, 'light', full);
+    expect(result).toMatchObject({ok:true, figure:{layout:{coloraxis:{cmin:-40,cmax:40}}, data:[{z:[[10],[20]]}]}});
+});
+
+it('keeps the pivot heatmap scale independent of the current page and ignores subtotal rows', () => {
+    const full = {...report, rows:[...report.rows, {id:'total', values:{[cell(D[0],'iv')]:10}}]};
+    const result = buildLinkedFigure({...report, rows:report.rows.slice(0,1)}, {type:'heatmap', display:'grouped', measures:[], height:'iv'}, 'light', full);
+    expect(result).toMatchObject({ok:true, figure:{layout:{coloraxis:{cmin:-0.32,cmax:0.32}}}});
 });

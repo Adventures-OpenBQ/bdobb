@@ -18,7 +18,7 @@ WITH daily AS (
   LEFT JOIN month_ends b ON a.symbol = b.symbol
     AND a.yr * 12 + a.mo = b.yr * 12 + b.mo + 1
 )
-SELECT CASE
+SELECT yr AS "Year", CASE
          WHEN symbol = 'XLB' THEN 'Materials'
          WHEN symbol = 'XLC' THEN 'Communication services'
          WHEN symbol = 'XLE' THEN 'Energy'
@@ -44,6 +44,5 @@ SELECT CASE
        max(pct) FILTER (WHERE mo = 11) AS "Nov",
        max(pct) FILTER (WHERE mo = 12) AS "Dec"
 FROM returns
-WHERE yr = 2025
-GROUP BY symbol
-ORDER BY "Sector"
+GROUP BY yr, symbol
+ORDER BY "Year", "Sector"
