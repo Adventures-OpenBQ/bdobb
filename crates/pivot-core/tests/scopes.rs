@@ -384,6 +384,7 @@ fn fixture_pool(name: &str, runtime: &RuntimeParams) -> (WireValue, CompiledMode
     let columns = arr(get(ds, "columns"))
         .iter()
         .map(|c| DatasetColumn {
+            sql_integer: None,
             id: text(get(c, "id")).into(),
             label: text(get(c, "label")).into(),
             dtype: if let WireValue::String(s) = get(c, "dtype") {

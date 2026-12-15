@@ -1,13 +1,14 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { collectSnapshot } from '../linkedSql/transfer';
 import {authoringPlainData} from './formulaAuthoringProtocol';
 import { validateRuntimeParams, runtimePlainData, type RuntimeParams } from './runtimeParams';
 import type { WidgetDataset } from '../widgetData/types';
 import type { DefinitionPreview, FormulaBindResult, MemberDomainResult, InputSchema, ExecutionRequest, ExecutionResponse, LocalWorkerExecutor, Revision, SelectionSpec, TableDefinition, ViewReady, RowBlock, FacetResult, TotalResult, ChartResult, SubsetBatch, SelectionResult, IdentityWitnessResult, InspectionResult } from './types';
 import { ExecutionProtocolError, validateExecutionRequest, validateExecutionResponse } from './validation';
 
-type Pending = { revision: Revision; kind: ExecutionResponse['kind']; resolve: (value: ExecutionResponse) => void; reject: (error: unknown) => void; cleanup: () => void };
+type Pending = { pinned: boolean; revision: Revision; kind: ExecutionResponse['kind']; resolve: (value: ExecutionResponse) => void; reject: (error: unknown) => void; cleanup: () => void };
 type Source = { kind: 'registerInput'; input: WidgetDataset; inputRevision: number } | { kind: 'importFile'; name: string; bytes: Uint8Array; inputRevision: number; yearEnds?: Record<string, number | null> };
 const aborted = () => new DOMException('Table request cancelled', 'AbortError');
 // A read of the view a newer apply replaces; consumers may ignore it like an obsolete response.
@@ -86,7 +87,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
           response = validateExecutionResponse(raw, item.revision, raw.requestId);
         } catch (error) {
           // Only a validated obsolete envelope is ignored; worker error descriptors settle.
-          if (error instanceof ExecutionProtocolError && error.descriptor.code === 'REVISION_MISMATCH') return;
+          if (!item.pinned && error instanceof ExecutionProtocolError && error.descriptor.code === 'REVISION_MISMATCH') return;
           throw error;
         }
         if (response.kind === 'error') { requestFailure = true; throw new ExecutionProtocolError(response.error.code, response.error.message); }
@@ -101,7 +102,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     if(reuse) created.postMessage({kind:'renewSession'});
     else initialization?.initialize?.(created);
   };
-  const send = (request: ExecutionRequest, kind: ExecutionResponse['kind'], signal: AbortSignal): Promise<ExecutionResponse> => {
+  const send = (request: ExecutionRequest, kind: ExecutionResponse['kind'], signal: AbortSignal, pinned = false): Promise<ExecutionResponse> => {
     try {
       if (disposed) throw new Error('Table executor disposed');
       if (signal.aborted) throw aborted();
@@ -117,7 +118,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
           else worker?.postMessage({ kind: 'cancel', requestId: `cancel-${++counter}`, revision: request.revision, targetRequestId: request.requestId });
         };
         const cleanup = () => signal.removeEventListener('abort', cancel);
-        pending.set(request.requestId, { revision: structuredClone(request.revision), kind, resolve, reject, cleanup });
+        pending.set(request.requestId, { pinned, revision: structuredClone(request.revision), kind, resolve, reject, cleanup });
         signal.addEventListener('abort', cancel, { once: true });
         try { worker!.postMessage(validated); } catch (error) { reset(error); }
       });
@@ -227,11 +228,15 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     inspect: (revision, request, signal) => {runtimePlainData(request);return read(revision, { kind: 'inspect', ...request }, 'inspect', signal) as Promise<InspectionResult>;},
     totals: (revision, signal) => read(revision, { kind: 'totals' }, 'totals', signal) as Promise<TotalResult>,
     chartData: (revision, fields, signal) => read(revision, { kind: 'chartData', fields }, 'chartData', signal) as Promise<ChartResult>,
+    sqlSnapshot: (revision, presented, signal, charge) => {
+      const pinned = { ...revision };
+      return collectSnapshot(pinned, subset(pinned, signal, { sql: 'input' }), presented ? subset(pinned, signal, { sql: 'presentation' }) : undefined, signal, charge);
+    },
     presented: (revision, signal, ignoreSelection) => subset(revision, signal, ignoreSelection ? { ignoreSelection } : {}),
     sourceRows: (revision, signal) => subset(revision, signal, { source: true }),
     dispose() { disposed = true; ++operation; reset(new Error('Table executor disposed')); source = undefined; model = undefined; },
   };
-  async function* subset(revision: Revision, signal: AbortSignal, flags: { ignoreSelection?: boolean; source?: boolean }): AsyncIterable<SubsetBatch> {
+  async function* subset(revision: Revision, signal: AbortSignal, flags: { sql?: 'input' | 'presentation'; ignoreSelection?: boolean; source?: boolean }): AsyncIterable<SubsetBatch> {
       await ensure(signal, true);
       const id = requestId(); const transferId = `transfer-${id}`; const current = generation;
       let sequence = 0;
@@ -245,8 +250,14 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
       try {
         for (;;) {
           if (current !== generation) throw aborted();
-          const command: ExecutionRequest = sequence === 0 ? { kind: 'presented', transferId, requestId: id, revision, ...flags } : { kind: 'nextSubset', transferId, sequence, requestId: id, revision };
-          const batch = await send(command, 'subset', signal) as SubsetBatch;
+          const envelope = { transferId, requestId: id, revision };
+          const command: ExecutionRequest = sequence
+            ? { kind: 'nextSubset', sequence, ...envelope }
+            : flags.sql === 'input'
+              ? { kind: 'sqlSnapshot', ...envelope }
+              : { kind: 'presented', ...envelope, ...(flags.sql ? {} : flags) };
+          const batch = await send(command, 'subset', signal, !!flags.sql) as SubsetBatch;
+          if (!!batch.masks !== (flags.sql === 'input')) throw new ExecutionProtocolError('INVALID_RESPONSE', 'Unexpected snapshot masks');
           if (batch.sequence !== sequence || batch.transferId !== transferId) throw new ExecutionProtocolError('INVALID_RESPONSE', 'Unexpected subset sequence');
           sequence++;
           if (batch.final) cleanup();

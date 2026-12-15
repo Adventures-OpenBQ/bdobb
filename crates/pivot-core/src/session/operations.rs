@@ -108,7 +108,9 @@ impl Session {
                 transfer_id,
                 sequence,
             } => self.next(q, transfer_id, *sequence),
-            Operation::Presented { transfer_id, .. } | Operation::Source { transfer_id } => {
+            Operation::SqlSnapshot { transfer_id }
+            | Operation::Presented { transfer_id, .. }
+            | Operation::Source { transfer_id } => {
                 self.stored(&q.revision)?;
                 if transfer_id.is_empty() {
                     return Err(problem(
@@ -135,6 +137,14 @@ impl Session {
                         "Transfer state budget exceeded",
                     )?;
                 }
+                let masks = if matches!(q.operation, Operation::SqlSnapshot { .. }) {
+                    let input = self.input(&q.revision)?;
+                    let view = self.stored(&q.revision)?;
+                    self.reserve(input, &view.saved, resources::estimated(q))?;
+                    Some(selection::membership(input, view)?)
+                } else {
+                    None
+                };
                 let source = match &q.operation {
                     Operation::Source { .. } => Some(self.source_rows(q, order)?),
                     _ => None,
@@ -153,6 +163,7 @@ impl Session {
                                 ..
                             }
                         ),
+                        masks,
                         source,
                     },
                 );

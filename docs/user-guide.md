@@ -9,6 +9,17 @@ V5 adds workspaces and a financial Statement view to the inherited v4 core impro
 5. Choose Statement on a supported financial table to show sections and supplied fiscal periods. Fold sections, inspect the ordinary Table and export completed line-item rows.
 6. Save locally or export BDOBB-compatible apps.json for the appropriate v3/v4/v5 profile. Workspace arrangements, dropped-file bytes and credentials require their separate storage/transfer paths.
 
+## View or change a linked query
+
+On a table, choose **⋯ → Create linked SQL table**. To reopen an existing query, go to the **linked SQL table** that feeds the chart or metric. Choose **⋯ → Parameters** or the **Show parameters** chevron. The card body shows the result. The **SQL** box shows the query. Use **Expand editor** for a larger view.
+
+1. Choose **Schema** beside an input to see its fields. Add another table with **+ Add card** and assign each source a unique alias.
+2. Edit the read-only query. Review all inputs, including hidden columns, and choose **Enable locally** after edits.
+3. Choose **Check SQL**. Read the **DESCRIBE result** below the buttons to confirm each output name and DuckDB type. Leave the query as a `SELECT`. The editor adds `DESCRIBE` internally.
+4. Use **Preview** to inspect up to 100 rows. **Apply** saves the query and publishes its full result on success. **Revert** discards the draft.
+
+See [DESCRIBE examples and editor screenshots](reference-manual/v5/README.md#describe-the-result-with-check-sql) and the [multi-year heatmap walkthrough](../examples/README.md).
+
 See the [v5 reference manual](reference-manual/v5/README.md), [v4 reference manual](reference-manual/v4/README.md) and [v3 onboarding](reference-manual/v3/README.md). In-app Quick Help and Reference Manual include Workspace and Statement walkthroughs.
 
 Optional User Settings storage on a server (Settings ▸ General ▸ User Settings) syncs display settings with a Workspace connection or a backend serving the Workspace settings API. It does not synchronize dashboards or workspace arrangements.

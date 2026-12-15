@@ -5,7 +5,7 @@ tags: [bdobb, help, widgets, tables, charts, linked]
 
 # Linked Widgets
 
-A linked widget is a table or chart that draws from another table on the same dashboard instead of asking a backend. It fetches nothing of its own: when the source table's rows change, the linked card follows.
+A linked widget is a table, chart or metric that draws from another table on the same dashboard instead of asking a backend. It fetches nothing of its own: when the source table's rows change, the linked card follows.
 
 ## Making one
 
@@ -57,8 +57,11 @@ A **BDOBB Workspace** save carries the link and the chart settings; a **Strict O
 
 A Page or category filter promoted from a pivot can be linked to a dashboard parameter group (see [[tables|Tables]]). Such a control carries a **Group** button that opens a *Linked group* panel: the group's name and value, whether a viewer-session choice is overriding it, why the link cannot apply when it cannot (*Grouping is disabled*, *Group is unavailable*, and so on), and the members the table has actually seen, a hundred at a time with **Previous group page** and **Next group page**. Escape or a click outside closes it. **Saved → Model** lists the same panel for every linked pivot group, up to 64.
 
----
-*Source: BDOBB v4.0.0 `src/components/LinkedWidgetDialog.tsx`, `src/components/LinkedGroupInspector.tsx`, `src/components/WidgetCard.tsx`, `src/components/renderers/LinkedChartRenderer.tsx`, `src/lib/widgetData/sources.ts`, `src/lib/tableExecution/eligibility.ts` and `src/stores/dashboardStore.ts`.*
+## Linked SQL tables
+
+A linked SQL table can join multiple cards. Open **Parameters** on that table to see its SQL. Follow [[linked-sql|Linked SQL and DESCRIBE]] to check column names and types, preview actual values and apply a query.
+
+*Source: BDOBB v5.0.0 `src/components/LinkedSqlParameters.tsx`, `src/components/LinkedWidgetDialog.tsx`, `src/components/LinkedGroupInspector.tsx`, `src/components/WidgetCard.tsx`, `src/components/renderers/LinkedChartRenderer.tsx`, `src/lib/widgetData/sources.ts`, `src/lib/tableExecution/eligibility.ts` and `src/stores/dashboardStore.ts`.*
 *See also: [[tables|Tables]] · [[charts|Charts]] · [[widget-cards|Widget Cards]]*
 
 ---

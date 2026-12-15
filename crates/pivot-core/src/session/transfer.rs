@@ -20,21 +20,33 @@ impl Session {
         if t.sequence != sequence {
             return Err(problem("INVALID_REQUEST", "Unknown transfer or sequence"));
         }
-        let count = if let Some((_, rows)) = &t.source {
+        let snapshot = if t.masks.is_some() {
+            Some(self.input(&q.revision)?)
+        } else {
+            None
+        };
+        let count = if let Some(input) = snapshot {
+            input.rows.len()
+        } else if let Some((_, rows)) = &t.source {
             rows.len()
         } else if t.ignore_selection {
             v.eligible.len()
         } else {
             selection::presented(v, &v.selection).count()
         };
-        let rows: Box<dyn Iterator<Item = &DatasetRow>> = if let Some((_, rows)) = &t.source {
+        let rows: Box<dyn Iterator<Item = &DatasetRow>> = if let Some(input) = snapshot {
+            Box::new(input.rows.iter())
+        } else if let Some((_, rows)) = &t.source {
             Box::new(rows.iter())
         } else if t.ignore_selection {
             Box::new(v.eligible.iter())
         } else {
             selection::presented(v, &v.selection)
         };
-        let columns = t.source.as_ref().map_or(&v.columns, |(columns, _)| columns);
+        let columns = t.source.as_ref().map_or(
+            snapshot.map_or(&v.columns, |input| &input.columns),
+            |(columns, _)| columns,
+        );
         let start = t.offset;
         let end = start.saturating_add(self.batch_rows as usize).min(count);
         let fields = columns.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
@@ -46,13 +58,17 @@ impl Session {
                 "Export transient state budget exceeded",
             )?;
         }
-        let batch_rows = project(rows, &fields);
+        let batch_rows = if snapshot.is_some() {
+            rows.into_iter().cloned().collect()
+        } else {
+            project(rows, &fields)
+        };
         if let Some(max) = self.limits.export_bytes {
             if resources::wire_size(&batch_rows) > max {
                 return Err(problem("RESOURCE_LIMIT", "Export batch budget exceeded"));
             }
         }
-        let source = t.source.is_some();
+        let source = t.source.is_some() || snapshot.is_some();
         let provenance = (sequence == 0).then(|| {
             // Source rows are the input itself, so they carry its provenance unchanged.
             if source {
@@ -70,6 +86,8 @@ impl Session {
         });
         let final_batch = end >= count;
         let batch = SubsetBatch {
+            masks: t.masks.as_ref().map(|m| m[start..end].to_vec()),
+            input_count: snapshot.map(|_| count as u64),
             transfer_id: id.into(),
             sequence,
             rows: batch_rows,

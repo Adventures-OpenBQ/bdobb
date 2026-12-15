@@ -1,6 +1,6 @@
 # Linked widgets
 
-A linked widget is a table or chart that draws from another table on the
+A linked widget is a table, chart or metric that draws from another table on the
 same dashboard instead of asking a backend. It fetches nothing of its own:
 when the source table's rows change, the linked card follows.
 
@@ -35,6 +35,10 @@ engine*.
 It has its own sorting, filters, columns and **Pivot** drawer, saved with the
 card, so one source can feed several differently arranged tables. See
 **Tables**.
+
+## A linked SQL table
+
+Choose **Create linked SQL table** from a source table’s menu. On the new card, **Parameters** opens the SQL editor. See **Linked SQL and DESCRIBE** in Quick Help for the steps to check a query, preview rows and apply the result.
 
 ## A linked chart
 

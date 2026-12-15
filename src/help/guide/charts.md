@@ -51,6 +51,24 @@ Resizing the card redraws only when the box really changed size.
 
 Charts the app draws itself follow the light/dark theme. A ready-made figure from a provider keeps the colours the provider chose. Candlestick charts deliberately have Plotly's range slider turned off: it would eat about 15% of the plot area and pin the y-axis, which would make the y-range unzoomable and therefore unresettable.
 
+## Page through a linked chart
+
+Choose **Page** in the chart parameters to display one member of a source field at a time. With one row per sector per year, use **Sector** as Category, **Jan** through **Dec** as Measures and **Year** as Page. The chart opens on the last member in sorted order. The field is saved with the chart. Local navigation lasts for the current chart session.
+
+Choose a member from the list, drag the slider or use Previous and Next. Click the plot to enable the wheel and left/right arrow keys. Swipe horizontally on touch screens. The chart uses the rows already supplied by its source. Heatmaps keep the same colour scale across pages. Choose **No pages** to show all rows again.
+
+To coordinate cards, use the group button beside Page and join a dashboard group with the same source field ID. A promoted pivot Page can share that group. Publish one value from the pivot group panel. Selecting a chart page in the editor updates the shared value, which may refresh other linked cards. A viewer’s selection stays local. A chart needs one matching member, so choose a single value if the group contains a set. Unlink before switching fields to discard the old link.
+
+## Linked heatmaps
+
+Choose **Create linked chart** from a table’s card menu. In **Parameters**, set **Chart type** to **Heatmap**. Select a **Category** for the row labels and choose the numeric **Measures** to show across the columns. On a pivoted table, choose **Value** and the split columns to include. All cells share a scale centered on zero. Red marks negative values and teal marks positive values. Zero has a neutral color and a label. Missing cells are blank.
+
+For monthly returns, use one row per year and twelve columns in January through December order. Choose the year as the category and the months as measures. The heatmap follows the table’s order. Check **Percentage points** when the source already expresses a 1.25% return as `1.25`. Hover over a cell to read its row, column and value.
+
+## Linked SQL metrics
+
+On an applied SQL table, **Create linked metric** displays one numeric cell labeled **SQL result**. Return a single field and row in the query. This local value carries no provider verification.
+
 ---
 *Source: BDOBB v3.3.0 in-app manual, "Charts"; `BDOBB` `widgetsJson`, `src/lib/plotly.ts`, `src/lib/highcharts.ts`, `src/lib/vegaLite.ts` and `src/components/renderers/ChartRenderer.tsx` at `v3.3.0`; `BDOBB` `src/lib/chartShapes.ts` at `v3.0.6`.*
 *See also: [[tables|Tables]] · [[linked-widgets|Linked Widgets]] · [[widget-cards|Widget Cards]]*

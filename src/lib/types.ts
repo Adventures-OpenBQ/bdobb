@@ -607,6 +607,7 @@ export type CalendarCardState = {
 export type DashboardCard = {
   /** Private source reference only. Bytes and connection credentials never enter the card. */
   managedSource?: ManagedSourceReference;
+  linkedSql?: import("./linkedSql/model").SqlDefinition;
   linkedSource?: LinkedSource;
   linkedChart?: LinkedChartSettings;
   id: string;

@@ -4,13 +4,15 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const save = vi.fn();
+const writeFile = vi.fn();
 const writeTextFile = vi.fn();
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: (...a: unknown[]) => save(...a) }));
 vi.mock("@tauri-apps/plugin-fs", () => ({
+  writeFile,
   writeTextFile: (...a: unknown[]) => writeTextFile(...a),
 }));
 
-const { saveTextFile } = await import("./saveTextFile");
+const { saveTextFile, saveBinaryFile } = await import("./saveTextFile");
 
 // jsdom (unlike a real browser) never implements the Blob URL methods at
 // all, so vi.spyOn below has no property to attach to. A no-op stub gives it
@@ -101,4 +103,15 @@ test("a cancelled dialog never reaches the browser-download branch", async () =>
 
   await expect(saveTextFile("x.txt", "Logs", "hi\n", "txt")).resolves.toBe(false);
   expect(create).not.toHaveBeenCalledWith("a");
+});
+
+test("revoked access while choosing an export path blocks both text and workbook writes", async () => {
+  let allowed = true;
+  const guard = () => { if (!allowed) throw Error("Access revoked"); };
+  save.mockImplementation(async () => { allowed = false; return "/qa/out"; });
+  await expect(saveTextFile("qa.csv", "CSV", "example", "csv", guard)).rejects.toThrow("Access revoked");
+  allowed = true;
+  await expect(saveBinaryFile("qa.xlsx", "Excel", new Uint8Array([1]), "xlsx", guard)).rejects.toThrow("Access revoked");
+  expect(writeTextFile).not.toHaveBeenCalled();
+  expect(writeFile).not.toHaveBeenCalled();
 });

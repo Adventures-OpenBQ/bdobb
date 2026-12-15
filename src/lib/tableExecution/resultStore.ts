@@ -9,9 +9,11 @@ import { inspectionPage, inspectionCounts } from './inspection';
 import { selectionSummary } from './selection';
 import { eligiblePresentedRows } from '../widgetData/tableOutput';
 import type { CalculatedView, Revision, RowRequest, RowBlock, FacetResult, TotalResult, ChartResult, SubsetBatch, ViewReady, LogicalGroup, ResponseEnvelope, SelectionAction, SelectionResult, InspectionRequest, InspectionResult } from './types';
-import type { DatasetRow } from '../widgetData/types';
+import { membership, type Membership } from '../linkedSql/snapshot';
+import type { DatasetRow, WidgetDataset } from '../widgetData/types';
 import { ExecutionProtocolError } from './validation';
 export interface ResultStore {
+  membership?(requestId: string, revision: Revision, input: WidgetDataset): Membership;
   trySort?(definition:TableDefinition,selection:SelectionSpec,revision:Revision,runtimeParams:RuntimeParams|undefined,maximum:number):ResultStore|undefined;
   sortReservation?():number;
   ready(requestId: string, revision: Revision): ViewReady;
@@ -55,6 +57,10 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
     return kind==='none'?column:{...column,dtype:kind==='date'?'dateString' as const:kind};
   });
   return {
+    membership(requestId, requested, input) {
+      context(requestId, requested);
+      return membership(view, input);
+    },
     sortReservation(){return view.sortReuse?.reservation??0;},
     trySort(definition,selection,next,runtimeParams,maximum){
       if(![next.input,next.model,next.output].every(n=>Number.isSafeInteger(n)&&n>=0))return;

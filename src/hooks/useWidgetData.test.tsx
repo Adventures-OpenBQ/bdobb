@@ -13,6 +13,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import { startMockServer, type MockServer } from "../test/mockServer";
 import { __resetLoggerForTests } from "../lib/logger";
 import { __read } from "../test/memfs";
+import { backendResultScope, backendScope, endSqlSession } from "../lib/linkedSql/trust";
 import { DEFAULT_SETTINGS } from "../lib/settingsFile";
 import type { DashboardCard, WidgetDef } from "../lib/types";
 import { backend, card as makeCard, widget as makeWidget } from "../test/fixtures";
@@ -78,6 +79,51 @@ async function serve(routes: Record<string, unknown>) {
 }
 
 describe("useWidgetData", () => {
+  it("rejects a delayed pre-signout response and tags the next refresh with the current session", async () => {
+    const transport = vi.mocked(fetch);
+    const response = (close: number) => new Response(JSON.stringify({ results: [{ close }] }), { headers: { "content-type": "application/json" } });
+    let release!: () => void;
+    transport.mockClear()
+      .mockImplementationOnce(() => new Promise<Response>(resolve => { release = () => resolve(response(1)); }))
+      .mockImplementationOnce(async () => response(2));
+    useBackendsStore.setState({ backends: [backend()] });
+    registerWidget();
+    const hook = renderHook(() => useWidgetData(card, card.params));
+    try {
+      await waitFor(() => expect(release).toBeDefined());
+      act(() => { endSqlSession(); release(); });
+      await waitFor(() => expect(hook.result.current.status).toBe("incomplete"));
+      expect(hook.result.current.data).toBeNull();
+      act(() => hook.result.current.retry());
+      await waitFor(() => expect(hook.result.current.data).toEqual([{ close: 2 }]));
+      expect(backendResultScope(hook.result.current.data)).toEqual(backendScope(card.backendId));
+    } finally {
+      hook.unmount();
+      transport.mockImplementation((...args) => globalThis.fetch(...args));
+    }
+  });
+
+  it("drops cached rows immediately when the same backend switches credentials", async () => {
+    const transport = vi.mocked(fetch);
+    transport.mockClear().mockImplementationOnce(async () => new Response('{"results":[{"close":1}]}', { headers: { "content-type": "application/json" } }))
+      .mockImplementation(() => new Promise<Response>(() => {}));
+    const account = backend({ headerName: "X-Test", headerValue: "synthetic-A" });
+    useBackendsStore.setState({ backends: [account] });
+    registerWidget();
+    const hook = renderHook(() => useWidgetData(card, card.params));
+    try {
+      await waitFor(() => expect(hook.result.current.data).toEqual([{ close: 1 }]));
+      act(() => useBackendsStore.setState({ backends: [{ ...account, name: "Renamed" }] }));
+      expect(hook.result.current.data).toEqual([{ close: 1 }]);
+      act(() => useBackendsStore.setState({ backends: [{ ...account, headerValue: "synthetic-B" }] }));
+      expect(hook.result.current.data).toBeNull();
+      expect(hook.result.current.status).toBe("loading");
+    } finally {
+      hook.unmount();
+      transport.mockImplementation((...args) => globalThis.fetch(...args));
+    }
+  });
+
   it.each(["unmount", "parameter change"])("releases all stalled widget slots on %s", async (trigger) => {
     const transport = vi.mocked(fetch);
     transport.mockClear().mockImplementation(async (input) => {

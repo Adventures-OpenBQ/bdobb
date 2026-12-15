@@ -1315,6 +1315,15 @@ describe("WidgetCard renderer dispatch", () => {
     expect(screen.getByText("This address is not a valid http or https URL.")).toBeInTheDocument();
   });
 
+  it("keeps filters available for a complete backend snapshot and preserves its raw receipt", () => {
+    const snapshot = { rows: [{ symbol: "A" }], completeness: "complete", receipt: { as_of: "2026-12-15" } };
+    setUp({ type: "table" }, snapshot);
+    const rendered = render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Filter rows" })).toBeInTheDocument();
+    rendered.rerender(<WidgetCard card={{ ...card, view: "raw" }} onRemove={vi.fn()} />);
+    expect(JSON.parse(screen.getByTestId("raw-json").textContent!)).toEqual(snapshot);
+  });
+
   it("keeps singleton table controls and preserves the actual object in Raw view", () => {
     const record = { date: "2026-11-19", USD: 1.0992 };
     setUp({ type: "table", table: { columns: [{ field: "date" }, { field: "USD" }] } }, record);

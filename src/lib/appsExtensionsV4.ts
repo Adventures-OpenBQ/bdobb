@@ -1,5 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
+import { encodeSql, decodeSql } from './linkedSql/persistence';
 import { validateStatementIntent } from './statementModel/validation';
 import { AppExtensionError, decodeV3AppExtension, extensionError, unwrapExtension } from './appsExtensionsV3';
 import type { ExtensionResult, V3AppExtension } from './appsExtensionsV3';
@@ -13,6 +14,7 @@ type Extras = Partial<Pick<DashboardCard, 'managedSource' | 'tableDefinition' | 
   view?: 'calendar';
   pivot?: PivotConfig;
   sourceRef?: string;
+  linkedSql?: unknown;
   pivotBindings?: Array<{ group: string; paramName: string }>;
 };
 type PortableCard = { ref: string; tab: string; index: number; extras: Extras };
@@ -50,7 +52,7 @@ function pivot(value: unknown, path: string): PivotConfig {
 }
 export function extras(value: unknown, path: string): Extras {
   if (!isRecord(value)) extensionError(path, 'Expected card state.');
-  keys(value, [...EXTRA_FIELDS, 'view', 'pivot', 'sourceRef', 'pivotBindings'], path);
+  keys(value, [...EXTRA_FIELDS, 'view', 'pivot', 'sourceRef', 'linkedSql', 'pivotBindings'], path);
   checkedJson(value, path);
   for (const field of ['hideTitleParams', 'paramsOpen']) if (value[field] !== undefined && typeof value[field] !== 'boolean') extensionError(path, 'Invalid parameter-panel choice.');
   if (value.fiscalYearEnd !== undefined && (!Number.isInteger(value.fiscalYearEnd) || (value.fiscalYearEnd as number) < 1 || (value.fiscalYearEnd as number) > 12)) extensionError(path, 'Invalid fiscal-year month.');
@@ -83,7 +85,7 @@ export function extras(value: unknown, path: string): Extras {
   }
   if (value.linkedChart !== undefined) {
     const c = value.linkedChart;
-    if (!isRecord(c) || !['bar', 'column', 'line', 'pie', 'waterfall', 'surface'].includes(c.type as string) || (c.category !== undefined && typeof c.category !== 'string') || !strings(c.measures) || !['grouped', 'stacked', 'percent'].includes(c.display as string) || (c.seriesFrom !== undefined && !['columns', 'rows'].includes(c.seriesFrom as string)) || ['height', 'spaceRowsBy', 'spaceColumnsBy'].some(k => c[k] !== undefined && typeof c[k] !== 'string')) extensionError(path, 'Invalid linked chart.');
+    if (!isRecord(c) || !['bar', 'column', 'line', 'pie', 'waterfall', 'surface', 'heatmap'].includes(c.type as string) || (c.heatmapPercent !== undefined && typeof c.heatmapPercent !== 'boolean') || (c.category !== undefined && typeof c.category !== 'string') || !strings(c.measures) || !['grouped', 'stacked', 'percent'].includes(c.display as string) || (c.seriesFrom !== undefined && !['columns', 'rows'].includes(c.seriesFrom as string)) || ['pageField', 'height', 'spaceRowsBy', 'spaceColumnsBy'].some(k => c[k] !== undefined && typeof c[k] !== 'string')) extensionError(path, 'Invalid linked chart.');
   }
   if (value.calendar !== undefined) {
     const c = value.calendar;
@@ -102,7 +104,7 @@ export function extras(value: unknown, path: string): Extras {
   return structuredClone(value) as Extras;
 }
 export function needsV4(dashboard: Dashboard): boolean {
-  return dashboard.tabs.some(tab => tab.cards.some(card => EXTRA_FIELDS.some(k => card[k] !== undefined) || card.linkedSource !== undefined || card.view === 'calendar' || card.table?.pivot !== undefined || card.bindings?.some(b => reservedPivotName(b.paramName))));
+  return dashboard.tabs.some(tab => tab.cards.some(card => EXTRA_FIELDS.some(k => card[k] !== undefined) || card.linkedSql !== undefined || card.linkedSource !== undefined || card.view === 'calendar' || card.table?.pivot !== undefined || card.bindings?.some(b => reservedPivotName(b.paramName))));
 }
 export function exportV4(dashboard: Dashboard, baseExport: (dashboard: Dashboard) => ExtensionResult<App>): ExtensionResult<App> {
   try {
@@ -111,9 +113,10 @@ export function exportV4(dashboard: Dashboard, baseExport: (dashboard: Dashboard
     if (refs.size !== allCards.length) extensionError('$.cards', 'Duplicate card identity.');
     const portable: PortableCard[] = [];
     const base: Dashboard = { ...dashboard, tabs: dashboard.tabs.map(tab => ({ ...tab, cards: tab.cards.map((card, index) => {
-      for (const [key, value] of Object.entries(card)) if (value !== undefined && ![...BASE_FIELDS, ...EXTRA_FIELDS, 'linkedSource'].includes(key)) extensionError('$.cards', 'Unsupported card state.');
+      for (const [key, value] of Object.entries(card)) if (value !== undefined && ![...BASE_FIELDS, ...EXTRA_FIELDS, 'linkedSource', 'linkedSql'].includes(key)) extensionError('$.cards', 'Unsupported card state.');
       const extra: Extras = {};
       for (const field of EXTRA_FIELDS) if (card[field] !== undefined) Object.assign(extra, { [field]: card[field] });
+      if (card.linkedSql !== undefined) extra.linkedSql = encodeSql(card.linkedSql, refs);
       if (card.linkedSource) {
         const ref = refs.get(card.linkedSource.sourceWidgetId);
         if (!ref) extensionError('$.cards', 'Linked source is outside this dashboard.');
@@ -131,6 +134,7 @@ export function exportV4(dashboard: Dashboard, baseExport: (dashboard: Dashboard
       const clean = { ...card } as DashboardCard;
       for (const field of EXTRA_FIELDS) delete clean[field];
       delete clean.linkedSource;
+      delete clean.linkedSql;
       if (clean.view === 'calendar') delete clean.view;
       if (clean.table?.pivot) { clean.table = { ...clean.table }; delete clean.table.pivot; }
       clean.bindings = clean.bindings?.filter(b => !reservedPivotName(b.paramName));
@@ -213,8 +217,9 @@ export function prepareV4(json: unknown): { plain: unknown; restore: (result: Im
       const refIds = new Map(batch.items.map(item => [item.ref, dashboard.tabs[batch.tabOrder.indexOf(item.tab)].cards[item.index].id]));
       for (const item of batch.items) {
         const card = dashboard.tabs[batch.tabOrder.indexOf(item.tab)].cards[item.index];
-        const { sourceRef, pivotBindings, pivot: legacyPivot, ...state } = item.extras;
+        const { sourceRef, linkedSql, pivotBindings, pivot: legacyPivot, ...state } = item.extras;
         Object.assign(card, structuredClone(state));
+        if (linkedSql !== undefined) card.linkedSql = decodeSql(linkedSql, refIds);
         if (legacyPivot) card.table = { ...card.table, pivot: legacyPivot };
         if (sourceRef !== undefined) card.linkedSource = { kind: 'widget', sourceWidgetId: refIds.get(sourceRef)! };
         for (const binding of pivotBindings ?? []) {
