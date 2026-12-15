@@ -319,6 +319,16 @@ A report model with categories only in Columns displays aggregate cells in its p
 
 Report column Hide and reorder change presentation and linked output while formulas continue to use the full private source inputs. Inspect model remains available when an imported report is malformed or a linked field disappears. Advanced repair retains your draft when a save fails or you close inspection. Saving requires current source schema and a valid model; invalid intent never executes.
 
+## Pivot presentation
+
+Open **Pivot → Presentation** and choose **Plain Pivot** or **Statement** under **Preset**. For example, in a sales Pivot grouped by region, choose **Statement** to indent detail rows and emphasize totals. Your grouping, formulas, filters and selection stay in place. Adjust individual options to customize this card. Select a preset again to reset its appearance.
+
+- Use **Expand all** or **Collapse all** to change the groups together. Turn off **Collapsible sections** to see all rows while keeping your saved folds. Group controls require a row group.
+- **Keep totals visible when collapsed** shows existing totals belonging to a folded group. It adds no calculations. **Bold totals** and **Indent details** work independently.
+- **Horizontal lines** offers **None**, **Sections and totals** and **Every row**. Header boundaries stay visible.
+
+For financial line items, choose **View → Statement**, then open **Presentation** on the card. This view saves its own settings separately from Pivot. Styling leaves linked data and the Pivot export scope unchanged. Statement CSV, JSON and Excel files include folded lines. **BDOBB Workspace** retains presentation choices. **Strict OpenBB Workspace** omits them.
+
 ## Statement models
 
 Open **Pivot → Saved → Statement template** on a table without a report model.
