@@ -48,7 +48,9 @@ import {
   type TableColumn,
 } from "../../lib/tableColumns";
 import { pivotFoldWarnings } from "../../lib/pivotKeys";
-import { EMPTY_PIVOT, isPivoting, toggleExpanded } from "../../lib/pivotConfig";
+import { projectLegacy } from "../../lib/pivotPresentation/window";
+import type { Role, Style } from "../../lib/pivotPresentation/policy";
+import { EMPTY_PIVOT, setExpanded, isPivoting, toggleExpanded } from "../../lib/pivotConfig";
 import {
   KEY_SEP,
   LABEL_FIELD,
@@ -174,12 +176,15 @@ function pinItems(side: PinSide | undefined, onPin: (next: PinSide | null) => vo
  * TableRenderer takes exactly these and forwards them unchanged.
  */
 export type ExecutionSlot = {
+  role?: Role;
   rowId?: string;
   groupPath: string[];
   offset: number;
   group?: { path: string[]; childCount: number; open: boolean };
 };
 export type ExecutionTableView = {
+  foldAll?: (closed: boolean) => void;
+  grouped?: boolean;
   /** Financial section presentation; ordinary pivots retain their cell layout. */
   statement?: boolean;
   columns: (TableColumn & { groupPath?: string[]; source?: string })[];
@@ -207,6 +212,7 @@ export type ExecutionTableView = {
 };
 
 type TableViewProps = {
+  presentation?: Style;
   /**
    * How a date filter's expression (T-1bd, FQ-4 ...) is resolved: the card's
    * exchange and calendar. Absent: the default exchange's bundled calendar.
@@ -586,8 +592,10 @@ function TableView({
     [columns, rows],
   );
 
+  const folds = useRef<((closed: boolean) => void) | null>(null);
   const table = pivoting ? (
     <PivotedTable
+      folds={folds}
       rows={rows}
       columns={columns}
       kinds={kinds}
@@ -627,6 +635,7 @@ function TableView({
 }
 
 function PivotedTable({
+  folds,
   rows,
   columns,
   kinds,
@@ -636,6 +645,7 @@ function PivotedTable({
   ...view
 }: TableViewProps &
   TableStateProps & {
+    folds: React.MutableRefObject<((closed:boolean) => void) | null>;
     rows: Row[];
     columns: TableColumn[];
     kinds: ReadonlyMap<string, FieldKind>;
@@ -652,22 +662,31 @@ function PivotedTable({
 
   // The engine's columns do not depend on the sort, so the first run's are the
   // columns this pivot has; the sort is then filtered against exactly those.
+  const fullConfig = useMemo(() => ({...config, expanded:true as const}), [config]);
   const draft = useMemo(
-    () => pivotTable({ rows: survivors, columns, kinds, order, config, sorting: allSorting }),
-    [survivors, columns, kinds, order, config, allSorting],
+    () => pivotTable({ rows: survivors, columns, kinds, order, config:fullConfig, sorting: allSorting }),
+    [survivors, columns, kinds, order, fullConfig, allSorting],
   );
   const draftIds = useMemo(
     () => (draft?.ok ? new Set(draft.columns.map((c) => c.field)) : null),
     [draft],
   );
   const sorting = useKnownSorting(allSorting, draftIds);
-  const result = useMemo(
+  const full = useMemo(
     () =>
       sorting === allSorting
         ? draft
-        : pivotTable({ rows: survivors, columns, kinds, order, config, sorting }),
-    [draft, sorting, allSorting, survivors, columns, kinds, order, config],
+        : pivotTable({ rows: survivors, columns, kinds, order, config:fullConfig, sorting }),
+    [draft, sorting, allSorting, survivors, columns, kinds, order, fullConfig],
   );
+  const result = useMemo(() => full?.ok ? projectLegacy(full, config, view.presentation?.collapsible ?? true) : full,
+    [full, config, view.presentation?.collapsible]);
+  useLayoutEffect(() => {
+    if (!full?.ok) return;
+    folds.current = closed => patch(setExpanded(config, full.meta.flatMap(item =>
+      item.kind === "group" && item.expandable ? [item.path] : []), closed));
+    return () => { folds.current = null; };
+  }, [folds, full, config, patch]);
   const onToggle = useCallback((path: string) => patch(toggleExpanded(config, path)), [config, patch]);
 
   // null cannot happen — TableView only mounts this while isPivoting — but the

@@ -38,7 +38,7 @@ export type InspectionPage = InspectionRequest & { rows: (DefinitionInspection |
 export type InspectionResult = ResponseEnvelope & InspectionPage & { kind: 'inspect' };
 export type ViewReady = ResponseEnvelope & { kind: "viewReady"; selection?: SelectionSpec; selectionNamespace?: string; columns: DatasetColumn[]; chartColumns?: DatasetColumn[]; topLevelCount: number; diagnostics: Diagnostic[]; inspection: { inputColumns: DatasetColumn[]; inputPeriodicity: Record<string, Periodicity>; definition: TableDefinition; aggregations: Record<string, CloneSafeValue>; counts?: InspectionCounts; paramMatches?: ParamMatch[] } };
 /** siblingCount counts rows under this parent only. */
-export type RowBlock = ResponseEnvelope & { kind: "rows"; selection?: SelectionSummary; groupPath: string[]; offset: number; rows: DatasetRow[]; siblingCount: number; groups: { rowId: string; path: string[]; childCount: number }[] };
+export type RowBlock = ResponseEnvelope & { kind: "rows"; summaryOffsets?: number[][]; selection?: SelectionSummary; groupPath: string[]; offset: number; rows: DatasetRow[]; siblingCount: number; groups: { rowId: string; path: string[]; childCount: number }[] };
 export type FacetResult = ResponseEnvelope & ScopedValues & { kind: "facets"; categoryId: string };
 export type TotalResult = ResponseEnvelope & ScopedValues & { kind: "totals" };
 export type SubsetBatch = ResponseEnvelope & { kind: "subset"; transferId: string; sequence: number; columns?: DatasetColumn[]; provenance?: DatasetProvenance; freshness?: DatasetFreshness; rows: DatasetRow[]; final: boolean };
@@ -149,7 +149,7 @@ export type ProviderConsistency = { readonly kind: 'snapshot' } | { readonly kin
 export type ProviderSourceIdentity = { sessionId: string; sourceSnapshotId: string; consistency?: ProviderConsistency };
 export type ProviderResultIdentity = ProviderSourceIdentity & { resultId: string };
 export type ProviderViewReady = Omit<ViewReady, 'topLevelCount'> & ProviderResultIdentity & { topLevelCount: ProviderCount };
-export type ProviderRowBlock = Omit<RowBlock, 'siblingCount' | 'groups'> & ProviderResultIdentity & {
+export type ProviderRowBlock = Omit<RowBlock, 'siblingCount' | 'groups' | 'summaryOffsets'> & ProviderResultIdentity & {
   siblingCount: ProviderCount;
   groups: (Omit<RowBlock['groups'][number], 'childCount'> & { childCount: ProviderCount })[];
 };

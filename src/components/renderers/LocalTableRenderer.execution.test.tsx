@@ -67,6 +67,39 @@ it('replacement analytical definitions update the report summary and recover aft
  await waitFor(() => expect(container.querySelector('tfoot')).toHaveTextContent('120'));
 });
 
+it('expands cached groups from one presentation change without reapplying the model', async () => {
+ rendererModelFixture();
+ const {container} = render(<RuntimeRenderer executionIdentity={{dashboardId:'execution',widgetId:'w'}} file="data.csv" label="Data" refreshKey={0}/>);
+ await screen.findByRole('button',{name:'Expand A'});
+ const executor = tableExecutionStore.readExecutor('execution','w')!;
+ const rows = vi.spyOn(executor,'rows'), apply = vi.spyOn(executor,'applyModel');
+ const {statementStyle} = await import('../../lib/pivotPresentation/policy');
+ const dashboards = structuredClone(useDashboardStore.getState().dashboards);
+ dashboards[0].tabs[0].cards[0].pivotPresentation = {pivot:{...statementStyle,collapsible:false}};
+ act(()=>useDashboardStore.setState({dashboards}));
+ await waitFor(()=>expect(container.querySelectorAll('tbody tr')).toHaveLength(5));
+ await waitFor(()=>expect(container.querySelector('tbody')).toHaveTextContent('10'));
+ expect(rows.mock.calls.map(call=>call[1].limit)).toEqual([100,100]);
+ expect(apply).not.toHaveBeenCalled();
+});
+it('reopens a parent with its nested expansion intact', async () => {
+ vi.stubGlobal('Worker', Boundary);
+ const table = {pivot:{enabled:true, grouping:['region','date'], split:[], aggregationFns:{revenue:'sum' as const}}};
+ const dashboard = {id:'execution',name:'Execution',tabs:[{id:'t',name:'T',cards:[{id:'w',widgetId:'local_table',backendId:'builtin',params:{file:'data.csv'},table,layout:{x:0,y:0,w:1,h:1}}]}]} as Dashboard;
+ useDashboardStore.setState({dashboards:[dashboard],viewer:false});
+ tableExecutionStore.syncDashboard(dashboard);
+ const {container} = render(<RuntimeRenderer executionIdentity={{dashboardId:'execution',widgetId:'w'}} file="data.csv" label="Data" refreshKey={0}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Expand A'}));
+ await waitFor(()=>expect(container.querySelectorAll('tbody .pivot-fold')).toHaveLength(4));
+ fireEvent.click(container.querySelectorAll('tbody .pivot-fold')[1]);
+ await waitFor(()=>expect(container.querySelectorAll('tbody tr')).toHaveLength(5));
+ fireEvent.click(screen.getByRole('button',{name:'Collapse A'}));
+ expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+ expect(container.querySelector('tbody')).toHaveTextContent('30');
+ fireEvent.click(screen.getByRole('button',{name:'Expand A'}));
+ expect(container.querySelectorAll('tbody tr')).toHaveLength(5);
+ expect(container.querySelectorAll('tbody .pivot-fold')[1]).toHaveAttribute('aria-expanded','true');
+});
 it('file pivot edits keep source schema and bounded expanded children use stable paths', async () => {
   vi.stubGlobal('Worker', Boundary);
   const table = { pivot: { enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'mean' as const, date: 'last' as const } } };

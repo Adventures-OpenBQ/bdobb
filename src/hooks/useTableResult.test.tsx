@@ -43,6 +43,7 @@ it('lateExpandedBlockCannotAttachToNewSchema', async () => {
   await act(async () => { store.updateDefinition('d', 'w', { table: { hidden: ['team'] }, search: '' }, { kind: 'none' }); await store.settled('d'); });
   await waitFor(() => expect(hook.result.current.view.ready?.columns.some(c => c.id === 'team')).toBe(false));
   await act(async () => release());
+  expect(hook.result.current.hierarchy?.pages).toEqual(new Set(['[[],0]']));
   expect(hook.result.current.blocks).toHaveLength(1);
 });
 it('selectAllDoesNotEnumerateCachedRows', async () => {

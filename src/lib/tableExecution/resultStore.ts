@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { lineRoles } from '../pivotPresentation/window';
 import { chartPresentationProvenance, projectChartSources } from '../widgetData/chartRecipes/chartSourceContracts';
 import { financialProjectionProvenance } from '../widgetData/chartRecipes/financialEvidence';
 import { priceOmissionEvidence } from '../widgetData/chartRecipes/priceEvidence';
@@ -64,6 +65,7 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
   const projection = (rows: DatasetRow[], fields: string[]) => rows.map(r => ({ ...r, ...(r.cellFormats ? {cellFormats:Object.fromEntries(Object.entries(r.cellFormats).filter(([id])=>fields.includes(id)&&Object.hasOwn(r.values,id)))} : {}), ...(r.cellErrors ? {cellErrors:Object.fromEntries(Object.entries(r.cellErrors).filter(([id])=>fields.includes(id)))} : {}), values: Object.fromEntries(fields.filter(f => Object.hasOwn(r.values, f)).map(f => [f, r.values[f]])) }));
   const sourceValues=(view.analytical?.pool.universe.rows??view.selectionIdentityRows).map(row=>row.values);
   const statement = (view.definition.analytical as {kind?:string})?.kind === 'statement';
+  const roles = lineRoles(view.definition.analytical);
   const inputColumns=(statement ? view.inputColumns : view.analytical?.compiled.columns??view.inputColumns).map(column=>{
     if(column.dtype)return column;
     const kind=filterKindFor({field:column.id,header:column.label,renderFn:[],colorRules:[],hiddenByDefault:false},sourceValues);
@@ -94,7 +96,14 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
       }
       if (group)
         siblings = group.children.length ? group.children.map(g => g.rows[0]) : group.rows.slice(1);
-      return structuredClone({ ...envelope, kind: 'rows', selection: selectionSummary(view, { kind: 'summary' }, siblings.slice(request.offset, request.offset + request.limit).map(row => row.id)), groupPath: request.groupPath, offset: request.offset, rows: projection(siblings.slice(request.offset, request.offset + request.limit), view.columns.map(c => c.id)), siblingCount: siblings.length, groups: children.slice(request.offset, request.offset + request.limit).map(g => ({ rowId: g.rows[0].id, path: g.path, childCount: g.children.length || g.rows.length - 1 })) });
+      // The engine has already ordered and filtered these children. Offsets
+      // refer to the actual sibling page, never the original template order.
+      const summaryOffsets = roles.size && !group ? children.slice(request.offset, request.offset + request.limit)
+        .map(section => section.children.flatMap((line, i) => {
+          const id = line.rows[0].groupPath?.at(-1)?.value;
+          return typeof id === 'string' && roles.has(id) ? [i] : [];
+        })) : undefined;
+      return structuredClone({ ...envelope, kind: 'rows', ...(summaryOffsets ? {summaryOffsets} : {}), selection: selectionSummary(view, { kind: 'summary' }, siblings.slice(request.offset, request.offset + request.limit).map(row => row.id)), groupPath: request.groupPath, offset: request.offset, rows: projection(siblings.slice(request.offset, request.offset + request.limit), view.columns.map(c => c.id)), siblingCount: siblings.length, groups: children.slice(request.offset, request.offset + request.limit).map(g => ({ rowId: g.rows[0].id, path: g.path, childCount: g.children.length || g.rows.length - 1 })) });
     },
     facets(requestId, requested, categoryId) { const envelope = context(requestId, requested); const facet = view.facets[categoryId]; if (!Object.hasOwn(view.facets, categoryId))
       throw new ExecutionProtocolError('INVALID_REQUEST', `Unknown facet ${categoryId}`); return structuredClone({ ...envelope, ...facet, kind: 'facets', categoryId }); },

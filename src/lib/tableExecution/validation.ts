@@ -286,6 +286,18 @@ export function validateExecutionResponse(raw: unknown, expected: Revision, requ
           if (seen.has(g.rowId) || !(v.rows as Obj[]).some(row => row.id === g.rowId) || path.length !== parent.length + 1 || path.at(-1) !== g.rowId || parent.some((id, i) => path[i] !== id)) fail("Invalid group delivery path");
           seen.add(g.rowId);
         });
+        if (v.summaryOffsets !== undefined) {
+          const groups = v.groups as Obj[];
+          if (!Array.isArray(v.summaryOffsets) || v.summaryOffsets.length !== groups.length || parent.length) fail("Invalid summary groups");
+          v.summaryOffsets.forEach((offsets, index) => {
+            let previous = -1;
+            array(offsets, offset => {
+              count(offset);
+              if (offset <= previous || offset >= (groups[index].childCount as number)) fail("Invalid summary offset");
+              previous = offset;
+            });
+          });
+        }
         break;
       }
       case "viewReady": optional(v, "selection", selection); optional(v, "selectionNamespace", str); columns(v.columns); optional(v, "chartColumns", columns); count(v.topLevelCount); { const inspection = obj(v.inspection); columns(inspection.inputColumns); record(inspection.inputPeriodicity, x => choice(x, ["daily", "weekly", "monthly", "quarterly", "annual", "irregular"])); definition(inspection.definition); cloneRecord(inspection.aggregations); optional(inspection,"paramMatches",validateParamMatches); optional(inspection, "counts", x => { const c=obj(x); for(const k of ["definitions","warnings","periodBounds"]) count(c[k]); }); } break;

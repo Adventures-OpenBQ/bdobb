@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { indexBlock, lineRoles, type Hierarchy } from '../lib/pivotPresentation/window';
 import { useTableView } from './useTableView';
 import { tableExecutionStore, type ViewState } from '../stores/tableExecutionStore';
 import type { Revision, RowBlock, RowRequest, TotalResult } from '../lib/tableExecution/types';
@@ -10,7 +11,7 @@ export const TABLE_CACHE_BLOCKS = 12;
 const key = (r: Revision | undefined) => JSON.stringify(r);
 const blockKey = (r: Pick<RowRequest, "groupPath" | "offset">) => JSON.stringify([r.groupPath, r.offset]);
 type PendingRead = { controller: AbortController; block?: RowBlock };
-type Snapshot = { identity: string; view: ViewState; blocks: RowBlock[]; totals: TotalResult };
+type Snapshot = { hierarchy: Hierarchy; identity: string; view: ViewState; blocks: RowBlock[]; totals: TotalResult };
 /** Joins schema, rows and totals before publishing, and fences every later delivery. */
 // A newer view replaced this one mid-read; its own reads follow, so this is not an error.
 const superseded = (e: unknown) => (e as { descriptor?: { code?: string } } | null)?.descriptor?.code === 'REVISION_MISMATCH';
@@ -48,7 +49,7 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
     ]).then(([block, totals]) => {
       if (version !== generation.current || controller.signal.aborted) return;
       if (key(block.revision) !== key(revision) || key(totals.revision) !== key(revision)) return;
-      setError(undefined); setSnapshot({ identity: JSON.stringify([dashboardId, widgetId]), view: candidate, blocks: [block], totals });
+      setError(undefined); setSnapshot({ hierarchy: indexBlock(block, {groups:new Map(), pages:new Set(), roles:lineRoles(candidate.ready?.inspection.definition.analytical)}), identity: JSON.stringify([dashboardId, widgetId]), view: candidate, blocks: [block], totals });
     }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setError('Could not load table rows'); });
     return () => { controller.abort(); for (const read of pendingReads.values()) read.controller.abort(); pendingReads.clear(); };
     // New results publish fresh revision objects. Width-only metadata overlays
@@ -72,7 +73,7 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
       if (controller.signal.aborted || version !== generation.current || key(block.revision) !== key(revision)) return;
       read.block = block;
       setError(undefined);
-      setSnapshot(s => !controller.signal.aborted && version === generation.current && s?.identity === old.identity && key(s.view.active) === key(revision) ? { ...s, blocks: [...s.blocks.filter(b => blockKey(b) !== id), block].slice(-TABLE_CACHE_BLOCKS) } : s);
+      setSnapshot(s => !controller.signal.aborted && version === generation.current && s?.identity === old.identity && key(s.view.active) === key(revision) ? { ...s, hierarchy:indexBlock(block, s.hierarchy), blocks: [...s.blocks.filter(b => blockKey(b) !== id), block].slice(-TABLE_CACHE_BLOCKS) } : s);
     }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setError('Could not load table rows'); }).finally(() => { if (!read.block && pending.current.get(id) === read) pending.current.delete(id); });
   }, [store, dashboardId, widgetId]);
   const delivered = snapshot?.identity === JSON.stringify([dashboardId, widgetId]) ? snapshot : undefined;
@@ -87,5 +88,5 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
     ready,
     status: current.error ? current.status : key(delivered.view.active) !== key(current.active) || current.status === 'updating' ? 'updating' as const : current.status,
     stale: current.stale, error: current.error ?? error } : { ...current, ready: undefined, active: undefined, error: current.error ?? error };
-  return { view, blocks: delivered?.blocks ?? [], totals: delivered?.totals, requestRows };
+  return { view, hierarchy:delivered?.hierarchy, blocks: delivered?.blocks ?? [], totals: delivered?.totals, requestRows };
 }
