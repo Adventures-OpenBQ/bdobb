@@ -300,9 +300,11 @@ test('styling keeps the selected source row and linked table values', async ({ p
   const selected = root.getByRole('checkbox', { name: 'Select row 1' });
   await selected.click();
   await expect(selected).toBeChecked();
+  // East is visible even before the selection reaches the linked worker.
+  const rows = linked.locator('tbody tr');
+  await expect(rows).toHaveCount(1);
   await expect(linked.getByRole('cell', { name: 'East' })).toBeVisible();
   await expect(linked.getByRole('cell', { name: '13', exact: true })).toBeVisible();
-  const rows = linked.locator('tbody tr');
   const before = await rows.allInnerTexts();
   await openPanel(root, true);
   await expect(root.getByRole('switch', { name: 'Collapsible sections' })).toBeDisabled();
