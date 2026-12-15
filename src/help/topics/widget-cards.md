@@ -38,9 +38,9 @@ header.
   whose rows lost their time column, say — that view is shown as an extra
   **disabled** entry, so the control never claims to be showing something it
   is not, and picking another entry really does change it.
-- `⌕` **Filter rows** — table cards only. See **Tables**.
+- **Filter rows** appears in the footer on tables with a Pivot drawer and in the header on other filterable tables. See **Tables**.
 - `⋯` **Card menu**.
-- **Pivot** — on a pivotable table. See **Tables**.
+- **Pivot** appears at the far right of the footer on tables with a drawer and in the header on tables with an in-card Pivot panel. See **Tables**.
 - `⤢` **Maximize** / `⤡` **Restore**.
 - `—` **Minimize card** / `▢` **Expand card**.
 - `✕` **Remove card**.
