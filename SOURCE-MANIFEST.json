@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "85ae747466af8b8054a2a93c81dc1e4139b43d0a",
-  "sourceId": "db8f32884b0b123010ee0970397f87b24892b9acfbacba807b538932e6b6f9e3",
+  "baseCommit": "d707925380d025ac410cbed12b3c783ee0558f08",
+  "sourceId": "e7bf0a92a3324f00038a1a139275189444bd93791e86b43aec1f88c6a4f8b123",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3604,8 +3604,8 @@
       "path": "README.md",
       "type": "file",
       "mode": 420,
-      "size": 2498,
-      "sha256": "e2f54f1fb682c4500d1772970fd78bb4d12129edad52b2c2d4e93929ede9c6b7"
+      "size": 2829,
+      "sha256": "1fca9e3862b7b28c1e33be6524340263d0b046a136ead52878bd2070af655c1d"
     },
     {
       "path": "SOURCE_README.md",
@@ -4941,8 +4941,22 @@
       "path": "docs/reference-manual/v5/README.md",
       "type": "file",
       "mode": 420,
-      "size": 6142,
-      "sha256": "655ec40a08e142461094a4a1bcac591535b7205aae4c01f2558bf6784f8b6c8f"
+      "size": 10624,
+      "sha256": "80c3715edd13c350e8c1ada4fd20db25fef3ebe744ae922d6b14cd55bceecc24"
+    },
+    {
+      "path": "docs/reference-manual/v5/images/linked-sql-describe.png",
+      "type": "file",
+      "mode": 420,
+      "size": 114391,
+      "sha256": "ff6166218c8acfe65502b930ff8290527b15ef5258a9d4fe0b5e390f8317f2ba"
+    },
+    {
+      "path": "docs/reference-manual/v5/images/linked-sql-editor.png",
+      "type": "file",
+      "mode": 420,
+      "size": 103366,
+      "sha256": "8da8d86e884903cd6c7ff89d97b595cb4117bcb33273a87c1932e368f9ea802c"
     },
     {
       "path": "docs/reference-manual/v5/images/statement-view-dark.png",
@@ -13194,8 +13208,8 @@
       "path": "docs/user-guide.md",
       "type": "file",
       "mode": 420,
-      "size": 2192,
-      "sha256": "8d21eb6d86280efa068456c715b59303b809ddbb3dfbb317cd0b708690b94ee0"
+      "size": 3309,
+      "sha256": "ab92ee9f0d4fd9e8afe58b02c3d7f35cad6815a7b56dcfa3843aef589bfdfb4f"
     },
     {
       "path": "docs/vscode-layout.md",
@@ -13572,15 +13586,15 @@
       "path": "e2e/linked-sql-worker.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 11954,
-      "sha256": "bd8515b924fd6cf582e4a87ed9833359bc662d15aaa555567ea8b6cb62e5328e"
+      "size": 12910,
+      "sha256": "876c40b70924615cd4015ce40ab836ab93b8666b4bd0ed24eaa96160d3bab4fb"
     },
     {
       "path": "e2e/linked-sql.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 11287,
-      "sha256": "7fc5275b25a16d2fdad569a5279f59618b0c47f3d5b01e8c1433818fe950d701"
+      "size": 13577,
+      "sha256": "60308b9cc7027daa4fdc286f9af56a8c8045bf41653054f2667345adfddaaa6a"
     },
     {
       "path": "e2e/markdown.spec.ts",
@@ -13943,8 +13957,8 @@
       "path": "examples/README.md",
       "type": "file",
       "mode": 420,
-      "size": 2526,
-      "sha256": "cd4fa6fde62c0ce545a509308fccb768cd5c297c74f10a51845eb548addd6839"
+      "size": 2911,
+      "sha256": "4e01d1e413edd9051837a29dae4ceecf2f277207adfc7530f9d06fb747f29eee"
     },
     {
       "path": "examples/sector-heatmap.png",
@@ -15155,7 +15169,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "7931a7d9ce1626ae769a8602d84e1d3093efd460c2b6bab5f84499e420623281"
+      "sha256": "f613b578daf5465267e0146eb5ef09812d92a71c83ae356fd19e522f04d8de8d"
     },
     {
       "path": "source_bundle.py",
@@ -15553,15 +15567,15 @@
       "path": "src/components/LinkedSqlParameters.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 11318,
-      "sha256": "5c1446183b4bc6f0610fa1f6a4ea780c5c9290b66ff011475926fea314a3a0b5"
+      "size": 12695,
+      "sha256": "523fde87b6b1c49fff15f4d61b5f078ec31d91fc7951ad08939592483eaf641b"
     },
     {
       "path": "src/components/LinkedSqlParameters.tsx",
       "type": "file",
       "mode": 420,
-      "size": 17377,
-      "sha256": "b143866ba128b185477b31b4898141ebb9377149aec8e235d7cb4851f4a2dcf9"
+      "size": 18710,
+      "sha256": "467bb8f53b271fad96ddf9bf2735d4a10c9a20ace7c6ad4187250d7aba548a05"
     },
     {
       "path": "src/components/LinkedWidgetDialog.test.tsx",
@@ -17450,8 +17464,8 @@
       "path": "src/help/guide/linked-widgets.md",
       "type": "file",
       "mode": 420,
-      "size": 13952,
-      "sha256": "1b7054b0fe640851ecaf184f0eada0e1827692193c4cf87876c5ff1a7f539bbb"
+      "size": 15106,
+      "sha256": "ae729350d47da40fc84c8e3ef2000ffc5e6e71ac489e2b4536065c99fa52e341"
     },
     {
       "path": "src/help/guide/openbq-docker-stack.md",
@@ -18115,8 +18129,8 @@
       "path": "src/help/topics/linked-widgets.md",
       "type": "file",
       "mode": 420,
-      "size": 10282,
-      "sha256": "a4874415699af03215b224c246e330c3384be2b1ada7d3bfb26daa8d15732b19"
+      "size": 11191,
+      "sha256": "aa182e35453f487ed8f3d9e65734ca95bf07473cd0b21fe14fa6ae7abe04e38a"
     },
     {
       "path": "src/help/topics/provider-keys.md",
@@ -19515,8 +19529,8 @@
       "path": "src/lib/linkedSql/coordinator.ts",
       "type": "file",
       "mode": 420,
-      "size": 4973,
-      "sha256": "d3cf0bf7e0f7b581f9471d9c53b74b2f2b5bdf31efacad149254f8d7b49071ad"
+      "size": 4996,
+      "sha256": "7ade383abf0518db913063de2cf87cd3719ecd41fef8fc1d0f035bb0dcc3ef85"
     },
     {
       "path": "src/lib/linkedSql/executor.test.ts",
@@ -19529,8 +19543,8 @@
       "path": "src/lib/linkedSql/executor.ts",
       "type": "file",
       "mode": 420,
-      "size": 5304,
-      "sha256": "95b7784844baf62dbe6061aeffadd69b9ebcc15bdbe81a4b82617a66532e792e"
+      "size": 5460,
+      "sha256": "a3b26e34577ccffe175a70cc4ae2296eaa2dfbf69dd9f2d8e1eaded81e198d79"
     },
     {
       "path": "src/lib/linkedSql/fields.ts",
@@ -19613,8 +19627,8 @@
       "path": "src/lib/linkedSql/sql.worker.ts",
       "type": "file",
       "mode": 420,
-      "size": 6787,
-      "sha256": "c3ae71960a7e88c4458b2b0210b96e6b8f53b75dee505cb856c20995cd531e89"
+      "size": 7718,
+      "sha256": "b2b1e8305a187dee494479adb0ab66fb1532a7ad858808abec8bd2d1cef13599"
     },
     {
       "path": "src/lib/linkedSql/transfer.test.ts",
@@ -22203,8 +22217,8 @@
       "path": "src/stores/tableExecutionStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 71517,
-      "sha256": "066b9d32dc4e24a5b729f12be1a42ccc02225b54941e229b85d2f3d411f80953"
+      "size": 71535,
+      "sha256": "e52e442090b80a34e8612448a46e943ac2a130e098bc45db7927ec66d6b5ef79"
     },
     {
       "path": "src/stores/widgetRegistryStore.test.ts",
