@@ -1582,6 +1582,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   return (
     <article
       className="widget-card"
+      data-compact-rows={card.compactRows || undefined}
       data-minimized={minimized || undefined}
       // The only feedback a manual Refresh gives once the body stops
       // blanking. Styled as a dimmed title plus a dot, not an animation:
