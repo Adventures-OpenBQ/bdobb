@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {TableFooterActions} from './pivot-drawer/TableFooterActions';
+import {useContext,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {BackendConfig,DashboardCard,WidgetDef,TableCardState} from '../../lib/types';
 import type {ProviderCount,ProviderRowBlock,ProviderSession,ProviderViewReady,TableDefinition} from '../../lib/tableExecution/types';
 import {wireParams,type WireContext} from '../../lib/params';
@@ -25,17 +26,20 @@ export function SsrmTableRenderer(props:Props){
  return <LiveTable {...props} backend={props.backend}/>;
 }
 function ManagedTable({card,backend,dashboardId,refreshKey,context,readonly,filterRow,onStateChange,autosizeKey}:Props&{backend:BackendConfig}){
+ const actions=useContext(TableFooterActions);
  const [rebind,setRebind]=useState(false),[error,setError]=useState<string>();
  const view=useSyncExternalStore(tableExecutionStore.subscribe,()=>tableExecutionStore.readView(dashboardId,card.id));
  const capabilities=tableExecutionStore.readCapabilities(dashboardId,card.id);
  const save=async(source:NonNullable<DashboardCard['managedSource']>)=>{await useDashboardStore.getState().patchCardField(card.id,'managedSource',source);setRebind(false);};
  if(!card.managedSource||rebind)return readonly?<p>Source unavailable; an editor can re-upload or rebind it.</p>:<ManagedSourceForm backend={backend} context={context} onSave={save}/>;
  return <div className="table-with-pivot">
-  <div className="pivot-strip"><span>Server snapshot</span>{capabilities?.features.includes('grouping')?<PivotToggle dashboardId={dashboardId} widgetId={card.id}/>:null}
+  <div className="pivot-strip"><span>Server snapshot</span>
    <button type="button" onClick={()=>tableExecutionStore.reopen(dashboardId,card.id)}>Reopen table</button>
    {!readonly?<><button type="button" onClick={()=>setRebind(true)}>{view.error?'Re-upload or rebind source':'Change source'}</button><button type="button" onClick={()=>{void createSourceClient(backend).deleteSource(card.managedSource!.sourceId).then(()=>useDashboardStore.getState().clearManagedSource(card.id,card.backendId,card.managedSource!.sourceId)).catch(e=>setError(e.message));}}>Delete server source</button></>:null}
   </div>{error?<p role="alert">{error}</p>:null}
+  <TableFooterActions.Provider value={{...actions, pivot: capabilities?.features.includes('grouping') && <PivotToggle dashboardId={dashboardId} widgetId={card.id}/>}}>
   <LocalTableRenderer file="" label={card.title??card.widgetId} executionIdentity={{dashboardId,widgetId:card.id}} refreshKey={refreshKey} state={card.table} autosizeKey={autosizeKey} filterRow={filterRow} onStateChange={onStateChange??(()=>{})}/>
+  </TableFooterActions.Provider>
  </div>;
 }
 const PAGE=100;

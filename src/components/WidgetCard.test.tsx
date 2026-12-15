@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { TableFooterActions } from "./renderers/pivot-drawer/TableFooterActions";
 import { useState } from "react";
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -155,7 +156,10 @@ vi.mock("../lib/tableExecution/eligibility", async (importOriginal) => ({
 
 vi.mock("./renderers/LocalTableRenderer", () => ({
   LocalTableRenderer: (props: { file: string; label: string; refreshKey: number; executionIdentity?: { widgetId: string }; spec?: unknown }) => (
+    <>
     <span data-testid="local-table" data-runtime={props.executionIdentity?.widgetId} data-spec={props.spec ? "yes" : "no"}>{`${props.file}|${props.label}|${props.refreshKey}`}</span>
+    {props.executionIdentity && <TableFooterActions.Consumer>{({filter, pivot}) => <>{filter}{pivot}</>}</TableFooterActions.Consumer>}
+    </>
   ),
 }));
 
