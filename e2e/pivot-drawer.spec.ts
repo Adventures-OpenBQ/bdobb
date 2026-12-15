@@ -95,6 +95,18 @@ test('coarse pointer targets and touch splitter preserve the measured fit policy
   const drawer=card.locator('.pivot-drawer');const splitter=card.getByRole('separator',{name:'Resize pivot drawer'});await expect(drawer).toHaveAttribute('data-mode','split');
   expect(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)).toBe(true);
   await expect(splitter).toHaveCSS('height','12px');
+  const footer = card.locator('.pivot-footer-strip');
+  const icons = footer.locator('.card-action svg');
+  await expect(icons).toHaveCount(3);
+  for (const icon of await icons.all()) {
+   await expect(icon).toHaveCSS('width','24px');
+   await expect(icon).toHaveCSS('height','24px');
+   expect(await icon.evaluate(svg => {
+    const box = svg.getBoundingClientRect(), button = svg.closest('button')!.getBoundingClientRect();
+    return Math.abs(box.x + box.width/2 - button.x - button.width/2) < 1 && Math.abs(box.y + box.height/2 - button.y - button.height/2) < 1;
+   })).toBe(true);
+  }
+  await expect(footer.getByRole('button',{name:'Next column'})).toHaveCSS('font-size','26px');
   for(const button of [drawer.getByRole('button',{name:'Done',exact:true}),drawer.getByRole('button',{name:'Close pivot drawer'}),card.locator('.pivot-footer-strip .pivot-toggle')])expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const box=(await splitter.boundingBox())!;const client=await context.newCDPSession(page);const point={x:box.x+box.width/2,y:box.y+box.height/2};
   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...point,y:point.y-40}]});await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});

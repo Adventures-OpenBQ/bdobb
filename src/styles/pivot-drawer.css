@@ -500,7 +500,18 @@
   .pivot-drawer-strip-arrow { min-height: 44px; }
   .pivot-drawer-strip-arrow { width: 44px; }
   .pivot-drawer :is(.pivot-drawer-head, .pivot-drawer-foot) button { min-height: 44px; }
-  .pivot-footer-strip button { min-height: 44px; min-width: 44px; }
+  .pivot-footer-strip button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .pivot-footer-strip .card-action svg { width: 24px; height: 24px; }
+  .table-column-nav button:not(.table-overflow-chip) { font-size: 26px; }
+  .pivot-footer-strip .table-overflow-chip { gap: 0.25em; font-size: var(--font-size-base); }
+  .pivot-drawer .configuration-name :is(input, button) { min-height: 44px; }
+  .pivot-drawer .configuration-name input { font-size: max(16px, var(--font-size-16)); }
   .pivot-splitter { height: 12px; }
 }
 /* Integration-only seams: preserve legacy frames outside the drawer. */
