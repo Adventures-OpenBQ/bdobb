@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { statementStyle } from "../lib/pivotPresentation/policy";
 import type { Dashboard } from "../lib/types";
 import type { LinkedPresentation } from "../lib/widgetData/types";
 import type { TableModelV1 } from "../lib/tableModel/types";
@@ -55,6 +56,7 @@ const MUTATING = [
   "setCardMinimized",
   "pinCard",
   "patchCardField",
+  "patchPresentation",
   "clearManagedSource",
   "bindQueryCard",
   "setDashboardExchange",
@@ -167,6 +169,7 @@ const STEPS: Record<(typeof MUTATING)[number], Step> = {
   setCardMinimized: { run: () => store().setCardMinimized("c1", true) },
   pinCard: { run: () => store().pinCard("c1", "bottom") },
   clearManagedSource: { setup: () => store().patchCardField('c1', 'managedSource', {sourceId:'source',kind:'upload',version:1}), run: () => store().clearManagedSource('c1',store().dashboards.find(d=>d.id==='d1')!.tabs[0].cards[0].backendId,'source') },
+  patchPresentation: { run: () => store().patchPresentation("c1", { pivotPresentation: { pivot: statementStyle } }) },
   patchCardField: { run: () => store().patchCardField("c1", "title", "Prices") },
   bindQueryCard: { run: () => store().bindQueryCard("c1", { kind: "execution" as const, executionId: "22222222-2222-4222-8222-222222222222" }) },
   setDashboardExchange: { run: () => store().setDashboardExchange("d1", "XLON") },
@@ -238,6 +241,7 @@ const SCOPED: Record<string, Step> = {
   setCardMinimized: { run: () => store().setCardMinimized("c1", true) },
   pinCard: { run: () => store().pinCard("c1", "top") },
   clearManagedSource: { setup: () => store().patchCardField('c1', 'managedSource', {sourceId:'source',kind:'upload',version:1}), run: () => store().clearManagedSource('c1',store().dashboards.find(d=>d.id==='d1')!.tabs[0].cards[0].backendId,'source') },
+  patchPresentation: { run: () => store().patchPresentation("c1", { pivotPresentation: { pivot: statementStyle } }) },
   patchCardField: { run: () => store().patchCardField("c1", "title", "Prices") },
   bindQueryCard: { run: () => store().bindQueryCard("c1", { kind: "execution" as const, executionId: "22222222-2222-4222-8222-222222222222" }) },
 };

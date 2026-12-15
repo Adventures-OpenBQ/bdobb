@@ -362,6 +362,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const deletePresetAction = useDashboardStore((s) => s.deletePreset);
   const deletePreset = (name: string) => deletePresetAction(dashboardId, name);
   const setCardMinimized = useDashboardStore((s) => s.setCardMinimized);
+  const patchPresentation = useDashboardStore((s) => s.patchPresentation);
   const patchCardField = useDashboardStore((s) => s.patchCardField);
   const refreshEpoch = useDashboardStore((s) => s.refreshEpoch);
   const setMaximized = useDashboardStore((s) => s.setMaximized);
@@ -1284,11 +1285,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       dashboardId={dashboard.id} widgetId={card.id} owned={workerTable}
       data={data} spec={tableSpec} definition={statementDefinition} selection={card.tableSelection}
       sourceLoading={status === "loading"} sourceError={status === "error"}
+      presentation={card.pivotPresentation?.statement} readOnly={readOnly}
       collapsed={statementCollapsed} onSnapshot={setStatementSnapshot}
       onToggle={section => {
-        const folded = currentCard()?.statement?.collapsed ?? [];
-        const collapsed = folded.includes(section) ? folded.filter(name => name !== section) : [...folded, section];
-        void patchCardField(card.id, "statement", collapsed.length ? { collapsed } : null).catch(() => setExportNotice("Could not save Statement sections."));
+        void patchPresentation(card.id, { toggleSection: section }).catch(() => setExportNotice("Could not save Statement sections."));
       }} />;
     if (widget?.type === "temporaldb_explorer") return <TemporalExplorerRenderer card={card} readOnly={readOnly} />;
     if ((widget?.type === "query_data" || card.queryBinding) && !card.linkedSource && dashboard) return <QueryDataRenderer dashboardId={dashboard.id} card={card} filterRow={filterRowOpen} onStateChange={patch => void saveTable(patch)} readOnly={readOnly}/>;
@@ -1730,6 +1730,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             filterRow={filterRowOpen}
             autosizeKey={autosizeKey}
             dateContext={dateContext}
+            presentation={card.pivotPresentation?.pivot}
+            onToggleFold={(pivot, togglePivot) => {
+              void patchPresentation(card.id, {pivot, togglePivot}).catch(() => setExportNotice("Could not save Pivot sections."));
+            }}
+            onSaveFolds={readOnly ? undefined : (pivot, foldPivot, closed) => patchPresentation(card.id, {pivot, foldPivot, closed})}
+            onPresentation={readOnly ? undefined : pivot => patchPresentation(card.id, pivot ? {pivotPresentation:{pivot}} : {resetPivot:true})}
             pivotOpen={pivotPanelOpen}
             onPivotOpen={locked ? undefined : () => setPivotPanelOpen(true)}
           />
@@ -2357,7 +2363,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 current={view}
                 onSelect={(v) =>
                   // Caught like commitTitle's write: the save can reject.
-                  void patchCardField(card.id, "view", v ?? null).catch(logFail("save the view"))
+                  void patchPresentation(card.id, { view: v ?? undefined }).catch(err => {
+                    setExportNotice("Could not save the view.");
+                    void logFail("save the view")(err);
+                  })
                 }
               />
             )}
@@ -2387,6 +2396,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 {menu}
               </>
             ) : null}
+            {dashboard && !readOnly && isStatement ? <PivotToggle presentation dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {dashboard && !locked && !isTransposed && !isStatement && (workerTable || (!!card.linkedSource && !card.linkedChart && !linkedMetric)) ? <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {backendPivot && !locked ? (
               <button

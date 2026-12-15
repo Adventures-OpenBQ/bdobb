@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { Presentation } from "./pivotPresentation/card";
 import type { McpServerConfig } from "./agent/types";
 import type { ShareTarget } from "./shareTargets";
 
@@ -729,6 +730,7 @@ export type DashboardCard = {
   paramsOpen?: boolean;
   calendar?: CalendarCardState;
   statement?: { collapsed?: string[] };
+  pivotPresentation?: Presentation;
   /**
    * v8: docked to an edge of the dashboard area, outside the grid, staying in
    * view while the grid scrolls. `layout` is untouched while pinned: it is the

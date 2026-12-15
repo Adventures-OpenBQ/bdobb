@@ -64,6 +64,7 @@ impl Session {
                     proven_absent_ids,
                 );
                 self.check_candidate(&candidate)?;
+                self.snapshot_bytes.take();
                 self.view = Some(candidate);
                 self.transfers.clear();
                 Ok(Response::ViewReady(self.ready()?))
@@ -93,6 +94,7 @@ impl Session {
                 }))
             }
             Operation::Dispose => {
+                self.snapshot_bytes.take();
                 self.input = None;
                 self.view = None;
                 self.transfers.clear();
@@ -168,18 +170,23 @@ impl Session {
                 }
                 first
             }
-            Operation::Rows(r) => {
+            Operation::Rows(r) | Operation::Headings(r, _) => {
+                let headings = matches!(q.operation, Operation::Headings(..));
                 let v = self.stored(&q.revision)?;
                 if r.limit > 1200 {
                     return Err(problem("INVALID_REQUEST", "Row block limit exceeded"));
                 }
                 let mut children = &v.groups;
                 let mut group = None;
-                for id in &r.group_path {
-                    let node = children
-                        .iter()
-                        .find(|g| &g.id == id)
-                        .ok_or_else(|| problem("INVALID_REQUEST", "Unknown group path"))?;
+                for (depth, id) in r.group_path.iter().enumerate() {
+                    let node = match &q.operation {
+                        Operation::Headings(_, Some(offsets)) => usize::try_from(offsets[depth])
+                            .ok()
+                            .and_then(|i| children.get(i))
+                            .filter(|g| &g.id == id),
+                        _ => children.iter().find(|g| &g.id == id),
+                    }
+                    .ok_or_else(|| problem("INVALID_REQUEST", "Unknown group path"))?;
                     children = &node.children;
                     group = Some(node)
                 }
@@ -205,8 +212,16 @@ impl Session {
                         )
                     };
                 let offset = r.offset.min(count as u64) as usize;
-                let (reservation, siblings) =
-                    resources::bounded_rows(siblings.skip(offset).take(r.limit as usize));
+                let page = siblings.skip(offset).take(r.limit as usize);
+                let (reservation, siblings) = if headings {
+                    resources::bounded_headings(
+                        page,
+                        children.iter().skip(offset).take(r.limit as usize),
+                        &r.group_path,
+                    )
+                } else {
+                    resources::bounded_rows(page)
+                };
                 resources::check(
                     self.limits.max_state_bytes,
                     self.retained_bytes().saturating_add(reservation),
@@ -217,11 +232,29 @@ impl Session {
                     reservation,
                     "Row block transient budget exceeded",
                 )?;
-                let rows = project(
-                    siblings,
-                    &v.columns.iter().map(|c| c.id.clone()).collect::<Vec<_>>(),
-                );
-                let visible = rows.iter().map(|r| r.id.clone()).collect::<Vec<_>>();
+                let (rows, selection) = if headings {
+                    let rows = siblings
+                        .into_iter()
+                        .map(|row| DatasetRow {
+                            id: row.id.clone(),
+                            group_path: row.group_path.clone(),
+                            values: ValueRecord::default(),
+                            cell_formats: None,
+                            cell_errors: None,
+                        })
+                        .collect();
+                    (rows, None)
+                } else {
+                    let rows = project(
+                        siblings,
+                        &v.columns.iter().map(|c| c.id.clone()).collect::<Vec<_>>(),
+                    );
+                    let visible = rows.iter().map(|r| r.id.clone()).collect::<Vec<_>>();
+                    (
+                        rows,
+                        Some(selection::summary(v, &SelectionAction::Summary, &visible)?),
+                    )
+                };
                 let block = RowBlock {
                     group_path: r.group_path.clone(),
                     offset: r.offset,
@@ -245,7 +278,7 @@ impl Session {
                             },
                         })
                         .collect(),
-                    selection: Some(selection::summary(v, &SelectionAction::Summary, &visible)?),
+                    selection,
                 };
                 resources::check(
                     self.limits.max_cached_block_bytes,

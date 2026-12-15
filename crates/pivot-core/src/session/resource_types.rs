@@ -210,10 +210,10 @@ impl HeapBytes for std::sync::OnceLock<crate::scopes::PoolIndex> {
 }
 struct_heap!(crate::scopes::GroupResolution; keys,unmatched,input_count,classification_complete,status,reason);
 struct_heap!(crate::scopes::ParamMatch; key,matched_keys,matched,unmatched,matched_count,unmatched_count,excluded_count,total_count,classification_complete,truncated,source,group_id,input_count,status,reason);
-struct_heap!(crate::statement::StatementIntent; schema_version,kind,template,bindings,overrides,period_kind,page,checklists,result_filters);
+struct_heap!(crate::statement::StatementIntent; schema_version,kind,template,bindings,overrides,period_kind,layout,page,checklists,result_filters);
 struct_heap!(crate::statement::StatementTemplate; schema_version,id,version,sections,lines);
 struct_heap!(crate::statement::StatementSection; id,label,line_ids);
-struct_heap!(crate::statement::StatementLine; id,label,required,policy,formula,format,unit);
+struct_heap!(crate::statement::StatementLine; id,label,required,policy,emphasis,formula,format,unit);
 struct_heap!(crate::statement::StatementBindings; shape,company_field_id,period_kind_field_id,currency_field_id,unit_field_id,fiscal,mappings,long_fields);
 struct_heap!(crate::statement::LongFields; item_field_id,value_field_id);
 struct_heap!(crate::statement::Mapping; source_field_id,line_id);
@@ -366,6 +366,7 @@ impl HeapBytes for crate::session::Operation {
             } => 0usize
                 .saturating_add(action.heap_bytes())
                 .saturating_add(visible_ids.heap_bytes()),
+            Self::Headings(r, offsets) => r.heap_bytes().saturating_add(offsets.heap_bytes()),
             Self::Rows(v0) => 0usize.saturating_add(v0.heap_bytes()),
             Self::Facets { category_id } => 0usize.saturating_add(category_id.heap_bytes()),
             Self::Inspect(v0) => 0usize.saturating_add(v0.heap_bytes()),
@@ -542,6 +543,8 @@ plain!(
     c::PresentedScope,
     c::Scope,
     crate::statement::LinePolicy,
+    crate::statement::LineEmphasis,
+    crate::statement::StatementLayout,
     crate::statement::StatementShape,
     crate::session::WitnessState,
     crate::session::InspectionCollection,

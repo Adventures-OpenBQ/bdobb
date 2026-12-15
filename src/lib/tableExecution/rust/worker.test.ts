@@ -3,6 +3,7 @@
 // @vitest-environment node
 import {readFileSync} from 'node:fs';
 import {beforeAll,expect,it} from 'vitest';
+import {ProviderBoundary} from '../../../test/tableProviderBoundary';
 import {createRustWorkerHandler,type RustWorkerMessage} from './rust.worker';
 import {loadRustRuntime,type RustRuntime,type WasmModule,RustRuntimeFailure} from './runtime';
 import {input,definition,revision} from '../fixtures';
@@ -135,4 +136,53 @@ it('relabels an imported statement file with the given year ends and reports its
  const rows=(messages.at(-1) as {rows:{values:Record<string,unknown>}[]}).rows;
  expect(rows.map(r=>[r.values.fiscal_period,r.values.fiscal_year])).toEqual(STATEMENT_LABELS);
  await handler({kind:'dispose',requestId:'d',revision});
+});
+
+it('reads only indexed group headings through real Wasm and rejects an incorrect sibling offset', async () => {
+ const {createRustExecutor}=await import('./runtime');
+ const executor=createRustExecutor(revision.widgetId,()=>new ProviderBoundary('rust.worker') as unknown as Worker);
+ const signal=new AbortController().signal;
+ try {
+  await executor.registerInput(input,revision.input,signal);
+  await executor.applyModel(definition,{kind:'none'},revision,signal);
+  const root=await executor.rows(revision,{groupPath:[],offset:0,limit:100},signal);
+  const request={groupPath:root.groups[1].path,offset:0,limit:100};
+  const page=await executor.rows(revision,request,signal,'headings',[1]);
+  expect(page.selection).toBeUndefined();
+  expect(page.rows[0].values).toEqual({});
+  const normal=await executor.rows(revision,request,signal);
+  expect(page.groups).toEqual(normal.groups);
+  expect(page.rows[0].groupPath).toEqual(normal.rows[0].groupPath);
+  expect(normal.selection).toBeDefined();
+  expect(Object.keys(normal.rows[0].values)).not.toHaveLength(0);
+  await expect(executor.rows(revision,request,signal,'headings',[0])).rejects.toMatchObject({descriptor:{code:'INVALID_REQUEST'}});
+ } finally { executor.dispose(); }
+});
+
+it('keeps tagged Statement lines discoverable in company columns and fiscal pages', async()=>{
+ const {fixture}=await import('../../statementModel/compileFixtures');
+ const {statementTemplate}=await import('../../statementModel/catalog');
+ const {statementOwnedIds}=await import('../../statementModel/types');
+ const {createRustExecutor}=await import('./runtime');
+ const {statement,source}=fixture();
+ statement.template=statementTemplate('income','1.1.0')!;
+ const ids=statementOwnedIds(statement.template);
+ statement.bindings.mappings=[{sourceFieldId:'revenue',lineId:ids.line('total_revenue')},
+  {sourceFieldId:'cost_of_revenue',lineId:ids.line('cost_of_revenue')}];
+ statement.layout='lines-by-company';
+ const executor=createRustExecutor(revision.widgetId,()=>new ProviderBoundary('rust.worker') as unknown as Worker);
+ const signal=new AbortController().signal;
+ try {
+  await executor.registerInput(source,revision.input,signal);
+  const model={table:{},search:'',analytical:statement};
+  const ready=await executor.applyModel(model,{kind:'none'},revision,signal);
+  expect(ready.columns.at(-1)?.splitPath?.map(field=>field.categoryId)).toEqual([ids.period,ids.company]);
+  const root=await executor.rows(revision,{groupPath:[],offset:0,limit:100},signal);
+  const page=await executor.rows(revision,{groupPath:root.groups[0].path,offset:0,limit:100},signal,'headings',[0]);
+  expect(page.rows[0].groupPath?.at(-1)?.value).toBe(ids.line('total_revenue'));
+  expect(page.rows[0].values).toEqual({});
+  statement.page={categoryId:ids.period,memberKeys:[(await import('../../pivotKeys')).pivotValueKey('FY2025')]};
+  const paged=await executor.applyModel(model,{kind:'none'},{...revision,model:2,output:2},signal);
+  expect(paged.columns.at(-1)?.splitPath?.map(field=>field.categoryId)).toEqual([ids.company]);
+ } finally { executor.dispose(); }
 });

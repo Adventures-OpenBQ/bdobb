@@ -11,12 +11,20 @@ import { tableColumns, tableRows } from '../../lib/tableColumns';
 import type { WidgetDataset } from '../../lib/widgetData/types';
 import type { TableDefinition, SelectionSpec } from '../../lib/tableExecution/types';
 import type { TableSpec } from '../../lib/types';
+import { PivotDrawer, useDrawer } from './pivot-drawer/PivotDrawer';
+import { useDrawerGeometry } from './pivot-drawer/useDrawerGeometry';
+import { SavedPresentation, plainPivot } from './pivot-drawer/PresentationPanel';
+import { legacyStatementStyle } from '../../lib/pivotPresentation/card';
+import { useDashboardStore } from '../../stores/dashboardStore';
+import type { Style } from '../../lib/pivotPresentation/policy';
 import { StatementRenderer } from './StatementRenderer';
 
-export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, definition, selection, sourceLoading, sourceError, collapsed, onToggle, onSnapshot }: {
+export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, definition, selection, sourceLoading, sourceError, collapsed, readOnly, presentation, onToggle, onSnapshot }: {
   dashboardId: string; widgetId: string; owned: boolean; data: unknown; spec?: TableSpec;
   definition?: TableDefinition; selection?: SelectionSpec; sourceLoading?: boolean; sourceError?: boolean;
   onSnapshot?: (snapshot: StatementSnapshot | undefined) => void;
+  presentation?: Style;
+  readOnly?: boolean;
   collapsed: ReadonlySet<string>; onToggle: (section: string) => void;
 }) {
   const current = useSyncExternalStore(tableExecutionStore.subscribe, () => tableExecutionStore.readView(dashboardId, widgetId));
@@ -68,11 +76,24 @@ export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, 
   const snapshot = completed?.owner === owner ? completed.snapshot : undefined;
   const revisionChanged = owned && snapshot && current.active && (['input', 'model', 'output'] as const).some(key => snapshot.revision[key] !== current.active![key]);
   const updating = transferring || revisionChanged || (owned ? current.status === 'updating' || current.stale : sourceLoading);
-  return <div className="statement-view">
+  const root = useRef<HTMLDivElement>(null);
+  const drawer = useDrawer(dashboardId, widgetId);
+  const open = !readOnly && drawer.open;
+  const layout = useDrawerGeometry(root, 'presentation', .4, snapshot, open);
+  const save = useDashboardStore(s => s.patchPresentation);
+  const renderDrawer = (keys: string[]) => readOnly ? null : <PivotDrawer dashboardId={dashboardId} widgetId={widgetId}
+    layout={layout} sections={[{id:'presentation', label:'Presentation', hint:'Style rows and totals',
+      render: () => <SavedPresentation value={presentation ?? legacyStatementStyle} plain={plainPivot}
+        grouped={keys.length > 0} locked={!!updating || !snapshot?.statement}
+        onChange={statement => save(widgetId, {pivotPresentation:{statement}})}
+        onFoldAll={closed => save(widgetId, {foldSections: keys, closed})}/>
+    }]}/>;
+  return <div ref={root} className="statement-view table-with-pivot">
+    {!snapshot?.statement && renderDrawer([])}
     {error || sourceError || (owned && current.error) ? <p role="alert">{error ?? (owned ? current.error : 'Statement source could not be refreshed.')}</p> : null}
     {snapshot && updating ? <p role="status">Updating Statement — showing completed data (stale).</p> : null}
     {snapshot?.completeness.warnings.map((warning, i) => <p role="status" key={i}>{warning}</p>)}
     {!snapshot && !error ? <p role="status">Loading Statement…</p> : null}
-    {snapshot ? snapshot.statement ? <StatementRenderer statement={snapshot.statement} collapsed={collapsed} onToggle={onToggle}/> : <p className="empty-state">{NOTHING_TO_STATEMENT}</p> : null}
+    {snapshot ? snapshot.statement ? <StatementRenderer renderDrawer={renderDrawer} drawerOpen={open} presentation={presentation} statement={snapshot.statement} collapsed={collapsed} onToggle={onToggle}/> : <p className="empty-state">{NOTHING_TO_STATEMENT}</p> : null}
   </div>;
 }

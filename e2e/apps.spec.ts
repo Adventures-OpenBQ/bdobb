@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test, type Page } from "@playwright/test";
-import { defaultSeed, memfs, openRail, seedApp } from "./fixtures";
+import { dashboardSeed, defaultSeed, memfs, openRail, seedApp } from "./fixtures";
 
 /**
  * Apps discovery, end to end: the mock backend serves an apps.json
@@ -165,4 +165,35 @@ test("opening an app whose name is taken asks, and Replace swaps the app into yo
     .poll(async () => JSON.parse((await memfs(page).read("dashboards/d2.json")) as string))
     .toMatchObject({ id: "d2", name: "Macro", tabs: [{ name: "Overview" }, { name: "History" }] });
   expect(await importedDashboardIds(page)).toEqual(["d2"]);
+});
+
+test("V5 Statement Example opens with the Statement preset and restores folded cash flow", async ({ page }) => {
+  for (const file of ["widgets.json", "apps.json", "cash-flow.json"]) {
+    await page.route(`**/${file}*`, route => route.fulfill({
+      path: `docs/examples/v5-financial-demo/${file}`,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+    }));
+  }
+  await seedApp(page, dashboardSeed([]));
+  const dialog = await openAppsDialog(page);
+  await dialog.getByRole("button", { name: "Open V5 Statement Example" }).click();
+  const card = page.getByRole("article");
+  const capex = card.getByRole("cell", { name: "-18", exact: true });
+  await expect(capex).toBeVisible();
+  await expect(card.getByRole("columnheader", { name: "FY2026-TTM" })).toBeVisible();
+  await card.hover();
+  const button = (name: string) => card.getByRole("button", { name, exact: true });
+  await button("Presentation").click();
+  await expect(card.getByRole("combobox", { name: "Preset" })).toHaveValue("statement");
+  await card.getByLabel("Horizontal lines").selectOption("all");
+  await button("Collapse all").click();
+  await button("Done").click();
+  await expect(button("Investing (1)")).toBeVisible();
+  await expect(capex).toHaveCount(0);
+  await button("Presentation").click();
+  await button("Expand all").click();
+  await button("Done").click();
+  await expect(capex).toBeVisible();
+  await expect(capex.locator("..")).toHaveAttribute("data-lines", "all");
 });

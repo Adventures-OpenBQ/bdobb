@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vitest';
 import { exportCompatibleApp, importApps } from './appsJson';
+import { statementStyle } from './pivotPresentation/policy';
 import { card } from '../test/fixtures';
 import { migratePivot } from './tableModel/migration';
 import type { Dashboard } from './types';
@@ -37,6 +38,7 @@ it('imports the published synthetic Q3/TTM Statement demo through the actual com
   const apps = JSON.parse(readFileSync(`${process.cwd()}/docs/examples/v5-financial-demo/apps.json`, 'utf8'));
   const { dashboards } = importApps(apps, []);
   expect(dashboards[0].tabs[0].cards[0]).toMatchObject({ widgetId: 'synthetic_cash_flow', view: 'statement', statement: { collapsed: [] } });
+  expect(dashboards[0].tabs[0].cards[0].pivotPresentation).toEqual({ statement: statementStyle });
   const rows = JSON.parse(readFileSync(`${process.cwd()}/docs/examples/v5-financial-demo/cash-flow.json`, 'utf8'));
   const { statementRows } = await import('./statementRows');
   expect(statementRows(rows)?.rows).toEqual(expect.arrayContaining([expect.objectContaining({ 'Line item': 'Capital Expenditure', 'FY2026-TTM': -18 })]));

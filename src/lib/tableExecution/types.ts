@@ -38,7 +38,7 @@ export type InspectionPage = InspectionRequest & { rows: (DefinitionInspection |
 export type InspectionResult = ResponseEnvelope & InspectionPage & { kind: 'inspect' };
 export type ViewReady = ResponseEnvelope & { kind: "viewReady"; selection?: SelectionSpec; selectionNamespace?: string; columns: DatasetColumn[]; chartColumns?: DatasetColumn[]; topLevelCount: number; diagnostics: Diagnostic[]; inspection: { inputColumns: DatasetColumn[]; inputPeriodicity: Record<string, Periodicity>; definition: TableDefinition; aggregations: Record<string, CloneSafeValue>; counts?: InspectionCounts; paramMatches?: ParamMatch[] } };
 /** siblingCount counts rows under this parent only. */
-export type RowBlock = ResponseEnvelope & { kind: "rows"; selection?: SelectionSummary; groupPath: string[]; offset: number; rows: DatasetRow[]; siblingCount: number; groups: { rowId: string; path: string[]; childCount: number }[] };
+export type RowBlock = ResponseEnvelope & { kind: "rows"; summaryOffsets?: number[][]; selection?: SelectionSummary; groupPath: string[]; offset: number; rows: DatasetRow[]; siblingCount: number; groups: { rowId: string; path: string[]; childCount: number }[] };
 export type FacetResult = ResponseEnvelope & ScopedValues & { kind: "facets"; categoryId: string };
 export type TotalResult = ResponseEnvelope & ScopedValues & { kind: "totals" };
 export type SubsetBatch = ResponseEnvelope & { kind: "subset"; transferId: string; sequence: number; columns?: DatasetColumn[]; provenance?: DatasetProvenance; freshness?: DatasetFreshness; rows: DatasetRow[]; final: boolean };
@@ -72,7 +72,7 @@ export type ExecutionRequest = RequestEnvelope & (
   | { kind: "applyModel"; definition: TableDefinition; selection: SelectionSpec; reconcileMissing?: boolean; previousSelectionNamespace?: string; provenAbsentIds?: string[]; runtimeParams?: RuntimeParams }
   | { kind: "identityWitness"; path: TableDefinition[]; ids: string[] }
   | { kind: "selection"; action: SelectionAction; visibleIds: string[] }
-  | { kind: "rows"; request: RowRequest }
+  | { kind: "rows"; request: RowRequest; headingsOnly?: boolean; groupOffsets?: number[] }
   | { kind: "facets"; categoryId: string }
   | ({ kind: "inspect" } & InspectionRequest)
   | { kind: "totals" }
@@ -91,7 +91,7 @@ export interface TableExecutor {
   registerInput(input: WidgetDataset, inputRevision: number, signal: AbortSignal): Promise<void>;
   applyModel(definition: TableDefinition, selection: SelectionSpec, revision: Revision, signal: AbortSignal, reconcileMissing?: boolean, previousSelectionNamespace?: string, provenAbsentIds?: string[], runtimeParams?: RuntimeParams): Promise<ViewReady>;
   selection(revision: Revision, action: SelectionAction, visibleIds: string[], signal: AbortSignal): Promise<SelectionResult>;
-  rows(revision: Revision, request: RowRequest, signal: AbortSignal): Promise<RowBlock>;
+  rows(revision: Revision, request: RowRequest, signal: AbortSignal, mode?: "headings", groupOffsets?: number[]): Promise<RowBlock>;
   facets(revision: Revision, categoryId: string, signal: AbortSignal): Promise<FacetResult>;
   inspect?(revision: Revision, request: InspectionRequest, signal: AbortSignal): Promise<InspectionResult>;
   totals(revision: Revision, signal: AbortSignal): Promise<TotalResult>;
@@ -136,6 +136,8 @@ export type ProviderCapabilities = {
   readonly linkedDerivation?: boolean;
   /** Implements candidate/snapshot-bound admission BEFORE apply: all top/sibling/child counts are safe exact integers. */
   readonly safeExactCountAdmission?: boolean;
+  /** The session accepts indexed, metadata-only rows for hierarchy discovery. */
+  readonly headingReads?: boolean;
   readonly features: readonly ProviderFeature[];
   /** Remote UI controls must follow declared server semantics; omission preserves local controls. */
   readonly sorting?: boolean;
@@ -149,7 +151,7 @@ export type ProviderConsistency = { readonly kind: 'snapshot' } | { readonly kin
 export type ProviderSourceIdentity = { sessionId: string; sourceSnapshotId: string; consistency?: ProviderConsistency };
 export type ProviderResultIdentity = ProviderSourceIdentity & { resultId: string };
 export type ProviderViewReady = Omit<ViewReady, 'topLevelCount'> & ProviderResultIdentity & { topLevelCount: ProviderCount };
-export type ProviderRowBlock = Omit<RowBlock, 'siblingCount' | 'groups'> & ProviderResultIdentity & {
+export type ProviderRowBlock = Omit<RowBlock, 'siblingCount' | 'groups' | 'summaryOffsets'> & ProviderResultIdentity & {
   siblingCount: ProviderCount;
   groups: (Omit<RowBlock['groups'][number], 'childCount'> & { childCount: ProviderCount })[];
 };

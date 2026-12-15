@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { exportPresentation, preparePresentation, type PresentationOverlay } from "./pivotPresentation/portable";
 import { exportTemporalApp, prepareTemporalApps, type TemporalAppOverlay } from "./temporal/portable";
 import { exportV5, needsV5, type V5AppExtension } from "./appsExtensionsV5";
 import { exportV4, needsV4 } from "./appsExtensionsV4";
@@ -76,7 +77,7 @@ export type AppGroup = {
 };
 
 export type App = {
-  extensions?: { bdobb: V3AppExtension | V4AppExtension | V5AppExtension | V8AppExtension; bdobbV11?: TemporalAppOverlay };
+  extensions?: { bdobb: V3AppExtension | V4AppExtension | V5AppExtension | V8AppExtension; bdobbV11?: TemporalAppOverlay; bdobbPresentation?: PresentationOverlay };
   name: string;
   description: string;
   img: string;
@@ -507,7 +508,8 @@ export function exportCompatibleApp(dashboard: Dashboard): ExtensionResult<App> 
       if (!parseRowChart(card.rowChart)) extensionError("$.tabs", "Invalid saved chart selection.");
       const plain = { ...card }; delete plain.rowChart; return plain;
     }) })) };
-    const result = exportTemporalApp(projected, base => needsV8(base) ? exportV8(base, v5Export) : v5Export(base));
+    const result = exportPresentation(projected, clean =>
+      exportTemporalApp(clean, base => needsV8(base) ? exportV8(base, v5Export) : v5Export(base)));
     return result.ok ? { ok: true, value: projectRowCharts(result.value, dashboard) } : result;
   } catch (err) {
     if (err instanceof AppExtensionError) return { ok: false, issue: err.issue };
@@ -993,6 +995,6 @@ function importPivotView(card: DashboardCard, pivot: Record<string, unknown>, pa
 }
 
 export function importApps(json: unknown, registry: WidgetDef[]): ImportResult {
-  const prepared = prepareTemporalApps(json, prepareV8);
+  const prepared = preparePresentation(json, clean => prepareTemporalApps(clean, prepareV8));
   return prepared.restore(importAppsBase(prepared.plain, registry));
 }

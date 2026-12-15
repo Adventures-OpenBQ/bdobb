@@ -50,6 +50,12 @@ LIVE pages because loaded rows cannot represent the complete result. Warnings
 from the backend, such as FINRA's 250,000-record cap, appear as a notice line
 under the header, and boolean values display even in a column declared text.
 
+In grouped LIVE tables, **Expand all** loads nested groups as you scroll.
+Each group has its own pages. Use its page buttons to see more rows, or
+the arrow beside a group to open it on its own. Expansion stays on across
+pages. **Collapse all** cancels pending group reads. Reopening the table,
+refreshing it or changing the query resets expansion.
+
 The OpenBQ API's largest datasets open as LIVE · paged tables: FINRA bonds and
 bond prices, the FFIEC institution tables, the large EIA series, CFTC swap and
 FX forward trades and the rest of the API's tables over about 10 MB. Each page
@@ -318,6 +324,16 @@ or partial data retains its coverage warnings through links and charts.
 A report model with categories only in Columns displays aggregate cells in its pinned grand total. These footer cells are excluded from default linked-table and chart input and from Select all. A linked widget therefore receives no rows from a column-only report, even when its footer shows values. Add a Row category to publish report groups. Legacy split-only pivots differ: their logical Total row remains eligible for linked widgets and selection.
 
 Report column Hide and reorder change presentation and linked output while formulas continue to use the full private source inputs. Inspect model remains available when an imported report is malformed or a linked field disappears. Advanced repair retains your draft when a save fails or you close inspection. Saving requires current source schema and a valid model; invalid intent never executes.
+
+## Pivot presentation
+
+Open **Pivot → Presentation** and choose **Plain Pivot** or **Statement** under **Preset**. For example, in a sales Pivot grouped by region, choose **Statement** to indent detail rows and emphasize totals. Your grouping, formulas, filters and selection stay in place. Adjust individual options to customize this card. Select a preset again to reset its appearance.
+
+- Use **Expand all** or **Collapse all** to change the groups together. Turn off **Collapsible sections** to see all rows while keeping your saved folds. Group controls require a row group.
+- **Keep totals visible when collapsed** shows existing totals belonging to a folded group. It adds no calculations. **Bold totals** and **Indent details** work independently.
+- **Horizontal lines** offers **None**, **Sections and totals** and **Every row**. Header boundaries stay visible.
+
+For financial line items, choose **View → Statement**, then open **Presentation** on the card. This view saves its own settings separately from Pivot. Styling leaves linked data and the Pivot export scope unchanged. Statement CSV, JSON and Excel files include folded lines. **BDOBB Workspace** retains presentation choices. **Strict OpenBB Workspace** omits them.
 
 ## Statement models
 
