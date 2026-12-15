@@ -500,6 +500,7 @@
   .pivot-drawer-strip-arrow { min-height: 44px; }
   .pivot-drawer-strip-arrow { width: 44px; }
   .pivot-drawer :is(.pivot-drawer-head, .pivot-drawer-foot) button { min-height: 44px; }
+  .pivot-footer-strip { padding-top: 5px; }
   .pivot-footer-strip button {
     display: inline-flex;
     align-items: center;
