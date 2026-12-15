@@ -31,7 +31,11 @@ export function StatementRenderer({
   collapsed,
   onToggle,
   presentation,
+  renderDrawer,
+  drawerOpen,
 }: {
+  renderDrawer?: (keys: string[]) => React.ReactNode;
+  drawerOpen?: boolean;
   presentation?: Style;
   statement: StatementRows;
   collapsed: ReadonlySet<string>;
@@ -56,8 +60,13 @@ export function StatementRenderer({
   const wanted = filter.trim().toLowerCase();
   const total = statement.sections.reduce((n, section) => n + section.items.length, 0);
   const matching = wanted === "" ? total : statement.sections.reduce((n, section) => n + section.items.filter((item) => item.label.toLowerCase().includes(wanted)).length, 0);
-  return (
-    <div className="table-scroll">
+  const filtered = shown.sections.flatMap(section => {
+    const items = section.items.filter(item => !(hideRepeats && repeats.has(item.field)) && (!wanted || item.label.toLowerCase().includes(wanted)));
+    return wanted && !items.length ? [] : [{section, items}];
+  });
+  return <>
+    {renderDrawer?.(filtered.map(({section}) => sectionKey(section)))}
+    <div className="table-scroll" hidden={drawerOpen}>
       <div className="statement-tools">
         {measures.length > 1 ? (
           <span role="group" aria-label="Reading" className="statement-readings">
@@ -84,12 +93,9 @@ export function StatementRenderer({
           </tr>
         </thead>
         <tbody>
-          {shown.sections.map((section) => {
+          {filtered.map(({section, items}) => {
             const key = sectionKey(section);
             const open = !config.collapsible || !collapsed.has(key);
-            const items = section.items.filter((item) => !(hideRepeats && repeats.has(item.field)) && (wanted === "" || item.label.toLowerCase().includes(wanted)));
-            // A filter that leaves a section nothing leaves no heading for it either.
-            if (wanted !== "" && items.length === 0) return null;
             return (
               <Fragment key={key}>
                 <PivotRow meta={{ key, parents: [], role: "group" }} styleConfig={presentation} className="statement-section">
@@ -131,5 +137,5 @@ export function StatementRenderer({
         ) : null}
       </table>
     </div>
-  );
+  </>;
 }

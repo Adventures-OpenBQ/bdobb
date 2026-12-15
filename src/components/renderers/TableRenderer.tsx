@@ -51,7 +51,8 @@ import { pivotFoldWarnings } from "../../lib/pivotKeys";
 import { GroupToggle, PivotCell, PivotRow } from "./PivotRows";
 import { projectLegacy } from "../../lib/pivotPresentation/window";
 import type { Role, Style } from "../../lib/pivotPresentation/policy";
-import { EMPTY_PIVOT, setExpanded, isPivoting, toggleExpanded } from "../../lib/pivotConfig";
+import { plainPivot, SavedPresentation } from "./pivot-drawer/PresentationPanel";
+import { activeLists, EMPTY_PIVOT, setExpanded, isPivoting, toggleExpanded } from "../../lib/pivotConfig";
 import {
   KEY_SEP,
   LABEL_FIELD,
@@ -213,6 +214,7 @@ export type ExecutionTableView = {
 };
 
 type TableViewProps = {
+  onPresentation?: (style: Style) => Promise<void>;
   presentation?: Style;
   /**
    * How a date filter's expression (T-1bd, FQ-4 ...) is resolved: the card's
@@ -571,6 +573,7 @@ function TableView({
   rows,
   pivotPreset,
   pivotOpen = false,
+  onPresentation,
   onPivotOpen,
   ...view
 }: TableViewProps & { rows: Row[] }) {
@@ -616,6 +619,12 @@ function TableView({
       {foldWarnings.map((warning) => <p key={warning} role="alert" className="pivot-note">{warning}</p>)}
       {pivotOpen ? (
         <PivotPanel
+          presentation={onPresentation && <details>
+            <summary>Presentation</summary>
+            <SavedPresentation value={view.presentation ?? plainPivot} plain={plainPivot}
+              grouped={pivoting && activeLists(config, known).grouping.length > 0} locked={false}
+              onChange={onPresentation} onFoldAll={closed => folds.current?.(closed)}/>
+          </details>}
           columns={columns}
           order={orderFields(columns, tableState.columnOrder)}
           hidden={hiddenFields(columns, tableState.hidden)}

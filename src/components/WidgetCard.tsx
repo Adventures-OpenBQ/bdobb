@@ -1285,6 +1285,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       dashboardId={dashboard.id} widgetId={card.id} owned={workerTable}
       data={data} spec={tableSpec} definition={statementDefinition} selection={card.tableSelection}
       sourceLoading={status === "loading"} sourceError={status === "error"}
+      presentation={card.pivotPresentation?.statement} readOnly={readOnly}
       collapsed={statementCollapsed} onSnapshot={setStatementSnapshot}
       onToggle={section => {
         void patchPresentation(card.id, { toggleSection: section }).catch(() => setExportNotice("Could not save Statement sections."));
@@ -1729,6 +1730,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             filterRow={filterRowOpen}
             autosizeKey={autosizeKey}
             dateContext={dateContext}
+            presentation={card.pivotPresentation?.pivot}
+            onPresentation={readOnly ? undefined : pivot => patchPresentation(card.id, {pivotPresentation:{pivot}})}
             pivotOpen={pivotPanelOpen}
             onPivotOpen={locked ? undefined : () => setPivotPanelOpen(true)}
           />
@@ -2389,6 +2392,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 {menu}
               </>
             ) : null}
+            {dashboard && !readOnly && isStatement ? <PivotToggle presentation dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {dashboard && !locked && !isTransposed && !isStatement && (workerTable || (!!card.linkedSource && !card.linkedChart && !linkedMetric)) ? <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {backendPivot && !locked ? (
               <button

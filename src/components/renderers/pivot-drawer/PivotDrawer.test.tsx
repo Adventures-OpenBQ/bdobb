@@ -17,10 +17,10 @@ function mount(layout = split as {mode:'split'|'fill';cramped:boolean;orientatio
 describe('drawer shell',()=>{
  it('exposes one selected roving tab and keyboard axis navigation',()=>{
   mount(); const list=screen.getByRole('tablist'); expect(list).toHaveAttribute('aria-orientation','vertical');
-  const tabs=screen.getAllByRole('tab');expect(tabs).toHaveLength(9);for(const tab of tabs)expect(document.getElementById(tab.getAttribute('aria-controls')!)).not.toBeNull();expect(tabs[0]).toHaveAttribute('tabindex','0');
+  const tabs=screen.getAllByRole('tab');expect(tabs).toHaveLength(10);for(const tab of tabs)expect(document.getElementById(tab.getAttribute('aria-controls')!)).not.toBeNull();expect(tabs[0]).toHaveAttribute('tabindex','0');
   fireEvent.keyDown(tabs[0],{key:'ArrowDown'});expect(tabs[1]).toHaveFocus();expect(tabs[1]).toHaveAttribute('aria-selected','true');
-  fireEvent.keyDown(tabs[1],{key:'End'});expect(tabs[8]).toHaveFocus();
-  fireEvent.keyDown(tabs[8],{key:'Home'});expect(tabs[0]).toHaveFocus();expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby',tabs[0].id);
+  fireEvent.keyDown(tabs[1],{key:'End'});expect(tabs[9]).toHaveFocus();
+  fireEvent.keyDown(tabs[9],{key:'Home'});expect(tabs[0]).toHaveFocus();expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby',tabs[0].id);
  });
  it('focuses the selected tab when opened from the toolbar',()=>{mount();expect(screen.getByRole('tab',{name:'arrange'})).toHaveFocus();});
  it('retains editor drafts across section switches and close/reopen',()=>{
@@ -75,7 +75,7 @@ it('keeps Formula actions in its own footer with retained drafts and caret focus
 it('pins Arrange first and shares one Saved tab between saved definitions and the Statement template',()=>{
  const shared:SectionSpec[]=DRAWER_SECTIONS.map(id=>({id,label:id==='inspect'?'Saved':id,hint:`${id} hint`,render:()=><input aria-label={`${id} draft`} defaultValue="initial"/>,...(id==='inspect'?{subLabel:'Model'}:id==='statement'?{tabOf:'inspect' as const,subLabel:'Statement template'}:{})}));
  render(<PivotDrawer dashboardId="shell-test" widgetId="card" sections={shared} layout={split}/>);act(()=>dispatchDrawer('shell-test','card',{kind:'toggle'}));
- const tabs=screen.getAllByRole('tab');expect(tabs.map(t=>t.getAttribute('aria-label'))).toEqual(['arrange','categories','measures','pages','formulas','checklists','resultFilters','Saved']);
+ const tabs=screen.getAllByRole('tab');expect(tabs.map(t=>t.getAttribute('aria-label'))).toEqual(['arrange','presentation','categories','measures','pages','formulas','checklists','resultFilters','Saved']);
  expect(tabs[0]).toHaveAttribute('aria-selected','true');
  fireEvent.click(screen.getByRole('tab',{name:'Saved'}));expect(getDrawerState('shell-test','card').active).toBe('inspect');
  const views=screen.getByRole('group',{name:'Saved views'});fireEvent.click(within(views).getByRole('button',{name:'Statement template'}));
@@ -98,4 +98,14 @@ it('focuses the final tab after first-open geometry replaces provisional orienta
  act(()=>dispatchDrawer('shell-test','card',{kind:'toggle'}));
  view.rerender(<PivotDrawer dashboardId="shell-test" widgetId="card" sections={sections} layout={measured}/>);
  expect(screen.getByRole('tab',{name:'arrange'})).toHaveFocus();
+});
+
+it('opens Presentation alone and returns focus to the same trigger on Escape',()=>{
+ render(<><button className="pivot-toggle" data-dashboard="shell-test" data-widget="card">Presentation</button>
+   <PivotDrawer dashboardId="shell-test" widgetId="card" sections={sections.filter(s=>s.id==='presentation')} layout={split}/></>);
+ act(()=>dispatchDrawer('shell-test','card',{kind:'toggle'}));
+ expect(screen.getByRole('tab')).toHaveFocus();
+ expect(screen.queryByText('Back to Arrange')).toBeNull();
+ fireEvent.keyDown(screen.getByLabelText('presentation draft'),{key:'Escape'});
+ expect(screen.getByRole('button',{name:'Presentation'})).toHaveFocus();
 });
