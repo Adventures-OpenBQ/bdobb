@@ -212,6 +212,7 @@ type TableViewProps = {
   dateContext?: ResolveContext;
   execution?: ExecutionTableView;
   executionHidden?: boolean;
+  renderFooter?: (selection: React.ReactNode, navigation: React.ReactNode) => React.ReactNode;
   executionIdentity?: {dashboardId:string;widgetId:string};
   onExecutionOutside?: () => void;
   spec?: TableSpec;
@@ -750,7 +751,7 @@ function VirtualTable({
   rowIdColumn,
   pivot,
   dateContext,
-  execution, executionHidden, executionIdentity, onExecutionOutside,
+  execution, executionHidden, renderFooter, executionIdentity, onExecutionOutside,
 }: Omit<TableViewProps, "state" | "onStateChange" | "pivotPreset" | "pivotOpen" | "onPivotOpen"> &
   TableStateProps & { rows: Row[]; pivot?: PivotView }) {
   const pivotResult = pivot?.result;
@@ -1132,9 +1133,11 @@ function VirtualTable({
   const [totalWidths, setTotalWidths] = useState<Record<string, number>>(() => Object.create(null));
   const [totalGutterWidth,setTotalGutterWidth]=useState(SELECTION_GUTTER_WIDTH);
   const workerBacked = execution !== undefined;
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [offscreenColumns, setOffscreenColumns] = useState(0);
   const measureOverflow = useCallback(() => {
     const scroll = scrollRef.current;
+    setCanScrollLeft(!!scroll && workerBacked && scroll.clientWidth > 0 && scroll.scrollLeft > 1);
     if (!scroll || !workerBacked || scroll.clientWidth <= 0 || scroll.scrollWidth - scroll.clientWidth - scroll.scrollLeft <= 1) {
       setOffscreenColumns(0);
       return;
@@ -1335,10 +1338,6 @@ function VirtualTable({
 
   const tableContent = (
     <div className="table-scroll" ref={scrollRef} data-overflow-right={offscreenColumns > 0 ? "" : undefined} onScroll={execution ? e => { if(totalScrollRef.current) totalScrollRef.current.scrollLeft=e.currentTarget.scrollLeft; measureOverflow(); } : undefined}>
-      {execution?.selection ? <div className="table-selection-controls" role="status">
-        <span>{execution.selection.selectedCount} selected</span>{' '}
-        <button type="button" disabled={execution.selectionPending || execution.selection.selection.kind === 'none'} onClick={() => execution.onSelection?.({ kind: 'clear' })}>Clear selection</button>
-      </div> : null}
       {/* A split hides the filter row, but its filters still apply: say so, and offer Clear. */}
       {hasSplit && pivot && columnFilters.length ? <div className="filter-actions" role="status">
         <span className="filter-count">Filtered: {pivot.filteredCount} of {pivot.sourceCount} source rows</span>{' '}
@@ -1717,11 +1716,66 @@ function VirtualTable({
       ) : null}
     </div>
   );
-  return execution ? (
-    // Passive dismissal observes clicks on the table surface; buttons retain their own semantics.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+  const selectionControls = execution?.selection ? (
+      <div className="table-selection-controls" role="status">
+        <span>{execution.selection.selectedCount} selected</span>{' '}
+        <button type="button" className="card-action" aria-label="Clear selection" title="Clear selection"
+          disabled={execution.selectionPending || execution.selection.selection.kind === 'none'}
+          onClick={() => execution.onSelection?.({ kind: 'clear' })}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            aria-hidden="true" focusable="false" style={{ display: "block" }}>
+            <path d="M14 21h1"/><path d="M14 3h1"/><path d="M19 3a2 2 0 0 1 2 2"/>
+            <path d="M21 14v1"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M21 9v1"/>
+            <path d="M3 14v1"/><path d="M3 9v1"/><path d="M5 21a2 2 0 0 1-2-2"/>
+            <path d="M5 3a2 2 0 0 0-2 2"/><path d="m9 15 6-6"/><path d="M9 21h1"/>
+            <path d="M9 3h1"/><path d="m9 9 6 6"/>
+          </svg>
+        </button>
+      </div>
+  ) : null;
+
+  function moveColumnView(direction: 'first' | 'previous' | 'next' | 'last') {
+    const scroll = scrollRef.current;
+    if (!scroll) return;
+    const forward = direction === 'next';
+    let left = direction === 'first' || direction === 'previous' ? 0 : scroll.scrollWidth;
+    if (direction === 'previous' || forward) {
+      // Use measured widths so resized columns and the pinned gutter don't skew each step.
+      let boundary = 0;
+      const cells = theadRef.current?.querySelectorAll<HTMLElement>('th[data-field]:not(.pin-left):not(.pin-right)');
+      for (const cell of cells ?? []) {
+        boundary += cell.getBoundingClientRect().width;
+        if (forward && boundary > scroll.scrollLeft + 1) { left = boundary; break; }
+        if (!forward && boundary < scroll.scrollLeft - 1) left = boundary;
+      }
+    }
+    scroll.scrollTo({left, behavior: 'smooth'});
+  }
+
+  const more = offscreenColumns > 0;
+  const indicator = (
+    <button type="button" className="table-overflow-chip" disabled={!more}
+      title={more ? 'Scroll one page right' : 'Last column visible'}
+      onClick={() => scrollRef.current?.scrollBy({ left: scrollRef.current.clientWidth, behavior: 'smooth' })}>
+      {more ? '+' : ''}{offscreenColumns}<span className="footer-detail"> {offscreenColumns === 1 ? "column" : "columns"}</span>
+    </button>
+  );
+  const navigation = (more || canScrollLeft) && (
+    <div role="group" aria-label="Column navigation" className="table-column-nav">
+      <button type="button" title="First column" aria-label="First column" disabled={!canScrollLeft} onClick={() => moveColumnView('first')}>«</button>
+      <button type="button" title="Previous column" aria-label="Previous column" disabled={!canScrollLeft} onClick={() => moveColumnView('previous')}>‹</button>
+      {indicator}
+      <button type="button" title="Next column" aria-label="Next column" disabled={!more} onClick={() => moveColumnView('next')}>›</button>
+      <button type="button" title="Last column" aria-label="Last column" disabled={!more} onClick={() => moveColumnView('last')}>»</button>
+    </div>
+  );
+  return execution ? (<>
+    {/* Passive dismissal observes clicks on the table surface; buttons retain their own semantics. */}
+    {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
     <div className="table-execution-layout" hidden={executionHidden} tabIndex={-1} data-dashboard={executionIdentity?.dashboardId} data-pivot-table={executionIdentity?.widgetId} onClick={event=>{const target=event.target as HTMLElement;if(!target.closest('button,input,select,textarea,a,[role="menu"],[role="dialog"],th,.table-filter-row,.table-selection-controls'))onExecutionOutside?.();}}>{tableContent}
-    {offscreenColumns > 0 ? <><div className="table-overflow-cue" aria-hidden="true" /><button type="button" className="table-overflow-chip" onClick={() => scrollRef.current?.scrollBy({ left: scrollRef.current.clientWidth, behavior: 'smooth' })}>+{offscreenColumns} {offscreenColumns === 1 ? "column" : "columns"} →</button></> : null}
+    {!renderFooter && <>{selectionControls}{more && indicator}</>}
+    {offscreenColumns > 0 && <div className="table-overflow-cue" aria-hidden="true" />}
     {execution.showTotals !== false ? <div className="table-total-footer">
       <div className="table-total-context" title={execution.totalLabel}>{execution.totalLabel && execution.totalLabel.length > 160 ? `${execution.totalLabel.slice(0,160)}…` : execution.totalLabel ?? 'Grand total · Surviving groups'}</div>
       <div className="table-total-scroll" ref={totalScrollRef}><table className="widget-table" style={{ width: leafHeaders.reduce((n,{column})=>n+(totalWidths[column.id]??column.getSize()),execution.selection?(totalGutterWidth):0) }}>
@@ -1731,7 +1785,8 @@ function VirtualTable({
       </table></div>
     </div> : null}
     </div>
-  ) : tableContent;
+    {renderFooter?.(selectionControls, navigation)}
+  </>) : tableContent;
 }
 
 function SelectionCheckbox({ label, checked, indeterminate, disabled, onChange }: { label: string; checked: boolean; indeterminate: boolean; disabled?: boolean; onChange: (event: React.ChangeEvent<HTMLInputElement>) => void }) {
