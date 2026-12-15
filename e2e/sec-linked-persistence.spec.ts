@@ -47,7 +47,26 @@ async function choose(page: Page) {
   await popup.getByRole('button', { name: 'Apply' }).click();
   await expect(button).toHaveText(/CIK:0001652044/);
 }
+async function expectSelectedRevenue(page: Page) {
+  const chart = page
+    .locator('.widget-card')
+    .filter({ has: page.locator('header').getByText('Selected line — FY2024', { exact: true }) });
+  await expect
+    .poll(() =>
+      chart
+        .locator('.js-plotly-plot')
+        .evaluateAll((elements) =>
+          elements.flatMap(
+            (el) => (el as unknown as { data?: { y: number[] }[] }).data?.flatMap((t) => t.y) ?? [],
+          ),
+        ),
+    )
+    .toEqual([350018000000]);
+}
 async function reopen(page: Page) {
+  // The filter can be saved before the linked workers finish starting.
+  // Reloading then can interrupt a worker script load in WebKit.
+  await expectSelectedRevenue(page);
   // Capture actual filesystem-adapter output, never dashboardStore state.
   const files = await page.evaluate(() =>
     Object.fromEntries(window.__bdobb!.list!().map((p) => [p, window.__bdobb!.read!(p)!])),
@@ -105,20 +124,7 @@ test('authoring_selection_survives_reload and an offscreen selected row reaches 
     .filter({ has: page.locator('header').getByText('Verified SEC statement', { exact: true }) });
   // Revenue is selected by durable identity while its collapsed section has no mounted row.
   await expect(statement.getByText('Revenue (USD)', { exact: true })).toHaveCount(0);
-  const chart = page
-    .locator('.widget-card')
-    .filter({ has: page.locator('header').getByText('Selected line — FY2024', { exact: true }) });
-  await expect
-    .poll(() =>
-      chart
-        .locator('.js-plotly-plot')
-        .evaluateAll((elements) =>
-          elements.flatMap(
-            (el) => (el as unknown as { data?: { y: number[] }[] }).data?.flatMap((t) => t.y) ?? [],
-          ),
-        ),
-    )
-    .toEqual([350018000000]);
+  await expectSelectedRevenue(page);
   expect(
     JSON.parse((await read(page, 'dashboards/d1.json'))!).tabs[0].cards[1].tableSelection,
   ).toEqual(built.dashboard.tabs[0].cards[1].tableSelection);
