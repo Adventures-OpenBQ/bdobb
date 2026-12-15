@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "d19b0359ca761f7a3e288c0501725d98e60975df",
-  "sourceId": "3fe9fe2a95eebcd007f5348a0546b46edc042ea83eba250d2a096f7b9d15490d",
+  "baseCommit": "6fb9c6b29de8d1020e55662d64b25437c137de69",
+  "sourceId": "d04876a32d2f1f841b15518eb8ae4673daa7264b3373980518843830bab7992b",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15176,7 +15176,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "5a72163026a5b0a7ef66f1715ab34864621bea188a216cc72b29d4f90dd6ab84"
+      "sha256": "9413db66aadd6e67f851f9989ffb6422cd43f7372709dd4fe8a77521daa569e6"
     },
     {
       "path": "source_bundle.py",
@@ -19424,15 +19424,15 @@
       "path": "src/lib/format.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 14425,
-      "sha256": "8b34a74a3df498e64211abfdd3c00ae87cd0c728bc764ed016281393c96d547e"
+      "size": 14761,
+      "sha256": "248f77a3b725d9d3cc2be4b17f6ee806e0a5b53ac98dc39997d7aa4d9681ae12"
     },
     {
       "path": "src/lib/format.ts",
       "type": "file",
       "mode": 420,
-      "size": 9441,
-      "sha256": "bc00f29c4ed027076820d6aa7ad3de1367a55df4e73b20ad9702a35fcbbf8a25"
+      "size": 9470,
+      "sha256": "8d4ed1da7758719b346e41eda34a9ed45dfb892b334c23f645c68dce70ae49c9"
     },
     {
       "path": "src/lib/highcharts.test.ts",
