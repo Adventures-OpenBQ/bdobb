@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "c2764642994e37f93cceea3f6a0417b6f4a95ab0",
-  "sourceId": "785cd7dd3fc79fe1a99269583ca729c425551f30250ee92758430d4314506259",
+  "baseCommit": "793d24478a7c1f8e3e571fb60e41bc0b86be801f",
+  "sourceId": "1da7402f7c5eb70d4b76c8f9d987a1e2a2411808d5f7db7146de2afe1ae9065e",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15155,7 +15155,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "4bca7a3a1a310a3dfdff03a1c3d152973648b41ebf5972e64c2af0e912a11fa1"
+      "sha256": "c7b8c08ad088dab0fb7d68f0da3b1117224b0ab0406485dc824e0bc80bf8caca"
     },
     {
       "path": "source_bundle.py",
@@ -16827,8 +16827,8 @@
       "path": "src/components/renderers/TableRenderer.frame.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 5720,
-      "sha256": "0a43da789605c07f5b8494f923d3384b5de59989744667f790c07edd7ee0c6db"
+      "size": 6702,
+      "sha256": "da592e67f281384cc7616c93511a989ccee0c5fe1a3112e38cc302b143a07159"
     },
     {
       "path": "src/components/renderers/TableRenderer.selection.test.tsx",
@@ -16848,8 +16848,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 83731,
-      "sha256": "2514e2010dfdbc0fd78cb7962e117b81c78cf7408e1ae01b2ccde8b736871892"
+      "size": 83978,
+      "sha256": "fb75a8a217b262104d82e7fcabcf871882e793601e37fe35058c599daee21ce9"
     },
     {
       "path": "src/components/renderers/YouTubeRenderer.test.tsx",
@@ -19494,8 +19494,8 @@
       "path": "src/lib/linkedSql/executor.ts",
       "type": "file",
       "mode": 420,
-      "size": 4492,
-      "sha256": "6b04d8fddb6efbfc498cec6cc945449eb76208c3a6f9f197800b19126bc3549f"
+      "size": 4837,
+      "sha256": "0c772f7aa0e88ca03f53c2a2f55b9ebda952610c7e4b647f63ec488d669c2446"
     },
     {
       "path": "src/lib/linkedSql/fields.ts",
@@ -19578,8 +19578,8 @@
       "path": "src/lib/linkedSql/sql.worker.ts",
       "type": "file",
       "mode": 420,
-      "size": 6542,
-      "sha256": "6ddbc27b81b534f2e14cc5a16d0fbcfffbbf1b98fd1a4853b85a1b4a4ab451f1"
+      "size": 6787,
+      "sha256": "c3ae71960a7e88c4458b2b0210b96e6b8f53b75dee505cb856c20995cd531e89"
     },
     {
       "path": "src/lib/linkedSql/transfer.test.ts",
@@ -23141,8 +23141,8 @@
       "path": "web/browser-smoke.mjs",
       "type": "file",
       "mode": 420,
-      "size": 8330,
-      "sha256": "479d72098c0d3205a8201c8fb461bdcd5e1ccffc419a4aaaf2b26d1e49fdc564"
+      "size": 11079,
+      "sha256": "177a30cc3f9c6c55b57601b15d511fa9d7a8c60a96890f9d0b4d06a463efc4d2"
     },
     {
       "path": "web/config.mjs",
