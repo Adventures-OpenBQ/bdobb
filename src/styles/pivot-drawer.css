@@ -370,7 +370,7 @@
   height: 18px;
   padding: 0;
   background: transparent;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 3px;
   font-size: 16px;
   line-height: 1;
@@ -509,6 +509,7 @@
     min-width: 44px;
   }
   .pivot-footer-strip .card-action svg { width: 24px; height: 24px; }
+  .table-column-nav { gap: 5px; }
   .table-column-nav button:not(.table-overflow-chip) { font-size: 26px; }
   .pivot-footer-strip .table-overflow-chip { gap: 0.25em; font-size: var(--font-size-base); }
   .pivot-drawer .configuration-name :is(input, button) { min-height: 44px; }
