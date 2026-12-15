@@ -8,7 +8,7 @@ import type { Dashboard } from './types';
 import type { LinkedChartSettings } from './widgetData/types';
 it('v4 portable exports retain analytical definitions, links and fiscal/dock/calendar choices with fresh card identities', () => {
   const analytical = migratePivot({ enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'sum' } });
-  const producer = card({ id: 'private-source', widgetId: 'prices', tableDefinition: { table: {}, search: '', analytical }, tableSelection: { kind: 'allMatching', excludedIds: [] }, fiscalYearEnd: 9, hideTitleParams: true, paramsOpen: true, calendar: { mode: 'paged', cursor: '2026-10-06' } });
+  const producer = card({ id: 'private-source', widgetId: 'prices', tableDefinition: { table: {}, search: '', analytical }, tableSelection: { kind: 'allMatching', excludedIds: [] }, fiscalYearEnd: 9, hideTitleParams: true, compactRows: true, paramsOpen: true, calendar: { mode: 'paged', cursor: '2026-10-06' } });
   const linked = card({ id: 'private-child', widgetId: 'linked_table', linkedSource: { kind: 'widget', sourceWidgetId: producer.id } });
   const dashboard: Dashboard = { id: 'private-dashboard', name: 'Portable', tabs: [{ id: 't', name: 'Main', cards: [producer, linked] }] };
   const result = exportCompatibleApp(dashboard);
@@ -20,8 +20,12 @@ it('v4 portable exports retain analytical definitions, links and fiscal/dock/cal
   const reopened = importApps(JSON.parse(`[${text}]`), []).dashboards[0];
   const [source, child] = reopened.tabs[0].cards;
   expect(source.id).not.toBe(producer.id);
-  expect(source).toMatchObject({ tableDefinition: producer.tableDefinition, tableSelection: producer.tableSelection, fiscalYearEnd: 9, hideTitleParams: true, paramsOpen: true, calendar: producer.calendar });
+  expect(source).toMatchObject({ tableDefinition: producer.tableDefinition, tableSelection: producer.tableSelection, fiscalYearEnd: 9, hideTitleParams: true, compactRows: true, paramsOpen: true, calendar: producer.calendar });
   expect(child.linkedSource?.sourceWidgetId).toBe(source.id);
+  expect(child.compactRows).toBeUndefined();
+  const invalid = JSON.parse(text);
+  invalid.extensions.bdobb.cards[0].extras.compactRows = 'yes';
+  expect(() => importApps([invalid], [])).toThrow(/compactRows/);
 });
 it('the v4 import boundary refuses unknown profiles before producing a write plan', () => {
   expect(() => importApps([{ name: 'Bad', tabs: { t: { name: 'Main', layout: [] } }, extensions: { bdobb: { schemaVersion: 1, profile: 'v999' } } }], [])).toThrow(/UNSUPPORTED_EXTENSION/);
