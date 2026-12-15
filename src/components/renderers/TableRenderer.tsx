@@ -214,8 +214,9 @@ export type ExecutionTableView = {
 };
 
 type TableViewProps = {
+  onToggleFold?: (pivot: PivotConfig, path: string) => void;
   onSaveFolds?: (pivot: PivotConfig, paths: string[], closed: boolean) => Promise<void>;
-  onPresentation?: (style: Style) => Promise<void>;
+  onPresentation?: (style?: Style) => Promise<void>;
   presentation?: Style;
   /**
    * How a date filter's expression (T-1bd, FQ-4 ...) is resolved: the card's
@@ -615,6 +616,7 @@ function TableView({
   // Exactly today's DOM when there is nothing to show above the table.
   if (!pivotOpen && !pivoting) return table;
   const foldWarnings = pivotFoldWarnings(config);
+  const { grouping, split } = activeLists(config, known);
   return (
     <div className="table-with-pivot">
       {foldWarnings.map((warning) => <p key={warning} role="alert" className="pivot-note">{warning}</p>)}
@@ -623,7 +625,9 @@ function TableView({
           presentation={onPresentation && <details>
             <summary>Presentation</summary>
             <SavedPresentation value={view.presentation ?? plainPivot} plain={plainPivot}
-              grouped={pivoting && activeLists(config, known).grouping.length > 0} locked={false}
+              onReset={view.presentation && (() => onPresentation())}
+              grouped={pivoting && grouping.length > 0} locked={false}
+              expandable={pivoting && grouping.length > (split.length ? 1 : 0)}
               onChange={onPresentation} onFoldAll={closed => folds.current?.(closed)}/>
           </details>}
           columns={columns}
@@ -700,7 +704,10 @@ function PivotedTable({
     };
     return () => { folds.current = null; };
   }, [folds, full, config, patch, view.onSaveFolds]);
-  const onToggle = useCallback((path: string) => patch(toggleExpanded(config, path)), [config, patch]);
+  const onToggle = useCallback((path: string) => {
+    if (view.onToggleFold) view.onToggleFold(config, path);
+    else patch(toggleExpanded(config, path));
+  }, [config, patch, view.onToggleFold]);
 
   // null cannot happen — TableView only mounts this while isPivoting — but the
   // type says it can, and the ordinary table is the honest answer if it did.

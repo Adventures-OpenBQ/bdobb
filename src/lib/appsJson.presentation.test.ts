@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from "vitest";
 import type { Dashboard } from "./types";
+import { makeDefaultDocks } from "./dashboardsFile";
 import { card } from "../test/fixtures";
 import devApps from "../test/fixtures/dev-v5.7/parameters-and-pivot.apps.json";
 import { exportApp, exportCompatibleApp, importApps } from "./appsJson";
@@ -69,4 +70,14 @@ it("rejects malformed, duplicate and dangling settings", () => {
 it("keeps legacy pivotView statements free of new overrides", () => {
   const tab = importApps(devApps, []).dashboards[0].tabs.find(t => t.name === "Statements")!;
   expect(tab.cards.map(c => [c.view, c.pivotPresentation])).toEqual(Array(3).fill(["statement", undefined]));
+});
+
+it("attaches presentation to the right dashboard after a docks app", () => {
+  const docks = makeDefaultDocks();
+  docks.tabs[0].cards.push(card({id:"quote", widgetId:"quote"}));
+  const dashboard = fixture(false);
+  dashboard.tabs[0].cards[0].pivotPresentation = {pivot:statementStyle};
+  const result = importApps([compatible(docks), compatible(dashboard)], []);
+  expect(result.docks?.tabs[0].cards[0]).not.toHaveProperty("pivotPresentation");
+  expect(result.dashboards[0].tabs[0].cards[0].pivotPresentation).toEqual({pivot:statementStyle});
 });

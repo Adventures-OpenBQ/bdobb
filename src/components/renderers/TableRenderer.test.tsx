@@ -2617,6 +2617,22 @@ describe("the pivot panel and strip in TableView", () => {
   ];
   const lists = () => ["Row Groups", "Column Groups", "Data Columns"].map((name) => screen.queryByRole("list", { name }));
 
+  it("disables bulk actions for single-level split groups with no children", async () => {
+    const pivot = { enabled:true, grouping:["sector"], split:["symbol"] };
+    render(<TableRenderer data={data} pivotOpen state={{ pivot }} onStateChange={() => {}} onPresentation={async () => {}}/>);
+    await userEvent.click(screen.getByText("Presentation"));
+    for (const name of ["Collapse all", "Expand all"]) expect(screen.getByRole("button", {name})).toBeDisabled();
+  });
+
+  it("sends individual legacy folds to the durable handler", async () => {
+    const pivot = { enabled:true, grouping:["sector"], split:[] };
+    const toggle = vi.fn(), patch = vi.fn();
+    render(<TableRenderer data={data} state={{pivot}} onStateChange={patch} onToggleFold={toggle}/>);
+    await userEvent.click(screen.getByRole("button",{name:/Collapse Tech/}));
+    expect(toggle).toHaveBeenCalledWith(pivot, pivotValueKey("Tech"));
+    expect(patch).not.toHaveBeenCalled();
+  });
+
   it("locks legacy bulk folds until the dashboard write settles and shows rejection", async () => {
     const user = userEvent.setup();
     let reject!: () => void;

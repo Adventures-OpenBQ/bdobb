@@ -5,7 +5,7 @@ import type { DashboardCard } from "../types";
 import { parseStyle, statementStyle, type Context, type Style } from "./policy";
 
 export type Presentation = Partial<Record<Context, Style>>;
-type Patch = Partial<Pick<DashboardCard, "view" | "statement" | "pivotPresentation">>;
+type Patch = { resetPivot?: true } & Partial<Pick<DashboardCard, "view" | "statement" | "pivotPresentation">>;
 
 export const legacyStatementStyle: Style = Object.freeze({ ...statementStyle, lines: "all", keepTotals: false });
 
@@ -33,6 +33,7 @@ export function editCard(card: DashboardCard, patch: Patch): DashboardCard {
   }
 
   const styles = { ...card.pivotPresentation };
+  if (patch.resetPivot) delete styles.pivot;
   if ("pivotPresentation" in patch) {
     const overrides = patch.pivotPresentation;
     if (!overrides || typeof overrides !== "object" || Array.isArray(overrides)) throw new TypeError("Invalid presentation");
@@ -48,5 +49,6 @@ export function editCard(card: DashboardCard, patch: Patch): DashboardCard {
     else if (!hasStatement(card) && next.view === "statement") styles.statement = statementStyle;
   }
   if (styles.statement || styles.pivot) next.pivotPresentation = styles;
+  else delete next.pivotPresentation;
   return next;
 }

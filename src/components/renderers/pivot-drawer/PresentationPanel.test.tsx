@@ -45,3 +45,14 @@ it('retains the saved custom style during and after a rejected preset edit', asy
   expect(preset).toBeEnabled();
   expect(preset).toHaveValue('custom');
 });
+
+it('keeps explicit Every row with plain-equivalent switches custom until reset', async () => {
+  const onChange = vi.fn(), onReset = vi.fn();
+  render(<SavedPresentation value={{...plainPivot}} plain={plainPivot} grouped locked={false}
+    onChange={onChange} onReset={onReset} onFoldAll={vi.fn()}/>);
+  const preset = screen.getByLabelText('Preset');
+  expect(preset).toHaveValue('custom');
+  await userEvent.selectOptions(preset, 'plain');
+  expect(onReset).toHaveBeenCalledOnce();
+  expect(onChange).not.toHaveBeenCalled();
+});

@@ -135,6 +135,37 @@ for (const theme of ['dark', 'light']) test.describe(theme, () => {
   });
 });
 
+async function checkPlainReset(card: Locator) {
+  const styles = () => card.locator('tbody tr').first().locator('td, th').evaluateAll(cells =>
+    cells.map(cell => {
+      const { textAlign, paddingLeft, borderTop, borderBottom, fontWeight } = getComputedStyle(cell);
+      return [textAlign, paddingLeft, borderTop, borderBottom, fontWeight];
+    }));
+  const original = await styles();
+  expect(original.length).toBeGreaterThan(1);
+  await openPanel(card, true);
+  const preset = card.getByRole('combobox', { name:'Preset' });
+  await preset.selectOption('statement');
+  await expect(card.getByLabel('Horizontal lines')).toHaveValue('sections');
+  await preset.selectOption('plain');
+  await expect(preset).toHaveValue('plain');
+  await button(card, 'Done').click();
+  await expect.poll(styles).toEqual(original);
+}
+
+test('Plain Pivot restores ordinary grouped cell styles', async ({ page }) => {
+  const file = '22222222-2222-4222-8222-222222222222.csv';
+  await seedCards(page, [{
+    id:'sales', widgetId:'local_table', backendId:'builtin', params:{file,label:'Sales'},
+    layout:{x:0,y:0,w:40,h:14}, tableDefinition:{table:{pivot:{
+      enabled:true, grouping:['region'], split:[], aggregationFns:{revenue:'sum'}
+    }}, search:''}
+  }], { ['files/' + file]: 'region,revenue\nEast,13\nWest,37\n' });
+  const card = page.getByRole('article');
+  await expect(button(card, 'Expand East')).toBeVisible();
+  await checkPlainReset(card);
+});
+
 test('template and Statement preserve company columns, errors and separate settings', async ({ page }) => {
   const { statement, ids } = fixture();
   statement.layout = 'lines-by-company';
@@ -169,6 +200,7 @@ test('template and Statement preserve company columns, errors and separate setti
   await expect(row(pivot).getByRole('cell').nth(2)).toHaveText('40');
   await expect(row(pivot).getByRole('cell').nth(3)).toHaveAccessibleName(error);
   await capture(page, 'company-pivot');
+  await checkPlainReset(pivot);
   for (const index of [1, 2]) {
     const card = articles.nth(index);
     await button(card, 'Expand Profit').click();

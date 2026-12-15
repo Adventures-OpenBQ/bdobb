@@ -1,6 +1,6 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
-import { setExpanded } from "../lib/pivotConfig";
+import { setExpanded, toggleExpanded } from "../lib/pivotConfig";
 import { changeFolds } from "../lib/pivotPresentation/policy";
 import type { PivotConfig } from "../lib/types";
 import { editCard } from "../lib/pivotPresentation/card";
@@ -341,6 +341,7 @@ type DashboardState = {
   bindQueryCard: (cardId: string, binding: import("../lib/temporal/bindings").QueryBinding, tableDefinition?: TableDefinition) => Promise<void>;
   patchPresentation: (cardId: string, patch: Parameters<typeof editCard>[1] | { toggleSection: string }
     | { foldSections: string[]; closed: boolean }
+    | { togglePivot: string; pivot: PivotConfig }
     | { foldPivot: string[]; pivot: PivotConfig; closed: boolean }) => Promise<void>;
   patchCardField: <K extends CardField>(
     cardId: string,
@@ -1715,9 +1716,12 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       const captured = structuredClone(patch);
       const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => {
         // Resolve relative edits only after preceding saves have published.
-        if ("foldPivot" in captured) {
+        if ("foldPivot" in captured || "togglePivot" in captured) {
           const current = c.table?.pivot ?? captured.pivot;
-          const table = { ...c.table, ...setExpanded(current, captured.foldPivot, captured.closed) };
+          const change = "togglePivot" in captured
+            ? toggleExpanded(current, captured.togglePivot)
+            : setExpanded(current, captured.foldPivot, captured.closed);
+          const table = { ...c.table, ...change };
           return { ...c, table, ...(c.tableDefinition && {tableDefinition: {...c.tableDefinition, table}}) };
         }
         if (!("toggleSection" in captured || "foldSections" in captured)) return editCard(c, captured);

@@ -110,3 +110,25 @@ it("does not publish a legacy bulk fold when persistence fails", async () => {
   expect(saved?.table?.pivot?.expanded).toEqual({Tech:false});
   expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)).toEqual(saved);
 });
+
+it("rejects an individual Pivot fold without publishing and resolves rapid toggles against the saved card", async () => {
+  const store = useDashboardStore.getState;
+  await store().load();
+  const id = (await store().addCard(widget()))!;
+  const current = () => store().activeDashboard()?.tabs[0].cards.find(c => c.id === id);
+  const prior = current();
+  const pivot = {enabled:true, grouping:["sector"], split:[]};
+  const toggle = (togglePivot: string) => store().patchPresentation(id, {togglePivot, pivot});
+  vi.mocked(saveDashboard).mockRejectedValueOnce(new Error("disk full"));
+  await expect(toggle("Tech")).rejects.toThrow("disk full");
+  expect(current()).toBe(prior);
+  await Promise.all([toggle("Tech"), toggle("Energy"), toggle("Tech")]);
+  expect(current()?.table?.pivot?.expanded).toEqual({Energy:false});
+});
+
+it("clears only the Pivot override on explicit reset", () => {
+  const card = { pivotPresentation: { pivot: statementStyle } } as DashboardCard;
+  expect(editCard(card, {resetPivot:true})).not.toHaveProperty("pivotPresentation");
+  const both = editCard(card, {pivotPresentation:{statement:statementStyle}});
+  expect(editCard(both, {resetPivot:true}).pivotPresentation).toEqual({statement:statementStyle});
+});
