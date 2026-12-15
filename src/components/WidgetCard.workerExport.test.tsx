@@ -5,7 +5,7 @@
 // Export menu as a backend table, and write what the worker presents.
 vi.mock('../lib/linkedSql/executor',async importOriginal=>({
   ...await importOriginal<typeof import('../lib/linkedSql/executor')>(),
-  createLocalExecutor:()=>({run:async({inputs}:import('../lib/linkedSql/executor').SqlJob)=>inputs.get('source')!.presented!}),
+  runLocal:async (acquire:()=>Promise<import('../lib/linkedSql/executor').SqlJob>) => (await acquire()).inputs.get('source')!.presented!,
 }));
 vi.mock('../lib/plotly', () => ({ renderPlot: async () => {}, purgePlot: () => {}, resizePlot: () => {}, REGISTERED_TRACE_TYPES: new Set(['bar', 'scatter']) }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn(), open: vi.fn(), confirm: vi.fn() }));

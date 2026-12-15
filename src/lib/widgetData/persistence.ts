@@ -50,7 +50,8 @@ function persistedExtensions(extensions: unknown): DashboardCard['extensions'] {
 
 /** Persist card intent only. Calculated rows, revisions and worker caches are ephemeral. */
 export function persistedCard(card: DashboardCard): DashboardCard {
-  const { id, widgetId, backendId, params, layout, title, view, minimized, bindings, table, tableDefinition, tableSelection, linkedSource, linkedChart, fiscalYearEnd, hideTitleParams, paramsOpen, calendar, statement } = card;
+  const { id, widgetId, backendId, params, layout, title, view, minimized, bindings, table, tableDefinition, tableSelection, linkedChart, fiscalYearEnd, hideTitleParams, paramsOpen, calendar, statement } = card;
+  const linkedSource = card.linkedSource && { kind: card.linkedSource.kind, sourceWidgetId: card.linkedSource.sourceWidgetId };
   const source=card.managedSource;
   const managedSource=source&&source.version===1&&typeof source.sourceId==='string'&&(source.kind==='upload'||source.kind==='backend')?{sourceId:source.sourceId,kind:source.kind,version:1 as const}:undefined;
   const extensions = persistedExtensions(card.extensions);

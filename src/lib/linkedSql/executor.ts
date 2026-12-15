@@ -37,14 +37,14 @@ function pump() {
   if (!running) queue.values().next().value?.();
 }
 
-function run(job: SqlJob, signal: AbortSignal): Promise<WidgetDataset> {
+export function runLocal(acquire: () => Promise<SqlJob>, signal: AbortSignal): Promise<WidgetDataset> {
   if (!sqlAvailable()) return Promise.reject(Error('SQL_ISOLATION'));
   return new Promise((resolve, reject) => {
     let worker: Worker | undefined;
     let timer: number | undefined;
     let settled = false;
 
-    function finish(code?: string | SqlFieldError, result?: WidgetDataset) {
+    function finish(code?: string | Error, result?: WidgetDataset) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -55,16 +55,23 @@ function run(job: SqlJob, signal: AbortSignal): Promise<WidgetDataset> {
         running = false;
       }
       if (result) resolve(result);
-      else reject(code instanceof SqlFieldError ? code : new Error(code));
+      else reject(code instanceof Error ? code : new Error(code));
       queueMicrotask(pump);
     }
 
     function abort() { finish('SQL_CANCELLED'); }
-    function start() {
+    async function start() {
       queue.delete(start);
       running = true;
       const deadline = performance.now() + 10000;
       timer = window.setTimeout(() => finish('SQL_TIMEOUT'), 10000);
+      // Start the watchdog before pulling the first source batch. Reject
+      // invalid inputs without starting DuckDB or losing source diagnostics.
+      let job: SqlJob;
+      try { job = await acquire(); }
+      catch (error) { return finish(error instanceof Error ? error : 'SQL_INPUT'); }
+      if (settled) return;
+      if (performance.now() > deadline) return finish('SQL_TIMEOUT');
       try {
         // The private browser build serves its own immutable assets behind
         // session auth. No query or rows leave this page before worker lockdown.
@@ -113,5 +120,5 @@ function run(job: SqlJob, signal: AbortSignal): Promise<WidgetDataset> {
 }
 
 export function createLocalExecutor(): SqlExecutor {
-  return { run };
+  return { run: (job, signal) => runLocal(async () => job, signal) };
 }

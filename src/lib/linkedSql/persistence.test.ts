@@ -3,6 +3,9 @@
 
 import { expect, it, beforeEach } from 'vitest';
 import { useDashboardStore as store } from '../../stores/dashboardStore';
+import { createTableExecutionStore } from '../../stores/tableExecutionStore';
+import { createWorkerExecutor } from '../tableExecution/workerClient';
+import { ProviderBoundary } from '../../test/tableProviderBoundary';
 import { __reset } from '../../test/memfs';
 import { BUILTIN_WIDGETS, LOCAL_TABLE_ID, LINKED_METRIC_ID, LINKED_CHART_ID } from '../builtins';
 import { exportApp, exportCompatibleApp, importApps } from '../appsJson';
@@ -244,9 +247,52 @@ it('links metrics only to applied SQL and remaps them through both portable form
     child.linkedSource!.sourceWidgetId = copy.tabs[1].cards[0].id;
     expect(exportCompatibleApp(copy).ok).toBe(false);
   }
+  const foreign = JSON.parse(JSON.stringify(app.value));
+  foreign.extensions.bdobb.cards[1].extras.sourceRef = 'missing';
+  expect(() => importApps([foreign], BUILTIN_WIDGETS)).toThrow();
+  const wire = JSON.parse(JSON.stringify(toWorkspace(saved, 'app')));
+  wire.widgets[1].extensions.bdobbTable.state.sourceRef = 'missing';
+  expect(() => fromWorkspace(wire, 'app', BUILTIN_WIDGETS)).toThrow();
+
   await store.getState().removeCard('valuation');
   const orphaned = (await loadDashboard('d'))!;
   expect(orphaned.tabs[0].cards[0].linkedSource?.sourceWidgetId).toBe('valuation');
+  expect(storedDashboard(orphaned).tabs[0].cards[0].linkedSource).toEqual({ kind: 'widget', sourceWidgetId: 'valuation' });
   expect(exportCompatibleApp(orphaned).ok).toBe(false);
   expect(workspaceApp(orphaned, "strict").ok).toBe(false);
+  expect(() => toWorkspace(orphaned, 'app')).toThrow();
+
+  let quantity = 7;
+  const runtime = createTableExecutionStore({
+    executor: id => createWorkerExecutor(id, () => new ProviderBoundary('table.worker') as unknown as Worker),
+    source: card => ({ acquire: async () => {
+      const dataset = structuredClone(inputs.find(i => i.provenance.sourceWidgetId === card.id)!);
+      if (card.id === 'lots') dataset.rows[0].values.quantity = quantity;
+      return { kind: 'dataset', dataset };
+    } }),
+  });
+  const release = runtime.acquireDashboard(orphaned);
+  try {
+    const firstQuantity = async () => {
+      await runtime.settled('d');
+      expect(runtime.readView('d', metric!).status).toBe('unavailable');
+      const view = runtime.readView('d', 'lots');
+      expect(view.status, view.error).toBe('ready');
+      const result = await runtime.readExecutor('d', 'lots')!.rows(
+        view.active!, { groupPath: [], offset: 0, limit: 1 }, new AbortController().signal);
+      return result.rows[0].values.quantity;
+    };
+    expect(await firstQuantity()).toBe(7);
+    quantity = 11;
+    runtime.refresh('d', 'lots');
+    expect(await firstQuantity()).toBe(11);
+
+    // A missing local edge cannot excuse another unknown reference to the same ID.
+    orphaned.tabs[0].cards.push({ ...sqlCard, id: 'foreign-child', linkedSql: undefined,
+      linkedSource: { kind: 'widget', sourceWidgetId: 'valuation' } });
+    runtime.syncDashboard(orphaned);
+    expect(runtime.readView('d', 'foreign-child')).toMatchObject({
+      status: 'blocked', error: expect.stringContaining('Unknown source valuation'),
+    });
+  } finally { release(); }
 });

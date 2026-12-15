@@ -30,3 +30,26 @@ it('accepts only bounded output field diagnostics and known worker codes', async
   for (const data of [{error:'SQL_FIELD',field:'/private/file'},{error:'SQL_FIELD',field:'a'.repeat(200)},{error:'raw engine error'}])
     await expect(execute(data)).rejects.toMatchObject({message:'SQL_QUERY'});
 });
+
+it('queues acquisition, cancels waiting work without reading and releases the next job on failure', async () => {
+  const { runLocal } = await import('./executor');
+  vi.stubGlobal('Worker',class {
+    onmessage!: (event:{data:unknown})=>void;
+    constructor(){ queueMicrotask(()=>this.onmessage({data:{ready:true}})); }
+    terminate(){}
+  });
+  let rejectFirst!: (error: Error)=>void;
+  const first = runLocal(() => new Promise((_,reject)=>{ rejectFirst=reject; }),new AbortController().signal);
+  await vi.waitFor(()=>expect(rejectFirst).toBeDefined());
+  const waiting = new AbortController();
+  const load = vi.fn(async()=>{ throw new Error('snapshot unavailable'); });
+  const skipped = runLocal(load,waiting.signal);
+  const last = runLocal(load,new AbortController().signal);
+  waiting.abort();
+  await expect(skipped).rejects.toThrow('SQL_CANCELLED');
+  expect(load).not.toHaveBeenCalled();
+  rejectFirst(new Error('SQL_INPUT_BYTES'));
+  await expect(first).rejects.toThrow('SQL_INPUT_BYTES');
+  await expect(last).rejects.toThrow('snapshot unavailable');
+  expect(load).toHaveBeenCalledTimes(1);
+});

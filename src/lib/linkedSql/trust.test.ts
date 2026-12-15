@@ -3,7 +3,7 @@
 
 import { afterEach, expect, it, vi } from 'vitest';
 import { companies, holdings, prices, sqlCard, valuationDefinition } from './fixtures';
-import { sqlSession, tagBackendResult, commitReview, deriveAuthority, grant, onRevoke, requireAccess, revoke, revokeAll } from './trust';
+import { backendScope, tagBackendResult, commitReview, deriveAuthority, grant, onRevoke, requireAccess, revoke, revokeAll } from './trust';
 import type { DashboardCard } from '../types';
 import { LOCAL_TABLE_ID } from '../builtins';
 import { createTableExecutionStore } from '../../stores/tableExecutionStore';
@@ -11,6 +11,8 @@ import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { createWorkerExecutor } from '../tableExecution/workerClient';
 import { createWorkerHandler } from '../tableExecution/table.worker';
 import type { ExecutionRequest } from '../tableExecution/types';
+import { backend, widget } from '../../test/fixtures';
+import { useBackendsStore } from '../../stores/backendsStore';
 import { useWidgetRegistryStore } from '../../stores/widgetRegistryStore';
 
 const inputs = [holdings, prices, companies];
@@ -137,7 +139,7 @@ it('accepts complete backend inputs only within their authorized session', async
     store.ensureTable('d', card.id);
     await store.settled('d');
     expect(review).toThrow();
-    const requestSession = sqlSession();
+    const requestSession = backendScope(card.backendId);
     const snapshot = { rows, completeness: 'complete', receipt: { date: '2026-12-15' } };
     store.setBackendRows('d', card.id, snapshot);
     await store.settled('d');
@@ -155,7 +157,7 @@ it('accepts complete backend inputs only within their authorized session', async
     await store.settled('d');
     expect(review).toThrow();
     const fresh = structuredClone(snapshot);
-    tagBackendResult(fresh, sqlSession());
+    tagBackendResult(fresh, backendScope(card.backendId));
     store.setBackendRows('d', card.id, fresh);
     await store.settled('d');
     expect(review).not.toThrow();
@@ -241,5 +243,79 @@ it('invalidates all dashboards before sign-out notifications and isolates a fail
   } finally {
     for (const stop of stops) stop();
     report.mockRestore();
+  }
+});
+
+
+it.each(['credential', 'url', 'remove'] as const)('expires off-tab SQL, previews and descendants on backend %s changes', async change => {
+  const previous = useBackendsStore.getState(), registry = useWidgetRegistryStore.getState();
+  const provider = backend({ headerName: 'X-Test', headerValue: 'synthetic-A' });
+  const remote = { ...cards[0], backendId: provider.id, widgetId: 'positions', params: {} };
+  const query = { version: 1 as const, sources: [{ alias: 'items', sourceWidgetId: remote.id }], sql: 'SELECT * FROM items' };
+  const target = { ...sqlCard, linkedSql: query };
+  const child = { ...sqlCard, id: 'child', linkedSql: undefined, linkedSource: { kind: 'widget' as const, sourceWidgetId: target.id } };
+  const widgets = [widget({ id: remote.widgetId, backendId: remote.backendId, type: 'table', params: [] })];
+  useBackendsStore.setState({ backends: [provider], refresh: async () => {} });
+  useWidgetRegistryStore.setState({ widgets });
+  const store = createTableExecutionStore({
+    sqlExecutor: { async run() { return structuredClone(holdings); } },
+    executor: id => createWorkerExecutor(id, () => new WorkerBoundary() as unknown as Worker),
+    source: card => card.id === cards[1].id ? { acquire: async () => ({ kind: 'dataset', dataset: structuredClone(prices) }) } : undefined,
+  });
+  const snapshot = () => ({ rows: holdings.rows.map(r => r.values), completeness: 'complete', receipt: { as_of: '2026-12-15' } });
+  const deliver = (request: ReturnType<typeof backendScope>) => {
+    const response = snapshot();
+    tagBackendResult(response, request);
+    store.setBackendRows('d', remote.id, response);
+  };
+  try {
+    store.acquireDashboard({ id: 'd', name: 'QA', tabs: [
+      { id: 't', name: 'Report', cards: [target, child, cards[1]] },
+      { id: 'u', name: 'Off tab', cards: [remote] },
+    ] });
+    const old = backendScope(provider.id);
+    deliver(old);
+    await store.settled('d');
+    const approve = () => store.grantSql('d', target.id, query);
+    approve();
+    store.ensureTable('d', target.id);
+    await store.settled('d');
+    expect(store.readView('d', child.id).status).toBe('ready');
+    const preview = await store.prepareSql('d', target.id, query, true, new AbortController().signal);
+    const auth = store.sqlAuthority('d', target.id, query);
+    expect(JSON.stringify(auth)).not.toContain('synthetic-A');
+    const token = requireAccess(auth);
+    await useBackendsStore.getState().updateBackend(provider.id, { name: 'Renamed', askOnStartup: true, headerValue: undefined });
+    expect(requireAccess(store.sqlAuthority('d', target.id, query))).toBe(token);
+    expect(preview.isCurrent()).toBe(true);
+    const output = store.readExecutor('d', target.id)!;
+    const revision = store.readView('d', target.id).active!;
+    if (change === 'credential') await useBackendsStore.getState().setCredential(provider.id, 'X-Test', 'synthetic-B', false);
+    if (change === 'url') await useBackendsStore.getState().updateBackend(provider.id, { baseUrl: 'https://next.invalid' });
+    if (change === 'remove') await useBackendsStore.getState().removeBackend(provider.id);
+    expect(preview.isCurrent()).toBe(false);
+    preview.dispose();
+    expect(() => requireAccess(auth)).toThrow();
+    for (const id of [remote.id, target.id, child.id]) {
+      expect(store.readView('d', id).active).toBeUndefined();
+      expect(store.readExecutor('d', id)).toBeUndefined();
+    }
+    await expect(output.rows(revision, { offset: 0, limit: 1, groupPath: [] }, new AbortController().signal)).rejects.toThrow();
+    expect(store.readView('d', cards[1].id).status).toBe('ready');
+    useBackendsStore.setState({ backends: [provider] });
+    useWidgetRegistryStore.setState({ widgets });
+    deliver(old);
+    await store.settled('d');
+    expect(approve).toThrow();
+    expect(store.readView('d', remote.id).active).toBeUndefined();
+    deliver(backendScope(provider.id));
+    await store.settled('d');
+    expect(store.readView('d', remote.id).status).toBe('ready');
+    expect(() => requireAccess(store.sqlAuthority('d', target.id, query))).toThrow();
+    expect(approve).not.toThrow();
+  } finally {
+    store.disposeDashboard('d');
+    useBackendsStore.setState(previous);
+    useWidgetRegistryStore.setState(registry);
   }
 });

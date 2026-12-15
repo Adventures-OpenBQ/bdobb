@@ -88,7 +88,12 @@ export type WidgetDataset = {
   completeness: DatasetCompleteness;
   freshness: DatasetFreshness;
 };
-export type LinkedSource = { kind: "widget"; sourceWidgetId: string };
+export type LinkedSource = {
+  kind: "widget";
+  sourceWidgetId: string;
+  /** Derived on local reopen. A replacement binding never inherits this exception. */
+  localMissingId?: string;
+};
 export type LinkedChartSettings = {
   type: "bar" | "column" | "line" | "pie" | "waterfall" | "surface" | "heatmap";
   /** Already expressed in percentage points, never rescaled. */

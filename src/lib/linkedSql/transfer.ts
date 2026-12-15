@@ -1,13 +1,49 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { sameRevision } from '../tableExecution/types';
 import type { ResponseEnvelope, Revision, SubsetBatch, TableExecutor } from '../tableExecution/types';
 import { appendSubset, beginSubset, commitSubset } from '../tableExecution/subsetTransfer';
 import type { WidgetDataset } from '../widgetData/types';
 import type { Membership, SqlSnapshot } from './snapshot';
 
-function same(a: Revision, b: Revision) {
-  return a.widgetId === b.widgetId && a.input === b.input && a.model === b.model && a.output === b.output;
+// Reject impossible inputs before retaining or cloning another source batch.
+// This lower bound counts UTF-8 bytes and fixed-width values. Arrow framing,
+// validity masks and inferred types are charged exactly during preparation.
+export const INPUT_LIMIT = 32 * 1024 * 1024;
+export type BatchCharge = (batch: SubsetBatch, columns: WidgetDataset['columns'], raw: boolean) => void;
+export function snapshotBudget(remaining = INPUT_LIMIT): BatchCharge {
+  const encoder = new TextEncoder();
+  const scratch = new Uint8Array(65536);
+  function charge(bytes: number) {
+    remaining -= bytes;
+    if (remaining < 0) throw Error('SQL_INPUT_BYTES');
+  }
+  function text(value: string) {
+    if (value.length > remaining) throw Error('SQL_INPUT_BYTES');
+    for (let i = 0; i < value.length;) {
+      const { read, written } = encoder.encodeInto(value.slice(i,i + scratch.length + 1),scratch);
+      charge(written);
+      i += read;
+    }
+  }
+  return (batch, columns, raw) => {
+    if (raw) charge(batch.rows.length * 12);
+    for (const {id, dtype} of columns) {
+      if (!batch.sequence) text(id);
+      if (dtype === 'number' || dtype === 'date') charge(batch.rows.length * 8);
+      else if (dtype === 'boolean') charge(batch.rows.length / 8);
+      else if (dtype === 'text' || dtype === 'dateString') charge(batch.rows.length * 4);
+    }
+    for (const row of batch.rows) {
+      if (raw) text(row.id);
+      for (const {id, dtype} of columns) {
+        const value = row.values[id];
+        if (typeof value === 'string' && dtype !== 'date' && dtype !== 'dateString') text(value);
+        else if (!dtype && value != null) charge(typeof value === 'boolean' ? 1/8 : 8);
+      }
+    }
+  };
 }
 
 function check(data: WidgetDataset) {
@@ -22,7 +58,7 @@ function check(data: WidgetDataset) {
 }
 
 function validate(snapshot: SqlSnapshot, revision: Revision, presented: boolean) {
-  if (!same(snapshot.revision, revision)) throw new Error('SQL revision mismatch');
+  if (!sameRevision(snapshot.revision, revision)) throw new Error('SQL revision mismatch');
   check(snapshot.input);
   const { filtered, selected } = snapshot.flags;
   const count = snapshot.input.rows.length;
@@ -33,16 +69,16 @@ function validate(snapshot: SqlSnapshot, revision: Revision, presented: boolean)
   if (snapshot.presented) {
     check(snapshot.presented);
     const proof = snapshot.presented.provenance.presentation;
-    if (proof?.scope !== 'presented' || !same(proof.revision,revision) || proof.rowCount !== snapshot.presented.rows.length) throw new Error('Invalid presented revision or count');
+    if (proof?.scope !== 'presented' || !sameRevision(proof.revision,revision) || proof.rowCount !== snapshot.presented.rows.length) throw new Error('Invalid presented revision or count');
   }
   return snapshot;
 }
 
-export async function readSnapshot(e: TableExecutor, r: Revision, presented: boolean, s: AbortSignal): Promise<SqlSnapshot> {
+export async function readSnapshot(e: TableExecutor, r: Revision, presented: boolean, s: AbortSignal, charge?: BatchCharge): Promise<SqlSnapshot> {
   s.throwIfAborted();
   if (!e.sqlSnapshot) throw new Error('Authorized SQL snapshots unavailable');
   const revision = { ...r };
-  const result = await e.sqlSnapshot({ ...revision }, presented, s);
+  const result = await e.sqlSnapshot({ ...revision }, presented, s, charge);
   s.throwIfAborted();
   return validate(result, revision, presented);
 }
@@ -58,7 +94,7 @@ export function* snapshotBatches(input: WidgetDataset, flags: Membership, envelo
   }
 }
 
-export async function collectSnapshot(revision: Revision, source: AsyncIterable<SubsetBatch>, presentation: AsyncIterable<SubsetBatch> | undefined, signal: AbortSignal): Promise<SqlSnapshot> {
+export async function collectSnapshot(revision: Revision, source: AsyncIterable<SubsetBatch>, presentation: AsyncIterable<SubsetBatch> | undefined, signal: AbortSignal, charge = snapshotBudget()): Promise<SqlSnapshot> {
   const masks: number[] = [];
   async function collect(stream: AsyncIterable<SubsetBatch>, raw: boolean) {
     let pending: ReturnType<typeof beginSubset> | undefined;
@@ -67,6 +103,7 @@ export async function collectSnapshot(revision: Revision, source: AsyncIterable<
       signal.throwIfAborted();
       if (batch.completeness.kind !== 'complete') throw new Error('Complete SQL input required');
       pending ??= beginSubset(batch.transferId, revision);
+      charge(batch, pending.data?.columns ?? batch.columns ?? [], raw);
       appendSubset(pending, batch);
       if (!batch.sequence) {
         count = raw ? batch.inputCount : batch.provenance?.presentation?.rowCount;

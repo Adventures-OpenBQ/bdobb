@@ -10,7 +10,7 @@ export type Authority = {
   upstreamIdentities: string[]; canReadAll: boolean; viewer: boolean;
   dependencies?: string[];
 };
-type Scope = { columns: DatasetColumn[]; complete: boolean; canRead: (field: string) => boolean };
+type Scope = { backend?: BackendScope; columns: DatasetColumn[]; complete: boolean; canRead: (field: string) => boolean };
 
 /** Resolve only from current, acquired inputs. Never use the visible column projection. */
 export function deriveAuthority(dashboardId: string, cardId: string, definition: SqlDefinition,
@@ -28,7 +28,7 @@ export function deriveAuthority(dashboardId: string, cardId: string, definition:
     if (!parentIds(card).every(visit)) return false;
     // Includes the binding and upstream SQL, independent of titles, filters and row revisions.
     identities.push(JSON.stringify([id, card.backendId, card.widgetId, card.params.file,
-      card.linkedSource?.sourceWidgetId, card.linkedSql]));
+      card.linkedSource?.sourceWidgetId, card.linkedSql, input?.backend]));
     visiting.delete(id);
     seen.add(id);
     return true;
@@ -45,16 +45,35 @@ const reviews = new Map<string, Map<string, Review>>();
 const listeners = new Map<string, Set<Listener>>();
 let generation = 0;
 let session = 0;
-export const sqlSession = () => session;
-
-// Keep request ownership private to this process. A late response, cached
-// payload or imported object must not gain the receiving session's authority.
-const requestSessions = new WeakMap<object, number>();
-export function tagBackendResult(data: unknown, requestSession: number) {
-  if (data && typeof data === 'object' && !requestSessions.has(data)) requestSessions.set(data, requestSession);
+// Only backend IDs and opaque generations enter request tags and review keys.
+export type BackendScope = Readonly<{ backendId: string; generation: number; session: number }>;
+const backendGenerations = new Map<string, number>();
+const backendListeners = new Set<(backendId: string) => void>();
+export function backendScope(backendId: string): BackendScope {
+  return { backendId, generation: backendGenerations.get(backendId) ?? 0, session };
 }
-export function backendResultSession(data: unknown) {
-  return data && typeof data === 'object' ? requestSessions.get(data) : undefined;
+export function currentBackendScope(scope: BackendScope) {
+  return scope.session === session && scope.generation === (backendGenerations.get(scope.backendId) ?? 0);
+}
+export function changeBackendScope(backendId: string) {
+  backendGenerations.set(backendId, (backendGenerations.get(backendId) ?? 0) + 1);
+  for (const listener of [...backendListeners]) {
+    try { listener(backendId); }
+    catch { console.error('BACKEND_SCOPE_LISTENER_FAILED'); }
+  }
+}
+export function onBackendChange(listener: (backendId: string) => void) {
+  backendListeners.add(listener);
+  return () => backendListeners.delete(listener);
+}
+
+// Never reassign a cached object to the recipient's current authority.
+const requestScopes = new WeakMap<object, BackendScope>();
+export function tagBackendResult(data: unknown, scope: BackendScope) {
+  if (data && typeof data === 'object' && !requestScopes.has(data)) requestScopes.set(data, scope);
+}
+export function backendResultScope(data: unknown) {
+  return data && typeof data === 'object' ? requestScopes.get(data) : undefined;
 }
 
 export function endSqlSession() {

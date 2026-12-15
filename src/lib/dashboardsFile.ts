@@ -163,6 +163,14 @@ function withDefaults(stored: StoredDashboard): Dashboard {
     "tabs" in stored
       ? stored.tabs.map((t) => ({ ...t, cards: cards(t.cards) }))
       : [{ id: crypto.randomUUID(), name: "Main", cards: cards(stored.cards) }];
+  // Older local files retain the original ID for repair after a parent is deleted.
+  // Mark only the specific missing edge. Portable imports validate independently.
+  const ids = new Set(tabs.flatMap(tab => tab.cards.map(card => card.id)));
+  for (const tab of tabs) for (const card of tab.cards) {
+    const link = card.linkedSource;
+    if (link && !ids.has(link.sourceWidgetId))
+      card.linkedSource = { ...link, localMissingId: link.sourceWidgetId };
+  }
   return {
     id: stored.id,
     name: stored.name,

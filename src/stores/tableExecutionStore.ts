@@ -1,9 +1,10 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { sameRevision } from '../lib/tableExecution/types';
 import { runPinned, SqlInputError } from '../lib/linkedSql/coordinator';
 import type { SqlExecutor } from '../lib/linkedSql/executor';
-import { backendResultSession, commitReview, deriveAuthority, grant, onRevoke, requireAccess, revoke, revokeAll, revokePublication, sqlSession } from '../lib/linkedSql/trust';
+import { backendResultScope, currentBackendScope, onBackendChange, type BackendScope, commitReview, deriveAuthority, grant, onRevoke, requireAccess, revoke, revokeAll, revokePublication } from '../lib/linkedSql/trust';
 import { parentIds, type SqlDefinition } from '../lib/linkedSql/model';
 import { acquisitionConfiguration, acquisitionParams } from '../lib/widgetData/sources';
 import { filterDateContext, resolveDateFilters } from "../lib/dateFilters";
@@ -60,7 +61,8 @@ export type ViewState = {
 type Node = {
   edit?: number;
   waitingForSqlInput?: Node;
-  inputSession?: number;
+  inputScope?: BackendScope;
+  awaitingBackend?: boolean;
   card: DashboardCard;
   runtimeParams: RuntimeParams;
   groupCandidates: readonly PivotGroupCandidate[];
@@ -107,7 +109,7 @@ export type ExecutionDependencies = {
  * The rows each backend table card fetched, handed over by its WidgetCard so
  * the worker never fetches a second time. `ready` settles on the first rows.
  */
-type BackendRows = { session?: number; data?: unknown; ready: Promise<void>; resolve: () => void;
+type BackendRows = { scope?: BackendScope; data?: unknown; ready: Promise<void>; resolve: () => void;
   // A translated AG Grid card hands these over WITH its rows: the spec the
   // worker builds its dataset from, and a starting pivot/sorting that apply
   // only while the card has none of its own.
@@ -180,6 +182,7 @@ export function backendTableSource(card: DashboardCard): SourceAdapter {
   return { async acquire() {
     const entry = backendInputs.get(card) ?? rowsEntry(new Map(), card.id);
     await entry.ready;
+    if (entry.scope && !currentBackendScope(entry.scope)) throw Error('Backend changed. Refresh the table.');
     // The card's own fetch failed: its children must not keep the previous rows.
     if (entry.data instanceof Error) throw entry.data;
     const data = isRecord(entry.data) && Object.hasOwn(entry.data, 'completeness') && Array.isArray(entry.data.rows)
@@ -338,7 +341,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         await executor.registerInput(acquired.dataset, inputRevision, acquisition.controller.signal);
       if (!ownsAcquisition())
         throw new DOMException('Acquisition cancelled', 'AbortError');
-      node.inputSession = entry?.session;
+      node.inputScope = entry?.scope;
       node.acquired = true;
     })().finally(() => {
       if (node.acquisition === acquisition)
@@ -476,6 +479,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       unavailable(node, 'unavailable', 'This presentation is unavailable as a table source; restore Table view');
       return Promise.resolve();
     }
+    if (node.awaitingBackend && isBackendTable(node.card)) return Promise.resolve();
     if (node.promise)
       return node.promise;
     if (node.view.status === 'ready' || node.view.status === 'empty')
@@ -707,8 +711,9 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       // The local worker receives the entire file or authorized backend response.
       // A provider with finer ACLs must also prove every acquired field.
       const local = card.widgetId === LOCAL_TABLE_ID || card.linkedSource || card.linkedSql
-        || (isBackendTable(card) && node.inputSession === sqlSession());
-      return { columns: ready.inspection.inputColumns, complete: !!local && ready.completeness.kind === 'complete',
+        || (isBackendTable(card) && node.inputScope && currentBackendScope(node.inputScope)
+          && node.inputScope.backendId === (useWidgetRegistryStore.getState().find(card.backendId, card.widgetId)?.backendId ?? card.backendId));
+      return { backend: node.inputScope, columns: ready.inspection.inputColumns, complete: !!local && ready.completeness.kind === 'complete',
         canRead: field => deps.sqlAccess ? deps.sqlAccess.canRead(d, card, field) : true };
     });
   }
@@ -729,7 +734,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
   }
 
   function watchTrust(d: string, runtime: Runtime) {
-    const stop = onRevoke(d, ids => {
+    function purge(ids: ReadonlySet<string>, error: string) {
       if (!ids.size) return;
       const affected = new Set(ids);
       let size = 0;
@@ -755,10 +760,35 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         node.acquired = false;
         node.sourceRevision = undefined;
         node.incomingColumns = undefined;
+        node.inputScope = undefined;
         node.runtimeParams = emptyRuntime;
         node.view = { ...node.view, active: undefined, sourceRevision: undefined, ready: undefined,
-          sqlCompletedAt: undefined, sqlRevisions: undefined, status: 'blocked', stale: false, error: 'Local linked SQL review required' };
+          sqlCompletedAt: undefined, sqlRevisions: undefined, status: 'blocked', stale: false, error };
       }
+    }
+    const stop = onRevoke(d, ids => {
+      if (!ids.size) return;
+      purge(ids, 'Local linked SQL review required');
+      emit();
+    });
+    const stopBackend = onBackendChange(backendId => {
+      const sources = new Set<string>();
+      for (const [id, node] of runtime.nodes) {
+        const key = rowKey(d, id);
+        const entry = backendRows.get(key);
+        const owner = entry?.scope?.backendId ?? node.inputScope?.backendId
+          ?? backendResultScope(entry?.data)?.backendId ?? node.card.backendId;
+        if (owner !== backendId || (!entry && !node.inputScope && !node.card.managedSource)) continue;
+        backendRows.delete(key);
+        backendInputs.delete(node.card);
+        node.awaitingBackend = true;
+        sources.add(id);
+      }
+      if (!sources.size) return;
+      // Remove the source and every ordinary or SQL descendant before
+      // notifying preview and export consumers, even on inactive tabs.
+      purge(sources, 'Backend changed. Refresh the source table.');
+      for (const id of sources) revoke(id, d);
       emit();
     });
     const unsubscribe = deps.sqlAccess?.subscribe(() => {
@@ -766,7 +796,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         if (view.ready?.inspection.inputColumns.some(c => deps.sqlAccess!.canRead(d, card, c.id) !== true))
           revoke(card.id, d);
     });
-    return () => { stop(); unsubscribe?.(); };
+    return () => { stopBackend(); stop(); unsubscribe?.(); };
   }
 
   const api = {
@@ -806,7 +836,15 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       const ids = new Set(cards.map(c => c.id));
       // A previously owned deleted source is unavailable, whereas foreign persisted references are invalid.
       try {
-        const graph = cards.map(c => ({id:c.id,sources:parentIds(c),producer:!c.linkedChart && !isLinkedMetricCard(c)}));
+        const onDashboard = new Map(allCards.map(c => [c.id, c]));
+        const graph = cards.map(c => {
+          const sources = parentIds(c);
+          // Omit a locally orphaned edge only. A placeholder node here would
+          // also admit foreign references to the same absent ID.
+          const missing = c.linkedSource?.localMissingId;
+          return { id: c.id, producer: !c.linkedChart && !isLinkedMetricCard(c),
+            sources: missing && !onDashboard.has(missing) ? sources.filter(id => id !== missing) : sources };
+        });
         const missing = new Set<string>();
         for (const card of cards) {
           if (typeof card.id !== 'string' || !card.id) throw new Error('Invalid table identity');
@@ -815,7 +853,6 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             throw new Error(`Invalid source reference on ${card.id}; choose a source in this dashboard`);
         }
         // Only tables feed linked tables: a backend chart or metric is on the dashboard yet not a source (#21).
-        const onDashboard = new Map(allCards.map(c => [c.id, c]));
         for (const node of graph) for (const source of node.sources) {
           if (ids.has(source)) continue;
           const card = onDashboard.get(source);
@@ -911,12 +948,14 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
      * sorting a translated AG card carries. A change re-acquires the table.
      */
     setBackendRows(d: string, id: string, data: unknown, defaults?: { spec?: TableSpec; pivot?: PivotConfig; sorting?: TableSort[] }) {
+      const request = backendResultScope(data);
+      if (request && !currentBackendScope(request)) return;
       const entry = rowsEntry(backendRows, rowKey(d, id));
       const defaultsSame = sameConfig(entry.spec, defaults?.spec) && sameConfig(entry.pivot, defaults?.pivot) && sameConfig(entry.sorting, defaults?.sorting);
       if ('data' in entry && entry.data === data && defaultsSame) return;
-      const session = completeBackendSnapshot(data) ? backendResultSession(data) : undefined;
-      if (data instanceof Error || entry.session !== undefined && entry.session !== session) revoke(id, d);
-      entry.session = session;
+      const scope = completeBackendSnapshot(data) ? request : undefined;
+      if (data instanceof Error || (entry.scope && !sameConfig(entry.scope, scope))) revoke(id, d);
+      entry.scope = scope;
       const replaced = 'data' in entry;
       entry.data = data;
       entry.spec = defaults?.spec; entry.pivot = defaults?.pivot; entry.sorting = defaults?.sorting;
@@ -931,7 +970,8 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       }
       entry.resolve();
       // A node that failed on the previous rows (too large, fetch error) retries on new ones.
-      if (!replaced || !runtime || !node || (!node.acquired && !node.acquisition && !node.view.error)) return;
+      if (!runtime || !node || (!node.awaitingBackend && (!replaced || (!node.acquired && !node.acquisition && !node.view.error)))) return;
+      node.awaitingBackend = false;
       invalidate(runtime, id, true);
       emit();
       void ensure(d, id);
@@ -1159,9 +1199,6 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
 }
 function unavailableView(id: string): ViewState {
   return { status: 'unavailable', requested: { widgetId: id, input: 0, model: 0, output: 0 }, definition: { table: {}, search: '' }, selection: { kind: 'none' }, stale: false, error: 'Table unavailable' };
-}
-function sameRevision(a: Revision, b: Revision) {
-  return a.widgetId === b.widgetId && a.input === b.input && a.model === b.model && a.output === b.output;
 }
 export const tableExecutionStore = createTableExecutionStore({
   liveDashboard: id => useDashboardStore.getState().dashboards.find(dashboard => dashboard.id === id),

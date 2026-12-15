@@ -213,9 +213,9 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     inspect: (revision, request, signal) => {runtimePlainData(request);return read(revision, { kind: 'inspect', ...request }, 'inspect', signal) as Promise<InspectionResult>;},
     totals: (revision, signal) => read(revision, { kind: 'totals' }, 'totals', signal) as Promise<TotalResult>,
     chartData: (revision, fields, signal) => read(revision, { kind: 'chartData', fields }, 'chartData', signal) as Promise<ChartResult>,
-    sqlSnapshot: (revision, presented, signal) => {
+    sqlSnapshot: (revision, presented, signal, charge) => {
       const pinned = { ...revision };
-      return collectSnapshot(pinned, subset(pinned, signal, { sql: 'input' }), presented ? subset(pinned, signal, { sql: 'presentation' }) : undefined, signal);
+      return collectSnapshot(pinned, subset(pinned, signal, { sql: 'input' }), presented ? subset(pinned, signal, { sql: 'presentation' }) : undefined, signal, charge);
     },
     presented: (revision, signal, ignoreSelection) => subset(revision, signal, ignoreSelection ? { ignoreSelection } : {}),
     sourceRows: (revision, signal) => subset(revision, signal, { source: true }),

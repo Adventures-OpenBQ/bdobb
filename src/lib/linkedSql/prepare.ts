@@ -1,6 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { sameRevision } from '../tableExecution/types';
+import { INPUT_LIMIT } from './transfer';
 import type { SqlJob } from './executor';
 import type { DatasetProvenance } from '../widgetData/types';
 import { safeIdentifier, SqlFieldError, UnsupportedField } from './fields';
@@ -18,7 +20,7 @@ export async function prepare({definition,inputs,generation,preview}: SqlJob, ch
   const sources = new Map<string,Source>();
   const lineage = new Map<string,Ancestor>();
   const transfers: Transferable[] = [];
-  let remaining = 32 * 1024 * 1024;
+  let remaining = INPUT_LIMIT;
   let nextYield = performance.now()+8;
   function charge(amount:number) {
     remaining -= amount;
@@ -50,8 +52,7 @@ export async function prepare({definition,inputs,generation,preview}: SqlJob, ch
     if (s.presented) {
       const proof = s.presented.provenance.presentation;
       if (proof?.scope !== 'presented' || proof.rowCount !== s.presented.rows.length ||
-          proof.revision.widgetId !== s.revision.widgetId || proof.revision.input !== s.revision.input ||
-          proof.revision.output !== s.revision.output || proof.revision.model !== s.revision.model)
+          !sameRevision(proof.revision, s.revision))
         throw new Error('SQL_INPUT');
     }
     const {filtered,selected} = s.flags;

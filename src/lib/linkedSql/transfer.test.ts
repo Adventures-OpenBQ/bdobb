@@ -161,3 +161,21 @@ it('refuses malformed continuations, masks, counts and early or absent final fla
   await expect(collectSnapshot(revision,stream(first),undefined,signal)).rejects.toThrow();
   await expect(collectSnapshot(revision,stream(first,last,last),undefined,signal)).rejects.toThrow();
 });
+
+it('charges raw and presented batches across aliases and stops before the next read', async () => {
+  const { snapshotBudget } = await import('./transfer');
+  const flags = membership(calculateView(holdings,pivot(),allMatching),holdings);
+  const [full] = snapshotBatches(holdings,flags,{revision,requestId:'q',completeness:holdings.completeness,diagnostics:[]},'id');
+  const budget = snapshotBudget(1024);
+  async function* input() { yield full; }
+  await collectSnapshot(revision, input(), undefined, signal, budget);
+  let next = false;
+  async function* presented() {
+    yield { ...full, masks: undefined, inputCount: undefined, final: false,
+      provenance: {...full.provenance!, presentation: {scope:'presented' as const,revision,rowCount:4}},
+      rows: full.rows.map(row => ({...row, values: {...row.values, symbol: '€'.repeat(95)}})) };
+    next = true;
+  }
+  await expect(collectSnapshot(revision, input(), presented(), signal, budget)).rejects.toThrow('SQL_INPUT_BYTES');
+  expect(next).toBe(false);
+});

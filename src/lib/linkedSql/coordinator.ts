@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Revision, LocalWorkerExecutor } from '../tableExecution/types';
 import type { DatasetColumn, WidgetDataset } from '../widgetData/types';
-import { createLocalExecutor, type SqlExecutor } from './executor';
+import { runLocal, type SqlExecutor } from './executor';
 import { type SqlDefinition } from './model';
 import { checkSql } from './policy';
 import type { SqlSnapshot } from './snapshot';
-import { readSnapshot } from './transfer';
+import { readSnapshot, snapshotBudget } from './transfer';
 import { type Authority, onRevoke, requireAccess } from './trust';
 
 const inputRepairs = {
@@ -30,14 +30,13 @@ type Pin = {
   isCurrent: () => boolean;
 };
 let generation = 0;
-const local = createLocalExecutor();
 function schema(columns: DatasetColumn[]) {
   return JSON.stringify(columns.map(c => [c.id, c.dtype, c.sqlInteger]));
 }
 
 export async function runPinned(definition: SqlDefinition, preview: boolean, signal: AbortSignal,
   authority: () => Authority, current: () => boolean, pin: (id: string, alias: string) => Pin,
-  executor: SqlExecutor = local): Promise<SqlCandidate & { signal: AbortSignal }> {
+  executor?: SqlExecutor): Promise<SqlCandidate & { signal: AbortSignal }> {
   const { presentedAliases } = checkSql(definition);
   const access = authority();
   const token = requireAccess(access);
@@ -63,8 +62,9 @@ export async function runPinned(definition: SqlDefinition, preview: boolean, sig
   function check() {
     if (!isCurrent()) throw new DOMException('Linked SQL inputs changed. Retry.', 'AbortError');
   }
-  try {
+  async function acquire() {
     check();
+    const charge = snapshotBudget();
     const inputs = new Map<string, SqlSnapshot>();
     for (const b of bindings) {
       // Inspection may infer display dtypes or append calculated fields. Compare
@@ -75,13 +75,22 @@ export async function runPinned(definition: SqlDefinition, preview: boolean, sig
       const columns = raw?.columns ?? b.columns;
       const authorized = new Set(b.columns.map(c => c.id));
       if (columns.some(c => !authorized.has(c.id))) throw new SqlInputError(b.alias,'access');
-      const snapshot = await readSnapshot(b.executor, b.revision, presentedAliases.includes(b.alias), controller.signal)
-        .catch(() => { check(); throw new SqlInputError(b.alias,'snapshot'); });
+      const snapshot = await readSnapshot(b.executor, b.revision, presentedAliases.includes(b.alias), controller.signal, charge)
+        .catch(error => {
+          check();
+          if (error instanceof Error && error.message === 'SQL_INPUT_BYTES') throw error;
+          throw new SqlInputError(b.alias,'snapshot');
+        });
       check();
       if (schema(snapshot.input.columns) !== schema(columns)) throw new SqlInputError(b.alias,'schema');
       inputs.set(b.alias, snapshot);
     }
-    const dataset = await executor.run({ definition, inputs, preview, generation: ++generation }, controller.signal);
+    return { definition, inputs, preview, generation: ++generation };
+  }
+  try {
+    check();
+    const dataset = executor ? await executor.run(await acquire(), controller.signal)
+      : await runLocal(acquire, controller.signal);
     check();
     if (!preview && (dataset.completeness.kind !== 'complete' || dataset.freshness.stale ||
       dataset.freshness.availability !== 'available')) throw Error('Incomplete SQL result');

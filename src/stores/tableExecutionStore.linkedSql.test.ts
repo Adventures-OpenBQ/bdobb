@@ -26,7 +26,7 @@ const dashboard = (cards: DashboardCard[]) => ({
     { id: 't', name: 'T', cards: roots }, { id: 'u', name: 'U', cards },
   ]
 });
-function setup(sqlExecutor: SqlExecutor, engine: TableEngine = "typescript", datasets = inputs) {
+function setup(sqlExecutor: SqlExecutor | undefined, engine: TableEngine = "typescript", datasets = inputs) {
   return createTableExecutionStore({
     sqlExecutor,
     executor: id => createTableProvider(id, engine, { workerFactory: () => new WorkerBoundary(engine) as unknown as Worker }),
@@ -307,4 +307,50 @@ it('mirrors a direct metric at the SQL revision and clears it when review is rev
   } finally {
     store.disposeDashboard('d');
   }
+});
+
+it('serializes acquisition and stops pulling source batches on cancellation or overflow', async () => {
+  const { collectSnapshot, snapshotBatches } = await import('../lib/linkedSql/transfer');
+  const store = setup(undefined);
+  const ids = ['draft1', 'draft2', 'draft3'];
+  const release = store.acquireDashboard(dashboard(ids.map(id => ({ ...sqlCard, id, linkedSql: undefined }))));
+  vi.stubGlobal('Worker', class {
+    onmessage!: (event: {data:unknown}) => void;
+    constructor() { queueMicrotask(() => this.onmessage({data:{ready:true}})); }
+    terminate() {}
+  });
+  try {
+    await store.settled('d');
+    const source = store.readExecutor('d','lots')!;
+    let pulls = 0, closed = 0;
+    const text = 'x'.repeat(1024 * 1024);
+    const snapshot = vi.spyOn(source,'sqlSnapshot').mockImplementation(async (revision, _, signal, charge) => {
+      const first = snapshot.mock.calls.length === 1;
+      async function* stream() {
+        try {
+          if (first) await new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), {once:true}));
+          signal.throwIfAborted();
+          const data = { ...holdings, rows: Array.from({length:1025}, (_, i) => ({
+            id:String(i), values:{...holdings.rows[0].values, symbol: i < 33 ? text : 'A'}
+          })) };
+          const flags = {filtered:new Uint8Array(1025), selected:new Uint8Array(1025)};
+          for (const batch of snapshotBatches(data, flags, {revision,requestId:'test',completeness:data.completeness,diagnostics:[]}, 'tx')) {
+            pulls++;
+            yield batch;
+          }
+        } finally { closed++; }
+      }
+      return collectSnapshot(revision, stream(), undefined, signal, charge);
+    });
+    const stops = ids.map(() => new AbortController());
+    const previews = ids.map((id,i) => {
+      store.grantSql('d',id,valuationDefinition);
+      return store.prepareSql('d',id,valuationDefinition,true,stops[i].signal).catch(e => e.message);
+    });
+    await vi.waitFor(() => expect(snapshot).toHaveBeenCalledTimes(1));
+    stops[0].abort();
+    expect(await Promise.all(previews)).toEqual(['SQL_CANCELLED','SQL_INPUT_BYTES','SQL_INPUT_BYTES']);
+    expect(pulls).toBe(2);
+    expect(closed).toBe(3);
+  } finally { release(); vi.unstubAllGlobals(); }
 });

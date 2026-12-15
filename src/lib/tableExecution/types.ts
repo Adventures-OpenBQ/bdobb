@@ -7,6 +7,9 @@ import type { Periodicity } from "../periodicity";
 import type { TableCardState, AggName } from "../types";
 import type { CloneSafeValue, DatasetColumn, DatasetRow, DatasetProvenance, DatasetCompleteness, DatasetFreshness, DatasetCellError, WidgetDataset } from "../widgetData/types";
 export type Revision = { widgetId: string; input: number; model: number; output: number };
+export function sameRevision(a: Revision, b: Revision) {
+  return a.widgetId === b.widgetId && a.input === b.input && a.model === b.model && a.output === b.output;
+}
 export type TableDefinition = { table: TableCardState; search: string; analytical?: unknown };
 export type SelectionSpec = { kind: "none" } | { kind: "explicit"; ids: string[] } | { kind: "allMatching"; excludedIds: string[] };
 export type SelectionAction = { kind: 'summary' | 'all' | 'clear' } | { kind: 'toggle'; rowId: string };
@@ -81,7 +84,7 @@ export type ExecutionRequest = RequestEnvelope & (
 );
 export interface TableExecutor {
   /** Only for executors with authorized, complete, revision-pinned local detail. */
-  sqlSnapshot?(revision: Revision, presented: boolean, signal: AbortSignal): Promise<import('../linkedSql/snapshot').SqlSnapshot>;
+  sqlSnapshot?(revision: Revision, presented: boolean, signal: AbortSignal, charge?: import('../linkedSql/transfer').BatchCharge): Promise<import('../linkedSql/snapshot').SqlSnapshot>;
   previewDefinition?(revision: Revision, definition: TableDefinition, signal: AbortSignal): Promise<DefinitionPreview>;
   /** Optional private existence proof capability; executors without it retain ambiguous identities. */
   identityWitness?(revision: Revision, path: TableDefinition[], ids: string[], signal: AbortSignal): Promise<IdentityWitnessResult>;
