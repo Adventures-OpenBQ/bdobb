@@ -1287,9 +1287,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       sourceLoading={status === "loading"} sourceError={status === "error"}
       collapsed={statementCollapsed} onSnapshot={setStatementSnapshot}
       onToggle={section => {
-        const folded = currentCard()?.statement?.collapsed ?? [];
-        const collapsed = folded.includes(section) ? folded.filter(name => name !== section) : [...folded, section];
-        void patchPresentation(card.id, { statement: collapsed.length ? { collapsed } : undefined }).catch(() => setExportNotice("Could not save Statement sections."));
+        void patchPresentation(card.id, { toggleSection: section }).catch(() => setExportNotice("Could not save Statement sections."));
       }} />;
     if (widget?.type === "temporaldb_explorer") return <TemporalExplorerRenderer card={card} readOnly={readOnly} />;
     if ((widget?.type === "query_data" || card.queryBinding) && !card.linkedSource && dashboard) return <QueryDataRenderer dashboardId={dashboard.id} card={card} filterRow={filterRowOpen} onStateChange={patch => void saveTable(patch)} readOnly={readOnly}/>;

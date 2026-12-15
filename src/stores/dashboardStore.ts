@@ -336,7 +336,7 @@ type DashboardState = {
    * the old model. Without a layout the card keeps its own.
    */
   bindQueryCard: (cardId: string, binding: import("../lib/temporal/bindings").QueryBinding, tableDefinition?: TableDefinition) => Promise<void>;
-  patchPresentation: (cardId: string, patch: Parameters<typeof editCard>[1]) => Promise<void>;
+  patchPresentation: (cardId: string, patch: Parameters<typeof editCard>[1] | { toggleSection: string }) => Promise<void>;
   patchCardField: <K extends CardField>(
     cardId: string,
     field: K,
@@ -1708,7 +1708,14 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       const id = ownerOfCard(get(), cardId)?.id;
       if (!id) return;
       const captured = structuredClone(patch);
-      const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => editCard(c, captured));
+      const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => {
+        if (!("toggleSection" in captured)) return editCard(c, captured);
+        // Resolve relative edits only after preceding saves have published.
+        const section = captured.toggleSection;
+        const folded = c.statement?.collapsed ?? [];
+        const collapsed = folded.includes(section) ? folded.filter(key => key !== section) : [...folded, section];
+        return editCard(c, { statement: collapsed.length ? { collapsed } : undefined });
+      });
       // View changes in a viewer remain local to that window.
       if (get().viewer) {
         await mutateDashboard(id, commit);

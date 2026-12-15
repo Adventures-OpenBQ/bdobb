@@ -60,3 +60,19 @@ it("serializes view and style edits without losing either context", async () => 
   });
   expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)).toEqual(saved);
 });
+
+it("applies both section toggles when the first save is delayed", async () => {
+  const store = useDashboardStore.getState;
+  await store().load();
+  const id = (await store().addCard(widget()))!;
+  let release!: () => void;
+  vi.mocked(saveDashboard).mockImplementationOnce(() => new Promise<void>(resolve => { release = resolve; }));
+  const first = store().patchPresentation(id, { toggleSection: "A" });
+  await vi.waitFor(() => expect(release).toBeDefined());
+  const second = store().patchPresentation(id, { toggleSection: "B" });
+  release();
+  await Promise.all([first, second]);
+  const saved = vi.mocked(saveDashboard).mock.lastCall?.[0].tabs[0].cards.find(c => c.id === id);
+  expect(saved?.statement?.collapsed).toEqual(["A", "B"]);
+  expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)?.statement?.collapsed).toEqual(["A", "B"]);
+});
