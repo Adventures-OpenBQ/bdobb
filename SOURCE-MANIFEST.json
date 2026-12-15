@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "021af8d55c5bf6de4bf799251919229053c55ca8",
-  "sourceId": "cc5fd6da47a445e3e0867ef93d2439a02a7b3d8851c705e71b86b3b8c878c1c0",
+  "baseCommit": "2f60f47eccbb140c44ceee93294cc36959fbe71b",
+  "sourceId": "70cc429f620bc49884d8a1d4d1c7f271f6b6a7bcdcbd33dac273897585ad4dde",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -4990,22 +4990,22 @@
       "path": "docs/examples/v5-financial-demo/README.md",
       "type": "file",
       "mode": 420,
-      "size": 2219,
-      "sha256": "5a9e912cc24136f56075dfbb516d5e2a56c7823884ddbb1ce2d0535a1e009cfb"
+      "size": 2690,
+      "sha256": "26a6947e25cdff291141eafc53224ebba20d8612f3830847e6b4085dfc89108d"
     },
     {
       "path": "docs/examples/v5-financial-demo/apps.json",
       "type": "file",
       "mode": 420,
-      "size": 1510,
-      "sha256": "3a43001a1634f5c1c97a178be64c8b626e10eacc9625e6ab1771da2124af5d7a"
+      "size": 1525,
+      "sha256": "3494ae726b9f323284d5da851f601ce52e8e86b7010f804f23054245250e73e0"
     },
     {
       "path": "docs/examples/v5-financial-demo/cash-flow.json",
       "type": "file",
       "mode": 420,
-      "size": 279,
-      "sha256": "f50a48c4ebe503af33e57d812392e9bb196876bdb76ac8609bbd88614567b252"
+      "size": 695,
+      "sha256": "faeee4f412befb3e58b0e1b5afe0d9012b8f1e6c9173971da5cadb4d028deb6e"
     },
     {
       "path": "docs/examples/v5-financial-demo/widgets.json",
@@ -22868,8 +22868,8 @@
       "path": "e2e/apps.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 9722,
-      "sha256": "69779436e4e8aaffc73ad1208f3788c3cb60f0a1381c318eac582a0056267cd0"
+      "size": 10068,
+      "sha256": "c80ecf500d00d96337a0f8a747cb6af2674db7f0563766508ea17cab1762c4cb"
     },
     {
       "path": "e2e/browser-startup-log.spec.ts",
@@ -26278,7 +26278,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "436a4ea7beee59c9e5142ed75cff322ab1620e55103a1c39a03937851ecc901a"
+      "sha256": "c7d78bf6eed300d81619b7d741523f50252714f9f440317da3b8cf23a055bed5"
     },
     {
       "path": "source_bundle.py",
@@ -29322,8 +29322,8 @@
       "path": "src/help/guide/example-dashboards.md",
       "type": "file",
       "mode": 420,
-      "size": 24372,
-      "sha256": "cbd1f482139a95feb269b1ade5072193714b9c8d6313ebbc14a1e0e6a40932f6"
+      "size": 24512,
+      "sha256": "4781d61acde2ee6774f6f6e73311b82e1b09d6c2688702d5cde72c59b7768db6"
     },
     {
       "path": "src/help/guide/home.md",
@@ -31583,8 +31583,8 @@
       "path": "src/lib/appsJson.cleanV5.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 5264,
-      "sha256": "31f5f95a309cc096cad313977f19b1e9e90529c6bc541144cc2f09281ba33d29"
+      "size": 5543,
+      "sha256": "dd3bdf7ef7c6bb09ad8fc8aec31b374e2f08e2a57c5decc9ce9312d315c28ab0"
     },
     {
       "path": "src/lib/appsJson.cleanV8.test.ts",

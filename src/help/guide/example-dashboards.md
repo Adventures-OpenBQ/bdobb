@@ -69,9 +69,11 @@ The v4 parameter features on their own tabs: **Groups** (one value propagated to
 
 ## V5 Statement Example
 
-Open **Apps → V5 Statement Example → Cash flow** to try a synthetic statement without a provider key. The **Operating** section shows 12 for FY2026-Q3 and 33 for FY2026-TTM. **Investing** shows capital expenditure of −5 and −18. Fold **Investing**, then use **Presentation → Expand all** to bring it back. Choose **Horizontal lines → Every row** to separate the line items. Folding leaves both items in the export.
+Open **Apps → V5 Statement Example → Cash flow** to try a synthetic statement without a provider key. The **Operating** and **Investing** sections each show three details and a total. Operating cash flow is 12 for FY2026-Q3 and 33 for FY2026-TTM. Investing cash flow is −7 and −22.
 
-The example opens in BDOBB 5.0.0 or later. Builds with **Presentation** also read the Statement preset. To use the same look on a grouped table, choose **Pivot → Presentation → Preset → Statement**. See [[statement-view|Statement View]].
+In builds with **Presentation**, the example opens with **Horizontal lines → Every row** and the preset reads **Custom**. Try **Sections and totals** to remove the dividers between details. **Collapse all** keeps both totals visible. **Expand all** restores the six detail rows. Exports include all eight line items.
+
+The example opens in BDOBB 5.0.0 or later. To apply the standard Statement preset on a grouped table, choose **Pivot → Presentation → Preset → Statement**. See [[statement-view|Statement View]].
 
 openbq-docker serves the `synthetic_cash_flow` widget from v5 onward. The README in `docs/examples/v5-financial-demo/` explains how to serve the same example locally.
 

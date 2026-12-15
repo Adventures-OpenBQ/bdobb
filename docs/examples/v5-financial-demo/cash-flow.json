@@ -2,13 +2,25 @@
   {
     "fiscal_year": 2026,
     "fiscal_period": "Q3",
+    "net_income": 11,
+    "stock_based_compensation": 3,
+    "change_in_working_capital": -2,
     "net_cash_from_operating_activities": 12,
-    "capital_expenditure": -5
+    "capital_expenditure": -5,
+    "acquisitions": -4,
+    "sale_and_maturity_of_investments": 2,
+    "net_cash_from_investing_activities": -7
   },
   {
     "fiscal_year": 2026,
     "fiscal_period": "TTM",
+    "net_income": 31,
+    "stock_based_compensation": 8,
+    "change_in_working_capital": -6,
     "net_cash_from_operating_activities": 33,
-    "capital_expenditure": -18
+    "capital_expenditure": -18,
+    "acquisitions": -10,
+    "sale_and_maturity_of_investments": 6,
+    "net_cash_from_investing_activities": -22
   }
 ]
