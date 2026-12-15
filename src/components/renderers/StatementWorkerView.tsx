@@ -11,12 +11,14 @@ import { tableColumns, tableRows } from '../../lib/tableColumns';
 import type { WidgetDataset } from '../../lib/widgetData/types';
 import type { TableDefinition, SelectionSpec } from '../../lib/tableExecution/types';
 import type { TableSpec } from '../../lib/types';
+import type { Style } from '../../lib/pivotPresentation/policy';
 import { StatementRenderer } from './StatementRenderer';
 
-export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, definition, selection, sourceLoading, sourceError, collapsed, onToggle, onSnapshot }: {
+export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, definition, selection, sourceLoading, sourceError, collapsed, presentation, onToggle, onSnapshot }: {
   dashboardId: string; widgetId: string; owned: boolean; data: unknown; spec?: TableSpec;
   definition?: TableDefinition; selection?: SelectionSpec; sourceLoading?: boolean; sourceError?: boolean;
   onSnapshot?: (snapshot: StatementSnapshot | undefined) => void;
+  presentation?: Style;
   collapsed: ReadonlySet<string>; onToggle: (section: string) => void;
 }) {
   const current = useSyncExternalStore(tableExecutionStore.subscribe, () => tableExecutionStore.readView(dashboardId, widgetId));
@@ -73,6 +75,6 @@ export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, 
     {snapshot && updating ? <p role="status">Updating Statement — showing completed data (stale).</p> : null}
     {snapshot?.completeness.warnings.map((warning, i) => <p role="status" key={i}>{warning}</p>)}
     {!snapshot && !error ? <p role="status">Loading Statement…</p> : null}
-    {snapshot ? snapshot.statement ? <StatementRenderer statement={snapshot.statement} collapsed={collapsed} onToggle={onToggle}/> : <p className="empty-state">{NOTHING_TO_STATEMENT}</p> : null}
+    {snapshot ? snapshot.statement ? <StatementRenderer presentation={presentation} statement={snapshot.statement} collapsed={collapsed} onToggle={onToggle}/> : <p className="empty-state">{NOTHING_TO_STATEMENT}</p> : null}
   </div>;
 }
