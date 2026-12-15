@@ -286,6 +286,8 @@ fn response_wrapper_preserves_exact_legacy_bytes() {
         WireValue::String("\0\t\r😀".into()),
     );
     let batch = SubsetBatch {
+        masks: None,
+        input_count: None,
         transfer_id: "export\"\\😀".into(),
         sequence: u64::MAX,
         final_batch: true,

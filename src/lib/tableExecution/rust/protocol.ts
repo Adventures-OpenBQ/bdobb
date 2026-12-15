@@ -68,6 +68,7 @@ export function decodeResponse(json:string,request:ExecutionRequest,sessionId:nu
  const decodeColumns=(value:unknown)=>{for(const column of list(value)){decodeRecord(column.metadata);decodeMembers(column.splitPath);}};
  const decodeRows=(value:unknown)=>{for(const row of list(value)){decodeRecord(row.values);decodeMembers(row.groupPath);}};
  const response=wire.response;
+ if(response.kind==='subset' && response.masks!==undefined)shape='raw';
  decodeColumns(response.columns);decodeColumns(response.chartColumns);
  if(['rows','chartData','subset','previewDefinition'].includes(String(response.kind)))decodeRows(response.rows);
  if(response.kind==='totals'||response.kind==='facets'){decodeRecord(response.values);decodeMembers(response.members);}

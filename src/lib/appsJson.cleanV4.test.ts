@@ -57,7 +57,7 @@ it('v4 accepts omitted optional chart fields and refuses malformed chart/calenda
   const exported = exportCompatibleApp(d);
   expect(exported.ok).toBe(true);
   if (!exported.ok) throw new Error(exported.issue.message);
-  for (const invalid of [{ linkedChart: { type: 'unknown', display: 'grouped', measures: [] } }, { linkedChart: { type: 'column', display: 'percentage', measures: [] } }, { linkedChart: { type: 'column', display: 'grouped', measures: [], seriesFrom: 'diagonal' } }, { calendar: { businessDays: [0, 8] } }, { calendar: { cursor: 'not-a-date' } }, { calendar: { mode: 'future' } }, { calendar: { future: true } }]) {
+  for (const invalid of [{ linkedChart: { type: 'heatmap', display: 'grouped', measures: [], heatmapPercent: 1 } }, { linkedChart: { type: 'unknown', display: 'grouped', measures: [] } }, { linkedChart: { type: 'column', display: 'percentage', measures: [] } }, { linkedChart: { type: 'column', display: 'grouped', measures: [], seriesFrom: 'diagonal' } }, { calendar: { businessDays: [0, 8] } }, { calendar: { cursor: 'not-a-date' } }, { calendar: { mode: 'future' } }, { calendar: { future: true } }]) {
     const bad = structuredClone(exported.value);
     Object.assign((bad.extensions!.bdobb as { cards: Array<{ extras: object }> }).cards[0].extras, invalid);
     expect(() => importApps([bad], [])).toThrow(/Invalid|Unknown/);
@@ -68,6 +68,7 @@ it('v4 accepts omitted optional chart fields and refuses malformed chart/calenda
 });
 it('v4 round-trips every new linked chart value, in any combination', () => {
   const cases: LinkedChartSettings[] = [
+    { type: 'heatmap', display: 'grouped', category: 'year', measures: ['jan','feb'], heatmapPercent: true },
     { type: 'pie', display: 'grouped', category: 'region', measures: ['revenue'] },
     { type: 'column', display: 'percent', category: 'region', measures: ['revenue'], seriesFrom: 'rows' },
     { type: 'pie', display: 'percent', category: 'region', measures: ['revenue'], seriesFrom: 'rows' }, // leftover combination still imports
@@ -115,11 +116,22 @@ it('V4-004: a linked table whose source is a backend card survives compatible ex
   expect(source.widgetId).toBe('income');
   expect(source.id).not.toBe(backend.id);
   expect(child.linkedSource).toEqual({ kind: 'widget', sourceWidgetId: source.id });
-  // The remapped link resolves to the imported card: not "Unknown source" (#21).
+  // The imported backend is present but has not been discovered yet.
   const store = createTableExecutionStore({ executor: () => { throw Error(); }, source: () => undefined });
   store.syncDashboard(reopened);
   store.ensureTable(reopened.id, child.id);
-  expect(store.readView(reopened.id, child.id).error).toContain(`Card ${source.id} cannot feed a linked table`);
+  expect(store.readView(reopened.id, child.id)).toMatchObject({
+    status: 'unavailable', error: `Source ${source.id} unavailable; choose a source`,
+  });
+
+  // Reusing the old dashboard's identity instead would be a foreign edge.
+  const foreign = structuredClone(reopened);
+  foreign.tabs[0].cards[1].linkedSource = { kind: 'widget', sourceWidgetId: backend.id };
+  store.syncDashboard(foreign);
+  store.ensureTable(foreign.id, child.id);
+  expect(store.readView(foreign.id, child.id)).toMatchObject({
+    status: 'blocked', error: `Unknown source ${backend.id}; choose a source in this dashboard`,
+  });
 });
 it('managed source references and linked definitions round trip without transient provider state',()=>{
  const source=card({id:'managed-root',widgetId:'managed',managedSource:{sourceId:'durable-source',version:1,kind:'upload'},tableDefinition:{table:{},search:'saved'},tableSelection:{kind:'allMatching',excludedIds:['r204']}});

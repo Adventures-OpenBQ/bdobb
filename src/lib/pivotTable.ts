@@ -61,6 +61,8 @@ export type PivotRowMeta =
 export type PivotColumn = TableColumn & { groupPath: string[]; source?: string; measureId?: string; aggregation?: AggName; splitKeys?: string[] };
 
 export type PivotInput = {
+  /** Deepest structural partitions, including rows hidden by column splits. */
+  onPartition?: (path: string, sourceIndices: number[]) => void;
   /** Compiler-derived dimensions; raw source dates remain available for completeness checks. */
   categoryMetadata?: ReadonlyMap<string, CategoryMetadata>;
   /** Presentation/export may request the existing explicit aggregate total without groups. */
@@ -368,6 +370,8 @@ export function pivotTable(input: PivotInput): PivotResult | null {
     });
     for (const { group, described, values } of sorted) {
       const path = parent === null ? group.key : `${parent}${KEY_SEP}${group.key}`;
+      if (depth + 1 === grouping.length)
+        input.onPartition?.(path, group.rows.map(row => sourceIndices.get(row)!));
       const expandable = depth + 1 < grouping.length || split.length === 0;
       const open = expandable && isOpen(config, path);
       outRows.push(values);

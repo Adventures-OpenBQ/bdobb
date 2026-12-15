@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sqlSession, tagBackendResult } from "../lib/linkedSql/trust";
 import { fetchesData } from "../lib/builtins";
 import { peekWidgetCalendars } from "../lib/calendars/bundles";
 import { fetchWidgetData, THEMED_TYPES } from "../lib/dataClient";
@@ -89,7 +90,7 @@ export function useWidgetData(
 ) {
   // The explicit descriptor owns acquisition, even when imported card metadata
   // still names a backend widget. Derived cards only signal their runtime here.
-  const linked = card.linkedSource !== undefined;
+  const linked = card.linkedSource !== undefined || card.linkedSql !== undefined;
   const runButton = !linked && runButtonOpt === true;
   const widget = useWidgetRegistryStore((s) => linked ? undefined : s.find(card.backendId, card.widgetId));
   // The RESOLVED widget's backend, not the card's stored one. They differ for
@@ -586,6 +587,7 @@ export function useWidgetData(
 
       try {
         let received: string[] = [];
+        const requestSession = sqlSession();
         const result = await fetchWidgetData(backend, widget, fetchParams, {
           fiscalYearEnd: fetchFiscal,
           // A bound card's map is useBundleCalendars' (useCardRequest), so the GET resolves on what preview showed.
@@ -595,6 +597,7 @@ export function useWidgetData(
         }, (w) => { received = w; }, { signal });
         if (signal.aborted) return;
         setWarnings(received);
+        tagBackendResult(result, requestSession);
         setData(result);
         if (wantsBounds && bounds === undefined) setHeldBounds(dataBounds(result));
         setFetchedAt(Date.now());

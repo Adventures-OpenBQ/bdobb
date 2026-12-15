@@ -1,0 +1,50 @@
+/* Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only */
+.sql-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .6rem;
+  padding: .4rem;
+  color: var(--text);
+  font-size: var(--font-size-base);
+  white-space: normal;
+}
+.sql-dialog {
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: var(--bg);
+  border: 0;
+}
+.sql-dialog .sql-editor { max-width: 76rem; margin: auto; gap: 1rem; }
+.sql-source { display: grid; gap: .4rem; padding: .6rem; border: 1px solid var(--border); border-radius: 6px; }
+.sql-line { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.sql-line .sql-expand { margin-left: auto; }
+.sql-editor :is(button, input, select) { min-height: 2rem; max-width: 100%; overflow-wrap: anywhere; }
+.sql-editor :is(textarea, input, select) {
+  box-sizing: border-box;
+  padding: .4rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  color: inherit;
+}
+.sql-editor button:not(.bd-button) { background: var(--bg-panel); color: inherit; border: 1px solid var(--border); border-radius: 4px; }
+.sql-editor button:enabled:hover { border-color: var(--accent); cursor: pointer; }
+.sql-editor button:disabled { opacity: .55; }
+.sql-editor select { min-width: 0; flex: 1 1 16rem; }
+.sql-editor input { width: 9rem; }
+.sql-editor textarea { display: block; width: 100%; margin-top: .4rem; resize: vertical; font: inherit; font-family: ui-monospace, monospace; line-height: 1.5; }
+.sql-editor p, .sql-source > span { margin: 0; color: var(--text-muted); line-height: 1.45; }
+.sql-editor p[role="alert"] { color: var(--error); }
+.sql-results { overflow: auto; max-height: 45dvh; }
+.sql-results table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sql-results :is(caption, th, td) { padding: .5rem; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.sql-results th { position: sticky; top: 0; background: var(--bg-panel); }
+@media (pointer: coarse) {
+  .sql-editor :is(button, select, input) { min-height: 44px; }
+}
+.card-linked-params { min-width: 0; max-height: 42vh; overflow: auto; }

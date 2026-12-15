@@ -29,6 +29,8 @@ export type DatasetModelWarning = {
   origin: { widgetId: string; input: number; model: number; output: number };
 };
 export type DatasetColumn = {
+  /** Preserve exact integer width across SQL results, even for empty or all-null columns. */
+  sqlInteger?: "int64" | "uint64";
   /** Description of this presented value, never an executable upstream definition. */
   analytical?: { kind: 'formula' | 'category'; definitionId: string; name: string;
     scope?: 'source' | 'aggregate'; transform?: 'native' | 'Y' | 'Q' | 'M' | 'FY' | 'FQ'; valueKind?: 'number' };
@@ -88,7 +90,9 @@ export type WidgetDataset = {
 };
 export type LinkedSource = { kind: "widget"; sourceWidgetId: string };
 export type LinkedChartSettings = {
-  type: "bar" | "column" | "line" | "pie" | "waterfall" | "surface";
+  type: "bar" | "column" | "line" | "pie" | "waterfall" | "surface" | "heatmap";
+  /** Already expressed in percentage points, never rescaled. */
+  heatmapPercent?: boolean;
   category?: string;
   measures: string[];
   display: "grouped" | "stacked" | "percent";
@@ -98,3 +102,4 @@ export type LinkedChartSettings = {
   spaceRowsBy?: string;
   spaceColumnsBy?: string;
 };
+export type LinkedPresentation = "table" | "chart" | "metric";

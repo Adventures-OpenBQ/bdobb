@@ -28,14 +28,32 @@ Also download the published supplement `dependency-supplement-8ee464578a28d424dd
 SHA-256: `f91d0b7e758f23883cf63777288ba488baca4558adf2d2ede23c2061465f3831`.
 URL: https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-8ee464578a28/dependency-supplement-8ee464578a28d424dd26.tar.gz
 
-The original base archive and the current-lock supplement are required.
-DEPENDENCY-SOURCES.json, including additionalPacks, is their authoritative exact
-archive and manifest inventory. Also obtain the native TLS source supplement
-identified below by NATIVE-TLS-DEPENDENCY-SOURCES.json. DEPENDENCY-COVERAGE.json records this V5 assembly's
-exact tracked lockfiles and package identities, including development, optional
-and platform-specific entries. The release walk verifies selected original npm
-.tgz and Cargo .crate bytes against both archive hashes and lockfile integrities.
-Local/path packages are supplied by this application source archive.
+The original base archive and supplement are required. DEPENDENCY-SOURCES.json
+lists their archive and manifest identities. Also obtain the native TLS source
+supplement identified below by NATIVE-TLS-DEPENDENCY-SOURCES.json.
+Local/path packages are supplied by the application source archive.
+
+### Linked SQL npm distributions
+
+Obtain the 19 additional npm tarballs listed in `LINKED-SQL-DEPENDENCIES.json`
+directly from the registry URLs in that file. These include DuckDB-Wasm
+1.32.0, Apache Arrow 17.0.0 and their additional dependencies. Each downloaded
+tarball matched the SHA-512 integrity value in `pnpm-lock.yaml`. The inventory
+also records the SHA-256 and byte length of each compressed tarball. Verify
+the compressed bytes before extraction.
+
+The inventory compares the 1,043 package entries in this lockfile with the
+1,024 at commit `40b40341ee1e027818cd7ecded0f4e3c063f2d97`. All original
+entries are unchanged. The inventory covers only the 19 additions. It does
+not supply a separate release archive or establish a reproducible build of
+the precompiled WebAssembly in the npm distribution.
+
+`DEPENDENCY-COVERAGE.json` records an earlier assembly. Its pnpm lock hash
+differs from both lockfile hashes in the new inventory. Its npm list omits
+69 package identities already present at the base commit and all 19 additions.
+The earlier coverage flag therefore cannot establish complete archive coverage
+for this revision. The contents of the older packs have not been rechecked
+against the full current lockfile.
 
 Original package notices and licenses remain in their distributions. MPL-covered
 published BlockNote packages include src/, and Rust crates include their source.

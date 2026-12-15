@@ -424,3 +424,40 @@ it('uses a present empty raw key as a category for ordinary and surface axes but
     expect(buildLinkedFigure(d, { ...settings, category: undefined }, 'dark').ok).toBe(false);
     expect(buildLinkedFigure({ ...d, columns: d.columns.filter(c => c.id !== '') }, { ...settings, category: '' }, 'dark').ok).toBe(false);
 });
+
+it('maps monthly percentage points across columns, preserving zero, missing cells and row order', () => {
+    const monthly = { ...dataset, columns: [{ id: 'year', label: 'Year' }, { id: 'jan', label: 'Jan' }, { id: 'feb', label: 'Feb' }],
+        rows: [{id: 'one', values: {year: 2025, jan: 1.25, feb: -4}}, {id: 'two', values: {year: 2026, jan: 0, feb: null}}] };
+    const f = figure({ ...settings, type: 'heatmap', category: 'year', measures: ['feb','jan'], heatmapPercent: true }, monthly);
+    expect(f.data).toHaveLength(1);
+    expect(f.data[0]).toMatchObject({ type: 'heatmap', z: [[1.25,-4],[0,null]], coloraxis: 'coloraxis', hoverongaps: false,
+        text: [['1.25%', '-4.00%'],['0.00%', '']], texttemplate: '%{text}', hovertext: [[expect.stringContaining('2025'), expect.stringContaining('Feb')], [expect.stringContaining('0.00%'), '']] });
+    expect(f.layout.coloraxis).toMatchObject({cmin: -4, cmax: 4, cmid: 0});
+    expect(f.layout.xaxis).toMatchObject({ticktext: ['Jan','Feb']});
+    expect(f.layout.yaxis).toMatchObject({ticktext: ['2025','2026'], autorange: 'reversed', title: {text: 'Year'}});
+});
+it('shares the heatmap range across pivot groups and preserves sparse combinations', () => {
+    const f = figure({type:'heatmap', display:'grouped', measures:[], height:'iv'}, report);
+    expect(f.layout.coloraxis).toMatchObject({cmin: -0.32, cmax: 0.32});
+    expect(f.layout.xaxis).toMatchObject({ticktext: D});
+    expect(f.layout.yaxis).toMatchObject({ticktext: ['AAA — 90','AAA — 100','AAA — 110','BBB — 45','BBB — 50','BBB — 55']});
+    expect(f.data[0]).toMatchObject({z: report.rows.map(r => D.map(d => r.values[cell(d,'iv')]))});
+});
+it('keeps an all-zero heatmap visible and never infers percent for raw numbers', () => {
+    const f = figure({...settings, type:'heatmap', measures:['a']}, {...dataset, rows:[{id:'x', values:{label:'<A>', a:0}}]});
+    expect(f.layout.coloraxis).toMatchObject({cmin:-1, cmax:1});
+    expect(f.data[0]).toMatchObject({text:[['0']]});
+    expect(f.layout.yaxis).toMatchObject({ticktext:['&lt;A&gt;']});
+});
+
+it('charts only lossless SQL integers for heatmaps and ordinary series', () => {
+    const input = (a: bigint, sqlInteger: 'int64' | 'uint64'): WidgetDataset => ({ ...dataset,
+        columns: dataset.columns.map(c => c.id === 'a' ? { ...c, aggregation: undefined, sqlInteger } : c),
+        rows: [{ id: 'r1', values: { label: 'x', a } }] });
+    const one = { ...settings, measures: ['a'] };
+    expect(figure(one, input(10n, 'int64')).data[0]).toMatchObject({y: [10]});
+    expect(figure({ ...one, type: 'heatmap' }, input(-2n, 'int64')).data[0]).toMatchObject({z: [[-2]]});
+    expect(figure(one, input(0n, 'uint64')).data[0]).toMatchObject({y: [0]});
+    expect(buildLinkedFigure(input(-1n, 'uint64'), one, 'dark').ok).toBe(false);
+    expect(buildLinkedFigure(input(9007199254740992n, 'int64'), one, 'dark').ok).toBe(false);
+});

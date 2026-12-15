@@ -17,14 +17,15 @@ import type { PlotlyFigure } from '../../lib/chartShapes';
  */
 function withType(settings: LinkedChartSettings, type: LinkedChartSettings['type'], hints: ColumnSpec[] = [], offered: ReadonlySet<string> = new Set()): LinkedChartSettings {
     const next = { ...settings, type, display: settings.display === 'percent' && type !== 'column' && type !== 'bar' ? 'stacked' as const : settings.display };
-    if (type === 'pie' || type === 'waterfall' || type === 'surface')
+    if (type !== 'heatmap') delete next.heatmapPercent;
+    if (type === 'pie' || type === 'waterfall' || type === 'surface' || type === 'heatmap')
         delete next.seriesFrom;
+    if (type !== 'surface' && type !== 'heatmap') delete next.height;
     if (type !== 'surface') {
-        delete next.height;
         delete next.spaceRowsBy;
         delete next.spaceColumnsBy;
     }
-    if (type === 'surface' && next.category === undefined && !next.measures.length) {
+    if ((type === 'surface' || type === 'heatmap') && next.category === undefined && !next.measures.length) {
         const typed = hints.filter(c => offered.has(c.field));
         const axis = typed.find(c => c.chartDataType === 'time') ?? typed.find(c => c.chartDataType === 'category');
         const series = typed.filter(c => c.chartDataType === 'series').map(c => c.field);
@@ -144,12 +145,12 @@ export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = fa
         const present = new Set(view.ready.columns.map(c => c.id));
         setNoMatches(false);
         let request: string[], renderedSettings = settings;
-        if (settings.type === 'surface' && isPivoted(offered)) {
-            const ids = [settings.height, settings.spaceRowsBy, settings.spaceColumnsBy].filter((id): id is string => Boolean(id));
+        if ((settings.type === 'surface' || settings.type === 'heatmap') && isPivoted(offered)) {
+            const ids = (settings.type === 'heatmap' ? [settings.height] : [settings.height, settings.spaceRowsBy, settings.spaceColumnsBy]).filter((id): id is string => Boolean(id));
             const unavailable = ids.find(id => !offered.some(c => c.measureId === id));
             if (!settings.height || unavailable) {
                 setRefused(undefined);
-                setError(settings.height ? `Field ${unavailable} is unavailable. Repair chart fields.` : 'Choose chart fields: select a value for Height.');
+                setError(settings.height ? `Field ${unavailable} is unavailable. Repair chart fields.` : settings.type === 'heatmap' ? 'Choose a value for the heatmap.' : 'Choose chart fields: select a value for Height.');
                 return;
             }
             setError(undefined);
@@ -239,17 +240,18 @@ export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = fa
     if (settings.category !== undefined) categoryValues.add(settings.category);
     let noCategory = '__bdobb_choose_category__', categorySuffix = 0;
     while (categoryValues.has(noCategory)) noCategory = `__bdobb_choose_category__${++categorySuffix}`;
-    const pivoted = settings.type === 'surface' && isPivoted(offered);
+    const pivoted = (settings.type === 'surface' || settings.type === 'heatmap') && isPivoted(offered);
     const values = reportValues(fields);
     // A report value: empty deletes the key. A new Height clears the ticked expiries, which belong to the old one (none ticked = all).
     const valueSelect = (key: 'height' | 'spaceRowsBy' | 'spaceColumnsBy', name: string, lead: string) => <label>{name}<select aria-label={name} disabled={saving} value={settings[key] ?? ''} onChange={e => { const next = { ...settings, [key]: e.target.value }; if (key === 'height') next.measures = []; if (!e.target.value)
         delete next[key]; void commit(next); }}><option value="">{lead}</option>{settings[key] && !values.some(v => v.id === settings[key]) ? <option value={settings[key]}>{settings[key]} (unavailable)</option> : null}{values.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}</select></label>;
     const controls = <div className="chart-controls">
-      <label>Chart type<select aria-label="Chart type" disabled={saving} value={settings.type} onChange={e => void commit(withType(settings, e.target.value as LinkedChartSettings['type'], hints, new Set(fields.map(c => c.id))))}><option value="column">Columns (vertical)</option><option value="bar">Bars (horizontal)</option><option value="line">Lines</option><option value="pie">Pie</option><option value="waterfall">Waterfall</option><option value="surface">Surface (3-D)</option></select></label>
-      {pivoted ? <>{valueSelect('height', 'Height', 'Choose height')}{valueSelect('spaceRowsBy', 'Space rows by', 'Default')}{valueSelect('spaceColumnsBy', 'Space columns by', 'Default')}</> : <label>Category<select aria-label="Category" disabled={saving} value={settings.category ?? noCategory} onChange={e => void commit({ ...settings, category: e.target.value === noCategory ? undefined : e.target.value })}><option value={noCategory}>Choose category</option>{settings.category !== undefined && !fields.some(c => c.id === settings.category) ? <option value={settings.category}>{settings.category} (unavailable)</option> : null}{fields.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>}
+      <label>Chart type<select aria-label="Chart type" disabled={saving} value={settings.type} onChange={e => void commit(withType(settings, e.target.value as LinkedChartSettings['type'], hints, new Set(fields.map(c => c.id))))}><option value="column">Columns (vertical)</option><option value="bar">Bars (horizontal)</option><option value="line">Lines</option><option value="pie">Pie</option><option value="waterfall">Waterfall</option><option value="heatmap">Heatmap</option><option value="surface">Surface (3-D)</option></select></label>
+      {settings.type === 'heatmap' ? <label><input type="checkbox" disabled={saving} checked={settings.heatmapPercent === true} onChange={e => void commit({...settings, heatmapPercent: e.target.checked})}/>Percentage points</label> : null}
+      {pivoted ? settings.type === 'heatmap' ? valueSelect('height', 'Value', 'Choose value') : <>{valueSelect('height', 'Height', 'Choose height')}{valueSelect('spaceRowsBy', 'Space rows by', 'Default')}{valueSelect('spaceColumnsBy', 'Space columns by', 'Default')}</> : <label>Category<select aria-label="Category" disabled={saving} value={settings.category ?? noCategory} onChange={e => void commit({ ...settings, category: e.target.value === noCategory ? undefined : e.target.value })}><option value={noCategory}>Choose category</option>{settings.category !== undefined && !fields.some(c => c.id === settings.category) ? <option value={settings.category}>{settings.category} (unavailable)</option> : null}{fields.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>}
       <MeasuresPicker disabled={saving} emptyMeansAll={pivoted} selected={settings.measures} onChange={measures => void commit({ ...settings, measures })} options={[...new Set([...(pivoted ? expiryColumns(fields, settings.height ?? '') : fields.filter(c => !c.dtype || c.dtype === 'number')).map(c => c.id), ...settings.measures])].map(id => { const field = fields.find(c => c.id === id); return field ? { id, label: pivoted && field.splitPath?.length ? field.splitPath.map(m => m.label ?? String(m.value)).join(' — ') : measureName(field) } : { id, label: `${id} (unavailable)`, unavailable: true }; })}/>
       {settings.type === 'column' || settings.type === 'bar' ? <label>Display<select aria-label="Display" disabled={saving} value={settings.display} onChange={e => void commit({ ...settings, display: e.target.value as LinkedChartSettings['display'] })}><option value="grouped">Grouped</option><option value="stacked">Stacked</option><option value="percent">100% stacked</option></select></label> : null}
-      {settings.type !== 'pie' && settings.type !== 'waterfall' && settings.type !== 'surface' ? <label>Series from<select aria-label="Series from" disabled={saving} value={settings.seriesFrom ?? 'columns'} onChange={e => void commit({ ...settings, seriesFrom: e.target.value as 'columns' | 'rows' })}><option value="columns">Columns</option><option value="rows">Rows</option></select></label> : null}
+      {settings.type !== 'pie' && settings.type !== 'waterfall' && settings.type !== 'surface' && settings.type !== 'heatmap' ? <label>Series from<select aria-label="Series from" disabled={saving} value={settings.seriesFrom ?? 'columns'} onChange={e => void commit({ ...settings, seriesFrom: e.target.value as 'columns' | 'rows' })}><option value="columns">Columns</option><option value="rows">Rows</option></select></label> : null}
     </div>;
     return <div className="linked-chart-renderer" data-delivered-revision={delivered?.revision}>
     {!viewer ? controlsHost === undefined ? controls : controlsHost ? createPortal(controls, controlsHost) : null : null}

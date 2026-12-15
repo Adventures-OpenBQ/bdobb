@@ -566,3 +566,22 @@ it('requests the present empty raw key and refuses an unavailable empty key befo
         cleanup(); store.disposeDashboard('d');
     }
 });
+
+it('offers Heatmap with category and measures, and persists percentage points only for heatmaps', async () => {
+    const store = await setup();
+    const commit = vi.fn(async (_: unknown) => true);
+    const {rerender} = render(<LinkedChartRenderer {...withSettings(store, {}, commit)}/>);
+    expect(screen.getByRole('option', {name:'Heatmap'})).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Chart type'), {target:{value:'heatmap'}});
+    const heat = {...settings, type:'heatmap' as const};
+    await waitFor(() => expect(commit).toHaveBeenLastCalledWith(heat));
+    rerender(<LinkedChartRenderer {...withSettings(store, heat, commit)}/>);
+    expect(screen.queryByLabelText('Series from')).toBeNull();
+    expect(screen.getByLabelText('Category')).toHaveValue('region');
+    fireEvent.click(screen.getByLabelText('Percentage points'));
+    await waitFor(() => expect(commit).toHaveBeenLastCalledWith({...heat, heatmapPercent:true}));
+    rerender(<LinkedChartRenderer {...withSettings(store, {...heat,heatmapPercent:true}, commit)}/>);
+    fireEvent.change(screen.getByLabelText('Chart type'), {target:{value:'column'}});
+    await waitFor(() => expect(commit).toHaveBeenLastCalledWith(settings));
+    cleanup(); store.disposeDashboard('d');
+});

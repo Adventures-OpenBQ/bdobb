@@ -5,7 +5,7 @@ tags: [bdobb, help, widgets, tables, charts, linked]
 
 # Linked Widgets
 
-A linked widget is a table or chart that draws from another table on the same dashboard instead of asking a backend. It fetches nothing of its own: when the source table's rows change, the linked card follows.
+A linked widget is a table, chart or metric that draws from another table on the same dashboard instead of asking a backend. It fetches nothing of its own: when the source table's rows change, the linked card follows.
 
 ## Making one
 
@@ -58,6 +58,54 @@ A **BDOBB Workspace** save carries the link and the chart settings; a **Strict O
 A Page or category filter promoted from a pivot can be linked to a dashboard parameter group (see [[tables|Tables]]). Such a control carries a **Group** button that opens a *Linked group* panel: the group's name and value, whether a viewer-session choice is overriding it, why the link cannot apply when it cannot (*Grouping is disabled*, *Group is unavailable*, and so on), and the members the table has actually seen, a hundred at a time with **Previous group page** and **Next group page**. Escape or a click outside closes it. **Saved → Model** lists the same panel for every linked pivot group, up to 64.
 
 ---
+## Linked SQL tables
+
+In a supported web browser or macOS desktop build, choose **Create linked SQL table** on a table. The editor opens in **Parameters** with the alias `source` and `SELECT * FROM source.presented`. **Linked SQL table** in the library starts without a source. Use **Expand editor** for the full screen.
+
+1. Press **+ Add card** for each input. Choose the exact tab and card. Give each a different alias. Changing an alias requires updating the SQL too. Renaming a card leaves its alias intact.
+2. Open **Schema** to check counts and insert quoted field names. The bare alias includes every authorized input column, even hidden ones. Use `.filtered` for matching details, `.selected` for checked matches, or `.presented` for the table as shaped by selection, grouping and projection. No checks means zero selected rows. Use business keys for joins. The system field `_row_id` belongs to one input.
+3. Review the query and bindings, then choose **Enable locally**. This also starts a saved query after import. **Preview** shows up to 100 rows. **Apply** runs the full query and replaces the table only on success. **Revert** discards edits. A new result clears the result table’s checks.
+4. Use the result like any other table, including pivot, export and linked chart or metric creation. Refresh reads the current inputs locally. A stale result cannot be exported. If a source is missing, choose its replacement in Parameters, review and apply again. Open unavailable source tabs to load complete tables first. Managed or paged sources cannot be used.
+
+For a local metric, return one numeric row and column, for example
+`SELECT SUM(market_value) AS portfolio FROM lots`. Apply the query and
+choose **Create linked metric** on the SQL table. The card shows the field
+and value marked **SQL result**, without inferring units. Empty results
+and nulls have no value.
+
+Workspace sync and exports include SQL literals. Keep credentials and sensitive values out of SQL. Local approval and result rows stay out of the saved definition. Viewers cannot grant approval. Other native platforms, including iPadOS, do not yet run SQL.
+
+### Value selected lots
+
+Bind `holdings`, `prices` and `companies` across tabs. Select the lots to value. This example assumes one currency, one close per symbol and date, and one company per symbol. The latest matching price is chosen before the join. Missing quotes leave null values.
+
+```sql
+WITH latest AS (
+    SELECT symbol, trade_date, close
+    FROM prices.filtered
+    WHERE trade_date IS NOT NULL
+    QUALIFY row_number() OVER (
+        PARTITION BY symbol ORDER BY trade_date DESC
+    ) = 1
+)
+SELECT h.lot_id, h.symbol, c.sector, h.quantity,
+       p.trade_date, p.close, h.quantity * p.close AS market_value
+FROM holdings.selected AS h
+LEFT JOIN latest AS p ON p.symbol = h.symbol
+LEFT JOIN companies AS c ON c.symbol = h.symbol
+ORDER BY h.lot_id
+```
+
+### Compare a selection with the whole portfolio
+
+For holdings that already contain `market_value`, use the integer flags `_selected` and `_filtered` to calculate conditional totals.
+
+```sql
+SELECT sum(market_value) AS portfolio,
+       sum(market_value) FILTER (WHERE _selected = 1) AS chosen
+FROM holdings
+```
+
 *Source: BDOBB v4.0.0 `src/components/LinkedWidgetDialog.tsx`, `src/components/LinkedGroupInspector.tsx`, `src/components/WidgetCard.tsx`, `src/components/renderers/LinkedChartRenderer.tsx`, `src/lib/widgetData/sources.ts`, `src/lib/tableExecution/eligibility.ts` and `src/stores/dashboardStore.ts`.*
 *See also: [[tables|Tables]] · [[charts|Charts]] · [[widget-cards|Widget Cards]]*
 

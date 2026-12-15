@@ -58,6 +58,7 @@ const MUTATING = [
   "savePreset",
   "deletePreset",
   "addLinkedCard",
+  "addSqlCard",
   "commitLinkedChartSettings",
   "replaceLinkedSource",
   "applyPivotGroupChange",
@@ -156,6 +157,7 @@ const STEPS: Record<(typeof MUTATING)[number], Step> = {
   dropUngroupable: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: () => store().dropUngroupable("c1", ["symbol"]) },
   savePreset: { run: () => store().savePreset(store().activeId!, "Two weeks", "T-2w") },
   deletePreset: { setup: () => store().savePreset(store().activeId!, "Two weeks", "T-2w"), run: () => store().deletePreset(store().activeId!, "Two weeks") },
+  addSqlCard: { setup: () => addLocalTable(), run: (source) => store().addSqlCard("d1", "t1", source as string) },
   addLinkedCard: { setup: () => addLocalTable(), run: (source) => store().addLinkedCard({ dashboardId: "d1", tabId: "t1", sourceWidgetId: source as string, presentation: "table" }) },
   commitLinkedChartSettings: {
     setup: () => addLinked("chart"),
@@ -196,6 +198,7 @@ const STEPS: Record<(typeof MUTATING)[number], Step> = {
  * group, not only the active one. Driven with another dashboard active.
  */
 const SCOPED: Record<string, Step> = {
+  addSqlCard: { run: () => store().addSqlCard("d1", "t1") },
   addTab: { run: () => store().addTab("d1", "Three") },
   renameGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: (id) => store().renameGroup("d1", id as string, "Tickers") },
   deleteGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: (id) => store().deleteGroup("d1", id as string) },

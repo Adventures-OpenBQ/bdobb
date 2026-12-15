@@ -1,6 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { isLinkedMetricCard } from "./builtins";
+import { hasSql, validateSqlGraph } from "./linkedSql/persistence";
 import { exportV5, needsV5, prepareV5, type V5AppExtension } from "./appsExtensionsV5";
 import { exportV4, needsV4 } from "./appsExtensionsV4";
 import type { V4AppExtension } from "./appsExtensionsV4";
@@ -378,6 +380,7 @@ export function toParams(value: unknown): Record<string, string> {
 }
 
 export function exportApp(dashboard: Dashboard): App {
+  if (hasSql(dashboard) || dashboard.tabs.some(t => t.cards.some(c => c.linkedSource && isLinkedMetricCard(c)))) extensionError("$.tabs", "Linked SQL requires BDOBB Workspace.", "UNSUPPORTED_EXTENSION");
   // Membership travels by NAME on the layout entry, so two groups sharing a
   // name inside one app would be ambiguous on the way back in.
   const usedNames = new Set<string>();
@@ -455,7 +458,13 @@ export function exportApp(dashboard: Dashboard): App {
 /** A portable projection with per-instance overlays, never local card IDs. */
 export function exportCompatibleApp(dashboard: Dashboard): ExtensionResult<App> {
   const baseExport = (base: Dashboard) => needsV4(base) ? exportV4(base, exportCompatibleV3) : exportCompatibleV3(base);
-  return needsV5(dashboard) ? exportV5(dashboard, baseExport) : baseExport(dashboard);
+  try {
+    validateSqlGraph(dashboard.tabs.flatMap(t => t.cards));
+    return needsV5(dashboard) ? exportV5(dashboard, baseExport) : baseExport(dashboard);
+  } catch (err) {
+    if (err instanceof AppExtensionError) return { ok: false, issue: err.issue };
+    throw err;
+  }
 }
 
 function exportCompatibleV3(dashboard: Dashboard): ExtensionResult<App> {
@@ -532,7 +541,7 @@ export function dedupe(name: string, taken: Set<string>): string {
   return candidate;
 }
 
-function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
+export function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
   if (!isAppsShape(json)) throw new Error("not an apps.json file");
   // One lookup table instead of a registry scan per card. The FIRST widget
   // serving an id wins, as registry.find did: two backends can serve the same
@@ -877,5 +886,7 @@ function importPivotView(card: DashboardCard, pivot: Record<string, unknown>, pa
 
 export function importApps(json: unknown, registry: WidgetDef[]): ImportResult {
   const prepared = prepareV5(json);
-  return prepared.restore(importAppsBase(prepared.plain, registry));
+  const result = prepared.restore(importAppsBase(prepared.plain, registry));
+  for (const dashboard of result.dashboards) validateSqlGraph(dashboard.tabs.flatMap(t => t.cards), registry);
+  return result;
 }

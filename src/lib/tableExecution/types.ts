@@ -25,7 +25,9 @@ export type Scope = "input" | "filtered" | "selected" | "presented";
 export type ScopedValues = { scope: Scope; values: Record<string, CloneSafeValue>; empty?: boolean; cellErrors?: Record<string, DatasetCellError>; members?: { key: string; label: string; value: CloneSafeValue; count: number }[] };
 export type LogicalGroup = { id: string; path: string[]; rows: DatasetRow[]; children: LogicalGroup[] };
 /** Internal calculated engine state; it must not be published as a snapshot. */
-export type CalculatedView = ResultContext & { sortReuse?:import('./analyticalSortReuse').SortReuseState; paramMatches?: ParamMatch[]; analytical?: import('../tableModel/calculate').CalculatedTable; selection: SelectionSpec; selectionNamespace?: string; selectionHierarchy: Map<string, string[]>; selectionIdentityRows: DatasetRow[]; inputColumns: DatasetColumn[]; inputPeriodicity: Record<string, Periodicity>; definition: TableDefinition; freshness: DatasetFreshness; presentedRows: DatasetRow[]; columns: DatasetColumn[]; chartColumns?: DatasetColumn[]; logicalRows: DatasetRow[]; groups: LogicalGroup[]; selectionEligibleRows: DatasetRow[]; facets: Record<string, ScopedValues>; totals: ScopedValues; diagnostics: Diagnostic[]; provenance: DatasetProvenance };
+export type CalculatedView = ResultContext & {
+  detailMembership?: { inputIds: string[]; matches: Set<string>; partitions: Map<string, string[]> };
+  sortReuse?:import('./analyticalSortReuse').SortReuseState; paramMatches?: ParamMatch[]; analytical?: import('../tableModel/calculate').CalculatedTable; selection: SelectionSpec; selectionNamespace?: string; selectionHierarchy: Map<string, string[]>; selectionIdentityRows: DatasetRow[]; inputColumns: DatasetColumn[]; inputPeriodicity: Record<string, Periodicity>; definition: TableDefinition; freshness: DatasetFreshness; presentedRows: DatasetRow[]; columns: DatasetColumn[]; chartColumns?: DatasetColumn[]; logicalRows: DatasetRow[]; groups: LogicalGroup[]; selectionEligibleRows: DatasetRow[]; facets: Record<string, ScopedValues>; totals: ScopedValues; diagnostics: Diagnostic[]; provenance: DatasetProvenance };
 export type InspectionCollection = 'definitions' | 'warnings' | 'periodBounds' | 'groupDomain';
 export type InspectionRequest = { collection: InspectionCollection; offset: number; limit: number; definitionId?: string; paramKey?:string; categoryId?:string; categoryRecipe?:string; groupEvidence?:{groupId:string;transportValue:string} };
 export type DefinitionInspection = { kind: 'formula' | 'measure' | 'category'; id: string; name: string; referenceIds: string[]; referenceCount: number; truncatedReferences: boolean; resolvedOperators: AggName[]; scope?: 'source' | 'aggregate'; sourceFilterKind?: import('../tableFiltering').FilterKind };
@@ -41,7 +43,7 @@ export type ViewReady = ResponseEnvelope & { kind: "viewReady"; selection?: Sele
 export type RowBlock = ResponseEnvelope & { kind: "rows"; selection?: SelectionSummary; groupPath: string[]; offset: number; rows: DatasetRow[]; siblingCount: number; groups: { rowId: string; path: string[]; childCount: number }[] };
 export type FacetResult = ResponseEnvelope & ScopedValues & { kind: "facets"; categoryId: string };
 export type TotalResult = ResponseEnvelope & ScopedValues & { kind: "totals" };
-export type SubsetBatch = ResponseEnvelope & { kind: "subset"; transferId: string; sequence: number; columns?: DatasetColumn[]; provenance?: DatasetProvenance; freshness?: DatasetFreshness; rows: DatasetRow[]; final: boolean };
+export type SubsetBatch = ResponseEnvelope & { kind: "subset"; masks?: number[]; inputCount?: number; transferId: string; sequence: number; columns?: DatasetColumn[]; provenance?: DatasetProvenance; freshness?: DatasetFreshness; rows: DatasetRow[]; final: boolean };
 export type ChartResult = WidgetDataset & ResponseEnvelope & { kind: "chartData" };
 export type ProtocolErrorDescriptor = { code: "INVALID_REQUEST" | "INVALID_RESPONSE" | "UNBOUND_ANALYTICAL" | "REVISION_MISMATCH" | "MISSING_FIELD" | "RESOURCE_LIMIT"; message: string };
 export type InputSchema = ResponseEnvelope & { kind: "inputSchema"; columns: DatasetColumn[] };
@@ -63,6 +65,7 @@ export type ExecutionRequest = RequestEnvelope & (
   | { kind: "inputSchema" }
   | { kind: "registerInput"; input: WidgetDataset; inputRevision: number }
   | { kind: "importFile"; name: string; bytes: Uint8Array; inputRevision: number; yearEnds?: Record<string, number | null> }
+  | { kind: "sqlSnapshot"; transferId: string }
   | { kind: "nextSubset"; transferId: string; sequence: number }
   | { kind: "applyModel"; definition: TableDefinition; selection: SelectionSpec; reconcileMissing?: boolean; previousSelectionNamespace?: string; provenAbsentIds?: string[]; runtimeParams?: RuntimeParams }
   | { kind: "identityWitness"; path: TableDefinition[]; ids: string[] }
@@ -77,6 +80,8 @@ export type ExecutionRequest = RequestEnvelope & (
   | { kind: "dispose" }
 );
 export interface TableExecutor {
+  /** Only for executors with authorized, complete, revision-pinned local detail. */
+  sqlSnapshot?(revision: Revision, presented: boolean, signal: AbortSignal): Promise<import('../linkedSql/snapshot').SqlSnapshot>;
   previewDefinition?(revision: Revision, definition: TableDefinition, signal: AbortSignal): Promise<DefinitionPreview>;
   /** Optional private existence proof capability; executors without it retain ambiguous identities. */
   identityWitness?(revision: Revision, path: TableDefinition[], ids: string[], signal: AbortSignal): Promise<IdentityWitnessResult>;
@@ -148,7 +153,7 @@ export type ProviderRowBlock = Omit<RowBlock, 'siblingCount' | 'groups'> & Provi
   groups: (Omit<RowBlock['groups'][number], 'childCount'> & { childCount: ProviderCount })[];
 };
 /** Numeric evidence/selection counts remain exact; providers that cannot supply them refuse those operations. */
-export interface ProviderResultExecutor extends Omit<TableExecutor, 'registerInput' | 'applyModel' | 'rows' | 'presented'> {
+export interface ProviderResultExecutor extends Omit<TableExecutor, 'registerInput' | 'applyModel' | 'rows' | 'presented' | 'sqlSnapshot'> {
   previewDefinition?(...args: Parameters<NonNullable<TableExecutor['previewDefinition']>>): Promise<DefinitionPreview & ProviderSourceIdentity>;
   bindFormula?(...args: Parameters<NonNullable<TableExecutor['bindFormula']>>): Promise<FormulaBindResult & ProviderSourceIdentity>;
   memberDomain?(...args: Parameters<NonNullable<TableExecutor['memberDomain']>>): Promise<MemberDomainResult & ProviderSourceIdentity>;
