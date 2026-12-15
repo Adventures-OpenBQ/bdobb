@@ -38,6 +38,8 @@ card, so one source can feed several differently arranged tables. See
 
 ## A linked SQL table
 
+On the linked SQL table, choose **⋯ → Parameters** or **Show parameters** in the title bar. Edit the **SQL** box there or choose **Expand editor**. The card body shows the applied result. For a chart or metric, edit the source SQL table. Ordinary linked tables have no SQL editor.
+
 To combine tables, choose **Create linked SQL table** on the first card
 or **Linked SQL table** in the library. Open **Parameters** and choose
 **Expand editor**. Use **+ Add card** to bind tables from other tabs of
@@ -69,9 +71,12 @@ source blocks execution. SQL uses the acquired data locally and never
 fetches missing pages. Use one read-only SELECT. External scans, writes
 and extensions are disabled.
 
-Review all bindings and SQL, then choose **Enable locally**. **Preview**
-shows up to 100 rows. **Apply** publishes the result for tables, pivots,
-charts, exports and further SQL queries. **Revert** discards draft edits.
+### Describe query output
+
+Use **Schema** beside a source to inspect its input fields. To inspect the output, leave a single read-only query in the **SQL** box. Do not type `DESCRIBE`. Review the query and sources, choose **Enable locally**, then **Check SQL**. Scroll down to **DESCRIBE result** for column names and DuckDB types in query order. For example, `SELECT COUNT(*) AS lots FROM holdings.selected` describes one column called `lots` with type `BIGINT`.
+
+Use a table alias to qualify an ambiguous field and `AS` to give repeated names unique labels. After editing, enable and check again. A successful check verifies the output schema without calculating result rows. **Preview** runs the query to test actual values and shows up to 100 rows. **Apply** saves and publishes the full result on success. **Revert** discards the edits.
+
 Changing a source selection or filter updates the result and clears old
 result checks. If an update fails, repair the source or field before
 exporting. **Revoke access** clears the affected results.

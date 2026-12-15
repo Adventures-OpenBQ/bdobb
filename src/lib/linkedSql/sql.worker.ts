@@ -81,8 +81,28 @@ async function run(c: DuckDBConnection, {definition, inputs, generation, preview
       CREATE VIEW "${alias}".selected AS SELECT * FROM main."${alias}" WHERE _selected=1`);
     if (s.presented) insert(s.presented,'presented',alias);
   }
-  const description = c.query('DESCRIBE '+sql);
-  assertOutputNames(description.toArray().map(r=>r.column_name));
+  let description: {name:string; type:string}[];
+  try {
+    description = c.query('DESCRIBE '+sql).toArray().map(r=>({name:r.column_name, type:r.column_type}));
+  } catch (error) {
+    // Never forward DuckDB messages, which can quote SQL or private values.
+    if (preview === 'check' && error instanceof Error && /Binder Error/i.test(error.message))
+      throw new Failure('SQL_BIND');
+    throw error;
+  }
+  try { assertOutputNames(description.map(c=>c.name)); }
+  catch (error) {
+    if (preview === 'check') throw new Failure('SQL_DUPLICATE');
+    throw error;
+  }
+  // A check has no result rows and cannot qualify as a complete applied dataset.
+  if (preview === 'check') return {
+    rows: [], columns: description.map(({name, type}) => ({id:name, label:name, metadata:{duckdbType:type}})),
+    resultRevision:generation, outputRevision:generation,
+    provenance:{sourceWidgetId:'sql:'+generation, sourceKind:'sql', lineage},
+    freshness:{availability:'available', stale:false},
+    completeness:{kind:'unknown', warnings:[]},
+  };
   const {rows,columns} = stream(c,sql,generation);
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([definition.sources,sql])));
   const queryFingerprint = Array.from(new Uint8Array(hash), x=>x.toString(16).padStart(2,'0')).join('');

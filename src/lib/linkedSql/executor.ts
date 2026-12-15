@@ -18,11 +18,14 @@ export function sqlAvailable() {
     && location.protocol === 'tauri:' && location.host === 'localhost';
 }
 
+// false runs the full query, true previews rows, 'check' only binds its schema.
+export type SqlPreview = boolean | 'check';
+
 export type SqlJob = {
   definition: SqlDefinition;
   inputs: Map<string, SqlSnapshot>; // exact binding alias
   generation: number;
-  preview: boolean;
+  preview: SqlPreview;
 };
 
 export interface SqlExecutor {
@@ -105,7 +108,7 @@ export function runLocal(acquire: () => Promise<SqlJob>, signal: AbortSignal): P
         } else if (data.error === 'SQL_FIELD' && safeIdentifier(data.field)) {
           finish(new SqlFieldError('result', data.field));
         } else {
-          const codes = ['SQL_INPUT','SQL_INPUT_BYTES','SQL_OUTPUT_BYTES','SQL_OUTPUT_ROWS','SQL_MEMORY','SQL_ISOLATION'];
+          const codes = ['SQL_BIND','SQL_DUPLICATE','SQL_INPUT','SQL_INPUT_BYTES','SQL_OUTPUT_BYTES','SQL_OUTPUT_ROWS','SQL_MEMORY','SQL_ISOLATION'];
           finish(codes.includes(data.error) ? data.error : 'SQL_QUERY', data.result);
         }
       };

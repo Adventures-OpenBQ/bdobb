@@ -60,11 +60,13 @@ A Page or category filter promoted from a pivot can be linked to a dashboard par
 ---
 ## Linked SQL tables
 
+On the linked SQL table, choose **⋯ → Parameters** or **Show parameters** in the title bar. Edit the **SQL** box there or choose **Expand editor**. The card body shows the applied result. For a chart or metric, edit the source SQL table. Ordinary linked tables have no SQL editor.
+
 In a supported web browser or macOS desktop build, choose **Create linked SQL table** on a table. The editor opens in **Parameters** with the alias `source` and `SELECT * FROM source.presented`. **Linked SQL table** in the library starts without a source. Use **Expand editor** for the full screen.
 
 1. Press **+ Add card** for each input. Choose the exact tab and card. Give each a different alias. Changing an alias requires updating the SQL too. Renaming a card leaves its alias intact.
 2. Open **Schema** to check counts and insert quoted field names. The bare alias includes every authorized input column, even hidden ones. Use `.filtered` for matching details, `.selected` for checked matches, or `.presented` for the table as shaped by selection, grouping and projection. No checks means zero selected rows. Use business keys for joins. The system field `_row_id` belongs to one input.
-3. Review the query and bindings, then choose **Enable locally**. This also starts a saved query after import. **Preview** shows up to 100 rows. **Apply** runs the full query and replaces the table only on success. **Revert** discards edits. A new result clears the result table’s checks.
+3. Review the query and bindings, then choose **Enable locally**. Enabling an unchanged saved query can start it. Use **Check SQL** to inspect the proposed columns, **Preview** to inspect the values and **Apply** to publish. A new result clears the result table’s checks.
 4. Use the result like any other table, including pivot, export and linked chart or metric creation. Refresh reads the current inputs locally. A stale result cannot be exported. If a source is missing, choose its replacement in Parameters, review and apply again. Open unavailable source tabs to load complete tables first. Managed or paged sources cannot be used.
 
 For a local metric, return one numeric row and column, for example
@@ -74,6 +76,12 @@ and value marked **SQL result**, without inferring units. Empty results
 and nulls have no value.
 
 Workspace sync and exports include SQL literals. Keep credentials and sensitive values out of SQL. Local approval and result rows stay out of the saved definition. Viewers cannot grant approval. Other native platforms, including iPadOS, do not yet run SQL.
+
+### Describe query output
+
+Use **Schema** beside a source to inspect its input fields. To inspect the output, leave a single read-only query in the **SQL** box. Do not type `DESCRIBE`. Review the query and sources, choose **Enable locally**, then **Check SQL**. Scroll down to **DESCRIBE result** for column names and DuckDB types in query order. For example, `SELECT COUNT(*) AS lots FROM holdings.selected` describes one column called `lots` with type `BIGINT`.
+
+Use a table alias to qualify an ambiguous field and `AS` to give repeated names unique labels. After editing, enable and check again. A successful check verifies the output schema without calculating result rows. **Preview** runs the query to test actual values and shows up to 100 rows. **Apply** saves and publishes the full result on success. **Revert** discards the edits.
 
 ### Value selected lots
 
@@ -106,7 +114,7 @@ SELECT sum(market_value) AS portfolio,
 FROM holdings
 ```
 
-*Source: BDOBB v4.0.0 `src/components/LinkedWidgetDialog.tsx`, `src/components/LinkedGroupInspector.tsx`, `src/components/WidgetCard.tsx`, `src/components/renderers/LinkedChartRenderer.tsx`, `src/lib/widgetData/sources.ts`, `src/lib/tableExecution/eligibility.ts` and `src/stores/dashboardStore.ts`.*
+*Source: BDOBB v5.0.0 `src/components/LinkedSqlParameters.tsx`, `src/components/LinkedWidgetDialog.tsx`, `src/components/LinkedGroupInspector.tsx`, `src/components/WidgetCard.tsx`, `src/components/renderers/LinkedChartRenderer.tsx`, `src/lib/widgetData/sources.ts`, `src/lib/tableExecution/eligibility.ts` and `src/stores/dashboardStore.ts`.*
 *See also: [[tables|Tables]] · [[charts|Charts]] · [[widget-cards|Widget Cards]]*
 
 ---

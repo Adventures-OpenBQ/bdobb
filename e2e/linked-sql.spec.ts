@@ -239,3 +239,43 @@ test('schema change blocks publication until the query is repaired', async ({ pa
   expect(repaired.active!.output).toBeGreaterThan(before.active!.output);
   expect(repaired.sqlRevisions).not.toEqual(before.sqlRevisions);
 });
+
+test('an editor can reopen, check, preview and apply a linked query', async ({page}, info) => {
+  await preparePortfolio(page);
+  await card(page,'lots').getByRole('checkbox',{name:'Select all rows'}).click();
+  const table = card(page,'Valuation');
+  const params = await openParameters(table);
+  await params.getByText('Expand editor').click();
+  const dialog = page.getByRole('dialog',{name:'Linked SQL table'});
+  const sql = dialog.getByLabel('SQL',{exact:true});
+  const query = `SELECT h.lot_id, h.symbol, c.sector, h.quantity,
+       p.close, h.quantity * p.close AS market_value
+FROM holdings.selected AS h
+LEFT JOIN companies AS c ON c.symbol = h.symbol
+LEFT JOIN prices.filtered AS p ON p.symbol = h.symbol
+  AND p.trade_date = '2026-12-15'
+ORDER BY h.lot_id`;
+  await sql.fill(query.replace('p.close,','p.unknown,'));
+  await dialog.getByText('Enable locally').click();
+  await dialog.getByText('Check SQL').click();
+  await expect(dialog.getByRole('alert')).toContainText('Check field names');
+  await sql.fill(query);
+  await expect(dialog.getByText('Check SQL')).toBeDisabled();
+  await dialog.getByText('Enable locally').click();
+  await dialog.getByText('Check SQL').click();
+  await expect(dialog).toContainText('SQL check passed. Output columns: 6');
+  const description = dialog.getByRole('table',{name:'DESCRIBE result'});
+  await expect(description.getByRole('row',{name:'symbol VARCHAR'})).toBeVisible();
+  await expect(description.getByRole('row',{name:'market_value DOUBLE'})).toBeVisible();
+  await dialog.locator('.sql-editor').screenshot({path:info.outputPath('linked-sql-describe.png')});
+  await dialog.getByText('Preview',{exact:true}).click();
+  await expect(dialog).toContainText('Preview · 3 rows');
+  await expect(dialog.getByRole('cell',{name:'28',exact:true})).toBeVisible();
+  await dialog.locator('.sql-editor').screenshot({path:info.outputPath('linked-sql-editor.png')});
+  await dialog.getByText('Apply',{exact:true}).click();
+  await expect(dialog).toBeHidden();
+  await table.getByRole('button',{name:'Hide parameters'}).click();
+  await table.getByRole('button',{name:'Card menu'}).click();
+  await page.getByRole('menuitem',{name:'Parameters',exact:true}).click();
+  await expect(params.getByLabel('SQL',{exact:true})).toHaveValue(query);
+});

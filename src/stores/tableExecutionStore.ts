@@ -3,7 +3,7 @@
 
 import { sameRevision } from '../lib/tableExecution/types';
 import { runPinned, SqlInputError } from '../lib/linkedSql/coordinator';
-import type { SqlExecutor } from '../lib/linkedSql/executor';
+import type { SqlExecutor, SqlPreview } from '../lib/linkedSql/executor';
 import { backendResultScope, currentBackendScope, onBackendChange, type BackendScope, commitReview, deriveAuthority, grant, onRevoke, requireAccess, revoke, revokeAll, revokePublication } from '../lib/linkedSql/trust';
 import { parentIds, type SqlDefinition } from '../lib/linkedSql/model';
 import { acquisitionConfiguration, acquisitionParams } from '../lib/widgetData/sources';
@@ -349,7 +349,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     });
     return acquisition.promise;
   }
-  function prepareSql(d: string, id: string, definition: SqlDefinition, preview: boolean, signal: AbortSignal, automatic = false) {
+  function prepareSql(d: string, id: string, definition: SqlDefinition, preview: SqlPreview, signal: AbortSignal, automatic = false) {
     const runtime = dashboards.get(d), node = get(d, id);
     if (!runtime || runtime.invalid || !node) throw Error('Dashboard unavailable');
     const query = structuredClone(definition);
@@ -801,7 +801,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
 
   const api = {
     sqlAuthority,
-    async prepareSql(d:string,id:string,definition:SqlDefinition,preview:boolean,signal:AbortSignal) {
+    async prepareSql(d:string,id:string,definition:SqlDefinition,preview:SqlPreview,signal:AbortSignal) {
       return prepareSql(d,id,definition,preview,signal);
     },
     async applySql(d:string,id:string,definition:SqlDefinition,signal=new AbortController().signal) {

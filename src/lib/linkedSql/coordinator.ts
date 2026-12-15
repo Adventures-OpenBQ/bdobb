@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Revision, LocalWorkerExecutor } from '../tableExecution/types';
 import type { DatasetColumn, WidgetDataset } from '../widgetData/types';
-import { runLocal, type SqlExecutor } from './executor';
+import { runLocal, type SqlExecutor, type SqlPreview } from './executor';
 import { type SqlDefinition } from './model';
 import { checkSql } from './policy';
 import type { SqlSnapshot } from './snapshot';
@@ -34,7 +34,7 @@ function schema(columns: DatasetColumn[]) {
   return JSON.stringify(columns.map(c => [c.id, c.dtype, c.sqlInteger]));
 }
 
-export async function runPinned(definition: SqlDefinition, preview: boolean, signal: AbortSignal,
+export async function runPinned(definition: SqlDefinition, preview: SqlPreview, signal: AbortSignal,
   authority: () => Authority, current: () => boolean, pin: (id: string, alias: string) => Pin,
   executor?: SqlExecutor): Promise<SqlCandidate & { signal: AbortSignal }> {
   const { presentedAliases } = checkSql(definition);
@@ -99,7 +99,7 @@ export async function runPinned(definition: SqlDefinition, preview: boolean, sig
   } catch (error) { dispose(); throw error; }
 }
 
-export async function prepareSql(dashboardId: string, cardId: string, d: SqlDefinition, preview: boolean, signal: AbortSignal): Promise<SqlCandidate> {
+export async function prepareSql(dashboardId: string, cardId: string, d: SqlDefinition, preview: SqlPreview, signal: AbortSignal): Promise<SqlCandidate> {
   const { tableExecutionStore } = await import('../../stores/tableExecutionStore');
   return tableExecutionStore.prepareSql(dashboardId, cardId, d, preview, signal);
 }

@@ -215,3 +215,30 @@ it.each(['source','result'])('names the unsupported %s field without showing the
   click('Preview');
   expect((await screen.findByRole('alert')).textContent).toContain(alias+'.quantity');
 });
+
+it('checks an approved draft without applying it and clears the verdict after an edit',async()=>{
+  const prepare = vi.spyOn(runtime,'prepareSql').mockResolvedValue(result());
+  const apply = vi.spyOn(runtime,'applySql');
+  render(<LinkedSqlParameters {...props}/>);
+  const check = screen.getByRole('button',{name:'Check SQL'});
+  expect(check).toBeDisabled();
+  fireEvent.change(editor(),{target:{value:'SELECT lot_id FROM source'}});
+  click('Enable locally');
+  fireEvent.click(check);
+  expect(await screen.findByText(/SQL check passed/)).toBeVisible();
+  expect(prepare.mock.calls[0][3]).toBe('check');
+  expect(screen.getByRole('table',{name:'DESCRIBE result'})).toHaveTextContent('lot_id');
+  expect(screen.queryByText('A1')).toBeNull();
+  expect(apply).not.toHaveBeenCalled();
+  expect(current()).toEqual(applied);
+  fireEvent.change(editor(),{target:{value:'SELECT quantity FROM source'}});
+  expect(screen.queryByText(/SQL check passed/)).toBeNull();
+  expect(check).toBeDisabled();
+});
+
+it('explains duplicate output names before the draft can be enabled',()=>{
+  render(<LinkedSqlParameters {...props}/>);
+  fireEvent.change(editor(),{target:{value:'SELECT lot_id AS id, symbol AS id FROM source'}});
+  expect(screen.getByRole('alert')).toHaveTextContent('Duplicate output names');
+  expect(screen.getByRole('button',{name:'Enable locally'})).toBeDisabled();
+});

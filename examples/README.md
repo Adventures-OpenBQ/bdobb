@@ -14,7 +14,11 @@ heatmap with a page for each year from 2016 to 2025. Each cell compares two cons
 2. In a supported browser or on macOS, drop the CSV on the dashboard.
    From the table menu choose **Create linked SQL table**. Change the source
    alias to `prices`, replace the default SQL with [the query](sector-heatmap.sql),
-   review the source, enable local execution, preview and apply.
+   review the source and choose **Enable locally**. Click **Check SQL** without
+   adding a `DESCRIBE` prefix. Under **DESCRIBE result**, look for 14 columns
+   in order, **Year**, **Sector**, then **Jan** to **Dec**. Check that the
+   months are numeric. Choose **Preview** to inspect sample values, then
+   **Apply** to publish the full table. See the [editor screenshots](../docs/reference-manual/v5/README.md#describe-the-result-with-check-sql).
 3. On the result table choose **Create linked chart**. In **Parameters** choose
    **Heatmap**, set **Category** to **Sector**, select **Jan** through **Dec**
    in order, set **Page** to **Year** and check **Percentage points**.

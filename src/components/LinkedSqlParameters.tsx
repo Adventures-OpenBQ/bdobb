@@ -10,7 +10,7 @@ import { isManagedTable } from '../lib/tableExecution/eligibility';
 import type { Revision } from '../lib/tableExecution/types';
 import { SqlFieldError } from '../lib/linkedSql/fields';
 import { SqlInputError, type SqlCandidate } from '../lib/linkedSql/coordinator';
-import { sqlAvailable } from '../lib/linkedSql/executor';
+import { sqlAvailable, type SqlPreview } from '../lib/linkedSql/executor';
 import { namesFor } from '../lib/linkedSql/fields';
 import type { SqlDefinition } from '../lib/linkedSql/model';
 import { checkSql, UnknownRelation } from '../lib/linkedSql/policy';
@@ -102,6 +102,19 @@ function SourceSchema({ d, id, alias, insert }: {
   </>;
 }
 
+function Description({data}:{data:WidgetDataset}) {
+  return <div className="sql-results">
+    <p role="status">SQL check passed. Output columns: {data.columns.length}. Preview to test the data.</p>
+    <table>
+      <caption>DESCRIBE result</caption>
+      <thead><tr><th scope="col">Column</th><th scope="col">DuckDB type</th></tr></thead>
+      <tbody>{data.columns.map(column=><tr key={column.id}>
+        <td>{column.label}</td><td>{String(column.metadata?.duckdbType ?? 'Unknown')}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
 function Preview({data}:{data:WidgetDataset}) {
   const rows = data.rows.slice(0,100);
   const total = data.completeness.totalRowCount ?? data.rows.length;
@@ -126,6 +139,8 @@ export function LinkedSqlParameters({dashboardId,cardId,viewer}:Props):React.Rea
   return <Editor key={JSON.stringify([dashboardId,cardId,card.linkedSql])} dashboard={dashboard} card={card}/>;
 }
 
+const duplicateOutput = 'Duplicate output names. Use AS to give each result column a unique name.';
+
 function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
   const d=dashboard.id, id=card.id;
   const [initial] = useState<SqlDefinition>(()=>{
@@ -142,6 +157,7 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
     catch { /* Imported, replaced or revoked. Await explicit editor approval. */ }
   },[d,id,card.linkedSql,draft,initial]);
   const [preview,setPreview] = useState<SqlCandidate>();
+  const [checked,setChecked] = useState(false);
   const [busy,setBusy] = useState('');
   const [error,setError] = useState('');
   const text = useRef<HTMLTextAreaElement>(null);
@@ -156,6 +172,7 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
   const cancel = useCallback(()=>{
     stop();
     setPreview(undefined);
+    setChecked(false);
     setBusy('');
     setError('');
   },[stop]);
@@ -185,6 +202,7 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
   else if (bindings.some(b=>!b || b.issue)) problem='Repair unavailable sources before running SQL.';
   else try { checkSql(draft); } catch (e) {
     if (e instanceof UnknownRelation) problem='Unknown source “'+e.alias+'”. Update the SQL or add this alias.';
+    else if (e instanceof Error && e.message==='Duplicate SQL output name') problem=duplicateOutput;
     else if (e instanceof Error && ['Invalid source alias','Duplicate or reserved source alias'].includes(e.message))
       problem='Choose unique, nonreserved aliases starting with a letter. Use only letters, digits and underscores.';
     else problem='Check the aliases, view names and syntax. Use one read-only SELECT.';
@@ -203,13 +221,13 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
       if (JSON.stringify(draft)===JSON.stringify(card.linkedSql)) runtime.ensureTable(d,id);
     } catch { setError('Review the bindings and refresh each source before enabling SQL.'); }
   }
-  async function run(sample:boolean) {
+  async function run(sample:SqlPreview) {
     if (!token || problem || busy) return;
     cancel();
     const controller=new AbortController();
     const signal=controller.signal;
     job.current={controller,token};
-    setBusy(sample?'Previewing…':'Applying…');
+    setBusy(sample==='check'?'Checking…':sample?'Previewing…':'Applying…');
     try {
       if (requireAccess(runtime.sqlAuthority(d,id,draft))!==token) throw Error();
       if (sample) {
@@ -224,10 +242,11 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
           return view.active===revision && !view.stale && ['ready','empty'].includes(view.status)
             && runtime.readExecutor(d,source)===executor;
         });
-        const candidate=await runtime.prepareSql(d,id,draft,true,signal);
+        const candidate=await runtime.prepareSql(d,id,draft,sample,signal);
         if (signal.aborted || !candidate.isCurrent()) { candidate.dispose(); throw Error(); }
         job.current.pending=undefined;
         job.current.candidate=candidate;
+        setChecked(sample==='check');
         setPreview(candidate);
       } else await runtime.applySql(d,id,draft,signal);
     } catch (err) {
@@ -239,6 +258,8 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
           SQL_INPUT_BYTES: 'Input exceeds 32 MiB. Choose smaller sources.',
           SQL_OUTPUT_BYTES: 'Result exceeds 16 MiB. Select fewer fields or aggregate rows.',
           SQL_OUTPUT_ROWS: 'Result exceeds 100,000 rows. Filter or aggregate before applying.',
+          SQL_BIND: 'Check field names and types in Schema. Qualify ambiguous fields with the table alias.',
+          SQL_DUPLICATE: duplicateOutput,
           SQL_QUERY: 'Check field names, duplicate output names and types. Try an explicit cast.',
         };
         if (err instanceof SqlInputError || err instanceof SqlFieldError) setError(err.repair());
@@ -300,13 +321,16 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
     {(problem || error) && <p role="alert">{problem || error}</p>}
     <div className="sql-line">
       <button type="button" className="bd-button" disabled={!!problem || !!token} onClick={enable}>Enable locally</button>
+      <button type="button" className="bd-button" disabled={!!problem || !token || !!busy} title="Describe the result columns and types without calculating rows" onClick={()=>void run('check')}>Check SQL</button>
       <button type="button" className="bd-button" disabled={!!problem || !token || !!busy} onClick={()=>void run(true)}>Preview</button>
       <button type="button" className="bd-button" onClick={()=>edit(card.linkedSql ?? initial)}>Revert</button>
       <button type="button" className="bd-button bd-button--primary" disabled={!!problem || !token || !!busy} onClick={()=>void run(false)}>Apply</button>
       {(card.linkedSql || token) && <button type="button" onClick={()=>runtime.revokeSql(d,id)}>Revoke access</button>}
       <span role="status">{busy || (token?'Enabled locally':'')}</span>
     </div>
-    {preview?.isCurrent() && <Preview data={preview.dataset}/>}
+    {preview?.isCurrent() && (checked
+      ? <Description data={preview.dataset}/>
+      : <Preview data={preview.dataset}/>)}
   </div>;
   return expanded ? <Expanded close={()=>setExpanded(false)}>{content}</Expanded> : content;
 }

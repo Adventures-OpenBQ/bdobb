@@ -237,3 +237,25 @@ test('batched input preserves types and deduplicates diamond ancestry by revisio
   expect(result).toEqual({lineage:[['lots',1],['shared',2],['shared',3],['quotes',1],['profiles',1]],
     values:{n:3000n,q:9007199254740993n}});
 });
+
+test('Check SQL binds names but skips data-dependent expressions and result rows', async ({page}) => {
+  const actual = await page.evaluate(async () => {
+    const check = async (sql:string) => {
+      const job = window.job(sql);
+      job.preview = 'check';
+      try {
+        const result = await window.run(job);
+        return [result.columns.map(c => c.id), result.rows.length];
+      } catch (error) { return (error as Error).message; }
+    };
+    const badCast = 'SELECT CAST(symbol AS INTEGER) AS n FROM holdings';
+    return [
+      await check(badCast),
+      await window.run(window.job(badCast)).then(()=> 'unexpected', e=>e.message),
+      await check('SELECT missing_column FROM holdings'),
+      await check('SELECT * FROM holdings h JOIN prices p ON h.symbol = p.symbol'),
+      await check('SELECT a.symbol FROM holdings a'),
+    ];
+  });
+  expect(actual).toEqual([[['n'],0],'SQL_QUERY','SQL_BIND','SQL_DUPLICATE',[['symbol'],0]]);
+});
