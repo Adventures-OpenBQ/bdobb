@@ -564,3 +564,27 @@ it('renews only an idle generation and terminates instead on a pending read',asy
   }finally{client.dispose();}
   expect(workers[1].terminated).toBe(true);
 });
+
+it('replaces a recovering worker before initialization instead of renewing it', async () => {
+  const workers: FakeWorker[] = [];
+  const client = createWorkerExecutor('source', () => {
+    const worker = new FakeWorker();
+    workers.push(worker);
+    if (workers.length === 2) worker.hold = true;
+    else queueMicrotask(() => worker.onmessage?.({ data: { kind: 'rustReady', protocolVersion: 1 } } as MessageEvent));
+    return worker as unknown as Worker;
+  }, { renew: true, readyKind: 'rustReady', failureKind: 'rustFailed', protocolVersion: 1 });
+  const signal = new AbortController().signal;
+  try {
+    await client.registerInput(input, 1, signal);
+    workers[0].onerror?.();
+    const read = expect(client.inputSchema!(signal)).rejects.toMatchObject({ descriptor: { code: 'REVISION_MISMATCH' } });
+    const replacement = client.registerInput({ ...input, resultRevision: 2 }, 2, signal);
+    void replacement.catch(() => {});
+    await read;
+    expect(workers[1].held).toEqual([]);
+    expect(workers[1].terminated).toBe(true);
+    await replacement;
+    expect((await client.inputSchema!(signal)).revision.input).toBe(2);
+  } finally { client.dispose(); }
+});

@@ -41,6 +41,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
   // Acquisition owns its generation even before readiness posts a request.
   let acquiring: number | undefined;
   let operation = 0;
+  let registeredGeneration: number | undefined;
   let hydration: Promise<void> | undefined;
   const pending = new Map<string, Pending>();
   const streamCleanups = new Set<() => void>();
@@ -133,8 +134,15 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
         await ready;
         if (current !== generation) throw resetReason;
         const acquired = candidateSource ?? source;
-        if (acquired) { const registered = await send({ ...acquired, requestId: requestId(), revision: { widgetId, input: acquired.inputRevision, model: 0, output: 0 } }, 'registered', shared) as Extract<ExecutionResponse, { kind: 'registered' }>; fiscalSymbols = registered.fiscalSymbols; }
-        if (current !== generation) throw resetReason;
+        if (acquired) {
+          const registered = await send({
+            ...acquired, requestId: requestId(),
+            revision: { widgetId, input: acquired.inputRevision, model: 0, output: 0 },
+          }, 'registered', shared) as Extract<ExecutionResponse, { kind: 'registered' }>;
+          if (current !== generation) throw resetReason;
+          fiscalSymbols = registered.fiscalSymbols;
+          registeredGeneration = current;
+        }
       })();
     }
     const expectedGeneration = generation;
@@ -156,7 +164,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     const snapshot = structuredClone(next);
     // Only reuse this executor's quiescent worker. In-flight or failed
     // generations always take the normal hard termination path.
-    const idle = initialization?.renew && source && !applying && !restoring && acquiring===undefined
+    const idle = initialization?.renew && registeredGeneration === generation && source && !applying && !restoring && acquiring===undefined
       && pending.size===0 && streamCleanups.size===0 ? worker : undefined;
     if(idle) worker=undefined;
     const token = ++operation; applying = false; reset(superseded());

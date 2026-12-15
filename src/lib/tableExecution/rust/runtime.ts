@@ -64,7 +64,10 @@ export async function loadRustRuntime(loader:()=>Promise<WasmModule> = loadModul
       if(request.kind==='registerInput'){try{resourceCheck(inputLimit(session.limits),new TextEncoder().encode(encoded).byteLength,'Encoded input budget exceeded');}catch(error){return resourceResponse({requestId:request.requestId,revision:request.revision},(error as Error).message);}}
 
       try {const response=decodeResponse(bytes?module.register_packed!(handle,encoded,bytes):module.dispatch(handle,encoded),request,handle,session.shape);if(request.kind==='applyModel'&&response?.kind==='viewReady'){session.shape=presentationShape(request.definition);session.modelBytes=session.limits.maxStateBytes===undefined?0:estimatedHostBytes(request.definition);}if(request.kind==='registerInput'&&response?.kind==='registered'){session.shape='raw';session.sourceBytes=session.limits.maxStateBytes===undefined?0:estimatedHostBytes(request.input);session.modelBytes=0;}return response;}
-      catch(error){throw new RustRuntimeFailure('Rust dispatch failed', {cause:error});}
+      catch(error){
+        if(bytes && error==='Expanded column keys exceed budget')return resourceResponse({requestId:request.requestId,revision:request.revision},error);
+        throw new RustRuntimeFailure('Rust dispatch failed', {cause:error});
+      }
     },
     close_session(handle){sessions.delete(handle);module.close_session(handle);}
   };

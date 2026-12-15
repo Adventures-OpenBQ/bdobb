@@ -29,24 +29,23 @@ fn scalar(input: &mut Input<'_>) -> Result<WireValue, &'static str> {
         2 => WireValue::Bool(false),
         3 => WireValue::Bool(true),
         4 => WireValue::String(text(input)?),
-        5 => {
-            let v = f64::from_le_bytes(take(input)?);
-            let n = if v.is_nan() {
-                WireNumber::Special(SpecialNumber::Nan)
-            } else if v == f64::INFINITY {
-                WireNumber::Special(SpecialNumber::PositiveInfinity)
-            } else if v == f64::NEG_INFINITY {
-                WireNumber::Special(SpecialNumber::NegativeInfinity)
-            } else if v == 0.0 && v.is_sign_negative() {
-                WireNumber::Special(SpecialNumber::NegativeZero)
-            } else {
-                WireNumber::Finite(v)
-            };
-            WireValue::F64(n)
-        }
+        5 => pivot_core::pivot::scalar_number(f64::from_le_bytes(take(input)?)),
         _ => return Err("Unknown scalar tag"),
     })
 }
+const MAX_BYTES: usize = 32 * 1024 * 1024;
+
+// Column IDs live in the header but are owned by every decoded row.
+fn check_key_bytes(count: usize, columns: &[DatasetColumn]) -> Result<(), &'static str> {
+    columns
+        .iter()
+        .try_fold(0usize, |total, c| total.checked_add(c.id.len()))
+        .and_then(|per_row| per_row.checked_mul(count))
+        .filter(|&bytes| bytes <= MAX_BYTES)
+        .map(|_| ())
+        .ok_or("Expanded column keys exceed budget")
+}
+
 pub fn rows(bytes: &[u8], columns: &[DatasetColumn]) -> Result<Vec<DatasetRow>, &'static str> {
     let mut input = Cursor::new(bytes);
     if take::<4>(&mut input)? != *b"BPR1" {
@@ -60,11 +59,12 @@ pub fn rows(bytes: &[u8], columns: &[DatasetColumn]) -> Result<Vec<DatasetRow>, 
         || width != columns.len()
         || width > 256
         || count * width > 1_000_000
-        || bytes.len() > 32 * 1024 * 1024
+        || bytes.len() > MAX_BYTES
         || bytes.len() < 12 + count * (4 + width)
     {
         return Err("Invalid row shape");
     }
+    check_key_bytes(count, columns)?;
     let mut rows = Vec::with_capacity(count);
     for _ in 0..count {
         let id = text(&mut input)?;
@@ -118,4 +118,24 @@ mod tests {
         bytes.push(0);
         assert!(rows(&bytes, &columns).is_err());
     }
+}
+
+#[cfg(test)]
+#[test]
+fn rejects_expanded_keys_before_reading_rows() {
+    let columns = [DatasetColumn {
+        id: "x".repeat(1024),
+        ..Default::default()
+    }];
+    assert!(check_key_bytes(MAX_BYTES / 1024, &columns).is_ok());
+    assert!(check_key_bytes(MAX_BYTES / 1024 + 1, &columns).is_err());
+    assert!(check_key_bytes(usize::MAX, &columns).is_err());
+    let mut data = b"BPR1".to_vec();
+    data.extend(100_000u32.to_le_bytes());
+    data.extend(1u32.to_le_bytes());
+    data.resize(12 + 100_000 * 5, 255);
+    assert_eq!(
+        rows(&data, &columns).unwrap_err(),
+        "Expanded column keys exceed budget"
+    );
 }

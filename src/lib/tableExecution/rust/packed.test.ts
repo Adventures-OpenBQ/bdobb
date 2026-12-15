@@ -60,3 +60,19 @@ it('preserves a committed session on truncated or misrouted binary input',async(
   expect(response?.kind==='rows'&&response.rows.map(r=>r.id)).toStrictEqual(dataset.rows.map(r=>r.id));
  }finally{runtime.close_session(h);}
 });
+
+it('refuses expanded keys without JSON fallback or losing the previous session', async () => {
+  const dispatch = vi.fn(wasm.dispatch);
+  const runtime = await loadRustRuntime(async () => ({ ...wasm, dispatch }), true);
+  const h = runtime.open_session({ protocolVersion: 1, locale: 'en-US' });
+  try {
+    expect(runtime.dispatch(h, register(dataset))?.kind).toBe('registered');
+    const key = 'x'.repeat(16384);
+    const oversized = { ...dataset, columns: [{ id: key, label: 'long' }],
+      rows: Array.from({ length: 2049 }, (_, i) => ({ id: String(i), values: { [key]: i } })) };
+    expect(runtime.dispatch(h, register(oversized))).toMatchObject({ kind: 'error', error: { code: 'RESOURCE_LIMIT' } });
+    expect(dispatch).not.toHaveBeenCalled();
+    const schema = runtime.dispatch(h, { kind: 'inputSchema', revision, requestId: 'schema' });
+    expect(schema).toMatchObject({ kind: 'inputSchema', columns: dataset.columns });
+  } finally { runtime.close_session(h); }
+});
