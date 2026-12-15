@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "bf629f2b63959f305af41ca6ee40746e62ba8bbf",
-  "sourceId": "236b919b7e7bc850ea3c0e5cab12d08323f3cbb6861f8c604c676bbc96b8f640",
+  "baseCommit": "7a5db290f89d84c4362e4578d6ef24bee5c5a1b9",
+  "sourceId": "d0987eb84daea63c0173e1407812e956788daabb303f5485c61dbe3298eecc1c",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15176,7 +15176,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "8295d59dce1d86c2825e7c832edc30d186e20586a1812610d1b3a23007cb6bca"
+      "sha256": "2fe5d3704ea78122b6b60033beb56aaf4156ffe55c34747915cba549b45c878d"
     },
     {
       "path": "source_bundle.py",
@@ -22357,8 +22357,8 @@
       "path": "src/styles/pivot-drawer.css",
       "type": "file",
       "mode": 420,
-      "size": 51862,
-      "sha256": "070da99b7c74f8dc86d19ef9245b34e745ba05cc5e1e0fce837c794f2a400818"
+      "size": 51918,
+      "sha256": "31b479581b3fa012e23fce3471d7ca17dbdb0a55a3a3a8fbe4a50cd14e18767a"
     },
     {
       "path": "src/styles.css",
