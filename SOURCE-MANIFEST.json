@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v4.0.0",
-  "baseCommit": "052f8971e5e46fb5b91016b148d41b451bfa3eee",
-  "sourceId": "f70fd60b2fa567fe5aa8c49de26e69a7271883baeaa6efbc0d631774c6ccc087",
+  "baseCommit": "ec0fa841c193bf1cdd86caafe80692b419e571c7",
+  "sourceId": "b9f952da5fe9f43c0f9eaf43a4ac669f00cfdc611a74400b9744e88361007e4e",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -10097,6 +10097,13 @@
       "sha256": "920e5499e24eaa5a213034f0dde0a9125b2df7f17c322c4901489e2e5e3b38c4"
     },
     {
+      "path": "e2e/footer-touch-name.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1798,
+      "sha256": "ea4d3c46993cfb4e8298fb0ce9d27763b78506a7bfd810fddf7dbd0024d64146"
+    },
+    {
       "path": "e2e/form-tabs.spec.ts",
       "type": "file",
       "mode": 420,
@@ -11718,7 +11725,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "d636aa6a8d1b4b2e906953fa1c5d7a2f122846e8e4c3309fca18d1fe24c8bbb6"
+      "sha256": "4752589bf205e80d0e772614fcbc4026b05e0fe885226c817cf88b743b9bf051"
     },
     {
       "path": "source_bundle.py",
@@ -12956,8 +12963,8 @@
       "path": "src/components/renderers/LocalTableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 36697,
-      "sha256": "fcdc3f7672c4da245b5f8f1da971421bfea72bddd4c2d164529217556411cff1"
+      "size": 36716,
+      "sha256": "705c8892e9a9dce5de36f88dad971ce757d5461e4ede599f0a20bea05b8f95af"
     },
     {
       "path": "src/components/renderers/ManagedSourceForm.test.tsx",
@@ -18178,8 +18185,8 @@
       "path": "src/styles/pivot-drawer.css",
       "type": "file",
       "mode": 420,
-      "size": 51324,
-      "sha256": "afdc19d2fe251a57b9ba210ecdf9b8fd390d5aaf14b7442a6ac5eb397947cc32"
+      "size": 51490,
+      "sha256": "892072988048c1b70cbfe5e3c494539429345bf19182ceac229e8caebf835e15"
     },
     {
       "path": "src/styles.css",
