@@ -82,7 +82,11 @@ resize handle at its right edge.
 
 ## The filter row
 
-The `⌕` **Filter rows** button in the card header shows a second header row
+On tables with a Pivot drawer, the footer shows how many rows are selected. Choose the dashed square with an × to **Clear selection**, or **+N columns** to scroll one page right. Use **‹** and **›** to move one column at a time, or **«** and **»** to jump to the first or last column. The funnel toggles **Filter rows**. Use **Pivot** at the far right to open or close the drawer.
+
+To name the current configuration, open **Pivot → Saved → Model**, enter a **Configuration name** and choose **Save name**. The name replaces the footer summary and stays with the card as you edit it. Save an empty name to restore the summary.
+
+The **Filter rows** button shows a second header row
 with one control per visible column:
 
 - text — one box, *contains*, case-insensitive substring

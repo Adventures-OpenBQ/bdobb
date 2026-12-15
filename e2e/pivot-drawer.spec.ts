@@ -35,7 +35,7 @@ for(const theme of ['dark','light'])test(`drawer responsive shell in ${theme}`,a
  await card.evaluate(el=>{(el as HTMLElement).style.height='300px';});
  await card.getByRole('tab',{name:'Arrange',exact:true}).click();await expect(drawer).toHaveAttribute('data-mode','fill');await expect(drawer).toHaveAttribute('data-short','');
  await body.screenshot({path:testInfo.outputPath('05-cramped-short.png')});
- await card.locator('.pivot-footer-strip').click();await expect(drawer).toBeHidden();await expect(card.locator('.table-execution-layout')).toBeVisible();await expect(card.locator('.table-execution-layout')).toBeFocused();
+ await card.locator('.pivot-footer-strip .pivot-toggle').click();await expect(drawer).toBeHidden();await expect(card.locator('.table-execution-layout')).toBeVisible();await expect(card.locator('.pivot-footer-strip .pivot-toggle')).toBeFocused();
  await card.evaluate(el=>{(el as HTMLElement).style.width='390px';(el as HTMLElement).style.height='600px';});
  await card.getByRole('button',{name:'Pivot',exact:true}).click();await expect(drawer).toHaveAttribute('data-orientation','horizontal');
  const strip=drawer.locator('.pivot-drawer-strip');await expect(strip).toHaveAttribute('data-overflow-end','');await expect(strip.locator('[data-dir="start"]')).toBeHidden();
@@ -95,13 +95,13 @@ test('coarse pointer targets and touch splitter preserve the measured fit policy
   const drawer=card.locator('.pivot-drawer');const splitter=card.getByRole('separator',{name:'Resize pivot drawer'});await expect(drawer).toHaveAttribute('data-mode','split');
   expect(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)).toBe(true);
   await expect(splitter).toHaveCSS('height','12px');
-  for(const button of [drawer.getByRole('button',{name:'Done',exact:true}),drawer.getByRole('button',{name:'Close pivot drawer'}),card.locator('.pivot-footer-strip')])expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  for(const button of [drawer.getByRole('button',{name:'Done',exact:true}),drawer.getByRole('button',{name:'Close pivot drawer'}),card.locator('.pivot-footer-strip .pivot-toggle')])expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const box=(await splitter.boundingBox())!;const client=await context.newCDPSession(page);const point={x:box.x+box.width/2,y:box.y+box.height/2};
   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...point,y:point.y-40}]});await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await expect(splitter).not.toHaveAttribute('aria-valuenow','40');await expect(drawer).toHaveAttribute('data-mode','split');await expect(card.getByRole('button',{name:/^Expand /}).first()).toBeVisible();
   await card.locator('.card-body').screenshot({path:testInfo.outputPath('coarse-touch-split.png')});
-  await card.evaluate(el=>{(el as HTMLElement).style.height='350px';});await expect(drawer).toHaveAttribute('data-mode','fill');await expect(card.locator('.table-execution-layout')).toBeHidden();
-  await card.locator('.pivot-footer-strip').click();await expect(card.locator('.table-execution-layout')).toBeFocused();
+  await card.evaluate(el=>{(el as HTMLElement).style.height='280px';});await expect(drawer).toHaveAttribute('data-mode','fill');await expect(card.locator('.table-execution-layout')).toBeHidden();
+  await card.locator('.pivot-footer-strip .pivot-toggle').click();await expect(card.locator('.pivot-footer-strip .pivot-toggle')).toBeFocused();
  } finally {await context.close();}
 });
 
@@ -175,5 +175,9 @@ for(const theme of ['dark','light'])test(`Task4B fix1 aggregation footer and tru
   await card.screenshot({path:testInfo.outputPath(`03-mobile-${mode}-true-bottom.png`)});await last.click();const earlier=page.getByRole('menuitem',{name:'Move earlier',exact:true});await expect(earlier).toBeInViewport();await page.screenshot({path:testInfo.outputPath(`04-mobile-${mode}-bottom-action.png`)});const savedBefore=JSON.parse((await read(page,'dashboards/d1.json'))!).tabs[0].cards[0].tableDefinition.analytical.layout.values as string[];const expected=[...savedBefore];[expected[expected.length-2],expected[expected.length-1]]=[expected[expected.length-1],expected[expected.length-2]];await earlier.click();await expect.poll(async()=>JSON.parse((await read(page,'dashboards/d1.json'))!).tabs[0].cards[0].tableDefinition.analytical.layout.values).toEqual(expected);await checkFooter();
  }
  await foot.getByRole('switch',{name:'Pivot on'}).click();await expect(warning).toHaveCount(0);await expect.poll(async()=>JSON.parse((await read(page,'dashboards/d1.json'))!).tabs[0].cards[0].tableDefinition.analytical.enabled).toBe(false);
- await card.getByRole('button',{name:/Show table/}).click();await expect(card.locator('tbody')).not.toContainText('#ERROR');await card.screenshot({path:testInfo.outputPath('05-mobile-off-source-no-errors.png')});
+ // Removing the pivot also removes the total and grouped headers, so the table may now fit.
+ await card.locator('.pivot-footer-strip .pivot-toggle').click();
+ await expect(drawer).toBeHidden();
+ await expect(card.locator('.table-execution-layout')).toBeVisible();
+ await expect(card.locator('tbody')).not.toContainText('#ERROR');await card.screenshot({path:testInfo.outputPath('05-mobile-off-source-no-errors.png')});
 });

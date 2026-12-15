@@ -328,6 +328,20 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const tableHidden=drawer.open&&geometry.mode==='fill';
   const columns=repairColumns??[];
   const formulaAuthoring=useFormulaAuthoring(dashboardId,widgetId,commits.editModel);
+  const savedName = view.definition.table.configurationName;
+  const configurationName = typeof savedName === 'string' ? savedName.trim() : '';
+  const nameForm = (
+    <form key={configurationName} className="pivot-panel-row" onSubmit={event => {
+      event.preventDefault();
+      if (locked) return;
+      const name = String(new FormData(event.currentTarget).get('configurationName') ?? '').trim();
+      if (name !== configurationName) patch({ configurationName: name || undefined });
+    }}>
+      <label>Configuration name <input name="configurationName" defaultValue={configurationName}
+        disabled={locked} placeholder="Unnamed" /></label>
+      {!viewer && <button type="submit" disabled={locked}>Save name</button>}
+    </form>
+  );
   const inspector=<ModelInspector linkedGroups={<LinkedGroupsInspection dashboardId={dashboardId} widgetId={widgetId}/>} raw={view.definition.analytical} columns={repairColumns??[]} readonly={viewer||definitionPending||selectionPending||view.status==='updating'||!repairColumns} pending={needsRepairContext?!repairColumns&&!repairContext?.error:metadata.pending} error={needsRepairContext?repairContext?.error:metadata.error} page={needsRepairContext?undefined:metadata.inspection} counts={needsRepairContext?undefined:view.ready?.inspection.counts} onRequestInspection={requestInspection} onCommitModel={commitRepair} onShowFormula={showFormula}/>;
   const notReady=<p>{statementRecognized?'Statement settings are available in Statement; use Inspect for advanced repair.':view.definition.analytical===undefined?'Enable report model to use this section.':'The report model needs repair. Open Inspect to review its definitions.'}</p>;
   // A table without a report model still opens on the four-list chooser. The draft is what
@@ -344,10 +358,13 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
    {id:'formulas',label:'Formulas',hint:'Source and aggregate expressions',badge:{text:String(analytical?.formulas.length??0),tone:'count'},render:()=>analytical?<div className="table-model-authoring"><FormulaPanel authoring={formulaAuthoring} key={formulaId??'formulas'} model={analytical} columns={columns} readonly={viewer} selectedId={formulaId} inspection={metadata.inspection} onRequestInspection={requestInspection} pending={selectionPending}/></div>:notReady},
    {id:'checklists',label:'Category filters',hint:'Keep selected category members',badge:{text:String(analytical?.checklists.length??0),tone:'count'},render:()=>analytical?<div className="pivot-category-panel pivot-filter-layout"><fieldset className="pivot-category-list"><legend>Checklist category</legend><select aria-label="Checklist category" value={checklistCategory} onChange={event=>setChecklistCategory(event.target.value)}><option value="">Choose category</option>{analytical.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><ul>{analytical.categories.map(c=><li key={c.id} data-selected={checklistCategory===c.id?'':undefined}><button type="button" onClick={()=>setChecklistCategory(c.id)}>{c.name}</button>{analytical.params.filters.some(p=>p.categoryId===c.id)?<span className="pivot-filter-tag">Param</span>:null}<span>{analytical.checklists.some(p=>p.categoryId===c.id)?`${analytical.checklists.find(p=>p.categoryId===c.id)!.memberKeys.length} selected`:'All'}</span></li>)}</ul></fieldset><div>{checklistCategory?<><FacetFilterPopover key={checklistCategory} model={analytical} categoryId={checklistCategory} facet={authorMetadata.facet} readonly={functionalLocked} pending={authorMetadata.pending} error={authorMetadata.error} onCommitModel={commitModel} onEditModel={commits.editModel}/><FilterPlacement key={`placement:${checklistCategory}`} model={analytical} categoryId={checklistCategory} readonly={functionalLocked} onEditModel={commits.editModel}/></>:<p className="pivot-panel-note">Choose a category to filter its members.</p>}</div></div>:notReady},
    {id:'resultFilters',label:'Result filters',hint:'Filter report groups by their results',badge:{text:String(analytical?.resultFilters.length??0),tone:'count'},render:()=>analytical?<div className="table-model-authoring"><ResultFilterPanel model={analytical} columns={columns} readonly={locked} pending={definitionPending} onCommitModel={commitModel}/></div>:notReady},
-   {id:'inspect',label:'Saved',subLabel:'Model',hint:'Saved definitions, warnings and repair',render:()=>inspector},
+   {id:'inspect',label:'Saved',subLabel:'Model',hint:'Configuration name, saved definitions, warnings and repair',render:()=><>{nameForm}{inspector}</>},
    {id:'statement',label:'Statement template',tabOf:'inspect',subLabel:'Statement template',hint:'Map source facts · preview · apply a pinned financial statement',render:()=>view.definition.analytical===undefined||statementRecognized?<StatementPanel raw={view.definition.analytical} columns={columns} readonly={viewer||definitionPending||selectionPending||view.status==='updating'||!repairColumns} contextKey={authoringContext} onPreview={previewStatement} onCompanies={statementCompanies} onCommit={commitStatement}/>:<p className="pivot-panel-note">This table already uses a report model. Statement templates apply to tables without one; review or repair the saved model under Model.</p>},
   ];
   const summary=statementRecognized?'Statement model':analytical?.enabled?[analytical.layout.rows.map(id=>analytical.categories.find(c=>c.id===id)?.name??id).join(' › '),analytical.layout.columns.map(id=>analytical.categories.find(c=>c.id===id)?.name??id).join(' › ')].filter(Boolean).join(' × ')||'Report model · no groups':isPivoting(config,new Set(inputColumns.map(c=>c.field)))?'Report model off':'Pivot off';
+  const renderFooter = (selection?: React.ReactNode, navigation?: React.ReactNode) => (
+    <PivotFooterStrip summary={configurationName || summary} tableHidden={tableHidden} navigation={navigation}>{selection}</PivotFooterStrip>
+  );
   return <div ref={root} className="table-with-pivot" style={{'--pivot-split':`${clampSplitPct(splitPct)*100}%`} as import('react').CSSProperties}>
    {view.error?<p role="alert" className="pivot-note">{view.error}</p>:view.status==='updating'?<p role="status" className="pivot-note">Updating…</p>:null}
    {definitionPending?<p role="status" className="pivot-note">Saving table…</p>:null}
@@ -360,8 +377,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
    {view.ready&&index.count===0?<p className="empty-state" hidden={tableHidden}>{view.ready.diagnostics.find(d=>d.code.startsWith('PIVOT_PARAM_'))?.message??view.ready.diagnostics.find(d=>d.severity==='error')?.message??'No rows.'}</p>:null}
    <PivotDrawer dashboardId={dashboardId} widgetId={widgetId} sections={sections} layout={geometry} splitPct={clampSplitPct(splitPct)}/>
    {drawer.open&&geometry.mode==='split'?<PivotSplitter bodyH={geometry.bodyH} splitPct={splitPct} onChange={setSplitPct}/>:null}
-   {view.ready?<TableRenderer data={rows} autosizeKey={autosizeKey} execution={execution} executionHidden={tableHidden&&geometry.measured} executionIdentity={identity} onExecutionOutside={()=>dispatchDrawer(dashboardId,widgetId,{kind:'outside'})} onCellClick={onCellClick} state={view.definition.table} onStateChange={patch} filterRow={filterRow&&!analytical} dateContext={dateContext}/>:null}
-   <PivotFooterStrip dashboardId={dashboardId} widgetId={widgetId} summary={summary} tableHidden={tableHidden}/>
+   {view.ready?<TableRenderer data={rows} autosizeKey={autosizeKey} execution={execution} renderFooter={renderFooter} executionHidden={tableHidden&&geometry.measured} executionIdentity={identity} onExecutionOutside={()=>dispatchDrawer(dashboardId,widgetId,{kind:'outside'})} onCellClick={onCellClick} state={view.definition.table} onStateChange={patch} filterRow={filterRow&&!analytical} dateContext={dateContext}/>:renderFooter()}
   </div>;
 }
 /** What a backend table brings to the runtime table that a local file has not. */

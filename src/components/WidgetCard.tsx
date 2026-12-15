@@ -7,6 +7,7 @@ import { CalendarRenderer } from "./renderers/CalendarRenderer";
 import { detectDateColumn } from "../lib/calendarView";
 import type { CalendarCardState } from "../lib/types";
 import { PivotParamRow } from './PivotParamRow';
+import { TableFooterActions } from "./renderers/pivot-drawer/TableFooterActions";
 import { PivotToggle } from "./renderers/pivot-drawer/PivotToggle";
 import { PivotIcon } from "./PivotIcon";
 
@@ -1562,6 +1563,22 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     };
   }, [titleStrip]);
 
+  const filterButton = showsTable ? (
+    <button
+      type="button"
+      className="card-action"
+      aria-label="Filter rows"
+      aria-pressed={filterRowOpen}
+      onClick={() => setFilterRowOpen((v) => !v)}
+    >
+      <FilterIcon />
+    </button>
+  ) : null;
+  const footerActions = dashboard && !isTransposed && !isStatement && !linkedMetric &&
+    (!managedTable || card.managedSource) && (workerTable || (!!card.linkedSource && !card.linkedChart))
+    ? { filter: filterButton, pivot: !managedTable && <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> }
+    : null;
+
   return (
     <article
       className="widget-card"
@@ -1710,17 +1727,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 }
               />
             )}
-            {showsTable ? (
-              <button
-                type="button"
-                className="card-action"
-                aria-label="Filter rows"
-                aria-pressed={filterRowOpen}
-                onClick={() => setFilterRowOpen((v) => !v)}
-              >
-                <FilterIcon />
-              </button>
-            ) : null}
+            {!footerActions && filterButton}
             {hasMenu ? (
               <>
                 <button
@@ -1987,7 +1994,6 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 ) : null}
               </>
             ) : null}
-            {dashboard && !isTransposed && !isStatement && (workerTable || (!!card.linkedSource && !card.linkedChart && !linkedMetric)) ? <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {backendPivot ? (
               <button
                 type="button"
@@ -2095,7 +2101,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         // asking for a different renderer than the one that failed.
         <div className="card-body">
           <ErrorBoundary label={cardLabel} resetKey={view}>
-            {body()}
+            <TableFooterActions.Provider value={footerActions ?? {}}>{body()}</TableFooterActions.Provider>
           </ErrorBoundary>
         </div>
       ) : (
@@ -2138,7 +2144,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           )}
           <div className="card-render">
             <ErrorBoundary label={cardLabel} resetKey={view}>
-              {body()}
+              <TableFooterActions.Provider value={footerActions ?? {}}>{body()}</TableFooterActions.Provider>
             </ErrorBoundary>
           </div>
         </div>

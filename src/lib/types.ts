@@ -522,6 +522,8 @@ export type PivotConfig = {
  * apps.json extension; ordinary OpenBB export omits it.
  */
 export type TableCardState = {
+  /** User label for this card’s current configuration, cleared by Reset table. */
+  configurationName?: string;
   pivot?: PivotConfig;
   sorting?: TableSort[];
   columnFilters?: TableFilter[];
