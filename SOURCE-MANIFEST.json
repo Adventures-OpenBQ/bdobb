@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "6317a8df2c17e5361bf924afdb2fcdbcdbdbb677",
-  "sourceId": "df967d41e51426aa6ba07aba7ff6486aa6868a3ff8090e2e1ef767e89acc3867",
+  "baseCommit": "055208f5666e5fe6f39de180cecd01c52e39b4cc",
+  "sourceId": "fbf0bf9e5361b12c7e0e21af488a91f1d8b1ae26ab867a23de5bf411d90b6689",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26278,7 +26278,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "f83a8f44985285726dbd524556780138e8b5afd4c219bbb94a79b00e15ee0153"
+      "sha256": "637ae8de83e9819ce4cca5640eef782c200ffc0dd271d54e89947498190cef04"
     },
     {
       "path": "source_bundle.py",
@@ -28503,8 +28503,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 91279,
-      "sha256": "a74203f822aa4531db1f4da64a9199987e2c4476edc7eb8a57d7c98472abe701"
+      "size": 91295,
+      "sha256": "ea278c55b32f356f933cb04a5a259ad5083d42d82fdbe1481452f4397c0e743d"
     },
     {
       "path": "src/components/renderers/TemporalExplorerRenderer.test.tsx",
@@ -28636,8 +28636,8 @@
       "path": "src/components/renderers/pivot-drawer/PivotDrawer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 9494,
-      "sha256": "cf46c629b17a0e93f288adbb3eb7ef883f80b1650080085e3f9c1be6798b839d"
+      "size": 9535,
+      "sha256": "5138039a5df2836e7fb1278593800c3797d7a8fbda09a26d282017899cabb94a"
     },
     {
       "path": "src/components/renderers/pivot-drawer/PivotFooterStrip.test.tsx",
