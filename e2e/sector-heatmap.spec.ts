@@ -79,7 +79,9 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   await expect(plot.locator('.hm image')).toBeVisible();
   // Enabling SQL scrolls to the source cards below the synchronized pair.
   await page.locator('main').evaluate(el => { el.scrollTop = 0; });
-  const checkFit = async () => {
+  const checkFit = async (target = page) => {
+    const chart = card(target, 'Monthly sector returns');
+    const matrix = card(target, 'Monthly matrix (%)');
     await expect(chart).toBeInViewport({ ratio: 1 });
     await expect(matrix).toBeInViewport({ ratio: 1 });
     await expect(matrix.locator('.table-scroll > table')).toBeInViewport({ ratio: 1 });
@@ -134,15 +136,19 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   expect(requests).toBe(initialRequests);
   await expect(chart.locator('.linked-chart-renderer')).toHaveAttribute('data-delivered-revision', revision!);
 
-  // A saved Year travels with the dashboard. Execution permission does not.
+  // The saved year and compact rows travel with the dashboard. Execution permission does not.
   const reopened = await page.context().newPage();
+  await reopened.setViewportSize(page.viewportSize()!);
   await seedApp(reopened, {'settings.json':'{}', 'backends.json':seed['backends.json'], [path!]:saved});
   const query = card(reopened, 'Sector returns SQL');
   await expect(query).toContainText('review required');
   await (await openParameters(query)).getByText('Enable locally').click();
+  await query.getByRole('button', { name: 'Hide parameters' }).click();
   await expect(card(reopened, 'Monthly matrix (%)')).toContainText('2024');
   await expect(card(reopened, 'Monthly matrix (%)')).toContainText('Technology');
   await expect(card(reopened, 'Monthly sector returns').getByLabel('Page member', {exact:true})
     .locator('option:checked')).toHaveText('2024');
+  await reopened.locator('main').evaluate(el => { el.scrollTop = 0; });
+  await checkFit(reopened);
   await reopened.close();
 });
