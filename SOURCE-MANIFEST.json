@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "6fb9c6b29de8d1020e55662d64b25437c137de69",
-  "sourceId": "d04876a32d2f1f841b15518eb8ae4673daa7264b3373980518843830bab7992b",
+  "baseCommit": "2e61a562216a5ab2b59c0223e8cf98fddab5f840",
+  "sourceId": "5088d052e1ae1d33eba9b7f52a2fb797c3145f95875b0cf4001a172da2cff9b3",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -4889,6 +4889,13 @@
       "sha256": "362224317a64b3a69bda39882d69aa6869dd650b1fa936b3f198b8f246ac4470"
     },
     {
+      "path": "docs/examples/v5.0.0-yfinance-sector-returns.apps.json",
+      "type": "file",
+      "mode": 420,
+      "size": 12054,
+      "sha256": "0f83604c28604746614332973adb141cbecc20655c7c0d27c3432833e2faba04"
+    },
+    {
       "path": "docs/experimental-analytical-sort-reuse.md",
       "type": "file",
       "mode": 420,
@@ -4948,8 +4955,8 @@
       "path": "docs/reference-manual/v5/README.md",
       "type": "file",
       "mode": 420,
-      "size": 10872,
-      "sha256": "981a4bc3beba34f6111a4f831ff3744478d46d8909220ad91bda2a380e2bd074"
+      "size": 12848,
+      "sha256": "8939d51b8a5a9ab2b762e740d9719e367799a8b2d685ead27878e1c4a2c27a21"
     },
     {
       "path": "docs/reference-manual/v5/images/linked-sql-describe.png",
@@ -13215,8 +13222,8 @@
       "path": "docs/user-guide.md",
       "type": "file",
       "mode": 420,
-      "size": 3309,
-      "sha256": "ab92ee9f0d4fd9e8afe58b02c3d7f35cad6815a7b56dcfa3843aef589bfdfb4f"
+      "size": 3766,
+      "sha256": "63731685416be6098e82abca77752083b09d063861bd9a7fc5bcce1cb3fcfcb2"
     },
     {
       "path": "docs/vscode-layout.md",
@@ -13551,8 +13558,8 @@
       "path": "e2e/help.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 5352,
-      "sha256": "4c0a9038e38a3ce9b98e5b9f8aee510d69980847d9796a56515889bd2bc27fa3"
+      "size": 6299,
+      "sha256": "084c0892c607abbdf84884bc84241286420b282c6809c2ea874a887d13f8c057"
     },
     {
       "path": "e2e/iframe.spec.ts",
@@ -13782,8 +13789,8 @@
       "path": "e2e/sector-heatmap.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 5287,
-      "sha256": "449b3861c918312e960ebeeefd0bd66644ac2c7febe9278dfc79884a6f016eee"
+      "size": 7992,
+      "sha256": "13b4a2a94269816978f347be19709e794289a838791f2dff51bc67aca9431b88"
     },
     {
       "path": "e2e/settings-addins.spec.ts",
@@ -13964,22 +13971,22 @@
       "path": "examples/README.md",
       "type": "file",
       "mode": 420,
-      "size": 2911,
-      "sha256": "4e01d1e413edd9051837a29dae4ceecf2f277207adfc7530f9d06fb747f29eee"
+      "size": 4996,
+      "sha256": "66400588eac862e5b5446ed7f26b263663e2b47dc5f01f5fa718b7a6f35abb68"
     },
     {
       "path": "examples/sector-heatmap.png",
       "type": "file",
       "mode": 420,
-      "size": 133825,
-      "sha256": "99335b83982fa0883f18a5f7bf2d0c7223bf75c6c57e1b60ddc8906f435c655a"
+      "size": 209509,
+      "sha256": "253c67f0b1f462f1c94c249d3c9289dfa276981dcf9804844e1b61e166ddd620"
     },
     {
       "path": "examples/sector-heatmap.sql",
       "type": "file",
       "mode": 420,
-      "size": 1998,
-      "sha256": "a14f878d6c8b4e0f417f1fee3ca69e5b40e45ea0cee328a861abd8ba40bc944b"
+      "size": 1981,
+      "sha256": "6dc2be3cbd49f32bb07778125d5987d097145673e75e0a2017f5edcd274e0a0f"
     },
     {
       "path": "index.html",
@@ -14335,8 +14342,8 @@
       "path": "scripts/apps-sync.mjs",
       "type": "file",
       "mode": 493,
-      "size": 5279,
-      "sha256": "05a386c7d94b493885742b9b5e083f4583dd9653ed75d08dcd8188c4301c3834"
+      "size": 5321,
+      "sha256": "09057e946d3561811491fd45f734ff56499b0898e8ee0dc0c6e62be464b48bd6"
     },
     {
       "path": "scripts/benchmark-matched-executors.mjs",
@@ -15176,7 +15183,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "9413db66aadd6e67f851f9989ffb6422cd43f7372709dd4fe8a77521daa569e6"
+      "sha256": "d19d5a099582381dc5e8561fb75bbb8f7c2484114faaef3a735573b3f430743a"
     },
     {
       "path": "source_bundle.py",
@@ -17373,8 +17380,8 @@
       "path": "src/help/guide/charts.md",
       "type": "file",
       "mode": 420,
-      "size": 9205,
-      "sha256": "734a29932b0edd843ef1a817d24b4438f00f6a29a4cc426ace15740e8234f5d9"
+      "size": 9324,
+      "sha256": "8793c0d78a62df919995ef389d5d9fb0d812e1dcfaca75065d630184441c2ba9"
     },
     {
       "path": "src/help/guide/connecting-a-backend.md",
@@ -17415,15 +17422,15 @@
       "path": "src/help/guide/example-dashboards.md",
       "type": "file",
       "mode": 420,
-      "size": 11627,
-      "sha256": "9b2246af7da2cf0b5b40dffe7d1218bd75e2b0a5e126590937bb9ee56506ea8e"
+      "size": 11219,
+      "sha256": "439e9d82045e4dac2ba0e29ff171315ca34483a51b2c1811a2aa765e6ae38f6e"
     },
     {
       "path": "src/help/guide/home.md",
       "type": "file",
       "mode": 420,
-      "size": 9648,
-      "sha256": "e7efbbf87e08630728b5320b2bfd0befc035a16745563c048eac196616344488"
+      "size": 9748,
+      "sha256": "7df62ea8aab7c4e5b43548b07f3c48bc164944399c74cf2c64b640f2023c8334"
     },
     {
       "path": "src/help/guide/html-and-iframe-widgets.md",
@@ -17471,8 +17478,8 @@
       "path": "src/help/guide/linked-sql.md",
       "type": "file",
       "mode": 420,
-      "size": 6144,
-      "sha256": "ae84d26f81f342db320a46c494e2a66d42662dcd8637bc2a8e6a6389295f07c5"
+      "size": 6263,
+      "sha256": "6db4d0404ae93690e761fcdb260a71c12752a827fb72cc3e68dbbe0510baef78"
     },
     {
       "path": "src/help/guide/linked-widgets.md",
@@ -17587,11 +17594,18 @@
       "sha256": "6e3f4ea4db8e1b5727450f0096bb1429a907f28048c77c5aacfce53b58874dcb"
     },
     {
+      "path": "src/help/guide/yfinance-sector-returns.md",
+      "type": "file",
+      "mode": 420,
+      "size": 2797,
+      "sha256": "c74de66ef7aeea18bdcbb69e9ec267f2468de0bd917c6c656b3a72c92c8a936e"
+    },
+    {
       "path": "src/help/guide.test.ts",
       "type": "file",
       "mode": 420,
       "size": 6642,
-      "sha256": "99de98b652ff121586927544c3fdf6e3715ae59aff5806f61c5fa4f9bcac8604"
+      "sha256": "15af030a42211d2825988d424d68fb94235859c7defcdbdb9fa13876ee09ef59"
     },
     {
       "path": "src/help/guide.ts",
@@ -17604,15 +17618,15 @@
       "path": "src/help/index.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 5395,
-      "sha256": "32ea0b02659dfb0fffa555972500e0d511a9a24cdf3f71ade42eb48dc5f69d1b"
+      "size": 5428,
+      "sha256": "05446177a0f5adab7429d73b807a132484a21505415e80b9d6727a52bc2f1528"
     },
     {
       "path": "src/help/index.ts",
       "type": "file",
       "mode": 420,
-      "size": 3140,
-      "sha256": "80f24ff5a24ec095802de2b260c5b5a233e36fe9417824585e27cd20013d41d7"
+      "size": 3169,
+      "sha256": "837c54e43f7e18de84eefc802fe2dfef65a09ce0c48e6d579d93f67c0856c7a2"
     },
     {
       "path": "src/help/search.test.ts",
@@ -17930,6 +17944,20 @@
       "sha256": "9ea69b667ce07a0d9098fd0b693545396b0976ce98835970d27d33b074636596"
     },
     {
+      "path": "src/help/shots/sector-pivot-dark.png",
+      "type": "file",
+      "mode": 420,
+      "size": 213265,
+      "sha256": "b8bf95f6426a3099b3206fe85d536763713e7c0165bd0326f278df4d5812f2b5"
+    },
+    {
+      "path": "src/help/shots/sector-pivot-light.png",
+      "type": "file",
+      "mode": 420,
+      "size": 209509,
+      "sha256": "253c67f0b1f462f1c94c249d3c9289dfa276981dcf9804844e1b61e166ddd620"
+    },
+    {
       "path": "src/help/shots/settings-and-logs-dark.png",
       "type": "file",
       "mode": 420,
@@ -18101,8 +18129,8 @@
       "path": "src/help/topics/charts.md",
       "type": "file",
       "mode": 420,
-      "size": 7345,
-      "sha256": "aa197d4282d9470547c63f2596a32642c6438b01910fc0b1077042a88ff8f9ab"
+      "size": 7440,
+      "sha256": "34b3e1f3c188c17cd9fe3def446f18646965455561a9a483196ff241a94dd2b8"
     },
     {
       "path": "src/help/topics/connections.md",
@@ -18171,8 +18199,8 @@
       "path": "src/help/topics/linked-sql.md",
       "type": "file",
       "mode": 420,
-      "size": 4200,
-      "sha256": "4a0765d21655474f6ff22fb94fd451f068c77013a7f43b1f1745e2bec7137e88"
+      "size": 4295,
+      "sha256": "ecbb2cbc567259a3d2a6b36345904f18b42389df3cda6a597abd3f43e9569b7a"
     },
     {
       "path": "src/help/topics/linked-widgets.md",
@@ -18250,6 +18278,13 @@
       "mode": 420,
       "size": 6481,
       "sha256": "5ed0fe9a944b39d582ea2baa704790aaaaad4eeebc082f46adba222ec0841b23"
+    },
+    {
+      "path": "src/help/topics/yfinance-sector-returns.md",
+      "type": "file",
+      "mode": 420,
+      "size": 996,
+      "sha256": "8e26731a4fa07db666357b3a21caf5563b358fd81276b6bef6750c35501e490c"
     },
     {
       "path": "src/help/windowMenu.test.ts",
@@ -18703,8 +18738,8 @@
       "path": "src/lib/appsJson.examples.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 12929,
-      "sha256": "a26e006b14a66c18dbcce936eb657f3a4f54f9808a1dd46c3cb1d0efdf6fcc5e"
+      "size": 13029,
+      "sha256": "ab5c000b97cf6c072858c533abe74d231f86abb61474fb9f562603c48e829dc6"
     },
     {
       "path": "src/lib/appsJson.legacyV4.test.ts",
