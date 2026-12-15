@@ -58,6 +58,7 @@ it("serializes view and style edits without losing either context", async () => 
   expect(saved).toMatchObject({
     view: "statement", pivotPresentation: { statement: statementStyle, pivot: statementStyle },
   });
+  expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)).toEqual(saved);
   await store().load();
   expect(store().activeDashboard()?.tabs[0].cards.find(c => c.id === id)?.pivotPresentation).toEqual(saved?.pivotPresentation);
 });
