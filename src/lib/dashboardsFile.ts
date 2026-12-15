@@ -86,6 +86,7 @@ function isStoredColumnFilter(filter: unknown): boolean {
 
 function isStoredTable(value: unknown): boolean {
   return isRecord(value)
+    && (value.configurationName === undefined || isString(value.configurationName))
     && optionalArrayOf(value.columnOrder, isString)
     && optionalArrayOf(value.hidden, isString)
     && optionalArrayOf(value.sorting, (sort) =>

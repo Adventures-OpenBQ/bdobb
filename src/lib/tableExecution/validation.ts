@@ -101,6 +101,7 @@ function provenance(v: unknown): void {
 }
 function table(v: unknown): void {
   const t = obj(v);
+  optional(t, "configurationName", text);
   for (const key of ["columnOrder", "hidden"]) optional(t, key, fieldNames);
   optional(t, "sorting", x => array(x, x => { const s = obj(x); text(s.id); bool(s.desc); }));
   optional(t, "columnFilters", x => array(x, x => { const f = obj(x); text(f.id); if (!Object.hasOwn(f, "value")) fail("Missing filter value"); }));

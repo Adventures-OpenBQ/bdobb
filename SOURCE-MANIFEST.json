@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v4.0.0",
-  "baseCommit": "d57454ca085317465726251ae4b67ca7c82a1dad",
-  "sourceId": "3b7e35f88ceed4afc64fdf6f3a3e56a4b3f218ed22d1b46da2c576ed6a2f6534",
+  "baseCommit": "052f8971e5e46fb5b91016b148d41b451bfa3eee",
+  "sourceId": "f70fd60b2fa567fe5aa8c49de26e69a7271883baeaa6efbc0d631774c6ccc087",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -10219,8 +10219,8 @@
       "path": "e2e/pivot-drawer.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 25346,
-      "sha256": "de13602fe31548b006155b5d6b7b182e5972f93575b454139334192b1736e21f"
+      "size": 25614,
+      "sha256": "6c6880a0e7b1e901c1041e929201391e301f01080550f0a55558a777066628d1"
     },
     {
       "path": "e2e/pivot-group-durable.spec.ts",
@@ -10275,8 +10275,8 @@
       "path": "e2e/pivot-table-frame.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 6424,
-      "sha256": "bec9a3372e55174478db6d62c0168bd1ec7461754a44d9075620a2def1476ee4"
+      "size": 12872,
+      "sha256": "e24886689881dfa7545e11d09c25d0db8dd9823be6e964eee1446cbce29f5298"
     },
     {
       "path": "e2e/pivot-viewer.spec.ts",
@@ -11718,7 +11718,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "32050dfe71ac41b8651bff2cab7b19d93cd4a000d040a6ed2143d2faa1ee630d"
+      "sha256": "d636aa6a8d1b4b2e906953fa1c5d7a2f122846e8e4c3309fca18d1fe24c8bbb6"
     },
     {
       "path": "source_bundle.py",
@@ -12291,15 +12291,15 @@
       "path": "src/components/WidgetCard.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 224762,
-      "sha256": "239e42b09b5fb3f4aa034be8bed2b31d97f7ddb342fe7c1652bb83dafcce3f40"
+      "size": 224995,
+      "sha256": "b3a24a4c2b3e405e16a2f669714a361a8ad13bd00f2dc1f6c5acb677d0c0f087"
     },
     {
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 105858,
-      "sha256": "a873d60d32bce2fd48ebd06de37e6f93ac5f5d92d52b902963b9bb72b6f5ab22"
+      "size": 106196,
+      "sha256": "c47d604be1f566e13322fb103984e1a38ae9d87d8141e2a2dbd2c645940de761"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -12956,8 +12956,8 @@
       "path": "src/components/renderers/LocalTableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 35750,
-      "sha256": "6e36282f06ac38964ccb990c49153e446e5c6efc15a23b712fa03f083084adb9"
+      "size": 36697,
+      "sha256": "fcdc3f7672c4da245b5f8f1da971421bfea72bddd4c2d164529217556411cff1"
     },
     {
       "path": "src/components/renderers/ManagedSourceForm.test.tsx",
@@ -13229,8 +13229,8 @@
       "path": "src/components/renderers/SsrmTableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 12416,
-      "sha256": "758049939092a8e0401c0ec0d07ad4879737aab9607b28216ddc0ed233c6d80f"
+      "size": 12635,
+      "sha256": "b51904aa1580368b8f09314f56031abffe3f426eccd8fcc6a2e05cbdc10f9a5c"
     },
     {
       "path": "src/components/renderers/TableFilterRow.test.tsx",
@@ -13257,8 +13257,8 @@
       "path": "src/components/renderers/TableRenderer.frame.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 5720,
-      "sha256": "0a43da789605c07f5b8494f923d3384b5de59989744667f790c07edd7ee0c6db"
+      "size": 5708,
+      "sha256": "ba34629319717ce58c7a03efe51d6744a6036760d960989a73e994fe0b60c3c0"
     },
     {
       "path": "src/components/renderers/TableRenderer.selection.test.tsx",
@@ -13278,8 +13278,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 83731,
-      "sha256": "2514e2010dfdbc0fd78cb7962e117b81c78cf7408e1ae01b2ccde8b736871892"
+      "size": 86796,
+      "sha256": "16a2d115b751563af0d512611ffdf5c4c69301f7d3af5e6b732063e3fabe4c87"
     },
     {
       "path": "src/components/renderers/YouTubeRenderer.test.tsx",
@@ -13341,15 +13341,15 @@
       "path": "src/components/renderers/pivot-drawer/PivotFooterStrip.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 1369,
-      "sha256": "1d1c977dd6e7e97316dd164a170b5d25d7c7905249f79b037d57827f0a46913e"
+      "size": 1534,
+      "sha256": "67bec48ca8f61c5c31d08be43ba33b5196ccf1432a959f623e3a2d2844e0452b"
     },
     {
       "path": "src/components/renderers/pivot-drawer/PivotFooterStrip.tsx",
       "type": "file",
       "mode": 420,
-      "size": 810,
-      "sha256": "e208234607fbc6377ab0f09b27e0cbf2af08ca278dbe40f5890b0ca7c0287d05"
+      "size": 775,
+      "sha256": "9f287b8e1f923b834153d0297d781ef05161a928a971d2efb746b233432ee6e7"
     },
     {
       "path": "src/components/renderers/pivot-drawer/PivotSplitter.test.tsx",
@@ -13378,6 +13378,13 @@
       "mode": 420,
       "size": 2215,
       "sha256": "903a75bc9d6aa6b10b2643bab42d182ee7393b52b88cbe60fa92b55d704f0c00"
+    },
+    {
+      "path": "src/components/renderers/pivot-drawer/TableFooterActions.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 383,
+      "sha256": "0ef74a939b4a71a9136e73a2f771008fbfe28940c6d439b4082fd70e39597311"
     },
     {
       "path": "src/components/renderers/pivot-drawer/drawerLayout.test.ts",
@@ -13411,15 +13418,15 @@
       "path": "src/components/renderers/pivot-drawer/useDrawerGeometry.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 2388,
-      "sha256": "82b9625aaa1d5d947c534994e65d07fdc0f5f68400e61638569bd6c0d6f20341"
+      "size": 2359,
+      "sha256": "16b5e367624000aaf80f9e9678c8bfd293c2ccae5924cd14fee6e7946febfde2"
     },
     {
       "path": "src/components/renderers/pivot-drawer/useDrawerGeometry.ts",
       "type": "file",
       "mode": 420,
-      "size": 2782,
-      "sha256": "56a306434193f665e63e270ff45cc8f1c9101a5b086db1cac0876ebdd34517c7"
+      "size": 2609,
+      "sha256": "4db14211644288b9e779a53a9a5f93d1a0d0630b2e6dcad5f1261d5bc9692d7c"
     },
     {
       "path": "src/components/renderers/table-model/AuthoringControls.test.tsx",
@@ -13894,8 +13901,8 @@
       "path": "src/help/guide/tables.md",
       "type": "file",
       "mode": 420,
-      "size": 25195,
-      "sha256": "79613a2c97213f2f2bf81aea76959a1189965a3354217e2498ab411bc9e738bb"
+      "size": 25808,
+      "sha256": "fd559d02a79f8a32ff5f0386bdc9881b53bf23a21c8a0845e5aa82ebc2bbd206"
     },
     {
       "path": "src/help/guide/tailscale-networking.md",
@@ -13929,8 +13936,8 @@
       "path": "src/help/guide/widget-cards.md",
       "type": "file",
       "mode": 420,
-      "size": 10861,
-      "sha256": "50d48fc8d208e89a0267b1150b7094dc0ecb6a59fe101e231d31cbe020299c05"
+      "size": 11025,
+      "sha256": "cf9fbf0d6b11d8b23b6dfa80d8b83b52b346a44e487936e3316f07d9c302a860"
     },
     {
       "path": "src/help/guide/widget-library.md",
@@ -14496,8 +14503,8 @@
       "path": "src/help/topics/tables.md",
       "type": "file",
       "mode": 420,
-      "size": 21126,
-      "sha256": "6a891c3c4576123478e1e21488e95b2dddad285a7f08cb7565e6efd3decf78e4"
+      "size": 21739,
+      "sha256": "d123aaed0f01f8346052a40a7824dbb309043691f6c7a193da257e3fa6c28a9e"
     },
     {
       "path": "src/help/topics/the-left-rail.md",
@@ -14517,8 +14524,8 @@
       "path": "src/help/topics/widget-cards.md",
       "type": "file",
       "mode": 420,
-      "size": 6851,
-      "sha256": "cb41b4adaa8639d9ade08857cc7334b295678dfa41ed6330e53645fa1a1e393e"
+      "size": 7015,
+      "sha256": "3017db265acf2b78529c009520597b121b2574f80fbad23160750e6e958ea51f"
     },
     {
       "path": "src/help/topics/widget-library.md",
@@ -15413,8 +15420,8 @@
       "path": "src/lib/dashboardsFile.ts",
       "type": "file",
       "mode": 420,
-      "size": 10242,
-      "sha256": "a94aae4a90503879f4e0af8d49213f7737001636f38fa597091387e8dc81c910"
+      "size": 10326,
+      "sha256": "f2f21ebbfdbde148ffb219553eafa660704df5c3526644f3876b9b22fb85cd17"
     },
     {
       "path": "src/lib/dataBounds.test.ts",
@@ -17226,8 +17233,8 @@
       "path": "src/lib/tableExecution/validation.ts",
       "type": "file",
       "mode": 420,
-      "size": 29607,
-      "sha256": "d6c5c21c3bd542321f04973ddb6a5215f6a60f454de41fa6d630f7ef45406b5b"
+      "size": 29649,
+      "sha256": "9cfc66a5b215ee26eda8bbb3bcd6e995553161aa55a62975376902f2814dcb39"
     },
     {
       "path": "src/lib/tableExecution/workerClient.test.ts",
@@ -17653,8 +17660,8 @@
       "path": "src/lib/types.ts",
       "type": "file",
       "mode": 420,
-      "size": 32733,
-      "sha256": "d7c19259e689973616a8c30edfb08b1643d26b84b45eacc9f50727a2e6956918"
+      "size": 32848,
+      "sha256": "8ecdcfdbc43f76f449379abfb4311a1d82cbb7422d4b0df6ed0954df655f18ac"
     },
     {
       "path": "src/lib/udf.test.ts",
@@ -18171,8 +18178,8 @@
       "path": "src/styles/pivot-drawer.css",
       "type": "file",
       "mode": 420,
-      "size": 50655,
-      "sha256": "724cc49233374a7e2a17c361bb14055a998b4739935e24dfe5c95531689378b5"
+      "size": 51324,
+      "sha256": "afdc19d2fe251a57b9ba210ecdf9b8fd390d5aaf14b7442a6ac5eb397947cc32"
     },
     {
       "path": "src/styles.css",
