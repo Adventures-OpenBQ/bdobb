@@ -10,17 +10,21 @@ def adapt_views_widgets(widgets):
     if not isinstance(widgets, dict):
         return widgets
     adapted = dict(widgets)
-    comps = widgets.get("x_comps")
-    if isinstance(comps, dict) and comps.get("type") == "table" and comps.get("endpoint") == "/x/comps":
-        data = comps.get("data")
+    for widget_id, endpoint, internal in (
+        ("x_comps", "/x/comps", ("_hl", "_pin", "_stat")),
+        ("x_global_yields", "/x/global_yields", ("_m3_kind",)),
+    ):
+        widget = widgets.get(widget_id)
+        if not isinstance(widget, dict) or widget.get("type") != "table" or widget.get("endpoint") != endpoint:
+            continue
+        data = widget.get("data")
         table = data.get("table") if isinstance(data, dict) else None
         columns = table.get("columnsDefs") if isinstance(table, dict) else None
         if isinstance(columns, list):
-            internal = ("_hl", "_pin", "_stat")
             defined = {c["field"] for c in columns if isinstance(c, dict) and isinstance(c.get("field"), str)}
             updated = [dict(c, hide=True) if isinstance(c, dict) and c.get("field") in internal else c for c in columns]
             updated.extend({"field": field, "hide": True} for field in internal if field not in defined)
-            adapted["x_comps"] = dict(comps, data=dict(data, table=dict(table, columnsDefs=updated)))
+            adapted[widget_id] = dict(widget, data=dict(data, table=dict(table, columnsDefs=updated)))
     fx = widgets.get("x_fx_matrix")
     if isinstance(fx, dict) and fx.get("type") == "table":
         data = fx.get("data")

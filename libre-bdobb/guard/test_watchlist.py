@@ -23,6 +23,18 @@ class QuoteBoardTests(unittest.TestCase):
         self.assertEqual(catalog, original)
         self.assertEqual(adapt_views_widgets(adapted), adapted)
 
+    def test_global_yields_hides_only_internal_rate_kind(self):
+        fields = [{"field": "note"}, {"field": "policy_as_of"}]
+        widget = {"type": "table", "endpoint": "/x/global_yields", "data": {"table": {"columnsDefs": fields}}}
+        original = {"x_global_yields": widget, "other": widget}
+        result = adapt_views_widgets(original)
+        self.assertEqual(result["x_global_yields"]["data"]["table"]["columnsDefs"],
+                         fields + [{"field": "_m3_kind", "hide": True}])
+        self.assertEqual(result["other"], widget)
+        self.assertEqual(adapt_views_widgets(result), result)
+        wrong_endpoint = {"x_global_yields": dict(widget, endpoint="/other")}
+        self.assertEqual(adapt_views_widgets(wrong_endpoint), wrong_endpoint)
+
     def test_comparable_companies_hides_only_internal_presentation_fields(self):
         standard = [{"field": "name"}, {"field": "_user"}, {"field": "_pin", "headerName": "Pinned"}]
         widget = {"endpoint": "/x/comps", "type": "table", "data": {"table": {"columnsDefs": standard}}}
