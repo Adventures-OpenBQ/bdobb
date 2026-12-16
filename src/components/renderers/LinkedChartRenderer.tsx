@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { createPortal } from 'react-dom';
 import type { ColumnSpec, DashboardCard } from '../../lib/types';
 import type { LinkedChartSettings, WidgetDataset } from '../../lib/widgetData/types';
-import { buildLinkedFigure, measureName, expiryColumns, isPivoted, reportValues, SURFACE_SPLIT } from '../../lib/widgetData/chartFigure';
+import { ChartPageControls } from './ChartPageControls';
+import { useChartPageGroup } from './useChartPageGroup';
+import { chartPages, buildLinkedFigure, measureName, expiryColumns, isPivoted, reportValues, SURFACE_SPLIT } from '../../lib/widgetData/chartFigure';
 import { LABEL_FIELD } from '../../lib/pivotTable';
 import { tableExecutionStore } from '../../stores/tableExecutionStore';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
@@ -17,14 +19,15 @@ import type { PlotlyFigure } from '../../lib/chartShapes';
  */
 function withType(settings: LinkedChartSettings, type: LinkedChartSettings['type'], hints: ColumnSpec[] = [], offered: ReadonlySet<string> = new Set()): LinkedChartSettings {
     const next = { ...settings, type, display: settings.display === 'percent' && type !== 'column' && type !== 'bar' ? 'stacked' as const : settings.display };
-    if (type === 'pie' || type === 'waterfall' || type === 'surface')
+    if (type !== 'heatmap') delete next.heatmapPercent;
+    if (type === 'pie' || type === 'waterfall' || type === 'surface' || type === 'heatmap')
         delete next.seriesFrom;
+    if (type !== 'surface' && type !== 'heatmap') delete next.height;
     if (type !== 'surface') {
-        delete next.height;
         delete next.spaceRowsBy;
         delete next.spaceColumnsBy;
     }
-    if (type === 'surface' && next.category === undefined && !next.measures.length) {
+    if ((type === 'surface' || type === 'heatmap') && next.category === undefined && !next.measures.length) {
         const typed = hints.filter(c => offered.has(c.field));
         const axis = typed.find(c => c.chartDataType === 'time') ?? typed.find(c => c.chartDataType === 'category');
         const series = typed.filter(c => c.chartDataType === 'series').map(c => c.field);
@@ -92,6 +95,7 @@ type Completed = {
     settings: LinkedChartSettings;
     renderedSettings: LinkedChartSettings;
     revision: string;
+    pages?: ReturnType<typeof chartPages>;
 };
 export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = false, store = tableExecutionStore, hints, controlsHost, onSettingsChange }: {
     dashboardId: string;
@@ -144,12 +148,12 @@ export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = fa
         const present = new Set(view.ready.columns.map(c => c.id));
         setNoMatches(false);
         let request: string[], renderedSettings = settings;
-        if (settings.type === 'surface' && isPivoted(offered)) {
-            const ids = [settings.height, settings.spaceRowsBy, settings.spaceColumnsBy].filter((id): id is string => Boolean(id));
+        if ((settings.type === 'surface' || settings.type === 'heatmap') && isPivoted(offered)) {
+            const ids = (settings.type === 'heatmap' ? [settings.height] : [settings.height, settings.spaceRowsBy, settings.spaceColumnsBy]).filter((id): id is string => Boolean(id));
             const unavailable = ids.find(id => !offered.some(c => c.measureId === id));
             if (!settings.height || unavailable) {
                 setRefused(undefined);
-                setError(settings.height ? `Field ${unavailable} is unavailable. Repair chart fields.` : 'Choose chart fields: select a value for Height.');
+                setError(settings.height ? `Field ${unavailable} is unavailable. Repair chart fields.` : settings.type === 'heatmap' ? 'Choose a value for the heatmap.' : 'Choose chart fields: select a value for Height.');
                 return;
             }
             setError(undefined);
@@ -184,10 +188,21 @@ export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = fa
             }
             request = [...new Set([settings.category, ...renderedSettings.measures, ...(settings.type === 'surface' ? SURFACE_SPLIT.filter(id => present.has(id)) : [])])];
         }
+        if (settings.pageField !== undefined) {
+            if (!present.has(settings.pageField)) {
+                setCompleted(undefined);
+                setRefused(undefined);
+                setError(`Page field ${settings.pageField} is unavailable. Repair chart fields.`);
+                return;
+            }
+            if (!request.includes(settings.pageField)) request.push(settings.pageField);
+        }
         void executor.chartData(revision, request, controller.signal).then(dataset => {
             if (controller.signal.aborted || version !== generation.current || JSON.stringify(dataset.revision) !== JSON.stringify(revision))
                 return;
-            const result = buildLinkedFigure(dataset, renderedSettings, theme);
+            const pages = settings.pageField === undefined ? undefined : chartPages(dataset, settings.pageField);
+            // Validate paged charts one member at a time so an invalid page is still navigable.
+            const result = pages ? {ok: true as const} : buildLinkedFigure(dataset, renderedSettings, theme);
             if (!result.ok && result.refused) {
                 setCompleted(undefined);
                 setError(undefined);
@@ -199,7 +214,7 @@ export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = fa
                 setError(result.message);
                 return;
             }
-            setCompleted({ identity, dataset, settings: structuredClone(settings), renderedSettings, revision: JSON.stringify(revision) });
+            setCompleted({ identity, dataset, pages, settings: structuredClone(settings), renderedSettings, revision: JSON.stringify(revision) });
             setError(undefined);
         }).catch(e => { if (!controller.signal.aborted && version === generation.current) {
             setRefused(undefined);
@@ -210,10 +225,26 @@ export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = fa
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [store, dashboardId, card.id, source, mapping, active, view.ready]);
     const delivered = completed?.identity === identity ? completed : undefined;
-    const built = useMemo(() => delivered ? buildLinkedFigure(delivered.dataset, delivered.renderedSettings, theme) : undefined, [delivered, theme]);
+    const plotRef = useRef<HTMLDivElement>(null);
+    const pages = delivered?.pages;
+    const pageField = delivered?.settings.pageField;
+    const scope = JSON.stringify([identity, source, pageField]);
+    const [choice, setChoice] = useState<{scope:string; key:string}>();
+    const localIndex = pages && choice?.scope === scope
+        ? pages.members.findIndex(member => member.key === choice.key)
+        : (pages?.members.length ?? 0) - 1;
+    const lagging = Boolean(delivered && (delivered.revision !== active || JSON.stringify(delivered.settings) !== mapping || view.status === 'updating' || view.stale || error));
+    const group = useChartPageGroup(dashboardId, card, pageField, pages?.members ?? [], viewer, !lagging && Boolean(pages), localIndex);
+    const index = group.index ?? localIndex;
+    const member = pages?.members[index];
+    const built = useMemo(() => {
+        if (!delivered || (delivered.pages && !member)) return;
+        const {dataset, renderedSettings} = delivered;
+        return member ? buildLinkedFigure({...dataset, rows: member.rows}, renderedSettings, theme, dataset)
+            : buildLinkedFigure(dataset, renderedSettings, theme);
+    }, [delivered, member, theme]);
     const figure: PlotlyFigure | undefined = built?.ok ? built.figure : undefined;
     const notes = built?.ok ? built.notes : [];
-    const lagging = delivered && (delivered.revision !== active || JSON.stringify(delivered.settings) !== mapping || view.status === 'updating' || view.stale || Boolean(error));
     async function commit(next: LinkedChartSettings) { setSaving(true); try {
         if (!await onSettingsChange(next))
             throw new Error('Chart settings could not be saved.');
@@ -237,19 +268,34 @@ export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = fa
     // Include an unavailable saved key too, so it cannot collide with the placeholder.
     const categoryValues = new Set(fields.map(c => c.id));
     if (settings.category !== undefined) categoryValues.add(settings.category);
+    if (settings.pageField !== undefined) categoryValues.add(settings.pageField);
     let noCategory = '__bdobb_choose_category__', categorySuffix = 0;
     while (categoryValues.has(noCategory)) noCategory = `__bdobb_choose_category__${++categorySuffix}`;
-    const pivoted = settings.type === 'surface' && isPivoted(offered);
+    const pivoted = (settings.type === 'surface' || settings.type === 'heatmap') && isPivoted(offered);
     const values = reportValues(fields);
     // A report value: empty deletes the key. A new Height clears the ticked expiries, which belong to the old one (none ticked = all).
     const valueSelect = (key: 'height' | 'spaceRowsBy' | 'spaceColumnsBy', name: string, lead: string) => <label>{name}<select aria-label={name} disabled={saving} value={settings[key] ?? ''} onChange={e => { const next = { ...settings, [key]: e.target.value }; if (key === 'height') next.measures = []; if (!e.target.value)
         delete next[key]; void commit(next); }}><option value="">{lead}</option>{settings[key] && !values.some(v => v.id === settings[key]) ? <option value={settings[key]}>{settings[key]} (unavailable)</option> : null}{values.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}</select></label>;
     const controls = <div className="chart-controls">
-      <label>Chart type<select aria-label="Chart type" disabled={saving} value={settings.type} onChange={e => void commit(withType(settings, e.target.value as LinkedChartSettings['type'], hints, new Set(fields.map(c => c.id))))}><option value="column">Columns (vertical)</option><option value="bar">Bars (horizontal)</option><option value="line">Lines</option><option value="pie">Pie</option><option value="waterfall">Waterfall</option><option value="surface">Surface (3-D)</option></select></label>
-      {pivoted ? <>{valueSelect('height', 'Height', 'Choose height')}{valueSelect('spaceRowsBy', 'Space rows by', 'Default')}{valueSelect('spaceColumnsBy', 'Space columns by', 'Default')}</> : <label>Category<select aria-label="Category" disabled={saving} value={settings.category ?? noCategory} onChange={e => void commit({ ...settings, category: e.target.value === noCategory ? undefined : e.target.value })}><option value={noCategory}>Choose category</option>{settings.category !== undefined && !fields.some(c => c.id === settings.category) ? <option value={settings.category}>{settings.category} (unavailable)</option> : null}{fields.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>}
+      <label>Chart type<select aria-label="Chart type" disabled={saving} value={settings.type} onChange={e => void commit(withType(settings, e.target.value as LinkedChartSettings['type'], hints, new Set(fields.map(c => c.id))))}><option value="column">Columns (vertical)</option><option value="bar">Bars (horizontal)</option><option value="line">Lines</option><option value="pie">Pie</option><option value="waterfall">Waterfall</option><option value="heatmap">Heatmap</option><option value="surface">Surface (3-D)</option></select></label>
+      {settings.type === 'heatmap' ? <label><input type="checkbox" disabled={saving} checked={settings.heatmapPercent === true} onChange={e => void commit({...settings, heatmapPercent: e.target.checked})}/>Percentage points</label> : null}
+      {pivoted ? settings.type === 'heatmap' ? valueSelect('height', 'Value', 'Choose value') : <>{valueSelect('height', 'Height', 'Choose height')}{valueSelect('spaceRowsBy', 'Space rows by', 'Default')}{valueSelect('spaceColumnsBy', 'Space columns by', 'Default')}</> : <label>Category<select aria-label="Category" disabled={saving} value={settings.category ?? noCategory} onChange={e => void commit({ ...settings, category: e.target.value === noCategory ? undefined : e.target.value })}><option value={noCategory}>Choose category</option>{settings.category !== undefined && !fields.some(c => c.id === settings.category) ? <option value={settings.category}>{settings.category} (unavailable)</option> : null}{fields.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>}
+      <label>Page<select aria-label="Page" disabled={saving} value={settings.pageField ?? noCategory}
+        onChange={event => {
+            const next = {...settings};
+            if (event.target.value === noCategory) delete next.pageField;
+            else next.pageField = event.target.value;
+            void commit(next);
+        }}>
+        <option value={noCategory}>No pages</option>
+        {settings.pageField !== undefined && !fields.some(c => c.id === settings.pageField) &&
+          <option value={settings.pageField}>{settings.pageField} (unavailable)</option>}
+        {fields.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+      </select></label>
+      {group.link}
       <MeasuresPicker disabled={saving} emptyMeansAll={pivoted} selected={settings.measures} onChange={measures => void commit({ ...settings, measures })} options={[...new Set([...(pivoted ? expiryColumns(fields, settings.height ?? '') : fields.filter(c => !c.dtype || c.dtype === 'number')).map(c => c.id), ...settings.measures])].map(id => { const field = fields.find(c => c.id === id); return field ? { id, label: pivoted && field.splitPath?.length ? field.splitPath.map(m => m.label ?? String(m.value)).join(' — ') : measureName(field) } : { id, label: `${id} (unavailable)`, unavailable: true }; })}/>
       {settings.type === 'column' || settings.type === 'bar' ? <label>Display<select aria-label="Display" disabled={saving} value={settings.display} onChange={e => void commit({ ...settings, display: e.target.value as LinkedChartSettings['display'] })}><option value="grouped">Grouped</option><option value="stacked">Stacked</option><option value="percent">100% stacked</option></select></label> : null}
-      {settings.type !== 'pie' && settings.type !== 'waterfall' && settings.type !== 'surface' ? <label>Series from<select aria-label="Series from" disabled={saving} value={settings.seriesFrom ?? 'columns'} onChange={e => void commit({ ...settings, seriesFrom: e.target.value as 'columns' | 'rows' })}><option value="columns">Columns</option><option value="rows">Rows</option></select></label> : null}
+      {settings.type !== 'pie' && settings.type !== 'waterfall' && settings.type !== 'surface' && settings.type !== 'heatmap' ? <label>Series from<select aria-label="Series from" disabled={saving} value={settings.seriesFrom ?? 'columns'} onChange={e => void commit({ ...settings, seriesFrom: e.target.value as 'columns' | 'rows' })}><option value="columns">Columns</option><option value="rows">Rows</option></select></label> : null}
     </div>;
     return <div className="linked-chart-renderer" data-delivered-revision={delivered?.revision}>
     {!viewer ? controlsHost === undefined ? controls : controlsHost ? createPortal(controls, controlsHost) : null : null}
@@ -259,9 +305,16 @@ export function LinkedChartRenderer({ dashboardId, card, refreshKey, viewer = fa
     {lagging ? <p role="status">Updating chart — showing completed data (stale).</p> : null}
     {noMatches ? <p role="status">No selected series match the current filter.</p> : null}
     {refused ? <p role="status">{refused}</p> : null}
-    {!figure && !error && !noMatches && !refused ? <p role="status">{view.status === 'pending' ? 'Loading…' : 'Choose chart fields'}</p> : null}
+    {group.message && <p role="status">{group.message}</p>}
+    {pages && !member && !group.message && <p role="status">Page unavailable. Choose a page.</p>}
+    {built && !built.ok && <p role="alert">{built.message}</p>}
+    {!pages && !figure && !error && !noMatches && !refused ? <p role="status">{view.status === 'pending' ? 'Loading…' : 'Choose chart fields'}</p> : null}
     {delivered ? <div role="status">{delivered.dataset.completeness.kind !== 'complete' ? <p>{delivered.dataset.completeness.kind} data</p> : null}{[...delivered.dataset.completeness.warnings, ...(delivered.dataset.diagnostics ?? []).map(d => d.message), ...(delivered.dataset.freshness.diagnostics ?? [])].map((warning, i) => <p key={i}>{warning}</p>)}{notes.map((note, i) => <p key={`n${i}`}>{note}</p>)}{delivered.dataset.provenance.sample ? <p>{delivered.dataset.provenance.sample}</p> : null}</div> : null}
     </div>
-    {figure ? <div className="linked-chart-plot"><ChartRenderer data={figure} uirevision={String(figure.layout.uirevision)} /></div> : null}
+    {pages && <ChartPageControls label={pages.label} members={pages.members.map(m => m.label)}
+      index={index} plotRef={plotRef} onChange={group.select ?? (i => setChoice({scope, key: pages.members[i].key}))} />}
+    {/* The plot handles arrow keys and wheel paging only while focused. */}
+    {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+    {figure ? <div className="linked-chart-plot" ref={plotRef} tabIndex={pages ? 0 : undefined} aria-label={pages ? 'Focus to change pages with the wheel or arrow keys' : undefined}><ChartRenderer data={figure} uirevision={String(figure.layout.uirevision)} /></div> : null}
   </div>;
 }

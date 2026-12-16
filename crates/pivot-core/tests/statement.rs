@@ -330,6 +330,25 @@ fn line_policy_matches_actual_typescript_for_coverage_endpoints_and_context() {
     std::fs::remove_file(path).unwrap();
 }
 #[test]
+fn company_columns_require_fiscal_year_and_legacy_lines_reject_emphasis() {
+    use pivot_core::statement::{compile_statement, validate_intent, LineEmphasis, StatementLayout};
+    let (_, input, d, _) = fixture("statement-income-wide");
+    let Some(AnalyticalDefinition::Statement(mut intent)) = d.definition.analytical else {
+        panic!("statement intent")
+    };
+    intent.template.lines[0].emphasis = Some(LineEmphasis::Total);
+    assert!(validate_intent(&intent).is_err());
+    intent.template.lines[0].emphasis = None;
+    intent.layout = Some(StatementLayout::LinesByCompany);
+    intent.bindings.fiscal = serde_json::from_value(serde_json::json!({
+        "companyFieldId":intent.bindings.company_field_id,
+        "dateFieldId":intent.bindings.fiscal.date_field_id
+    })).unwrap();
+    let error = compile_statement(&intent, &input.columns).unwrap_err();
+    assert_eq!(error.path.as_deref(), Some("layout"));
+}
+
+#[test]
 fn schema_dispatch_cannot_decode_invalid_statement_as_table() {
     let (_, _, d, _) = fixture("statement-income-wide");
     let mut raw = serde_json::to_value(d.definition.analytical.unwrap()).unwrap();

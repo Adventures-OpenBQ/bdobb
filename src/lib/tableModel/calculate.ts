@@ -67,6 +67,7 @@ export type CalculatedTable = {
     compiled: AnalyticalModel;
     pool: EligiblePool;
     recordIds: Set<string>;
+    partitions: Map<string, string[]>;
     groups: LogicalGroup[];
     rows: DatasetRow[];
     columns: DatasetColumn[];
@@ -237,6 +238,7 @@ export function calculateTable(input: {
     const displayOrder=input.captureDisplayOrder?new Map<object,DisplayOrderEntry>():undefined;let orderRefused=false;
     const capture=(value:object,index:number,groupKey?:DisplaySortKey)=>{if(!displayOrder||orderRefused)return;if(!displayOrder.has(value)&&displayOrder.size>=input.captureDisplayOrder!){displayOrder.clear();orderRefused=true;return;}displayOrder.set(value,{index,...(groupKey?{groupKey}:{})});};
     const groups: LogicalGroup[] = [];
+    const contributors = new Map<string, string[]>();
     const rows: DatasetRow[] = [];
     const eligibleRows: DatasetRow[] = [];
     let columns = evaluated.columns;
@@ -389,6 +391,8 @@ export function calculateTable(input: {
                 rows.push(row);
                 {
                     const node: LogicalGroup = { id: row.id, path, rows: [row], children: [] };
+                    if (!execution && keys.length === model.layout.rows.length)
+                        contributors.set(node.id, scopedRows.map(record => record.id));
                     byPath.set(meta.path, node);
                     const categoryId = model.layout.rows[meta.depth];
                     const member = pool.members.get(scopedRows[0]?.id)?.get(categoryId);
@@ -437,5 +441,5 @@ export function calculateTable(input: {
     columns = columns.filter(column => !hidden.has(column.id));
     const rank = (id: string) => { const index = order.indexOf(id); return index < 0 ? order.length : index; };
     columns.sort((a, b) => rank(a.id) - rank(b.id));
-    return { ...(!orderRefused&&displayOrder?{displayOrder}:{}),paramDiagnostics, groupResolutions, compiled, pool, recordIds, groups, rows, columns, totals, totalCells, facets, errors, warnings, complete: (!execution || errors.length===0) && sourceQualificationErrors.length === 0 && renderComplete && requiredErrors.length === 0 && page.errors.length === 0 && scopeErrors(pool, totals.scope).length === 0 && qualification.complete && requiredValid && !errors.some(e => e.code === 'missing-reference' || e.code === 'invalid-date' || e.code === 'fiscal-context'), selectionNamespace, eligibleRows, provenance: { ...input.source.provenance, ...(grouped ? { inputMayContainAggregates: true } : {}) } };
+    return { ...(!orderRefused&&displayOrder?{displayOrder}:{}),paramDiagnostics, groupResolutions, compiled, pool, recordIds, partitions: contributors, groups, rows, columns, totals, totalCells, facets, errors, warnings, complete: (!execution || errors.length===0) && sourceQualificationErrors.length === 0 && renderComplete && requiredErrors.length === 0 && page.errors.length === 0 && scopeErrors(pool, totals.scope).length === 0 && qualification.complete && requiredValid && !errors.some(e => e.code === 'missing-reference' || e.code === 'invalid-date' || e.code === 'fiscal-context'), selectionNamespace, eligibleRows, provenance: { ...input.source.provenance, ...(grouped ? { inputMayContainAggregates: true } : {}) } };
 }

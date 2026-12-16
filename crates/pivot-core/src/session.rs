@@ -11,6 +11,9 @@ use prepare::prepare;
 mod resource_types;
 pub(crate) mod resources;
 mod selection;
+#[cfg(test)]
+#[path = "../tests/session/sql_snapshot.rs"]
+mod sql_snapshot;
 mod validation;
 use crate::{
     analytical::{CalculatedView, LogicalGroup},
@@ -90,6 +93,7 @@ struct Transfer {
     sequence: u64,
     offset: usize,
     ignore_selection: bool,
+    masks: Option<Vec<u8>>,
     /// Set for a source transfer: computed once, because period members depend on every row.
     source: Option<(Vec<DatasetColumn>, Vec<DatasetRow>)>,
 }
@@ -98,6 +102,8 @@ pub struct Session {
     limits: ResourceLimits,
     input: Option<(u64, SourceDataset)>,
     view: Option<StoredView>,
+    // Input and published view are immutable between register, apply and dispose.
+    snapshot_bytes: std::sync::OnceLock<usize>,
     transfers: BTreeMap<String, Transfer>,
     batch_rows: u32,
     disposed: bool,
@@ -144,6 +150,7 @@ impl Session {
             limits,
             input: None,
             view: None,
+            snapshot_bytes: Default::default(),
             transfers: BTreeMap::new(),
             batch_rows: 500,
             disposed: false,
@@ -164,6 +171,7 @@ impl Session {
     }
     pub fn register(&mut self, input: SourceDataset, revision: u64) -> Result<(), Diagnostic> {
         self.check_registration(&input, revision)?;
+        self.snapshot_bytes.take();
         self.input = Some((revision, input));
         self.view = None;
         self.transfers.clear();

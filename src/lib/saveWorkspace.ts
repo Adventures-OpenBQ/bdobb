@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { AppExtensionError } from "./appsExtensionsV3";
 import { invoke } from "@tauri-apps/api/core";
 import { exportApp, exportCompatibleApp, type App } from "./appsJson";
 import type { ExtensionResult } from "./appsExtensionsV3";
@@ -19,7 +20,12 @@ export const WORKSPACE_FORMATS: { id: WorkspaceFormat; label: string }[] = [
 /** Strict OpenBB Workspace is the plain OpenBB app; BDOBB Workspace is the
  * compatible export, which may refuse. */
 export function workspaceApp(dashboard: Dashboard, format: WorkspaceFormat): ExtensionResult<App> {
-  return format === "bdobb" ? exportCompatibleApp(dashboard) : { ok: true, value: exportApp(dashboard) };
+  if (format === "bdobb") return exportCompatibleApp(dashboard);
+  try { return { ok: true, value: exportApp(dashboard) }; }
+  catch (error) {
+    if (error instanceof AppExtensionError) return { ok: false, issue: error.issue };
+    throw error;
+  }
 }
 
 /** The native macOS Save panel with its Format pop-up. Null on cancel. The

@@ -151,3 +151,17 @@ it('keeps the chart presentation branch and completed metadata during recoverabl
   expect(screen.getByRole('alert').textContent).toContain('Missing source field');
   expect(screen.queryByText('Source unavailable')).toBeNull();
 });
+
+it('prebinds the table menu source without committing a SQL definition', async () => {
+  vi.stubGlobal('Worker', Boundary);
+  const ui = render(<WidgetCard card={source} onRemove={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Card menu' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Create linked SQL table' }));
+  const created = () => useDashboardStore.getState().dashboards[0].tabs[0].cards[1];
+  await waitFor(() => expect(created()?.paramsOpen).toBe(true));
+  expect(created().linkedSql).toBeUndefined();
+  expect(created().linkedSource).toBeUndefined();
+  ui.rerender(<WidgetCard key={created().id} card={created()} onRemove={() => {}} />);
+  expect(screen.getByLabelText('Change source 1')).toHaveProperty('value','s');
+  expect(screen.getByLabelText('SQL')).toHaveProperty('value','SELECT * FROM source.presented');
+});
