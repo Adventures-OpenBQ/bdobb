@@ -38,11 +38,15 @@ export async function fillSql(dialog: Locator, text: string) {
 }
 
 // Vite serves the optimized dependency with a version query. Importing the
-// bare path again would load a second copy of the module.
+// bare path again would load a second copy of the module, so take the exact
+// URL from the editor module Vite served. (Resource timing keeps only 250
+// entries, which a long page such as the yfinance app fills first.)
 export async function sqlText(dialog: Locator): Promise<string> {
   return sqlContent(dialog).evaluate(async (content) => {
-    const url = performance.getEntriesByType('resource').map(e => e.name).find(n => new URL(n).pathname.endsWith('/@codemirror_view.js'));
-    const { EditorView } = await import(url!) as typeof import('@codemirror/view');
+    const source = await (await fetch('/src/components/SqlCodeEditor.tsx')).text();
+    const url = /["']([^"']*\/@codemirror_view\.js[^"']*)["']/.exec(source)?.[1];
+    if (!url) throw Error('SqlCodeEditor.tsx does not import @codemirror/view');
+    const { EditorView } = await import(url) as typeof import('@codemirror/view');
     return EditorView.findFromDOM(content.closest('.cm-editor') as HTMLElement)!.state.doc.toString();
   });
 }
