@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "f3dec77f99ca1a7af2d8801b0501e4a0f6e7b66e",
-  "sourceId": "c68fa808cb8b1f0bccd802bb2131fbb17c9e3062d216f0eb142a1b8fda6138fb",
+  "baseCommit": "d09ea7b48e165a392d293691ed7bc98a7699dddf",
+  "sourceId": "13c5de1a44ef482a2a5d6eb9a98b061f3361f702bd4fe00db62db93314bc4d1a",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24114,8 +24114,8 @@
       "path": "libre-bdobb/guard/catalog.py",
       "type": "file",
       "mode": 420,
-      "size": 18920,
-      "sha256": "afd1b4ae020b7a9d8513c8e2c451f02211a20d540a871da32f8d4b0fcaf8a859"
+      "size": 19098,
+      "sha256": "43125feaa5ee3cac7fe0323a88f8a28c90e6508d106c6d6ab63e81854c166332"
     },
     {
       "path": "libre-bdobb/guard/cboe_table_metadata.py",
@@ -24191,8 +24191,8 @@
       "path": "libre-bdobb/guard/test_catalog.py",
       "type": "file",
       "mode": 420,
-      "size": 23600,
-      "sha256": "9d988291188613198dc0ea10a4382922d2952f68f30302329868c6c5b2bfa25a"
+      "size": 24287,
+      "sha256": "82232d250b62a2d0303cedc5ee7f320b15a87a9b97456a9c709d604b09d9f7dd"
     },
     {
       "path": "libre-bdobb/guard/test_chart_recipes.py",
@@ -24261,15 +24261,15 @@
       "path": "libre-bdobb/guard/test_watchlist.py",
       "type": "file",
       "mode": 420,
-      "size": 3852,
-      "sha256": "78fd053deb0ab2ad916d36b6033a02b1fd4807b8faff6ee261cbe3871ffa606c"
+      "size": 4047,
+      "sha256": "6b3e44de67958cd8a42d0000a11f24526e0431f6a958969412fb8a265a82b2c8"
     },
     {
       "path": "libre-bdobb/guard/watchlist.py",
       "type": "file",
       "mode": 420,
       "size": 2781,
-      "sha256": "a0335584d6d8273b3721df9125916dd6be8b0ca12a75d9242b2c84f2f81b893e"
+      "sha256": "769488d53001d800c6fc73dc5c97303e3f669d72ba935f51288280f07107c9fd"
     },
     {
       "path": "libre-bdobb/remove_tornado_test_key.py",
@@ -26285,7 +26285,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "83d34ddbe090549e53945a5f35a48823d2bdc41876424cd84d155b0c23315089"
+      "sha256": "2deeb94a5913b54d3102f7a09c52a9274806c8dca1ee333902b07869a2bb890f"
     },
     {
       "path": "source_bundle.py",
