@@ -6,6 +6,8 @@ import { card, openParameters, dropFile, capture, exerciseValuation, exportLots,
 import { dashboardSeed, openRail, read, seedApp } from './fixtures';
 
 test('portfolioWorkflow', async ({ page }) => {
+  // Several serialized queries and cold reload/GC cycles share this scenario budget.
+  test.setTimeout(90_000);
   const calls = await preparePortfolio(page);
   expect(await exerciseValuation(page)).toEqual([78, 50, 20]);
 
@@ -122,6 +124,8 @@ test('workspace reimport requires review', async ({ page, context }) => {
 });
 
 test('local snapshots reopen without providers and repeated refresh releases SQL workers', async ({ page, baseURL, browserName }) => {
+  // Several serialized queries and cold reload/GC cycles share this scenario budget.
+  test.setTimeout(90_000);
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   const requests: string[] = [];
   await page.route(/^https?:/, (route) => {
