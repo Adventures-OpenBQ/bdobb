@@ -23,6 +23,27 @@ class QuoteBoardTests(unittest.TestCase):
         self.assertEqual(catalog, original)
         self.assertEqual(adapt_views_widgets(adapted), adapted)
 
+    def test_company_amounts_preserve_units_precision_and_other_columns(self):
+        for key, route, fields, unit, places in (
+            ("x_comps", "/x/comps", ("mcap_usd", "ev_usd"), "USD bn", 1),
+            ("x_roic_dupont", "/x/roic_dupont", ("nopat", "invested_capital"), "ccy mn", 0),
+        ):
+            with self.subTest(widget=key):
+                amounts = [dict(field=f, unit=unit, decimalPlaces=places) for f in fields]
+                ratio = dict(field="roe", formatterFn="percent", decimalPlaces=2)
+                widget = dict(type="table", endpoint=route, data=dict(table=dict(columnsDefs=amounts + [ratio])))
+                original = copy.deepcopy(widget)
+                result = adapt_views_widgets({key: widget, "other": widget})
+                columns = result[key]["data"]["table"]["columnsDefs"]
+                self.assertEqual(columns[:3], [dict(c, abbreviate=False) for c in amounts] + [ratio])
+                if key == "x_comps":
+                    self.assertEqual([c["field"] for c in columns[3:] if c.get("hide")], ["_hl", "_pin", "_stat"])
+                self.assertEqual(widget, original)
+                self.assertEqual(result["other"], original)
+                self.assertEqual(adapt_views_widgets(result), result)
+                for changed in (dict(widget, endpoint="/other"), dict(widget, type="chart")):
+                    self.assertEqual(adapt_views_widgets({key: changed})[key], changed)
+
     def test_cds_notional_in_millions_keeps_full_integer(self):
         cols = [{"field": "notional_mn", "formatterFn": "int", "unit": "ccy mn"},
                 {"field": "trades", "formatterFn": "int"}, {"field": "currency"}]

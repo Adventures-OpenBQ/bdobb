@@ -10,9 +10,11 @@ def adapt_views_widgets(widgets):
     if not isinstance(widgets, dict):
         return widgets
     adapted = dict(widgets)
-    for widget_id, endpoint, internal in (
-        ("x_comps", "/x/comps", ("_hl", "_pin", "_stat")),
-        ("x_global_yields", "/x/global_yields", ("_m3_kind",)),
+    for widget_id, endpoint, internal, scaled_amounts in (
+        ("x_comps", "/x/comps", ("_hl", "_pin", "_stat"), ("mcap_usd", "ev_usd")),
+        ("x_global_yields", "/x/global_yields", ("_m3_kind",), ()),
+        ("x_roic_dupont", "/x/roic_dupont", (), ("nopat", "invested_capital")),
+        ("x_cds_indices", "/x/cds_indices", (), ("notional_mn",)),
     ):
         widget = widgets.get(widget_id)
         if not isinstance(widget, dict) or widget.get("type") != "table" or widget.get("endpoint") != endpoint:
@@ -22,19 +24,18 @@ def adapt_views_widgets(widgets):
         columns = table.get("columnsDefs") if isinstance(table, dict) else None
         if isinstance(columns, list):
             defined = {c["field"] for c in columns if isinstance(c, dict) and isinstance(c.get("field"), str)}
-            updated = [dict(c, hide=True) if isinstance(c, dict) and c.get("field") in internal else c for c in columns]
+            # Amounts already expressed in millions or billions need no further scaling.
+            updated = []
+            for column in columns:
+                if isinstance(column, dict):
+                    field = column.get("field")
+                    if field in internal:
+                        column = dict(column, hide=True)
+                    elif field in scaled_amounts:
+                        column = dict(column, abbreviate=False)
+                updated.append(column)
             updated.extend({"field": field, "hide": True} for field in internal if field not in defined)
             adapted[widget_id] = dict(widget, data=dict(data, table=dict(table, columnsDefs=updated)))
-    cds = widgets.get("x_cds_indices")
-    if isinstance(cds, dict) and cds.get("type") == "table" and cds.get("endpoint") == "/x/cds_indices":
-        data = cds.get("data")
-        table = data.get("table") if isinstance(data, dict) else None
-        columns = table.get("columnsDefs") if isinstance(table, dict) else None
-        if isinstance(columns, list):
-            # Notional is already expressed in millions. Keep every reported digit.
-            updated = [dict(c, abbreviate=False) if isinstance(c, dict) and c.get("field") == "notional_mn"
-                       else c for c in columns]
-            adapted["x_cds_indices"] = dict(cds, data=dict(data, table=dict(table, columnsDefs=updated)))
     fx = widgets.get("x_fx_matrix")
     if isinstance(fx, dict) and fx.get("type") == "table":
         data = fx.get("data")
