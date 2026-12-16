@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "0a96489488907afab77b349d4dac2e2d23503e4d",
-  "sourceId": "de2c30484ee58c184d2f63d834de4aaaec543f5188a87571290914206860ea76",
+  "baseCommit": "42e8fff71effca509e8ed3e0e29261399ead8524",
+  "sourceId": "77510ffdf5339ef0ae5c33b8ee706f465baccca913114f1cdc8fef704ec2caab",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23036,8 +23036,8 @@
       "path": "e2e/fixtures/linked-sql.ts",
       "type": "file",
       "mode": 420,
-      "size": 10601,
-      "sha256": "a616d792724a215178c1415d503c187c9b69db89a8d0a71cf735a2e68bb23596"
+      "size": 10622,
+      "sha256": "fec95d2d21f9e6aa580cefde25b21c35657f8f7cea702e33714acfeb28fefa58"
     },
     {
       "path": "e2e/fixtures/market-map.ts",
@@ -23421,8 +23421,8 @@
       "path": "e2e/linked-sql.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 14197,
-      "sha256": "3e1b23823650ab8ea966d457a710a95608cab013e5e189abe82b584e6e8217f6"
+      "size": 14423,
+      "sha256": "d8f51e8a322277d7e4bc0ccf04ab2e05d36351c2e17131ad4cbe6221765d220e"
     },
     {
       "path": "e2e/live-grid.spec.ts",
@@ -25585,7 +25585,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "fc18326f6cc1960d55818c29f1e2c8e12dbbb1dd18d334d0bc873edd9b8c1a06"
+      "sha256": "94329dc8d47daf96577a711dcd6f63e2c55b11455772d1f8250f983dc3f48d51"
     },
     {
       "path": "source_bundle.py",
