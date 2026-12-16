@@ -137,9 +137,13 @@ export function columnsOf(rows: Record<string, unknown>[]): string[] {
   return [...new Set(rows.flatMap((r) => Object.keys(r)))];
 }
 
+function decimalText(_key: string, value: unknown): unknown {
+  return typeof value === "bigint" ? String(value) : value;
+}
+
 function cell(value: unknown): string {
   if (value === null || value === undefined) return "";
-  let text = typeof value === "object" ? JSON.stringify(value) : String(value);
+  let text = typeof value === "object" ? JSON.stringify(value, decimalText) : String(value);
   // A spreadsheet opening this file runs a field that starts with = + - @
   // (or a tab or CR) as a formula, and the strings are a backend's, so a
   // leading ' makes such a field text. Only strings, and not one that is
@@ -183,7 +187,7 @@ export function toCsv(
 }
 
 export function toJson(data: unknown): string {
-  return JSON.stringify(data, null, 2);
+  return JSON.stringify(data, decimalText, 2);
 }
 
 /**
@@ -211,7 +215,7 @@ export function toJsonRows(
       .map((c) => {
         // No undefined fallback: the filter above already dropped every key
         // JSON.stringify would answer undefined for.
-        const value = JSON.stringify(row[c], null, 2);
+        const value = toJson(row[c]);
         return `    ${JSON.stringify(c)}: ${value.replace(/\n/g, "\n    ")}`;
       });
     return fields.length === 0 ? "  {}" : `  {\n${fields.join(",\n")}\n  }`;
@@ -238,7 +242,11 @@ export async function toXlsx(
   // key the rows carry that the list does not), and `columns` belongs to the
   // caller -- for the transposed view it is Transposed.columns itself.
   const header = [...columns];
-  const sheet = XLSX.utils.json_to_sheet(rows, { header });
+  const cells = rows.map(row => {
+    if (!Object.values(row).some(value => typeof value === "bigint")) return row;
+    return Object.fromEntries(Object.entries(row).map(([key,value]) => [key, decimalText(key,value)]));
+  });
+  const sheet = XLSX.utils.json_to_sheet(cells, { header });
   // #28: an ISO date in a date column is written as an Excel date (serial
   // days since 1899-12-30, computed in UTC so no timezone can shift it).
   for (const name of dates) {

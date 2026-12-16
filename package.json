@@ -57,6 +57,7 @@
     "@blocknote/core": "0.54.0",
     "@blocknote/mantine": "0.54.0",
     "@blocknote/react": "0.54.0",
+    "@duckdb/duckdb-wasm": "1.32.0",
     "@mantine/core": "^9.6.0",
     "@mantine/hooks": "^9.6.0",
     "@tanstack/react-table": "^8.20.5",
@@ -66,6 +67,7 @@
     "@tauri-apps/plugin-fs": "^2",
     "@tauri-apps/plugin-http": "^2",
     "@tauri-apps/plugin-opener": "^2",
+    "apache-arrow": "17.0.0",
     "fflate": "0.8.3",
     "klinecharts": "10.1.1",
     "pdfjs-dist": "5.7.284",
@@ -108,7 +110,7 @@
     "vitest": "4.1.12"
   },
   "openbbDocker": "v3.0.1",
-  "openbqDocker": "805b0f0f3151ce7ce3367edc392cc1bf40459fb8",
+  "openbqDocker": "e27c1dc5c3585e5f2bfaa34c7b3d8cc9559649b1",
   "pnpm": {
     "overrides": {
       "source-map-js@<1.2.2": "1.2.2",

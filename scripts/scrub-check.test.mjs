@@ -8,9 +8,9 @@
 //
 // Every "secret" below is assembled at runtime from pieces, so this file
 // itself never matches the patterns it tests -- the real gate scans it too.
-import { describe, it, expect } from "vitest";
-import { execFile } from "node:child_process";
-import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, symlinkSync, unlinkSync, chmodSync } from "node:fs";
+import { describe, it, expect, afterEach } from "vitest";
+import { execFile, execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, symlinkSync, unlinkSync, chmodSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,9 +23,15 @@ const MAC_HOME = "/" + "Users/alice/Developer/bdobb";
 const MAGIC_HOST = ["openbq-workspace", "brave" + "-otter", "ts", "net"].join(".");
 const LINUX_HOME = "/" + "home/alice/bdobb";
 
+const sandboxes = [];
+afterEach(() => {
+  for (const root of sandboxes.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
 /** A sandbox tree holding `files` (path -> content) plus the script. */
 function sandbox(files) {
   const root = mkdtempSync(join(tmpdir(), "scrub-"));
+  sandboxes.push(root);
   mkdirSync(join(root, "scripts"));
   copyFileSync(SCRIPT, join(root, "scripts", "scrub-check.sh"));
   for (const [path, content] of Object.entries(files)) {
@@ -181,4 +187,55 @@ it("still fails closed when the actual tree grep errors", async () => {
   expect(r.code).toBe(2);
   expect(r.out).toContain("tree scan errored");
   expect(r.out).not.toContain("scrub-check: clean");
+});
+
+
+describe("root test-run evidence boundary", () => {
+  function evidenceTree(ignore = true) {
+    const root = sandbox({
+      ".gitignore": ignore ? "/.test-runs/\n" : "",
+      ".test-runs/run/test.log": `FAIL ${MAC_HOME}/src/test.ts\n`,
+    });
+    execFileSync("git", ["init", "--quiet", root]);
+    return root;
+  }
+  it("keeps ignored untracked root runtime logs out of the shipping scan", async () => {
+    const r = await run(evidenceTree());
+    expect(r.code, r.out).toBe(0);
+  });
+  it("refuses force-tracked root evidence even when Git ignores the directory", async () => {
+    const root = evidenceTree();
+    execFileSync("git", ["-C", root, "add", "-f", ".test-runs/run/test.log"]);
+    const r = await run(root);
+    expect(r.code, r.out).toBe(2);
+    expect(r.out).toContain("tracked test-run evidence");
+  });
+  it("still scans an unignored root evidence directory", async () => {
+    const r = await run(evidenceTree(false));
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toContain(".test-runs/run/test.log");
+  });
+  it("still scans root logs outside a Git checkout", async () => {
+    const r = await run(sandbox({ ".gitignore": "/.test-runs/\n", ".test-runs/test.log": MAC_HOME }));
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toContain(".test-runs/test.log");
+  });
+  it("never exempts nested directories or ordinary source", async () => {
+    for (const path of ["src/.test-runs/private.log", "src/config.ts"]) {
+      const root = evidenceTree();
+      mkdirSync(join(root, dirname(path)), { recursive: true });
+      writeFileSync(join(root, path), `FAIL ${LINUX_HOME}/src/test.ts\n`);
+      const r = await run(root);
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain(path);
+    }
+  });
+  it("refuses a root evidence symlink", async () => {
+    const root = sandbox({ ".gitignore": "/.test-runs/\n", "evidence/test.log": "clean\n" });
+    execFileSync("git", ["init", "--quiet", root]);
+    symlinkSync("evidence", join(root, ".test-runs"));
+    const r = await run(root);
+    expect(r.code, r.out).toBe(2);
+    expect(r.out).toContain("test-run evidence is not a physical directory");
+  });
 });

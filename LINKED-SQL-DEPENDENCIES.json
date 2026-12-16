@@ -1,0 +1,161 @@
+{
+  "lockfile": "pnpm-lock.yaml",
+  "baseCommit": "6c0101c00490b438ba518822e5e93b72be052511",
+  "baseLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
+  "lockSha256": "8c067f29eb1dd839b3717d38e1e48cba4af1510fdb8178503495105f9264561f",
+  "scope": "Exact nineteen npm distribution additions for V6 linked SQL. Original package records are unchanged; the resolver removed cliui@9.0.1 from the lock inventory. Retained earlier shared-pack coverage has its own historical scope.",
+  "packages": [
+    {
+      "name": "@duckdb/duckdb-wasm",
+      "version": "1.32.0",
+      "url": "https://registry.npmjs.org/@duckdb/duckdb-wasm/-/duckdb-wasm-1.32.0.tgz",
+      "integrity": "sha512-IewXTNYEjsZCPE9weUWgtjGxUlMRo7qhX0GF6tq/KjK8bnY+RAl4cyUdYUfcdzbyb4b9ZxPC+FOsCcxgaKFWMg==",
+      "sha256": "13c29d80888b795cb493b281685d3d3e1738db2fad50d419e2884c6585789722",
+      "sizeBytes": 30891924
+    },
+    {
+      "name": "@types/command-line-args",
+      "version": "5.2.3",
+      "url": "https://registry.npmjs.org/@types/command-line-args/-/command-line-args-5.2.3.tgz",
+      "integrity": "sha512-uv0aG6R0Y8WHZLTamZwtfsDLVRnOa+n+n5rEvFWL5Na5gZ8V2Teab/duDPFzIIIhs9qizDpcavCusCLJZu62Kw==",
+      "sha256": "e3a2ade8279c0d797496a1b6e28b7ee078d36fa61dd9bee657a68f7ba6eb10cc",
+      "sizeBytes": 2619
+    },
+    {
+      "name": "@types/command-line-usage",
+      "version": "5.0.4",
+      "url": "https://registry.npmjs.org/@types/command-line-usage/-/command-line-usage-5.0.4.tgz",
+      "integrity": "sha512-BwR5KP3Es/CSht0xqBcUXS3qCAUVXwpRKsV2+arxeb65atasuXG9LykC9Ab10Cw3s2raH92ZqOeILaQbsB2ACg==",
+      "sha256": "7a5c37c108de9d8d6c170bf2275d6810f67e51b28ffe3b7177f3b95d3ae7f124",
+      "sizeBytes": 3036
+    },
+    {
+      "name": "@types/node",
+      "version": "20.19.43",
+      "url": "https://registry.npmjs.org/@types/node/-/node-20.19.43.tgz",
+      "integrity": "sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==",
+      "sha256": "9963f2cb96d2b26dbf9cf86262c698815cbec9503af73c7ce75209d1d0658f3d",
+      "sizeBytes": 417691
+    },
+    {
+      "name": "apache-arrow",
+      "version": "17.0.0",
+      "url": "https://registry.npmjs.org/apache-arrow/-/apache-arrow-17.0.0.tgz",
+      "integrity": "sha512-X0p7auzdnGuhYMVKYINdQssS4EcKec9TCXyez/qtJt32DrIMGbzqiaMiQ0X6fQlQpw8Fl0Qygcv4dfRAr5Gu9Q==",
+      "sha256": "3517f9ef256e9e5bf819f92652028545131660784c68818604e9025ec643b317",
+      "sizeBytes": 916743
+    },
+    {
+      "name": "array-back",
+      "version": "3.1.0",
+      "url": "https://registry.npmjs.org/array-back/-/array-back-3.1.0.tgz",
+      "integrity": "sha512-TkuxA4UCOvxuDK6NZYXCalszEzj+TLszyASooky+i742l9TqsOdYCMJJupxRic61hwquNtppB3hgcuq9SVSH1Q==",
+      "sha256": "05196b4ea0e07f0b666df18fb033da99d8433eea7b83f5df31fe44e025be56bb",
+      "sizeBytes": 2939
+    },
+    {
+      "name": "array-back",
+      "version": "6.2.3",
+      "url": "https://registry.npmjs.org/array-back/-/array-back-6.2.3.tgz",
+      "integrity": "sha512-SGDvmg6QTYiTxCBkYVmThcoa67uLl35pyzRHdpCGBOcqFy6BtwnphoFPk7LhJshD+Yk1Kt35WGWeZPTgwR4Fhw==",
+      "sha256": "9190427f6999540f2194d7de3e7822498a855fa401526bd73b4c5cb8d7f5bd8f",
+      "sizeBytes": 2675
+    },
+    {
+      "name": "chalk-template",
+      "version": "0.4.0",
+      "url": "https://registry.npmjs.org/chalk-template/-/chalk-template-0.4.0.tgz",
+      "integrity": "sha512-/ghrgmhfY8RaSdeo43hNXxpoHAtxdbskUHjPpfqUWGttFgycUhYPGx3YZBCnUCvOa7Doivn1IZec3DEGFoMgLg==",
+      "sha256": "5c51ad96c255ebc722a861999e41ab72dbf37abc5c6584d7704756a3dbaa1dca",
+      "sizeBytes": 4001
+    },
+    {
+      "name": "command-line-args",
+      "version": "5.2.1",
+      "url": "https://registry.npmjs.org/command-line-args/-/command-line-args-5.2.1.tgz",
+      "integrity": "sha512-H4UfQhZyakIjC74I9d34fGYDwk3XpSr17QhEd0Q3I9Xq1CETHo4Hcuo87WyWHpAF1aSLjLRf5lD9ZGX2qStUvg==",
+      "sha256": "1d032adf0f49462b3465bb436ee63374ddc2f5b95b3e491db24079aad54f1126",
+      "sizeBytes": 24938
+    },
+    {
+      "name": "command-line-usage",
+      "version": "7.0.4",
+      "url": "https://registry.npmjs.org/command-line-usage/-/command-line-usage-7.0.4.tgz",
+      "integrity": "sha512-85UdvzTNx/+s5CkSgBm/0hzP80RFHAa7PsfeADE5ezZF3uHz3/Tqj9gIKGT9PTtpycc3Ua64T0oVulGfKxzfqg==",
+      "sha256": "e65763a3155d563dd084aafeefffec12b4217a64390d16a3edf9cbd0fd28a9f7",
+      "sizeBytes": 27458
+    },
+    {
+      "name": "find-replace",
+      "version": "3.0.0",
+      "url": "https://registry.npmjs.org/find-replace/-/find-replace-3.0.0.tgz",
+      "integrity": "sha512-6Tb2myMioCAgv5kfvP5/PkZZ/ntTpVK39fHY7WkWBgvbeE+VHd/tZuZ4mrC+bxh4cfOZeYKVPaJIZtZXV7GNCQ==",
+      "sha256": "44517be2d00c39e1f356d6fe8935848d2640daec95ea0c27ac17a9dc7c8f3309",
+      "sizeBytes": 3374
+    },
+    {
+      "name": "flatbuffers",
+      "version": "24.12.23",
+      "url": "https://registry.npmjs.org/flatbuffers/-/flatbuffers-24.12.23.tgz",
+      "integrity": "sha512-dLVCAISd5mhls514keQzmEG6QHmUUsNuWsb4tFafIUwvvgDjXhtfAYSKOzt5SWOy+qByV5pbsDZ+Vb7HUOBEdA==",
+      "sha256": "34365adda6849859c49f2336d6bb2bfdff25a48fd81d794ade1a4ace5f217457",
+      "sizeBytes": 50234
+    },
+    {
+      "name": "json-bignum",
+      "version": "0.0.3",
+      "url": "https://registry.npmjs.org/json-bignum/-/json-bignum-0.0.3.tgz",
+      "integrity": "sha512-2WHyXj3OfHSgNyuzDbSxI1w2jgw5gkWSWhS7Qg4bWXx1nLk3jnbwfUeS0PSba3IzpTUWdHxBieELUzXRjQB2zg==",
+      "sha256": "03ec077e19b0b3445bfbf73dcdfe62660861ea821a832da90d3289f85eae1542",
+      "sizeBytes": 7700
+    },
+    {
+      "name": "lodash.camelcase",
+      "version": "4.3.0",
+      "url": "https://registry.npmjs.org/lodash.camelcase/-/lodash.camelcase-4.3.0.tgz",
+      "integrity": "sha512-TwuEnCnxbc3rAvhf/LbG7tJUDzhqXyFnv3dtzLOPgCG/hODL7WFnsbwktkD7yUV0RrreP/l1PALq/YSg6VvjlA==",
+      "sha256": "5062d835a19e11cf61e255b6476f232e874238dc87dbe68cd2cc2dd88be0674d",
+      "sizeBytes": 6993
+    },
+    {
+      "name": "table-layout",
+      "version": "4.1.1",
+      "url": "https://registry.npmjs.org/table-layout/-/table-layout-4.1.1.tgz",
+      "integrity": "sha512-iK5/YhZxq5GO5z8wb0bY1317uDF3Zjpha0QFFLA8/trAoiLbQD0HUbMesEaxyzUgDxi2QlcbM8IvqOlEjgoXBA==",
+      "sha256": "8a6afa4cd487d551411362fc83c083343139e44e357c2197f129206a83ae68a4",
+      "sizeBytes": 13450
+    },
+    {
+      "name": "typical",
+      "version": "4.0.0",
+      "url": "https://registry.npmjs.org/typical/-/typical-4.0.0.tgz",
+      "integrity": "sha512-VAH4IvQ7BDFYglMd7BPRDfLgxZZX4O4TFcRDA6EN5X7erNJJq+McIEp8np9aVtxrCJ6qx4GTYVfOWNjcqwZgRw==",
+      "sha256": "f80625edcf1f0cc6f4dc993d8368bef044961372a7e7a9ecc362827ac077afad",
+      "sizeBytes": 4549
+    },
+    {
+      "name": "typical",
+      "version": "7.3.0",
+      "url": "https://registry.npmjs.org/typical/-/typical-7.3.0.tgz",
+      "integrity": "sha512-ya4mg/30vm+DOWfBg4YK3j2WD6TWtRkCbasOJr40CseYENzCUby/7rIvXA99JGsQHeNxLbnXdyLLxKSv3tauFw==",
+      "sha256": "2df167eb587e65ce9a14a4e3f200a5cce4a45d8515480990ffc1efcab0c61fb4",
+      "sizeBytes": 4725
+    },
+    {
+      "name": "undici-types",
+      "version": "6.21.0",
+      "url": "https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz",
+      "integrity": "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==",
+      "sha256": "cfa1a9a5e18988850e548f4f6b629c58da32dc32bebb116e58ea301e516fd16d",
+      "sizeBytes": 21020
+    },
+    {
+      "name": "wordwrapjs",
+      "version": "5.1.1",
+      "url": "https://registry.npmjs.org/wordwrapjs/-/wordwrapjs-5.1.1.tgz",
+      "integrity": "sha512-0yweIbkINJodk27gX9LBGMzyQdBDan3s/dEAiwBOj+Mf0PPyWL6/rikalkv8EeD0E8jm4o5RXEOrFTP3NXbhJg==",
+      "sha256": "832bf1b175c295607f6d5b87a02f0a9d6e356044e99cbf4471d52f9ec7b91f1f",
+      "sizeBytes": 4520
+    }
+  ]
+}

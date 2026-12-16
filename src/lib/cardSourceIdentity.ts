@@ -3,4 +3,4 @@
 import type { DashboardCard } from './types';
 /** What a table card reads its rows from, as one comparable string; undefined for no card. */
 export const cardSourceIdentity = (card: DashboardCard | undefined): string | undefined =>
-    JSON.stringify(card && [card.widgetId, card.backendId, card.params, card.linkedSource, card.view, ...(card.managedSource ? [card.managedSource] : [])]);
+    JSON.stringify(card && [card.widgetId, card.backendId, card.params, card.linkedSource, card.view, ...(card.managedSource ? [card.managedSource] : []), ...(card.linkedSql ? [card.linkedSql] : [])]);

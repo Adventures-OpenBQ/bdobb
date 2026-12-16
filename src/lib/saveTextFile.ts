@@ -18,18 +18,21 @@ export async function saveTextFile(
   filterName: string,
   text: string,
   extension = "json",
+  guard?: () => void,
 ): Promise<boolean> {
   const path = await save({
     defaultPath: name,
     filters: [{ name: filterName, extensions: [extension] }],
   });
   if (path === null) return false;
+  guard?.();
   await writeTextFile(path, text);
   // Web build only: the shimmed save() (src/browser-shim/dialog.ts) never
   // shows a real picker, so a file the user asked to export would otherwise
   // land only in memfs. An anchor download hands them the actual bytes.
   // Gated on MODE so a packaged build never creates a stray anchor.
   if (import.meta.env.MODE === "browser") {
+    guard?.();
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
@@ -48,14 +51,17 @@ export async function saveBinaryFile(
   filterName: string,
   bytes: Uint8Array,
   extension: string,
+  guard?: () => void,
 ): Promise<boolean> {
   const path = await save({
     defaultPath: name,
     filters: [{ name: filterName, extensions: [extension] }],
   });
   if (path === null) return false;
+  guard?.();
   await writeFile(path, bytes);
   if (import.meta.env.MODE === "browser") {
+    guard?.();
     const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
     const a = document.createElement("a");
     a.href = url;

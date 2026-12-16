@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BUILTIN_WIDGETS, LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID } from "./builtins";
+import { BUILTIN_WIDGETS, LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID, LINKED_METRIC_ID } from "./builtins";
 import { importApps, isAppsJson, type App } from "./appsJson";
 import type { WidgetDef } from "./types";
 import { GRID_COLS } from "../stores/dashboardStore";
@@ -69,6 +69,7 @@ describe("docs/examples", () => {
     "v4.0.0-parameters.apps.json",
     "v5.0.0-treasury-calendar.apps.json",
     "v6.0.0-rita.apps.json",
+    "v5.0.0-yfinance-sector-returns.apps.json",
     "v5-financial-demo/apps.json",
   ];
   it("ships every known example file, and no file the list does not name", () => {
@@ -216,7 +217,7 @@ describe("docs/examples", () => {
     // registry entry, but the fixture registry here has to stand in for
     // every id a file names, built-in or not, since importApps takes one
     // flat registry.
-    const registry = [...new Set(ids)].map(widget);
+    const registry = [...new Set(ids)].map(id => BUILTIN_WIDGETS.find(w => w.id === id) ?? widget(id));
     const { dashboards, cards, unresolved } = importApps(apps, registry);
     expect(unresolved).toBe(0);
     expect(cards).toBe(ids.length);
@@ -235,7 +236,7 @@ describe("docs/examples", () => {
       // no sample card, the same reason it gets no library entry.
       // Linked cards also need dashboard-owned table IDs. External apps.json
       // intentionally has no native dependency-reference extension.
-      if ([LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID].includes(w.id)) continue;
+      if ([LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID, LINKED_METRIC_ID].includes(w.id)) continue;
       expect(present.has(w.id), `${w.id} has no card in v4.0.0-builtins.apps.json`).toBe(true);
     }
     expect(present.has("param_echo")).toBe(true);

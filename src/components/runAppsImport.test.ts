@@ -12,7 +12,8 @@ import { __resetLoggerForTests } from "../lib/logger";
 import { useDashboardStore } from "../stores/dashboardStore";
 import { useWidgetRegistryStore } from "../stores/widgetRegistryStore";
 import { decideImportConflicts } from "./dialogs/ImportConflictDialog";
-import { runAppsImport } from "./runAppsImport";
+import { decideAppsImport, runAppsImport } from "./runAppsImport";
+import { widget } from "../test/fixtures";
 
 const decide = vi.mocked(decideImportConflicts);
 
@@ -41,6 +42,25 @@ beforeEach(() => {
     maximizedCardId: null,
     viewer: false,
   });
+});
+
+it("prefers the backend selected in Apps for duplicate widgets without changing file imports", async () => {
+  decide.mockResolvedValue([]);
+  const widgets = [
+    widget({ id: "synthetic_cash_flow", backendId: "older" }),
+    widget({ id: "other_widget", backendId: "older" }),
+    widget({ id: "synthetic_cash_flow", backendId: "selected" }),
+  ];
+  useWidgetRegistryStore.setState({ widgets });
+  const layout = ["synthetic_cash_flow", "other_widget"].map((i, y) => ({ i, x: 0, y, w: 10, h: 1 }));
+  const text = JSON.stringify([{ name: "V5 Statement Example", tabs: { cash: { id: "cash", name: "Cash flow", layout } } }]);
+  async function backends(source?: string) {
+    const plan = await decideAppsImport(text, text.length, source);
+    if (plan === "cancelled" || "refusal" in plan) throw new Error("Expected a valid import");
+    return plan.added[0].tabs[0].cards.map((card) => card.backendId);
+  }
+  expect(await backends("selected")).toEqual(["selected", "older"]);
+  expect(await backends()).toEqual(["older", "older"]);
 });
 
 describe("runAppsImport", () => {

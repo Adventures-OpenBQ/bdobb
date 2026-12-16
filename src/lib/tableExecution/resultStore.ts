@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { lineRoles } from '../pivotPresentation/window';
 import {resortAnalytical} from './analyticalSortReuse';
 import type {RuntimeParams} from './runtimeParams';
 import type {TableDefinition,SelectionSpec} from './types';
@@ -9,14 +10,16 @@ import { inspectionPage, inspectionCounts } from './inspection';
 import { selectionSummary } from './selection';
 import { eligiblePresentedRows } from '../widgetData/tableOutput';
 import type { CalculatedView, Revision, RowRequest, RowBlock, FacetResult, TotalResult, ChartResult, SubsetBatch, ViewReady, LogicalGroup, ResponseEnvelope, SelectionAction, SelectionResult, InspectionRequest, InspectionResult } from './types';
-import type { DatasetRow } from '../widgetData/types';
+import { membership, type Membership } from '../linkedSql/snapshot';
+import type { DatasetRow, WidgetDataset } from '../widgetData/types';
 import { ExecutionProtocolError } from './validation';
 export interface ResultStore {
+  membership?(requestId: string, revision: Revision, input: WidgetDataset): Membership;
   trySort?(definition:TableDefinition,selection:SelectionSpec,revision:Revision,runtimeParams:RuntimeParams|undefined,maximum:number):ResultStore|undefined;
   sortReservation?():number;
   ready(requestId: string, revision: Revision): ViewReady;
   selection(requestId: string, revision: Revision, action: SelectionAction, visibleIds: string[]): SelectionResult;
-  rows(requestId: string, revision: Revision, request: RowRequest): RowBlock;
+  rows(requestId: string, revision: Revision, request: RowRequest, headingsOnly?: boolean): RowBlock;
   facets(requestId: string, revision: Revision, categoryId: string): FacetResult;
   inspect(requestId: string, revision: Revision, request: InspectionRequest): InspectionResult;
   totals(requestId: string, revision: Revision): TotalResult;
@@ -45,16 +48,22 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
   const pivot = view.definition.table.pivot;
   const aggregations = pivot?.measures === undefined ? pivot?.aggregationFns ?? {}
     : Object.fromEntries(pivot.measures.flatMap(measure => measure.aggregation === undefined ? [] : [[measure.id, measure.aggregation]]));
-  const rootRows = () => view.groups.length ? view.groups.map(g => g.rows[0]) : view.logicalRows;
+  // Index each visited sibling list once per immutable result. Keep lookup scoped to its parent.
+  const groupIndexes = new WeakMap<LogicalGroup[], Map<string, LogicalGroup>>();
   const projection = (rows: DatasetRow[], fields: string[]) => rows.map(r => ({ ...r, ...(r.cellFormats ? {cellFormats:Object.fromEntries(Object.entries(r.cellFormats).filter(([id])=>fields.includes(id)&&Object.hasOwn(r.values,id)))} : {}), ...(r.cellErrors ? {cellErrors:Object.fromEntries(Object.entries(r.cellErrors).filter(([id])=>fields.includes(id)))} : {}), values: Object.fromEntries(fields.filter(f => Object.hasOwn(r.values, f)).map(f => [f, r.values[f]])) }));
   const sourceValues=(view.analytical?.pool.universe.rows??view.selectionIdentityRows).map(row=>row.values);
   const statement = (view.definition.analytical as {kind?:string})?.kind === 'statement';
+  const roles = lineRoles(view.definition.analytical);
   const inputColumns=(statement ? view.inputColumns : view.analytical?.compiled.columns??view.inputColumns).map(column=>{
     if(column.dtype)return column;
     const kind=filterKindFor({field:column.id,header:column.label,renderFn:[],colorRules:[],hiddenByDefault:false},sourceValues);
     return kind==='none'?column:{...column,dtype:kind==='date'?'dateString' as const:kind};
   });
   return {
+    membership(requestId, requested, input) {
+      context(requestId, requested);
+      return membership(view, input);
+    },
     sortReservation(){return view.sortReuse?.reservation??0;},
     trySort(definition,selection,next,runtimeParams,maximum){
       if(![next.input,next.model,next.output].every(n=>Number.isSafeInteger(n)&&n>=0))return;
@@ -62,24 +71,44 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
       const candidate=resortAnalytical(view,definition,selection,runtimeParams,maximum);
       return candidate?createOwnedResultStore(candidate,structuredClone(next)):undefined;
     },
-    ready(requestId, requested) { return structuredClone({ ...context(requestId, requested), kind: 'viewReady', selection: view.selection, selectionNamespace: view.selectionNamespace, columns: view.columns, ...(view.chartColumns ? { chartColumns: view.chartColumns } : {}), topLevelCount: rootRows().length, inspection: { inputColumns, inputPeriodicity: view.inputPeriodicity, definition: view.definition, aggregations, counts: inspectionCounts(view), ...(view.paramMatches ? {paramMatches:view.paramMatches} : {}) } }); },
+    ready(requestId, requested) { return structuredClone({ ...context(requestId, requested), kind: 'viewReady', selection: view.selection, selectionNamespace: view.selectionNamespace, columns: view.columns, ...(view.chartColumns ? { chartColumns: view.chartColumns } : {}), topLevelCount: view.groups.length || view.logicalRows.length, inspection: { inputColumns, inputPeriodicity: view.inputPeriodicity, definition: view.definition, aggregations, counts: inspectionCounts(view), ...(view.paramMatches ? {paramMatches:view.paramMatches} : {}) } }); },
     selection(requestId, requested, action, visibleIds) { return structuredClone({ ...context(requestId, requested), kind: 'selection', ...selectionSummary(view, action, visibleIds) }); },
-    rows(requestId, requested, request) {
+    rows(requestId, requested, request, headingsOnly) {
       const envelope = context(requestId, requested);
       if (!Number.isSafeInteger(request.offset) || request.offset < 0 || !Number.isSafeInteger(request.limit) || request.limit < 0)
         throw new ExecutionProtocolError('INVALID_REQUEST', 'Row range must be nonnegative safe integers');
-      let siblings = rootRows();
       let children = view.groups;
       let group: LogicalGroup | undefined;
       for (const id of request.groupPath) {
-        group = children.find(g => g.id === id);
+        let index = groupIndexes.get(children);
+        if (!index) {
+          index = new Map(children.map(child => [child.id, child]));
+          groupIndexes.set(children, index);
+        }
+        group = index.get(id);
         if (!group)
           throw new ExecutionProtocolError('INVALID_REQUEST', 'Unknown group path');
         children = group.children;
       }
-      if (group)
-        siblings = group.children.length ? group.children.map(g => g.rows[0]) : group.rows.slice(1);
-      return structuredClone({ ...envelope, kind: 'rows', selection: selectionSummary(view, { kind: 'summary' }, siblings.slice(request.offset, request.offset + request.limit).map(row => row.id)), groupPath: request.groupPath, offset: request.offset, rows: projection(siblings.slice(request.offset, request.offset + request.limit), view.columns.map(c => c.id)), siblingCount: siblings.length, groups: children.slice(request.offset, request.offset + request.limit).map(g => ({ rowId: g.rows[0].id, path: g.path, childCount: g.children.length || g.rows.length - 1 })) });
+      const groups = children.slice(request.offset, request.offset + request.limit);
+      const source = group?.rows ?? view.logicalRows;
+      const start = request.offset + (group ? 1 : 0);
+      const rows = children.length ? groups.map(g => g.rows[0]) : source.slice(start, start + request.limit);
+      const siblingCount = children.length || source.length - (group ? 1 : 0);
+      // The engine has already ordered and filtered these children. Offsets
+      // refer to the actual sibling page, never the original template order.
+      // Keep ordinary V5 row responses compatible with the frozen wire format.
+      const summaryOffsets = headingsOnly && roles.size && !group ? groups
+        .map(section => section.children.flatMap((line, i) => {
+          const id = line.rows[0].groupPath?.at(-1)?.value;
+          return typeof id === 'string' && roles.has(id) ? [i] : [];
+        })) : undefined;
+      return structuredClone({ ...envelope, kind: 'rows', ...(summaryOffsets ? {summaryOffsets} : {}),
+        ...(!headingsOnly && {selection:selectionSummary(view,{kind:'summary'},rows.map(row => row.id))}),
+        groupPath: request.groupPath, offset: request.offset,
+        rows: headingsOnly ? rows.map(({id,groupPath})=>({id,groupPath,values:{}})) : projection(rows, view.columns.map(c => c.id)),
+        siblingCount,
+        groups: groups.map(g => ({ rowId: g.rows[0].id, path: g.path, childCount: g.children.length || g.rows.length - 1 })) });
     },
     facets(requestId, requested, categoryId) { const envelope = context(requestId, requested); const facet = view.facets[categoryId]; if (!Object.hasOwn(view.facets, categoryId))
       throw new ExecutionProtocolError('INVALID_REQUEST', `Unknown facet ${categoryId}`); return structuredClone({ ...envelope, ...facet, kind: 'facets', categoryId }); },

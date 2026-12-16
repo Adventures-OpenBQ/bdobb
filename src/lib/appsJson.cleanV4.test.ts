@@ -8,7 +8,7 @@ import type { Dashboard } from './types';
 import type { LinkedChartSettings } from './widgetData/types';
 it('v4 portable exports retain analytical definitions, links and fiscal/dock/calendar choices with fresh card identities', () => {
   const analytical = migratePivot({ enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'sum' } });
-  const producer = card({ id: 'private-source', widgetId: 'prices', tableDefinition: { table: {}, search: '', analytical }, tableSelection: { kind: 'allMatching', excludedIds: [] }, fiscalYearEnd: 9, hideTitleParams: true, paramsOpen: true, calendar: { mode: 'paged', cursor: '2026-10-06' } });
+  const producer = card({ id: 'private-source', widgetId: 'prices', tableDefinition: { table: {}, search: '', analytical }, tableSelection: { kind: 'allMatching', excludedIds: [] }, fiscalYearEnd: 9, hideTitleParams: true, compactRows: true, paramsOpen: true, calendar: { mode: 'paged', cursor: '2026-10-06' } });
   const linked = card({ id: 'private-child', widgetId: 'linked_table', linkedSource: { kind: 'widget', sourceWidgetId: producer.id } });
   const dashboard: Dashboard = { id: 'private-dashboard', name: 'Portable', tabs: [{ id: 't', name: 'Main', cards: [producer, linked] }] };
   const result = exportCompatibleApp(dashboard);
@@ -20,8 +20,12 @@ it('v4 portable exports retain analytical definitions, links and fiscal/dock/cal
   const reopened = importApps(JSON.parse(`[${text}]`), []).dashboards[0];
   const [source, child] = reopened.tabs[0].cards;
   expect(source.id).not.toBe(producer.id);
-  expect(source).toMatchObject({ tableDefinition: producer.tableDefinition, tableSelection: producer.tableSelection, fiscalYearEnd: 9, hideTitleParams: true, paramsOpen: true, calendar: producer.calendar });
+  expect(source).toMatchObject({ tableDefinition: producer.tableDefinition, tableSelection: producer.tableSelection, fiscalYearEnd: 9, hideTitleParams: true, compactRows: true, paramsOpen: true, calendar: producer.calendar });
   expect(child.linkedSource?.sourceWidgetId).toBe(source.id);
+  expect(child.compactRows).toBeUndefined();
+  const invalid = JSON.parse(text);
+  invalid.extensions.bdobb.cards[0].extras.compactRows = 'yes';
+  expect(() => importApps([invalid], [])).toThrow(/compactRows/);
 });
 it('the v4 import boundary refuses unknown profiles before producing a write plan', () => {
   expect(() => importApps([{ name: 'Bad', tabs: { t: { name: 'Main', layout: [] } }, extensions: { bdobb: { schemaVersion: 1, profile: 'v999' } } }], [])).toThrow(/UNSUPPORTED_EXTENSION/);
@@ -57,7 +61,7 @@ it('v4 accepts omitted optional chart fields and refuses malformed chart/calenda
   const exported = exportCompatibleApp(d);
   expect(exported.ok).toBe(true);
   if (!exported.ok) throw new Error(exported.issue.message);
-  for (const invalid of [{ linkedChart: { type: 'unknown', display: 'grouped', measures: [] } }, { linkedChart: { type: 'column', display: 'percentage', measures: [] } }, { linkedChart: { type: 'column', display: 'grouped', measures: [], seriesFrom: 'diagonal' } }, { calendar: { businessDays: [0, 8] } }, { calendar: { cursor: 'not-a-date' } }, { calendar: { mode: 'future' } }, { calendar: { future: true } }]) {
+  for (const invalid of [{ linkedChart: { type: 'line', display: 'grouped', measures: [], pageField: 1 } }, { linkedChart: { type: 'heatmap', display: 'grouped', measures: [], heatmapPercent: 1 } }, { linkedChart: { type: 'unknown', display: 'grouped', measures: [] } }, { linkedChart: { type: 'column', display: 'percentage', measures: [] } }, { linkedChart: { type: 'column', display: 'grouped', measures: [], seriesFrom: 'diagonal' } }, { calendar: { businessDays: [0, 8] } }, { calendar: { cursor: 'not-a-date' } }, { calendar: { mode: 'future' } }, { calendar: { future: true } }]) {
     const bad = structuredClone(exported.value);
     Object.assign((bad.extensions!.bdobb as { cards: Array<{ extras: object }> }).cards[0].extras, invalid);
     expect(() => importApps([bad], [])).toThrow(/Invalid|Unknown/);
@@ -68,6 +72,7 @@ it('v4 accepts omitted optional chart fields and refuses malformed chart/calenda
 });
 it('v4 round-trips every new linked chart value, in any combination', () => {
   const cases: LinkedChartSettings[] = [
+    { type: 'heatmap', display: 'grouped', category: 'sector', pageField: 'year', measures: ['jan','feb'], heatmapPercent: true },
     { type: 'pie', display: 'grouped', category: 'region', measures: ['revenue'] },
     { type: 'column', display: 'percent', category: 'region', measures: ['revenue'], seriesFrom: 'rows' },
     { type: 'pie', display: 'percent', category: 'region', measures: ['revenue'], seriesFrom: 'rows' }, // leftover combination still imports
@@ -128,11 +133,22 @@ it('V4-004: a linked table whose source is a backend card survives compatible ex
   expect(source.widgetId).toBe('income');
   expect(source.id).not.toBe(backend.id);
   expect(child.linkedSource).toEqual({ kind: 'widget', sourceWidgetId: source.id });
-  // The remapped link resolves to the imported card: not "Unknown source" (#21).
+  // The imported backend is present but has not been discovered yet.
   const store = createTableExecutionStore({ executor: () => { throw Error(); }, source: () => undefined });
   store.syncDashboard(reopened);
   store.ensureTable(reopened.id, child.id);
-  expect(store.readView(reopened.id, child.id).error).toContain(`Card ${source.id} cannot feed a linked table`);
+  expect(store.readView(reopened.id, child.id)).toMatchObject({
+    status: 'unavailable', error: `Source ${source.id} unavailable; choose a source`,
+  });
+
+  // Reusing the old dashboard's identity instead would be a foreign edge.
+  const foreign = structuredClone(reopened);
+  foreign.tabs[0].cards[1].linkedSource = { kind: 'widget', sourceWidgetId: backend.id };
+  store.syncDashboard(foreign);
+  store.ensureTable(foreign.id, child.id);
+  expect(store.readView(foreign.id, child.id)).toMatchObject({
+    status: 'blocked', error: `Unknown source ${backend.id}; choose a source in this dashboard`,
+  });
 });
 it('managed source references and linked definitions round trip without transient provider state',()=>{
  const source=card({id:'managed-root',widgetId:'managed',managedSource:{sourceId:'durable-source',version:1,kind:'upload'},tableDefinition:{table:{},search:'saved'},tableSelection:{kind:'allMatching',excludedIds:['r204']}});

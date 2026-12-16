@@ -39,7 +39,9 @@ If you have used the original BDOBB, the shape is familiar and the details are n
 - [[tables|Tables]] — sorting, filtering, columns, pinning, transpose, cell clicks, and what a backend can declare
 - [[charts|Charts]] — the Plotly charts: what a chart widget can return, and zoom, pan and reset
 - [[calendar-view|Calendar View]] — dated rows, navigation, fields and saved filters
-- [[linked-widgets|Linked Widgets]] — tables and charts that draw from another table on the dashboard
+- [[linked-widgets|Linked Widgets]] — tables, charts and metrics that follow a source card
+- [[linked-sql|Linked SQL and DESCRIBE]] — edit a query, check its output columns and types, then preview and apply
+- [[yfinance-sector-returns|yfinance sector returns]] — page a pivot and heatmap together by year
 - [[built-in-widgets|Built-in Widgets]] — Note, Markdown, Clock, Website and RSS feed, none of which need a backend
 - [[documents-pdf-and-files|Documents, PDFs and Files]] — PDF cards, multi-file viewers, and dropping a data file on a dashboard
 - [[html-and-iframe-widgets|HTML and iframe Widgets]] — framed pages, why some go blank, and the messages a page can exchange with its card
