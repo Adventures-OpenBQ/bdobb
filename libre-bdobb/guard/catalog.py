@@ -295,6 +295,13 @@ def data_widgets(widgets, manual_widgets):
             if column.get("field") == "amount" and column.get("cellDataType") == "number":
                 # Match the Libre card's four-place per-share amounts after stock splits.
                 column.setdefault("decimalPlaces", 4)
+    earnings = widgets.get("equity_calendar_earnings_yfinance_obb", {})
+    if earnings.get("endpoint") == "/api/v1/equity/calendar/earnings":
+        # Yahoo maps Reported EPS into the shared eps_previous field.
+        for column in earnings.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if column.get("field") == "eps_previous" and column.get("headerName") == "EPS Previous":
+                column.update(headerName="Reported EPS",
+                              headerTooltip="Earnings per share reported for this earnings event.")
     calendar = widgets.get("equity_calendar_dividend_nasdaq_obb", {})
     if calendar.get("endpoint") == "/api/v1/equity/calendar/dividend":
         # Nasdaq reports sub-cent amounts as small as 0.0000001.
