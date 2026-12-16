@@ -32,6 +32,7 @@ import fiscal_reports
 import catalog
 from watchlist import adapt_views_widgets
 import ecb_reference_rates as ecb_rates
+import upcoming
 
 EARNINGS_PAGE = "/openbb/earnings-release"
 REPORT_SLOTS = BoundedSemaphore(4)
@@ -373,6 +374,7 @@ def handler_for(config: Config, target_port: int):
                         document = catalog.data_widgets(document, manual)
                         oecd_dimensions.bind_widget(document)
                         ecb_rates.bind_widget(document)
+                        upcoming.bind_widget(document)
                         eodhd_quote.bind_widget(document)
                         etf_holdings.bind_widget(document)
                         if config.yahoo_history:
@@ -488,6 +490,21 @@ def handler_for(config: Config, target_port: int):
                 return self._reply(503, "Libre's built-in card information is unavailable.")
             if held:
                 return self._reply(409, held)
+            if target_port == config.data_port and path == upcoming.WIDGET_ROUTE:
+                if self.command not in {"GET", "HEAD"}:
+                    return self._reply(405, "Upcoming events require GET.")
+                try:
+                    route = upcoming.route(parse_qs(urlsplit(upstream_path).query, keep_blank_values=True))
+                except ValueError:
+                    return self._reply(400, "Choose a single date in YYYY-MM-DD format.")
+                try:
+                    document = self._json_get(target_port, route, {"Host": headers["Host"], "Accept-Encoding": "identity"})
+                    data = json.dumps(upcoming.widget_rows(document), allow_nan=False).encode()
+                except CatalogUnavailable as error:
+                    return self._reply(error.status, "Nasdaq events are unavailable.")
+                except (OSError, http.client.HTTPException, ValueError, TypeError):
+                    return self._reply(502, "Unreadable Nasdaq event previews.")
+                return self._earnings_response("application/json", data)
             if target_port == config.data_port and path == etf_holdings.WIDGET_ROUTE:
                 if self.command not in {"GET", "HEAD"}:
                     return self._reply(405, "Holdings require GET.")
