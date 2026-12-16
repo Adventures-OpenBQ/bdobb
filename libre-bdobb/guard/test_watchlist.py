@@ -23,6 +23,18 @@ class QuoteBoardTests(unittest.TestCase):
         self.assertEqual(catalog, original)
         self.assertEqual(adapt_views_widgets(adapted), adapted)
 
+    def test_comparable_companies_hides_only_internal_presentation_fields(self):
+        standard = [{"field": "name"}, {"field": "_user"}, {"field": "_pin", "headerName": "Pinned"}]
+        widget = {"endpoint": "/x/comps", "type": "table", "data": {"table": {"columnsDefs": standard}}}
+        source = {"x_comps": widget, "other": widget}
+        result = adapt_views_widgets(source)
+        columns = result["x_comps"]["data"]["table"]["columnsDefs"]
+        self.assertEqual({c["field"] for c in columns if c.get("hide")}, {"_hl", "_pin", "_stat"})
+        self.assertEqual(len(columns), 5)
+        self.assertEqual(columns[2]["headerName"], "Pinned")
+        self.assertEqual(result["other"], source["other"])
+        self.assertEqual(adapt_views_widgets(result), result)
+
     def test_watchlist_fits_original_overview_and_keeps_row_precision(self):
         fields = ["name", "currency", "price", "chg_pct", "ytd"]
         cols = [{"field": field} for field in fields] + [{"field": "spark", "renderFn": "sparkline"}]
