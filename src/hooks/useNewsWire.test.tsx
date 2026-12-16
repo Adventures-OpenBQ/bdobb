@@ -260,6 +260,24 @@ describe("useNewsWire", () => {
     expect(result.current.rows.map((r) => r.article.title)).toEqual(["Breaking", "Seeded B", "Seeded A"]);
   });
 
+  it("takes a feed update: a favicon that resolved after the reply reaches the rows, and nothing is re-seeded", async () => {
+    const { result } = await connected();
+    const icon = "data:image/png;base64,BB==";
+    const seeds = httpFetch.mock.calls.length;
+    act(() => {
+      last().receive({ feed_id: 1, feed: { id: 1, url: "https://a.example/feed", title: "A wire", favicon: icon } });
+      // Not a feed this card subscribed, and not a valid record: both ignored.
+      last().receive({ feed_id: 99, feed: { id: 99, url: "https://z.example/feed", title: null, favicon: icon } });
+      last().receive({ feed_id: 2, feed: { id: "2" } });
+    });
+    expect(result.current.rows.map((r) => [r.article.title, r.feed.name, r.record.favicon])).toEqual([
+      ["Seeded B", "", "data:image/png;base64,AA=="],
+      ["Seeded A", "A", icon],
+    ]);
+    expect(httpFetch.mock.calls.length).toBe(seeds);
+    expect(last().closed).toBe(false);
+  });
+
   it("reports error and keeps the rows on a failed seed", async () => {
     httpFetch.mockResolvedValue({ ok: false, status: 502, json: async () => ({}) });
     const { result } = await connected();
