@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { SQLNamespace } from '@codemirror/lang-sql';
-import { Component, Suspense, forwardRef, lazy, useImperativeHandle, useRef,
+import { Component, Suspense, forwardRef, lazy, useEffect, useImperativeHandle, useRef,
   type KeyboardEvent, type ReactNode } from 'react';
 
 export type SqlFieldHandle = { insert(text: string): void; focus(): void };
@@ -13,6 +13,8 @@ export type SqlFieldProps = {
   namespace: SQLNamespace;
   unknownAlias?: string;
   invalid: boolean;
+  /** Focus the field when it mounts: the editor can load after the dialog opened. */
+  focusOnMount?: boolean;
 };
 
 export const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
@@ -28,6 +30,9 @@ const SqlCodeEditor = lazy(() => import('./SqlCodeEditor'));
 type TextProps = SqlFieldProps & { disabled?: boolean };
 const TextSql = forwardRef<SqlFieldHandle, TextProps>(function TextSql(props, ref) {
   const area = useRef<HTMLTextAreaElement>(null);
+  // The disabled loading field cannot take focus; the fallback that replaces it can.
+  const focus = props.focusOnMount && !props.disabled;
+  useEffect(() => { if (focus) area.current?.focus(); }, [focus]);
   useImperativeHandle(ref, () => ({
     focus: () => area.current?.focus(),
     insert(text) {

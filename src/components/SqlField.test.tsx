@@ -40,6 +40,13 @@ it('falls back to a textarea when the editor cannot load', async () => {
   expect(document.getElementById('sql-help')!.textContent).not.toContain('suggestions');
 });
 
+it('the fallback textarea takes focusOnMount', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(<SqlField {...props()} focusOnMount/>);
+  await loaded();
+  expect(textarea()).toHaveFocus();
+});
+
 it('shows a disabled textarea with the value while loading', async () => {
   // A fresh SqlField whose editor import never settles.
   vi.resetModules();

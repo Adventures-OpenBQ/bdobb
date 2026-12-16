@@ -153,8 +153,14 @@ function Preview({data}:{data:WidgetDataset}) {
 // The Editor's footer actions render into the shell's footer through this slot.
 const FooterSlot = createContext<HTMLElement | null>(null);
 
-function SqlDialog({card,close,children}:{card:DashboardCard; close:()=>void; children:ReactNode}) {
+function SqlDialog({card,close,field,children}:{
+  card:DashboardCard; close:()=>void; field:React.RefObject<SqlFieldHandle | null>; children:ReactNode;
+}) {
   const ref = useModalDialog(close);
+  // Focus opens on the editor. A field mounted with the dialog asked for focus
+  // while it was still closed, which a browser ignores; this runs after
+  // showModal(). An editor that loads later focuses itself (focusOnMount).
+  useEffect(()=>{ field.current?.focus(); },[field]);
   const [footer,setFooter] = useState<HTMLElement | null>(null);
   return <DialogShell dialogRef={ref} ariaLabel="Linked SQL table" plain modifier="bd-dialog--sql"
     eyebrow="Linked SQL table" title={card.title ?? 'SQL table'}
@@ -201,7 +207,7 @@ export function LinkedSqlParameters({dashboardId,cardId,viewer}:Props):React.Rea
   if (!sqlAvailable()) return <p>Local SQL is unavailable on this platform. Use a supported web browser.</p>;
   return <>
     <SqlSummary dashboard={dashboard} card={card} open={()=>setOpen(true)}/>
-    {open && <SqlDialog card={card} close={()=>setOpen(false)}>
+    {open && <SqlDialog card={card} close={()=>setOpen(false)} field={field}>
       <Editor key={JSON.stringify([dashboardId,cardId,card.linkedSql])} dashboard={dashboard} card={card}
         fieldRef={field} onApplied={()=>setOpen(false)}/>
     </SqlDialog>}
@@ -261,6 +267,8 @@ function Editor({dashboard,card,fieldRef,onApplied}:{
       if (job.current && tokens.has(job.current.token)) cancel();
       setToken(old=>old && tokens.has(old)?undefined:old);
       setSelected(undefined);
+      // Completion stops offering fields, hidden ones included, read under the revoked grant.
+      setInspected(new Map());
     });
     return ()=>{unsubscribe(); revoke(); stop();};
   },[d,id,stop,cancel]);
@@ -433,7 +441,7 @@ function Editor({dashboard,card,fieldRef,onApplied}:{
         <div className="bd-field">
           <div className="bd-sql-label"><span id="sql-label">SQL</span>
             <span className="bd-muted">One read-only SELECT · 32 MiB in · 100,000 rows out · 10 s</span></div>
-          <SqlField ref={fieldRef} value={draft.sql} onChange={sql=>edit({...draft,sql})}
+          <SqlField ref={fieldRef} focusOnMount value={draft.sql} onChange={sql=>edit({...draft,sql})}
             onRun={kind=>void run(kind==='check'?'check':true)} namespace={namespace}
             unknownAlias={unknownAlias} invalid={invalidSql}/>
         </div>

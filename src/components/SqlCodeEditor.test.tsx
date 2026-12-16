@@ -28,6 +28,17 @@ Range.prototype.getBoundingClientRect ??= () => new DOMRect();
 
 afterEach(() => vi.restoreAllMocks());
 
+it('focusOnMount focuses the content when the view mounts', () => {
+  render(<SqlCodeEditor {...base({ focusOnMount: true })}/>);
+  expect(view().hasFocus).toBe(true);
+  expect(document.activeElement).toBe(content());
+});
+
+it('without focusOnMount the view leaves focus alone', () => {
+  render(<SqlCodeEditor {...base()}/>);
+  expect(view().hasFocus).toBe(false);
+});
+
 it('external value replaces the doc in one transaction and keeps the view', () => {
   const props = base();
   const { rerender } = render(<SqlCodeEditor {...props}/>);

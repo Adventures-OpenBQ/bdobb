@@ -23,6 +23,8 @@ export async function openSqlEditor(widget: Locator): Promise<Locator> {
   await panel.getByRole('button', { name: 'Edit SQL…', exact: true }).click();
   const dialog = widget.page().getByRole('dialog', { name: 'Linked SQL table' });
   await expect(dialog).toBeVisible();
+  // Focus opens on the editor (spec: Keyboard).
+  await expect(dialog.locator('.cm-content[aria-label="SQL"]')).toBeFocused();
   return dialog;
 }
 

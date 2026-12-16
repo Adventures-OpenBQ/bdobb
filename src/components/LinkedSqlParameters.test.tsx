@@ -10,11 +10,17 @@ import { grant, revokeAll } from '../lib/linkedSql/trust';
 import { useDashboardStore } from '../stores/dashboardStore';
 import { tableExecutionStore as runtime } from '../stores/tableExecutionStore';
 import { readSnapshot } from '../lib/linkedSql/transfer';
+import { sqlNamespace } from '../lib/linkedSql/editorLanguage';
 import { LinkedSqlParameters, assertCurrentExport } from './LinkedSqlParameters';
 
 vi.mock(import('../lib/linkedSql/transfer'), async original => {
   const real = await original();
   return { ...real, readSnapshot: vi.fn(real.readSnapshot) };
+});
+// Completion namespaces the dialog builds, observed without a real editor.
+vi.mock(import('../lib/linkedSql/editorLanguage'), async original => {
+  const real = await original();
+  return { ...real, sqlNamespace: vi.fn(real.sqlNamespace) };
 });
 // The editor stand-in records the props SqlField passed before it fails.
 const field = vi.hoisted(() => ({ props: undefined as undefined | { unknownAlias?: string } }));
@@ -433,10 +439,19 @@ it('revoke while open',async()=>{
   click('Enable locally');
   pick('source');
   await screen.findByRole('heading',{name:'Insert at cursor'});
+  await waitFor(()=>expect(vi.mocked(sqlNamespace).mock.lastCall?.[0][0].input).toBeDefined());
   act(()=>revokeAll());
   expect(screen.queryByRole('region',{name:'Source source'})).toBeNull();
   expect(strip()).toHaveTextContent('Review required');
   expect(dialog()).not.toBeNull();
+  // Completion stops offering the inspected (and hidden) field names.
+  expect(vi.mocked(sqlNamespace).mock.lastCall?.[0]).toEqual([{alias:'source'}]);
+});
+
+it('focus opens on the SQL field',async()=>{
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  expect(editor()).toHaveFocus();
 });
 
 it('source becomes unavailable',async()=>{

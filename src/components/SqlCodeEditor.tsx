@@ -97,6 +97,8 @@ const SqlCodeEditor = forwardRef<SqlFieldHandle, SqlFieldProps>(function SqlCode
       }),
     });
     view.current = v;
+    // The editor mounts after the dialog opened, so it takes focus itself.
+    if (p.focusOnMount) v.focus();
     return () => { v.destroy(); view.current = null; };
   }, []);
 
