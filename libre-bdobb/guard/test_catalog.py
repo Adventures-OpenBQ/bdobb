@@ -325,6 +325,26 @@ class CatalogContractTest(unittest.TestCase):
             self.assertEqual(catalog.check_request(path + "&cusip=ABC", directory),
                              ("/source?filter=A%20B&tag=a&tag=b&symbol=ABC&cusip=ABC", None))
 
+    def test_dividend_default_sort_preserves_explicit_calendar_and_card_sorts(self):
+        dividends = "equity_fundamental_dividends_yfinance_obb"
+        cases = [
+            (dividends, None, [{"id": "ex_dividend_date", "desc": True}]),
+            (dividends, "ex_dividend_date:asc", [{"id": "ex_dividend_date", "desc": False}]),
+            ("x_econ_calendar", "date:asc", [{"id": "date", "desc": False}]),
+            ("equity_calendar_earnings_nasdaq_obb", "report_date:asc", [{"id": "report_date", "desc": False}]),
+            ("other", None, []),
+        ]
+        for widget_id, sort, expected in cases:
+            with self.subTest(widget_id=widget_id, sort=sort):
+                item = {**CARD, "widgetId": widget_id}
+                if sort:
+                    item["sort"] = sort
+                tab = {**DASH["tabs"][0], "items": [item]}
+                layout = catalog.Layouts({"dashboards": [{**DASH, "tabs": [tab]}]})
+                card = layout.apps[0]["tabs"][tab["id"]]["layout"][0]
+                table = card["state"]["extensions"]["bdobb"].get("table", {})
+                self.assertEqual(table.get("sorting", []), expected)
+
     def test_numbers_booleans_and_null_group_defaults_import_as_strings(self):
         import copy
         dash = copy.deepcopy(DASH)
