@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { presentationSettings } from "./pivotPresentation/portable";
 import { decodeSql, encodeSql, validateSqlGraph } from "./linkedSql/persistence";
 import { decodeV3CardExtension, encodeV3CardExtension, unwrapExtension } from "./appsExtensionsV3";
 import { V8_SYNC_KEY, encodeV8CardRecord, readV8CardRecord, withoutV8State } from "./appsExtensionsV8";
@@ -36,6 +37,13 @@ function parseBindings(value: unknown): ParamBinding[] {
  * (invalid, or a newer schema) is skipped, not refused: the card still syncs (heldV8 carries the record back).
  */
 function applyNative(card: DashboardCard, widget: Rec): void {
+  const presentation = isRecord(widget.extensions) ? widget.extensions.bdobbPresentation : undefined;
+  if (presentation !== undefined) {
+    const record = rec(presentation, "presentation state");
+    if (record.schemaVersion !== 1 || Object.keys(record).length !== 2 || !Object.hasOwn(record, "settings"))
+      fail("Invalid presentation state.");
+    card.pivotPresentation = presentationSettings(record.settings, "$.widgets[].extensions.bdobbPresentation");
+  }
   const v8 = heldV8(widget);
   const state = v8 === undefined ? undefined : readV8CardRecord(v8, `$.widgets[].extensions.${V8_SYNC_KEY}`);
   if (state) Object.assign(card, state);
@@ -176,6 +184,7 @@ function mergeParams(original: Rec, mapped: Record<string, string>, current: Rec
 function nativeOf(card: DashboardCard): Rec | undefined {
   // The v8 state travels in its own sibling key (cardRecord); the v3 encoder stays strict.
   const clean = withoutV8State(card);
+  delete clean.pivotPresentation;
   for (const field of EXTRA_FIELDS) delete clean[field];
   delete clean.linkedSource;
   delete clean.linkedSql;
@@ -227,6 +236,10 @@ function cardRecord(card: DashboardCard, tabKey: string, used: Set<unknown>): { 
   const foreign = held !== undefined && readV8CardRecord(held, "$.card") === undefined;
   const v8 = foreign ? held : encodeV8CardRecord(card, "$.card");
   withNative(widget, nativeOf(card));
+  withNative(widget, card.pivotPresentation === undefined ? undefined : {
+    schemaVersion: 1,
+    settings: presentationSettings(card.pivotPresentation, "$.card.pivotPresentation"),
+  }, "bdobbPresentation");
   withNative(widget, v8, V8_SYNC_KEY);
   const layout = { ...(ws?.layout ?? {}), i: id, x: card.layout.x, y: card.layout.y, w: card.layout.w, h: card.layout.h };
   return { widget, layout };
