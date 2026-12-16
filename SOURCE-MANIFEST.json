@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v7.0.0",
-  "baseCommit": "4abe86580972270aa23f7699265b7eff18f0e54d",
-  "sourceId": "c024c76cd44944131f33482b351482985c1b740b763175915f26e64e60407ff5",
+  "baseCommit": "aecaa82bd9215475b801827701fdf4a66d35ab0a",
+  "sourceId": "e3b0b7c608b339af597ebfa44faa293a17ac681d3600acf9432a622af11f0340",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -19417,8 +19417,8 @@
       "path": "e2e/disabled-button.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 1275,
-      "sha256": "5aa215bf5f81f5e3810388bcee84ecfdbae153ee3952165c9576f8b49f31cecb"
+      "size": 1553,
+      "sha256": "37fce9aa29a99eb93e0c672692602fd2fe35597b350b971a3b10e389478918ad"
     },
     {
       "path": "e2e/documents.spec.ts",
@@ -19788,8 +19788,8 @@
       "path": "e2e/pivot-drawer.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 26299,
-      "sha256": "1b2882364f6e7ef47e0e8921c26216a9c480dcddd1c1872ec82420811a20943f"
+      "size": 26527,
+      "sha256": "95e3c349902857f56ee9f72275db5cf94e91fb7285ecd864731c790510ea155a"
     },
     {
       "path": "e2e/pivot-group-durable.spec.ts",
@@ -21546,7 +21546,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "5804e898c2bb186b71bcc8f5c693469be2d1af8fdd0e75c8e7e27d4f5e11a17f"
+      "sha256": "32cf27d41732bf461e45954947573d3c4bded261d2adcfc895c6e79435a5643b"
     },
     {
       "path": "source_bundle.py",
