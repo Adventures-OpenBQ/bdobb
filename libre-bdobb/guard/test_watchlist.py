@@ -23,6 +23,20 @@ class QuoteBoardTests(unittest.TestCase):
         self.assertEqual(catalog, original)
         self.assertEqual(adapt_views_widgets(adapted), adapted)
 
+    def test_cds_notional_in_millions_keeps_full_integer(self):
+        cols = [{"field": "notional_mn", "formatterFn": "int", "unit": "ccy mn"},
+                {"field": "trades", "formatterFn": "int"}, {"field": "currency"}]
+        widget = {"endpoint": "/x/cds_indices", "type": "table", "data": {"table": {"columnsDefs": cols}}}
+        original = copy.deepcopy(widget)
+        result = adapt_views_widgets({"x_cds_indices": widget, "other": widget})
+        self.assertEqual(result["x_cds_indices"]["data"]["table"]["columnsDefs"],
+                         [dict(cols[0], abbreviate=False), *cols[1:]])
+        self.assertEqual(result["other"], original)
+        self.assertEqual(widget, original)
+        self.assertEqual(adapt_views_widgets(result), result)
+        for changed in (dict(widget, endpoint="/other"), dict(widget, type="chart")):
+            self.assertEqual(adapt_views_widgets({"x_cds_indices": changed})["x_cds_indices"], changed)
+
     def test_global_yields_hides_only_internal_rate_kind(self):
         fields = [{"field": "note"}, {"field": "policy_as_of"}]
         widget = {"type": "table", "endpoint": "/x/global_yields", "data": {"table": {"columnsDefs": fields}}}
