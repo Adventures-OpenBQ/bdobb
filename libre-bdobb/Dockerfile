@@ -62,6 +62,7 @@ RUN --mount=type=bind,source=repairs,target=/build/repairs,readonly \
     sha256sum -c /build/repairs/imf/overlay.sha256; \
     "$py" /build/repairs/yahoo-yield/install.py; \
     "$py" /build/repairs/yahoo-splits/install.py; \
+    "$py" /build/repairs/yahoo-ipo/install.py; \
     "$py" /build/repairs/yahoo-yield/apply_views.py; \
     "$py" /build/repairs/richmond/install.py; \
     "$py" /build/repairs/ny-mct/install.py; \
