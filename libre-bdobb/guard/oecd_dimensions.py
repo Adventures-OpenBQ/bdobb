@@ -31,6 +31,8 @@ def render(dimensions):
                         "<table><thead><tr><th>Code</th><th>Label</th></tr></thead>"
                         f"<tbody>{''.join(rows)}</tbody></table></details>")
     return ("<!doctype html><meta charset=utf-8><meta name=color-scheme content='light dark'>"
-            "<style>body{font:14px system-ui;margin:4px 8px}summary{cursor:pointer;padding:4px 0}"
+            "<style>html,body{background:#fff;color:#111}"
+            "@media(prefers-color-scheme:dark){html,body{background:#171b21;color:#eee}}"
+            "body{font:14px system-ui;margin:4px 8px}summary{cursor:pointer;padding:4px 0}"
             "table{border-collapse:collapse}td,th{padding:3px 8px;text-align:left}</style>"
             + ("".join(sections) or "<p>No dimensions available for this dataflow.</p>"))
