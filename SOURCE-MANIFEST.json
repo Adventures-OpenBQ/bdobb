@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "c43f863d57ac0969fc5c8bdfd8f6939ace79de69",
-  "sourceId": "a2bb88b909ad2f12a69e83a84e180e30a51b56a4df0e1e8777f698c29306c218",
+  "baseCommit": "0a96489488907afab77b349d4dac2e2d23503e4d",
+  "sourceId": "de2c30484ee58c184d2f63d834de4aaaec543f5188a87571290914206860ea76",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3646,8 +3646,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 4075,
-      "sha256": "423ddff2bf3066128683ed7804c0150fc6900a1e4694ba920f65d366e1e764ee"
+      "size": 4317,
+      "sha256": "f05faebe80e2670c784c7c5c11e6212c2ab29c40ec6af93201ae2cebe44afcfd"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -23757,8 +23757,8 @@
       "path": "e2e/sector-heatmap.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 8807,
-      "sha256": "8472512b30910e441183acb0faff568bf7ce0729ca0044dc23787e12b5f2fef5"
+      "size": 11163,
+      "sha256": "56ff5c6efb519f420b57c190e05f0fea910adaa8585cb0857bd5778ee5e796f2"
     },
     {
       "path": "e2e/see-through.spec.ts",
@@ -25585,7 +25585,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "d9e779a77409c6eae569a41a704f9959ef3a4c0d4da7a0d628f305ccca3251e4"
+      "sha256": "fc18326f6cc1960d55818c29f1e2c8e12dbbb1dd18d334d0bc873edd9b8c1a06"
     },
     {
       "path": "source_bundle.py",
@@ -36952,8 +36952,8 @@
       "path": "src/styles/pivot-drawer.css",
       "type": "file",
       "mode": 420,
-      "size": 52902,
-      "sha256": "1831e4aad3d79dc4d1afe9f60655fc21a0f6c4e19b568bb26eaa09d50dc9cabe"
+      "size": 52911,
+      "sha256": "3ceefef7b250cdb734e7891400b8b685d94460488f7b2548ec98269ee71bf02d"
     },
     {
       "path": "src/styles.css",
