@@ -602,36 +602,3 @@ fn heading_budget_ignores_unrequested_cells() {
     assert!(page.rows[0].values.is_empty());
     assert!(page.selection.is_none());
 }
-
-#[test]
-fn heading_budget_ignores_unrequested_cells() {
-    let (mut input, definition) = raw();
-    let field = input.columns[0].id.clone();
-    input.rows[0]
-        .values
-        .insert(field, WireValue::String("x".repeat(100_000)));
-    let mut s = Session::new(
-        "en-US".into(),
-        ResourceLimits {
-            max_cached_block_bytes: Some(16_384),
-            ..Default::default()
-        },
-    );
-    s.register(input, 1).unwrap();
-    assert!(matches!(
-        apply(&mut s, definition, 1),
-        Response::ViewReady(_)
-    ));
-    let request = RowRequest {
-        group_path: vec![],
-        offset: 0,
-        limit: 1,
-    };
-    resource(call(&mut s, 1, Operation::Rows(request.clone())));
-    let response = call(&mut s, 1, Operation::Headings(request, Some(vec![])));
-    let Response::Rows(page) = response else {
-        panic!("{response:?}")
-    };
-    assert!(page.rows[0].values.is_empty());
-    assert!(page.selection.is_none());
-}
