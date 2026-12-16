@@ -1,7 +1,7 @@
 # Corresponding source for main — combined weekly table and presentation carry
 
 Repository: Adventures-OpenBQ/bdobb
-Runtime implementation checkpoint: 2675c6f1b9d00a6e3a6ae3b98c080c1d4707aee1
+Table implementation baseline: 2675c6f1b9d00a6e3a6ae3b98c080c1d4707aee1
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This edition combines the V4/V5 packed pivot, linked SQL, sector example, compact
@@ -14,6 +14,8 @@ retained once. Historical source offers keep their original build scopes.
 The paired backend commit is recorded in package.json and the vendored policy
 records. Final source-offer assembly changes only its two generated metadata
 files. Help → Source Code embeds this edition's exact source URL.
+
+The current edition also reserves the full 44-point member controls in short touch cards, including their borders. The sector example test covers delayed real matrix-row delivery. These maintenance changes are included in this source archive.
 
 ## Verify the source
 
