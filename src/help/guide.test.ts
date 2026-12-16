@@ -14,8 +14,9 @@ describe("the help guide", () => {
     const slugs = GUIDE_SECTIONS.flatMap((s) => s.pages.map((p) => p.slug));
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(slugs).toEqual(GUIDE_PAGES.map((p) => p.slug));
-    // Added v4 Calendar and Linked Widgets, v5 Workspace/Statement pages, v6's three Rita/AI pages, and v7's two iPad pages, are deliberate.
-    expect(GUIDE_PAGES).toHaveLength(41);
+    // Added v4 Calendar and Linked Widgets, v5 Workspace/Statement pages, v6's three Rita/AI pages, v7's two iPad pages, and the linked SQL/sector carry are deliberate.
+    expect(GUIDE_PAGES).toHaveLength(43);
+    expect(slugs).toEqual(expect.arrayContaining([`${GUIDE_PREFIX}linked-sql`, `${GUIDE_PREFIX}yfinance-sector-returns`]));
   });
 
   it("gives every page a title from its own H1, with the frontmatter gone", () => {

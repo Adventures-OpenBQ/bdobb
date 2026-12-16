@@ -4,6 +4,7 @@
 import type { McpServerConfig } from "./agent/types";
 import type { ShareTarget } from "./shareTargets";
 
+import type { Presentation } from "./pivotPresentation/card";
 export type AuthLocation = "header" | "query" | "cookie";
 
 import type { CalendarBinding, Policy } from "./calendars/contracts";
@@ -538,6 +539,8 @@ export type PivotConfig = {
  * apps.json extension; ordinary OpenBB export omits it.
  */
 export type TableCardState = {
+  /** User label for this card’s current configuration, cleared by Reset table. */
+  configurationName?: string;
   pivot?: PivotConfig;
   sorting?: TableSort[];
   columnFilters?: TableFilter[];
@@ -623,6 +626,7 @@ export type CalendarCardState = {
 export type DashboardCard = {
   /** Private source reference only. Bytes and connection credentials never enter the card. */
   managedSource?: ManagedSourceReference;
+  linkedSql?: import("./linkedSql/model").SqlDefinition;
   linkedSource?: LinkedSource;
   linkedChart?: LinkedChartSettings;
   id: string;
@@ -674,6 +678,8 @@ export type DashboardCard = {
    * Saved with the card like `minimized`; not exported to apps.json.
    */
   hideTitleParams?: boolean;
+  /** Reduce row spacing on this card without changing the table execution model. */
+  compactRows?: boolean;
   /**
    * v5.5.1 (user ruling 2026-09-30): is the card's Parameters panel docked
    * open? The title bar's ▸/▾ chevron (and the ⋯ menu's Parameters item)
@@ -682,6 +688,7 @@ export type DashboardCard = {
    */
   paramsOpen?: boolean;
   calendar?: CalendarCardState;
+  pivotPresentation?: Presentation;
   statement?: { collapsed?: string[] };
   /** A plugin-drawn card's own settings and module state, saved with the card. */
   plugin?: { config?: Record<string, unknown>; state?: unknown };

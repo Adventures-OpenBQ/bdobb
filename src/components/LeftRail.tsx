@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import { windowsShortcuts } from "../lib/platformShortcuts";
+import { hasSql } from "../lib/linkedSql/persistence";
 import { SOURCE_CODE_LINK } from "../lib/sourceOffer";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -479,6 +480,12 @@ export function LeftRail({
     );
   }
 
+  async function confirmSqlExport() {
+    return confirm("The export includes SQL text and literal values. Check for sensitive information before sharing.", {
+      title: "Export linked SQL?", kind: "warning", okLabel: "Export", cancelLabel: "Cancel",
+    });
+  }
+
   /**
    * The rail's Save…. Natively the macOS Save panel's Format pop-up picks the
    * format, so the export runs after the panel answers; in browser mode the
@@ -499,6 +506,7 @@ export function LeftRail({
         setNotice(`Export refused: ${result.issue.code} at ${result.issue.path}: ${result.issue.message}`);
         return;
       }
+      if (hasSql(dashboard) && !(await confirmSqlExport())) return;
       const text = `${JSON.stringify([result.value], null, 2)}\n`;
       if (picked) await writeTextFile(picked.path, text);
       else if (!(await saveTextFile(name, "apps.json", text))) return;

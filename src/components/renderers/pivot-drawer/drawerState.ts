@@ -1,10 +1,10 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-export type DrawerSection = 'statement'|'arrange'|'categories'|'measures'|'pages'|'formulas'|'checklists'|'resultFilters'|'inspect';
+export type DrawerSection = 'presentation'|'statement'|'arrange'|'categories'|'measures'|'pages'|'formulas'|'checklists'|'resultFilters'|'inspect';
 export type DrawerState = { open: boolean; active: DrawerSection; returnFocus: 'toolbar'|'table'|null };
 export type DrawerAction = { kind: 'toggle'|'close'|'done'|'escape'|'outside'|'showTable' } | { kind: 'select'; section: DrawerSection };
-export const DRAWER_SECTIONS: readonly DrawerSection[] = ['arrange', 'categories', 'measures', 'pages', 'formulas', 'checklists', 'resultFilters', 'inspect', 'statement'];
+export const DRAWER_SECTIONS: readonly DrawerSection[] = ['arrange', 'presentation', 'categories', 'measures', 'pages', 'formulas', 'checklists', 'resultFilters', 'inspect', 'statement'];
 export const INITIAL_DRAWER_STATE: DrawerState = Object.freeze({ open: false, active: 'arrange', returnFocus: null });
 export function drawerReducer(s: DrawerState, a: DrawerAction, opts: { dismissOnOutside: boolean }): DrawerState {
   let next: DrawerState;

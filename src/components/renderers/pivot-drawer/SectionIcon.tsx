@@ -5,6 +5,7 @@ import type { DrawerSection } from './drawerState';
 // Section artwork ported verbatim from the supplied prototype.
 export function SectionIcon({section}:{section:DrawerSection}) {
  switch(section){
+ case 'presentation':return <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M1 3h14M5 8h10M1 13h14"/></svg>;
  case 'arrange':return <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5"/><path d="M1.5 5.5h13M5.5 1.5v13"/></svg>;
  case 'categories':return <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 3h5v4H2zM9 3h5v4H9zM2 9h5v4H2zM9 9h5v4H9z"/></svg>;
  case 'measures':return <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 13V8M8 13V3M13 13V6" strokeLinecap="round"/></svg>;

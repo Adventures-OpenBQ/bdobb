@@ -10,16 +10,19 @@ const IOS = import.meta.env.TAURI_ENV_PLATFORM === "ios";
 type Writer = (path: string, options?: { baseDir: BaseDirectory }) => Promise<void>;
 
 /** The dialog dance both save paths share -- see saveTextFile's comment for the iOS half. */
-async function saveThrough(name: string, filters: { name: string; extensions: string[] }[], write: Writer): Promise<boolean> {
+async function saveThrough(name: string, filters: { name: string; extensions: string[] }[], write: Writer, guard?: () => void): Promise<boolean> {
   if (!IOS) {
     const path = await save({ defaultPath: name, filters });
     if (path === null) return false;
+    guard?.();
     await write(path);
     return true;
   }
   const doc = { baseDir: BaseDirectory.Document } as const;
+  guard?.();
   await write(name, doc);
   try {
+    guard?.();
     return (await save({ defaultPath: name, filters })) !== null;
   } finally {
     await remove(name, doc).catch(() => {});
@@ -49,15 +52,17 @@ export async function saveTextFile(
   filterName: string,
   text: string,
   extension = "json",
+  guard?: () => void,
 ): Promise<boolean> {
   const written = await saveThrough(name, [{ name: filterName, extensions: [extension] }],
-    (path, options) => writeTextFile(path, text, options));
+    (path, options) => writeTextFile(path, text, options), guard);
   // Web build only: the shimmed save() never shows a real picker, so a file
   // the user asked to export would otherwise land only in memfs. An anchor
   // download hands them the actual bytes. Shim-level on purpose: it applies to
   // every export, which is the point. Gated on MODE so a packaged build never
   // creates a stray anchor.
   if (written && import.meta.env.MODE === "browser") {
+    guard?.();
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
@@ -71,10 +76,11 @@ export async function saveTextFile(
 }
 
 /** The same dance for bytes: the chart's PNG snapshot. */
-export async function saveBinaryFile(name: string, filterName: string, bytes: Uint8Array, extension: string): Promise<boolean> {
+export async function saveBinaryFile(name: string, filterName: string, bytes: Uint8Array, extension: string, guard?: () => void): Promise<boolean> {
   const written = await saveThrough(name, [{ name: filterName, extensions: [extension] }],
-    (path, options) => writeFile(path, bytes, options));
+    (path, options) => writeFile(path, bytes, options), guard);
   if (written && import.meta.env.MODE === "browser") {
+    guard?.();
     const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
     const a = document.createElement("a");
     a.href = url;

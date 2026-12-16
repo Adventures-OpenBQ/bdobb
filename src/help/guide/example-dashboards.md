@@ -5,7 +5,7 @@ tags: [bdobb, help, examples, apps-json]
 
 # Example Dashboards
 
-The openbq-docker API serves twelve example dashboards on its own `/apps.json`, next to its provider apps. Nine are BDOBB's own: **Built-in widgets**, **Demo providers**, **Video Library**, **V4 core tools**, **Parameters**, **V5 Statement Example**, *Example Dashboard - Version 5.0.0 - Treasury Auctions*, *Example Dashboard - Version 6.0.0* and *Example Dashboard - Version 7.0.0*. Each is an ordinary `apps.json` entry (see [[importing-dashboards|Importing Dashboards]]) that you open from the rail's **Apps** list like any other backend-served app. Each opens with nothing entered: no key, no sign-up, no configuration. The other three are OpenBB Workspace's own dashboards (CFTC Commitment of Traders, BLS and IMF Explorer), rebuilt for this stack (see **OpenBB Workspace dashboards** below).
+Open example dashboards from **Apps** on the left rail. The API lists only examples whose widgets are available. The catalog retains this release’s V7 iPad/touch example and includes [[yfinance-sector-returns|yfinance sector returns]]. The sector example requires local SQL review. The EconDB card in **Demo providers** may require a key.
 
 BDOBB 7.0.0 pairs with **openbq-docker v7** (Adventures-OpenBQ/openbq-docker, tag `v7.0.0`; see [[openbq-docker-stack|The openbq-docker Stack]]). Every openbq-docker release serves one combined `apps.json` of every BDOBB example from v3 up to its own version, and has from v3 on: openbq-docker v3 serves Built-in widgets, Demo providers and Video Library, its API carrying the `openbb-videos` and EconDB extensions those need, and each later release adds its own version's examples. Both the base compose and the Episode 3 overlay serve them. Built-in widgets, V4 core tools, Parameters and the 6.0.0 and 7.0.0 examples hold only built-ins, so they need no data from a backend; the others read widgets the stack serves.
 
@@ -64,7 +64,13 @@ The v4 parameter features on their own tabs: **Groups** (one value propagated to
 
 ## V5 Statement Example
 
-A synthetic cash-flow statement for trying the **Statement** view with no provider key. One dashboard, one tab, **Cash flow**, holding one card on the `synthetic_cash_flow` widget opened in the Statement view: fiscal 2026 Q3 and TTM operating cash flow (12 and 33) and capital expenditure (−5 and −18). The values are made up; they are not investment data. openbq-docker serves the fixture widget under the same id from v5 on, so the card opens from the API's apps list. It ships as `docs/examples/v5-financial-demo/apps.json`, with the fixture beside it (`widgets.json`, `cash-flow.json`) and a README that serves the fixture locally for a check without the stack. The Statement view travels in BDOBB's v5 extension, so it opens in BDOBB 5.0.0 or later. See [[statement-view|Statement View]].
+Open **Apps → V5 Statement Example → Cash flow** to try a synthetic statement without a provider key. The **Operating** and **Investing** sections each show three details and a total. Operating cash flow is 12 for FY2026-Q3 and 33 for FY2026-TTM. Investing cash flow is −7 and −22.
+
+In builds with **Presentation**, the example opens with **Horizontal lines → Every row** and the preset reads **Custom**. Try **Sections and totals** to remove the dividers between details. **Collapse all** keeps both totals visible. **Expand all** restores the six detail rows. Exports include all eight line items.
+
+The example opens in BDOBB 5.0.0 or later. To apply the standard Statement preset on a grouped table, choose **Pivot → Presentation → Preset → Statement**. See [[statement-view|Statement View]].
+
+openbq-docker serves the `synthetic_cash_flow` widget from v5 onward. The README in `docs/examples/v5-financial-demo/` explains how to serve the same example locally.
 
 ## Version 5.0.0 — Treasury auctions
 

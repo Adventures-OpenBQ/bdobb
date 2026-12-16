@@ -30,7 +30,7 @@ export function createRemoteProviderFixture(config:{runtime:RustRuntime;sourceId
   };
   const executor:Omit<TableExecutor,'registerInput'>={
    applyModel:async(definition,selection,revision,signal,reconcileMissing,previousSelectionNamespace,provenAbsentIds,runtimeParams)=>call<ViewReady>(revision,{kind:'applyModel',definition,selection,reconcileMissing,previousSelectionNamespace,provenAbsentIds,runtimeParams},signal),
-   rows:async(revision,request,signal)=>call<RowBlock>(revision,{kind:'rows',request},signal),
+   rows:async(revision,request,signal,mode,groupOffsets)=>call<RowBlock>(revision,{kind:'rows',request,...(mode==='headings'&&{headingsOnly:true,groupOffsets})},signal),
    selection:async(revision,action,visibleIds,signal)=>call<SelectionResult>(revision,{kind:'selection',action,visibleIds},signal),
    facets:async(revision,categoryId,signal)=>call<FacetResult>(revision,{kind:'facets',categoryId},signal),
    totals:async(revision,signal)=>call<TotalResult>(revision,{kind:'totals'},signal),
@@ -120,7 +120,7 @@ export function createProviderSession(executor:Omit<TableExecutor,'registerInput
    active={revision:{...ready.revision},resultId:crypto.randomUUID()};
    return {...ready,...identity(ready.revision),topLevelCount:exact(ready.topLevelCount)};
   },
-  async rows(revision,request,signal){const block=await read(revision,signal,()=>executor.rows(revision,request,signal));return {...block,siblingCount:exact(block.siblingCount),groups:block.groups.map(group=>({...group,childCount:exact(group.childCount)}))};},
+  async rows(revision,request,signal,mode,groupOffsets){const block=await read(revision,signal,()=>executor.rows(revision,request,signal,mode,groupOffsets));return {...block,siblingCount:exact(block.siblingCount),groups:block.groups.map(group=>({...group,childCount:exact(group.childCount)}))};},
   async selection(revision,action,visibleIds,signal){if(!capabilities.selection)refusal('selection');return read(revision,signal,()=>executor.selection(revision,action,visibleIds,signal));},
   facets(revision,categoryId,signal){return read(revision,signal,()=>executor.facets(revision,categoryId,signal));},
   totals(revision,signal){return read(revision,signal,()=>executor.totals(revision,signal));},

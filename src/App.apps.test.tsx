@@ -18,7 +18,7 @@ import { useSettingsStore } from "./stores/settingsStore";
 import { useFoldersStore } from "./stores/foldersStore";
 import { useWorkspacesStore } from "./stores/workspacesStore";
 import { useWidgetRegistryStore } from "./stores/widgetRegistryStore";
-import { backend as makeBackend } from "./test/fixtures";
+import { backend as makeBackend, widget } from "./test/fixtures";
 beforeEach(() => { __reset(); __resetLoggerForTests(); __resetJsonStoreForTests(); useBackendsStore.setState({backends: [], statuses: {}}); useWidgetRegistryStore.setState({apps: []}); });
   describe("opening an app", () => {
     /**
@@ -51,14 +51,14 @@ beforeEach(() => { __reset(); __resetLoggerForTests(); __resetJsonStoreForTests(
      * before the settle would be overwritten by the very result being
      * waited for.
      */
-    async function boot(app: AppManifest) {
+    async function boot(app: AppManifest, widgets: ReturnType<typeof widget>[] = []) {
       __seed("backends.json", JSON.stringify([makeBackend({ id: "bootstrap-test", name: "Bootstrap" })]));
       render(<App />);
       await waitFor(() => {
         expect(Object.values(useBackendsStore.getState().statuses)).toEqual(["offline"]);
       });
       useBackendsStore.setState({ backends: [makeBackend({ id: "b1", name: "Alpha" })] });
-      useWidgetRegistryStore.setState({ apps: [{ backendId: "b1", app }] });
+      useWidgetRegistryStore.setState({ widgets, apps: [{ backendId: "b1", app }] });
       await userEvent.click(screen.getByRole("button", { name: "Apps" }));
       await userEvent.click(screen.getByRole("button", { name: `Open ${app.name}` }));
     }
@@ -82,6 +82,15 @@ beforeEach(() => { __reset(); __resetLoggerForTests(); __resetJsonStoreForTests(
       expect(screen.queryByRole("dialog", { name: "Apps" })).not.toBeInTheDocument();
       // Written, not only held in memory.
       expect(__read(`dashboards/${dashboard.id}.json`)).toContain("Overview");
+    });
+
+    it("saves the serving connection when another backend lists the same widget first", async () => {
+      const id = "synthetic_cash_flow";
+      const app = macro({ tabs: { cash: { id: "cash", name: "Cash flow", layout: [{ i: id, x: 0, y: 0, w: 40, h: 22 }] } } });
+      await boot(app, [widget({ id, backendId: "other" }), widget({ id, backendId: "b1" })]);
+      await waitFor(() => expect(created().tabs[0].cards[0].backendId).toBe("b1"));
+      const saved = JSON.parse(__read(`dashboards/${created().id}.json`)!);
+      expect(saved.tabs[0].cards[0]).toMatchObject({ widgetId: id, backendId: "b1" });
     });
 
     it("appends the new dashboard to the persisted order, at the root", async () => {

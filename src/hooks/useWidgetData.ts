@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { backendScope, currentBackendScope, tagBackendResult } from "../lib/linkedSql/trust";
 import { fetchesData } from "../lib/builtins";
 import { peekWidgetCalendars } from "../lib/calendars/bundles";
 import { fetchWidgetData, THEMED_TYPES } from "../lib/dataClient";
@@ -103,7 +104,7 @@ export function useWidgetData(
 ) {
   // The explicit descriptor owns acquisition, even when imported card metadata
   // still names a backend widget. Derived cards only signal their runtime here.
-  const linked = card.linkedSource !== undefined;
+  const linked = card.linkedSource !== undefined || card.linkedSql !== undefined;
   const runButton = !linked && runButtonOpt === true;
   const widget = useWidgetRegistryStore((s) => linked ? undefined : s.find(card.backendId, card.widgetId));
   // The RESOLVED widget's backend, not the card's stored one. They differ for
@@ -157,6 +158,22 @@ export function useWidgetData(
    * long ago. null until the first completion.
    */
   const [completedAt, setCompletedAt] = useState<number | null>(null);
+  // Keep last-good rows only within one connection. Reset before rendering
+  // children so an old result cannot be handed back to the table store.
+  const backendId = backend?.id ?? card.backendId;
+  const generation = useBackendsStore(() => backendScope(backendId).generation);
+  const [owner, setOwner] = useState({ backendId, generation });
+  if (owner.backendId !== backendId || owner.generation !== generation) {
+    setOwner({ backendId, generation });
+    setData(null);
+    setHeldBounds(undefined);
+    setError(undefined);
+    setWarnings([]);
+    setFetchedAt(null);
+    setCompletedAt(null);
+    setDataStale(false);
+    setStatus("loading");
+  }
   /**
    * A once-a-minute tick, only so `stalePastInterval` and the "ago" text are
    * re-read while nothing else about the card changes. On the minute
@@ -608,6 +625,25 @@ export function useWidgetData(
         return;
       }
 
+      // Pair the current workspace session with the connection actually
+      // rendered. A callback from an old render must not adopt new credentials.
+      const scope = backendScope(backend.id);
+      if (scope.generation !== generation) return;
+      function superseded() {
+        if (signal.aborted) return true;
+        if (currentBackendScope(scope)) return false;
+        if (backendScope(scope.backendId).generation === generation) {
+          // The workspace session ended mid-request. Keep the ordinary
+          // refresh schedule alive without publishing its late result.
+          setData(null);
+          setHeldBounds(undefined);
+          setWarnings([]);
+          setStatus("incomplete");
+          setError("Session changed. Refresh to load this widget.");
+          armAfterCompletion();
+        }
+        return true;
+      }
       try {
         let received: string[] = [];
         const result = await fetchWidgetData(backend, widget, fetchParams, {
@@ -617,8 +653,9 @@ export function useWidgetData(
           exchange,
           bounds,
         }, signal, (w) => { received = w; });
-        if (signal.aborted) return;
+        if (superseded()) return;
         setWarnings(received);
+        tagBackendResult(result, scope);
         setData(result);
         if (wantsBounds && bounds === undefined) setHeldBounds(dataBounds(result));
         setFetchedAt(Date.now());
@@ -626,7 +663,7 @@ export function useWidgetData(
         setStatus("ready");
         armAfterCompletion();
       } catch (err) {
-        if (signal.aborted) return;
+        if (superseded()) return;
         const message = err instanceof Error ? err.message : String(err);
         setError(message);
         setWarnings([]);
@@ -678,6 +715,7 @@ export function useWidgetData(
     linked,
     widget,
     backend,
+    generation,
     backendStatus,
     card.id,
     card.backendId,

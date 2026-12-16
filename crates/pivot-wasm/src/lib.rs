@@ -4,10 +4,11 @@
 #[wasm_bindgen::prelude::wasm_bindgen(typescript_custom_section)]
 const HOST_TYPES: &str =
     "export type RustHostOptions = { wire: string; order(request: string): string; nativeFiniteNumbers?: boolean };";
+mod packed;
 use pivot_core::{
     contract::*,
     ordering::{Comparison, ValueOrder},
-    session::{ResourceLimits, Session},
+    session::{Operation, ResourceLimits, Session},
 };
 use serde::{de::DeserializeOwned, Deserialize};
 use std::{cell::RefCell, cmp::Ordering, collections::BTreeMap};
@@ -80,14 +81,29 @@ pub fn open_session(host: HostOptions) -> Result<u32, JsValue> {
 }
 #[wasm_bindgen]
 pub fn dispatch(handle: u32, request: &str) -> Result<String, JsValue> {
+    dispatch_inner(handle, request, None)
+}
+#[wasm_bindgen]
+pub fn register_packed(handle: u32, request: &str, bytes: &[u8]) -> Result<String, JsValue> {
+    dispatch_inner(handle, request, Some(bytes))
+}
+fn dispatch_inner(handle: u32, request: &str, bytes: Option<&[u8]>) -> Result<String, JsValue> {
     let request: pivot_wire::Request =
         serde_json::from_str(request).map_err(|e| JsValue::from_str(&e.to_string()))?;
     if request.protocol_version != protocol_version() || request.session_id != handle {
         return Err(JsValue::from_str("Rust request protocol/session mismatch"));
     }
-    let core = request
+    let mut core = request
         .into_core_request()
         .map_err(|e| JsValue::from_str(&e))?;
+    if let Some(data) = bytes {
+        match &mut core.operation {
+            Operation::RegisterInput { input, .. } if input.rows.is_empty() => {
+                input.rows = packed::rows(data, &input.columns).map_err(JsValue::from_str)?;
+            }
+            _ => return Err(JsValue::from_str("Expected registration header")),
+        }
+    }
     SESSIONS.with(|map| {
         let mut map = map.borrow_mut();
         let state = map

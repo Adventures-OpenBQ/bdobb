@@ -3,6 +3,7 @@
 // @vitest-environment node
 import {readFileSync} from 'node:fs';
 import {beforeAll,expect,it} from 'vitest';
+import {ProviderBoundary} from '../../../test/tableProviderBoundary';
 import {createRustWorkerHandler,type RustWorkerMessage} from './rust.worker';
 import {loadRustRuntime,type RustRuntime,type WasmModule,RustRuntimeFailure} from './runtime';
 import {input,definition,revision} from '../fixtures';
@@ -135,4 +136,43 @@ it('relabels an imported statement file with the given year ends and reports its
  const rows=(messages.at(-1) as {rows:{values:Record<string,unknown>}[]}).rows;
  expect(rows.map(r=>[r.values.fiscal_period,r.values.fiscal_year])).toEqual(STATEMENT_LABELS);
  await handler({kind:'dispose',requestId:'d',revision});
+});
+
+it('reads only indexed group headings through real Wasm and rejects an incorrect sibling offset', async () => {
+ const {createRustExecutor}=await import('./runtime');
+ const executor=createRustExecutor(revision.widgetId,()=>new ProviderBoundary('rust.worker') as unknown as Worker);
+ const signal=new AbortController().signal;
+ try {
+  await executor.registerInput(input,revision.input,signal);
+  await executor.applyModel(definition,{kind:'none'},revision,signal);
+  const root=await executor.rows(revision,{groupPath:[],offset:0,limit:100},signal);
+  const request={groupPath:root.groups[1].path,offset:0,limit:100};
+  const page=await executor.rows(revision,request,signal,'headings',[1]);
+  expect(page.selection).toBeUndefined();
+  expect(page.rows[0].values).toEqual({});
+  const normal=await executor.rows(revision,request,signal);
+  expect(page.groups).toEqual(normal.groups);
+  expect(page.rows[0].groupPath).toEqual(normal.rows[0].groupPath);
+  expect(normal.selection).toBeDefined();
+  expect(Object.keys(normal.rows[0].values)).not.toHaveLength(0);
+  await expect(executor.rows(revision,request,signal,'headings',[0])).rejects.toMatchObject({descriptor:{code:'INVALID_REQUEST'}});
+ } finally { executor.dispose(); }
+});
+
+it('returns the V5 statement heading identities without display values', async()=>{
+ const {fixture}=await import('../../statementModel/compileFixtures');
+ const {createRustExecutor}=await import('./runtime');
+ const {statement,source}=fixture();
+ const executor=createRustExecutor(revision.widgetId,()=>new ProviderBoundary('rust.worker') as unknown as Worker);
+ const signal=new AbortController().signal;
+ try {
+  await executor.registerInput(source,revision.input,signal);
+  await executor.applyModel({table:{},search:'',analytical:statement},{kind:'none'},revision,signal);
+  const request={groupPath:[],offset:0,limit:100};
+  const full=await executor.rows(revision,request,signal);
+  const headings=await executor.rows(revision,request,signal,'headings');
+  expect(headings.groups).toEqual(full.groups);
+  expect(headings.groups.length).toBeGreaterThan(0);
+  expect(headings.rows.every(r=>Object.keys(r.values).length===0)).toBe(true);
+ } finally { executor.dispose(); }
 });

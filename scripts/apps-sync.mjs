@@ -56,6 +56,7 @@ const SERVED = {
   "v6.0.0-rita": true,
   // Built-ins only (Note, Clock, Markdown): the iPad touch sample.
   "v7.0.0-touch": true,
+  "v5.0.0-yfinance-sector-returns": true,
   // OpenBB Workspace's CFTC, BLS and IMF dashboards on openbq-docker's widget ids.
   "v3.1.0-openbb-workspace": true,
 };

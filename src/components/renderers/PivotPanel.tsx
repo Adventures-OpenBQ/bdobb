@@ -97,6 +97,7 @@ function indexAt(container: HTMLElement, clientY: number, dragged: string | null
 }
 
 export function PivotPanel({
+  presentation,
   columns,
   order,
   hidden,
@@ -108,6 +109,7 @@ export function PivotPanel({
   sourcePeriodicity,
   capabilities,
 }: {
+  presentation?: React.ReactNode;
   capabilities?: import("../../lib/tableExecution/types").ProviderCapabilities;
   columns: TableColumn[];
   /** The card's column order — every field, grouped ones included. */
@@ -468,6 +470,7 @@ export function PivotPanel({
 
   return (
     <div className="pivot-panel" ref={panelRef}>
+      {presentation}
       <div className="pivot-panel-heading">
         <div><strong>Arrange this table</strong><p className="pivot-hint">Drag fields between lists, or select a field for move and aggregation options.</p></div>
         {onClose ? <button type="button" className="card-action" onClick={onClose}>Close</button> : null}

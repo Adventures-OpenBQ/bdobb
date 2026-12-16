@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { EMPHASIS, type LineEmphasis } from "./statementModel/vocabulary";
 import { titleCase } from "./columnRender";
 import { columnsOf, errorCell } from "./export";
 import type { CellFormat } from "./format";
@@ -30,6 +31,7 @@ export const NOTHING_TO_STATEMENT = "Nothing to show: the rows carry no statemen
 const EMPTY_HEADER = "—";
 
 export type StatementItem = {
+  emphasis?: LineEmphasis;
   field: string;
   /** The widget's headerName when it declares one, else the field in title case. */
   label: string;
@@ -89,11 +91,12 @@ export function statementRows(served: Row[], spec?: TableSpec, isError?: (row: n
 
   const present = new Set(items);
   const listed = new Set<string>();
+  const emphasis = EMPHASIS[statement === "cash" ? "cashflow" : statement];
   const sections: StatementSection[] = [];
   for (const [name, list] of Object.entries(TAXONOMY[statement])) {
     const own = list.filter((f) => present.has(f));
     for (const f of own) listed.add(f);
-    if (own.length > 0) sections.push({ name, items: own.map((f) => item(f)) });
+    if (own.length > 0) sections.push({ name, items: own.map((f) => ({ ...item(f), ...(emphasis[f] ? { emphasis: emphasis[f] } : {}) })) });
   }
   const other = items.filter((f) => !listed.has(f));
   if (other.length > 0) sections.push({ name: OTHER_SECTION, items: other.map((f) => item(f)) });
