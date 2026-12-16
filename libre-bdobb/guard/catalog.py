@@ -229,9 +229,12 @@ class Layouts:
         table = {}
         if item.get("cols"):
             table["columnOrder"] = item["cols"]
-        if item.get("sort"):
+        sort = item.get("sort")
+        if sort is None and item["widgetId"] == "equity_fundamental_dividends_yfinance_obb":
+            sort = "ex_dividend_date:desc"
+        if sort:
             table["sorting"] = []
-            for key in item["sort"].split(","):
+            for key in sort.split(","):
                 field, order = key.rsplit(":", 1)
                 table["sorting"].append({"id": field, "desc": order == "desc"})
         if table:
