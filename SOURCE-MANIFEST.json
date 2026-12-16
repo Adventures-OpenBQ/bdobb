@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "2f60f47eccbb140c44ceee93294cc36959fbe71b",
-  "sourceId": "70cc429f620bc49884d8a1d4d1c7f271f6b6a7bcdcbd33dac273897585ad4dde",
+  "baseCommit": "e814e06bce0388693ca81b1794efc3b3005cc717",
+  "sourceId": "1d1f09d0fc1926c7422cb29ea0419a532f15fc826a1151d50411665acc9b1658",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -48,8 +48,8 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 9960,
-      "sha256": "7dd1f94aa799ba277681fc93ec0d2312685af14e652cb6a9280e4fb74978175c"
+      "size": 10096,
+      "sha256": "18b4c126a58ae265c7fdce49958a54020c9d5129237e6652c665b0f9dc32cdff"
     },
     {
       "path": ".github/workflows/pivot-qualification.yml",
@@ -24065,8 +24065,8 @@
       "path": "libre-bdobb/Dockerfile",
       "type": "file",
       "mode": 420,
-      "size": 4879,
-      "sha256": "13c0852b13e923f5c9ac54ee100da4ffbcf9e16e0998c4c8738f5abbab74a437"
+      "size": 4904,
+      "sha256": "6c955bd3065c0a2fa849d4b6f68956ee8e15ae0198fd117c1855d391c6b1ab28"
     },
     {
       "path": "libre-bdobb/NOTICE",
@@ -24163,8 +24163,8 @@
       "path": "libre-bdobb/guard/guard.py",
       "type": "file",
       "mode": 420,
-      "size": 33879,
-      "sha256": "e5d43c9a3bc85595fe757e9f3adbad79036a9f6a470a2879f5e8b85607d12d79"
+      "size": 35409,
+      "sha256": "3fd65cf137775ad6e5b8fd744ac9cad0519e068ac4c042ee32d1635987b68ba4"
     },
     {
       "path": "libre-bdobb/guard/health.py",
@@ -24181,11 +24181,18 @@
       "sha256": "f57844b684211e5685e042f9bab1f0a73457124cf5c9b82a5c9b769d4112670a"
     },
     {
+      "path": "libre-bdobb/guard/oecd_dimensions.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3318,
+      "sha256": "ac879e6ae5edf34922c4439adb224b943f227f8837d7a6ce512405b92d8e8136"
+    },
+    {
       "path": "libre-bdobb/guard/test_catalog.py",
       "type": "file",
       "mode": 420,
-      "size": 20724,
-      "sha256": "e55166ddc8e064d76168a32c6ed2dfec6248275c57fc306d73d2c7b4d21de7c4"
+      "size": 23600,
+      "sha256": "9d988291188613198dc0ea10a4382922d2952f68f30302329868c6c5b2bfa25a"
     },
     {
       "path": "libre-bdobb/guard/test_chart_recipes.py",
@@ -26278,7 +26285,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "c7d78bf6eed300d81619b7d741523f50252714f9f440317da3b8cf23a055bed5"
+      "sha256": "af0e08c85f9da8eb1911858d548ba65ab5d1b3d2ca2ae8d26b2fb50ecb0d0335"
     },
     {
       "path": "source_bundle.py",

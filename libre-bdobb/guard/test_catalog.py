@@ -97,6 +97,51 @@ class CatalogTest(unittest.TestCase):
         self.docs[query] = rows
         self.assertEqual(json.loads(self.get(0, query)[1]), rows)
 
+    def test_oecd_dataflow_disclosures_follow_selected_dataset(self):
+        wid = "oecd_get_dataflow_parameters_custom_obb"
+        route = "/api/v1/oecd/get_dataflow_parameters"
+        original = {"type": "markdown", "endpoint": route, "data": {"dataKey": "results"}}
+        self.docs["/widgets.json"] = {wid: original, "other": original}
+        widgets = json.loads(self.get(0, "/widgets.json")[1])
+        self.assertEqual(widgets["other"], original)
+        self.assertEqual(widgets[wid]["type"], "iframe")
+        endpoint = widgets[wid]["endpoint"]
+        for dataset in ("DF_PRICES_ALL", "DF_SECOND"):
+            self.docs[route + "?dataflow_id=" + dataset + "&output_format=json"] = {
+                "results": {"REF_AREA": [{"value": "ARG", "label": "Argentina & neighbours"}],
+                            "FREQ": [{"value": "Q", "label": "<Quarterly>"}]}}
+            reply, body = self.get(0, endpoint + "?dataflow_id=" + dataset + "&output_format=markdown")
+            self.assertEqual(reply.status, 200)
+            self.assertEqual(reply.headers.get_content_type(), "text/html")
+            page = body.decode()
+            self.assertEqual(page.count("<details>"), 2)
+            self.assertIn("<summary>REF_AREA (1 value)</summary>", page)
+            self.assertIn("<td>ARG</td><td>Argentina &amp; neighbours</td>", page)
+            self.assertIn("&lt;Quarterly&gt;", page)
+            self.assertNotIn("<details open", page)
+        self.assertEqual(self.get(0, endpoint + "?dataflow_id=UNKNOWN")[0].status, 404)
+
+    def test_oecd_table_detail_preserves_description_and_indicator_tree(self):
+        wid = "oecd_get_table_detail_custom_obb"
+        route = "/api/v1/oecd/get_table_detail"
+        self.docs["/widgets.json"] = {wid: {"type": "markdown", "endpoint": route}}
+        widget = json.loads(self.get(0, "/widgets.json")[1])[wid]
+        self.assertEqual(widget["type"], "iframe")
+        page = widget["endpoint"]
+        self.docs[route + "?table_id=SECOND"] = {"results": (
+            "# Table two\n\n<details>\n<summary>`CODE` (1 value)</summary>\n"
+            "| Code | Label | Description |\n|---|---|---|\n| A | Alpha | <img src=x> |\n</details>\n"
+            "## Indicators\n<details>\n<summary>Indicator tree</summary>\n- **ABC** — Alpha\n</details>")}
+        response, body = self.get(0, page + "?table_id=SECOND")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.headers.get_content_type(), "text/html")
+        for value in (b"<h1>Table two</h1>", b"<td>Alpha</td>", b"&lt;img src=x&gt;", b"<strong>ABC</strong>"):
+            self.assertIn(value, body)
+        self.assertEqual(body.count(b"<details>"), 2)
+        self.assertNotIn(b"<img", body)
+        self.assertEqual(self.get(0, page)[0].status, 400)
+        self.assertEqual(self.get(0, page + "?table_id=ABSENT")[0].status, 404)
+
     def test_unconfigured_original_quote_stays_on_eodhd_without_provider_request(self):
         wid = "equity_price_quote_cboe_obb"
         self.docs["/widgets.json"] = {wid: {
