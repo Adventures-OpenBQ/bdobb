@@ -126,14 +126,30 @@ export function parseFeedRecords(v: unknown): NewsFeedRecord[] | null {
   if (!Array.isArray(feeds)) return null;
   const out: NewsFeedRecord[] = [];
   for (const f of feeds) {
-    if (typeof f !== "object" || f === null) return null;
-    const o = f as Record<string, unknown>;
-    const title = o.title ?? null;
-    const favicon = o.favicon ?? null;
-    if (!isInt(o.id) || typeof o.url !== "string" || !isStrOrNull(title) || !isStrOrNull(favicon)) return null;
-    out.push({ id: o.id, url: o.url, title, favicon });
+    const record = parseFeedRecord(f);
+    if (record === null) return null;
+    out.push(record);
   }
   return out;
+}
+
+function parseFeedRecord(f: unknown): NewsFeedRecord | null {
+  if (typeof f !== "object" || f === null) return null;
+  const o = f as Record<string, unknown>;
+  const title = o.title ?? null;
+  const favicon = o.favicon ?? null;
+  if (!isInt(o.id) || typeof o.url !== "string" || !isStrOrNull(title) || !isStrOrNull(favicon)) return null;
+  return { id: o.id, url: o.url, title, favicon };
+}
+
+/**
+ * A feed update — a frame carrying `feed`, one record changed since the
+ * subscribe reply (its favicon resolved after the reply went out) — or null
+ * for any other frame.
+ */
+export function parseFeedUpdate(v: unknown): NewsFeedRecord | null {
+  if (typeof v !== "object" || v === null || !("feed" in v)) return null;
+  return parseFeedRecord((v as { feed: unknown }).feed);
 }
 
 /** Newest first by (sort_at, id), incoming wins a duplicate id, capped. */
