@@ -1,5 +1,7 @@
 # Card parameters
 
+On a linked SQL table, **Parameters** contains the query editor. See **Linked SQL and DESCRIBE** for **Check SQL**, output types and previewing rows.
+
 Only parameter row 0 appears beside the card title. Its strip scrolls horizontally
 when the controls need more room. Use **▸ Show parameters** or **Parameters** in
 the card menu to open the docked panel. It contains every visible field,

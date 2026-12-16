@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { endSqlSession } from "../lib/linkedSql/trust";
 import { create } from "zustand";
 import { isRecord } from "../lib/isRecord";
 import { ABSENT, loadJson, saveJson } from "../lib/jsonStore";
@@ -112,6 +113,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
   const withoutKey = <T,>(record: Record<string, T>, id: string) =>
     Object.fromEntries(Object.entries(record).filter(([k]) => k !== id));
   const dropSession = (id: string) => {
+    endSqlSession();
     get().clearNotice(id);
     if (get().sessions[id] !== undefined) set({ sessions: withoutKey(get().sessions, id) });
   };
@@ -178,6 +180,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       // session would belong to a connection that no longer exists.
       const exists = toSettingsConnections(get().connections, useBackendsStore.getState().backends).some((c) => c.id === connection.id);
       if (!exists) return "That connection was removed; nothing was signed in.";
+      if (get().sessions[connection.id]) endSqlSession();
       set({ sessions: { ...get().sessions, [connection.id]: { ...result.value, state: "signed-in" } } });
       // Remember me decides whether the username is on disk: ticked stores
       // it, unticked deletes any stored one. A failed write costs only the
@@ -203,6 +206,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       if (!result.ok) return result.message;
       const exists = toSettingsConnections(get().connections, useBackendsStore.getState().backends).some((c) => c.id === connection.id);
       if (!exists) return "That connection was removed; nothing was connected.";
+      if (get().sessions[connection.id]) endSqlSession();
       set({ sessions: { ...get().sessions, [connection.id]: { ...result.value, state: "signed-in" } } });
       return null;
     },
@@ -216,6 +220,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
     signOut: (id) => dropSession(id),
 
     fail: (id, { message, expired }) => {
+      if (expired) endSqlSession();
       const current = get().sessions[id];
       if (current === undefined) return;
       set({ sessions: { ...get().sessions, [id]: expired ? { ...current, state: "expired", reason: undefined } : { ...current, state: "not-synced", reason: message } } });

@@ -81,7 +81,7 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
         "columnProfile" => &["definition", "scope", "offset", "limit", "fields"],
         "identityWitness" => &["path", "ids"],
         "selection" => &["action", "visibleIds"],
-        "rows" => &["request"],
+        "rows" => &["request", "headingsOnly", "groupOffsets"],
         "facets" => &["categoryId"],
         "inspect" => &[
             "collection",
@@ -95,6 +95,8 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
         ],
         "chartData" => &["fields"],
         "presented" => &["transferId", "ignoreSelection", "source"],
+        #[cfg(target_arch = "wasm32")]
+        "sqlSnapshot" => &["transferId"],
         "nextSubset" => &["transferId", "sequence"],
         "cancel" => &["targetRequestId"],
         "inputSchema" | "totals" | "dispose" => &[],
@@ -161,7 +163,16 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
             action: get(v, "action")?,
             visible_ids: get(v, "visibleIds")?,
         },
-        "rows" => Operation::Rows(get(v, "request")?),
+        "rows" => {
+            let request = get(v, "request")?;
+            if optional::<bool>(v, "headingsOnly")?.unwrap_or(false) {
+                Operation::Headings(request, optional(v, "groupOffsets")?)
+            } else if v.contains_key("groupOffsets") {
+                return Err("Group offsets require a heading request".into());
+            } else {
+                Operation::Rows(request)
+            }
+        }
         "facets" => Operation::Facets {
             category_id: get(v, "categoryId")?,
         },
@@ -198,6 +209,10 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
         "presented" => Operation::Presented {
             transfer_id: get(v, "transferId")?,
             ignore_selection: optional(v, "ignoreSelection")?.unwrap_or(false),
+        },
+        #[cfg(target_arch = "wasm32")]
+        "sqlSnapshot" => Operation::SqlSnapshot {
+            transfer_id: get(v, "transferId")?,
         },
         "nextSubset" => Operation::NextSubset {
             transfer_id: get(v, "transferId")?,

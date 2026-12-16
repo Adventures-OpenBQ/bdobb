@@ -1,0 +1,288 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { expect, test } from '@playwright/test';
+import { card, openParameters, dropFile, capture, exerciseValuation, exportLots, origin, preparePortfolio, runtimePath } from './fixtures/linked-sql';
+import { dashboardSeed, openRail, read, seedApp } from './fixtures';
+
+test('portfolioWorkflow', async ({ page }) => {
+  const calls = await preparePortfolio(page);
+  expect(await exerciseValuation(page)).toEqual([78, 50, 20]);
+
+  const exported = await exportLots(page);
+  expect(exported).toEqual([{
+    lot_id: 'A1',
+    symbol: 'A',
+    sector: 'Tech',
+    quantity: 2,
+    trade_date: '2026-12-15',
+    close: 10,
+    market_value: 20,
+  }]);
+  const exportedLotIds = exported.map((row) => row.lot_id);
+  await page.getByRole('tab', { name: 'Summary' }).click();
+  const chain = card(page, 'Portfolio total');
+  await (await openParameters(chain)).getByText('Enable locally').click();
+  await chain.getByRole('button', { name: 'Hide parameters' }).click();
+  const sum = chain.getByRole('cell', { name: '20', exact: true });
+  await expect(sum).toBeVisible();
+  const chainedTotal = Number(await sum.innerText());
+  const footer = chain.locator('.pivot-footer-strip');
+  for (const name of ['Filter rows', 'Pivot']) {
+    await expect(footer.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(chain.getByRole('button', { name, exact: true })).toHaveCount(1);
+  }
+  await chain.getByRole('button', { name: 'Card menu' }).click();
+  await page.getByRole('menuitem', { name: 'Create linked metric', exact: true }).click();
+  const metric = card(page, 'Linked metric');
+  await expect(metric.getByText('SQL result', { exact: true })).toBeVisible();
+  await expect(metric.getByText('portfolio', { exact: true })).toBeVisible();
+  await expect(metric.locator('.metric-value')).toHaveText('20');
+  await expect(metric.locator('.pivot-footer-strip')).toHaveCount(0);
+  await expect(metric.getByRole('button', { name: /^(Filter rows|Pivot)$/ })).toHaveCount(0);
+  await expect(sum).toBeVisible();
+  await capture(page, 'summary');
+  await (await openParameters(chain)).getByText('Revoke access').click();
+  await expect(sum).toHaveCount(0);
+  await expect(metric.locator('.metric-value')).toHaveCount(0);
+  await expect(metric).toContainText(/unavailable|review required/i);
+  const extraProviderCalls = calls.length;
+  expect(chainedTotal).toBe(20);
+  expect(exportedLotIds).toEqual(['A1']);
+  expect(extraProviderCalls).toBe(0);
+});
+
+test('viewer cannot review or run stored SQL', async ({ page }) => {
+  await preparePortfolio(page, '/?viewer=d1');
+  await expect(card(page, 'Valuation').getByRole('alert')).toContainText(/review required|access unavailable/);
+  await expect(page.getByText('Enable locally')).toHaveCount(0);
+  await expect(card(page, 'Valuation').getByRole('button', { name: 'Show parameters' })).toHaveCount(0);
+});
+
+test('missing engine capability disables editing', async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(WebAssembly, 'Exception'));
+  await preparePortfolio(page);
+  await expect(await openParameters(card(page, 'Valuation'))).toContainText('Local SQL is unavailable');
+});
+
+test('missing SQL asset leaves ordinary table and link usable', async ({ page }) => {
+  let blocked = 0;
+  await page.route(/duckdb-eh\.wasm$/, (route) => {
+    blocked++;
+    return route.abort();
+  });
+  await preparePortfolio(page);
+  const params = await openParameters(card(page, 'Valuation'));
+  await params.getByText('Enable locally').click();
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await expect(card(page, 'Valuation').getByRole('alert')).toContainText(/SQL|isolat/, { timeout: 15000 });
+  await page.getByRole('tab', { name: 'Market' }).click();
+  const quotes = card(page, 'quotes');
+  await quotes.getByRole('button', { name: 'Filter rows' }).click();
+  await quotes.getByLabel('Filter symbol').fill('B');
+  await expect(card(page, 'Ordinary').getByRole('cell', { name: 'B', exact: true })).toBeVisible();
+  await expect(card(page, 'Ordinary').getByRole('cell', { name: 'A', exact: true })).toHaveCount(0);
+});
+
+test('workspace reimport requires review', async ({ page, context }) => {
+  await preparePortfolio(page);
+  await (await openParameters(card(page, 'Valuation'))).getByText('Enable locally').click();
+  await expect(card(page, 'Valuation').getByRole('columnheader', { name: /market_value/ })).toBeVisible();
+  await openRail(page);
+  await page.locator('nav.left-rail').getByRole('button', { name: 'Main', exact: true }).click({
+    button: 'right',
+  });
+  await page.getByRole('menuitem', { name: 'Save…' }).click();
+  let warning = '';
+  page.once('dialog', async (dialog) => {
+    warning = dialog.message();
+    await dialog.accept();
+  });
+  await page.getByRole('menuitem', { name: 'BDOBB Workspace', exact: true }).click();
+  const path = 'exports/Main.apps.json';
+  await expect.poll(() => read(page, path)).toBeDefined();
+  expect(warning).toContain('SQL text and literal values');
+  const saved = (await read(page, path))!;
+  expect(saved).toContain('holdings.selected');
+  expect(saved).not.toMatch(/sqlRevisions|sqlCompletedAt|A1|trusted/);
+  const fresh = await context.newPage();
+  await preparePortfolio(fresh, '/', true);
+  await dropFile(fresh, 'review.apps.json', saved);
+  await fresh.getByRole('tab', { name: 'Portfolio', exact: true }).click();
+  const value = card(fresh, 'Valuation');
+  await expect(card(fresh, 'lots')).toContainText('A1');
+  await expect(value.getByRole('alert')).toContainText('review required');
+  const parameters = await openParameters(value);
+  await expect(parameters.getByText('Preview', { exact: true })).toBeDisabled();
+  await expect(parameters.getByLabel('SQL', { exact: true })).toHaveValue(/holdings.selected/);
+  await fresh.screenshot({ path: test.info().outputPath('import.png') });
+  await parameters.getByText('Enable locally').click();
+  await expect(value.getByRole('columnheader', { name: /market_value/ })).toBeVisible();
+  await fresh.close();
+});
+
+test('local snapshots reopen without providers and repeated refresh releases SQL workers', async ({ page, baseURL }) => {
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
+  const requests: string[] = [];
+  await page.route(/^https?:/, (route) => {
+    if (new URL(route.request().url()).origin === new URL(baseURL!).origin) return route.continue();
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  const file = '11111111-1111-4111-8111-111111111111.csv';
+  const src = {
+    id: 'local',
+    title: 'Local',
+    widgetId: 'local_table',
+    backendId: 'builtin',
+    params: { file },
+    layout: { x: 0, y: 0, w: 20, h: 16 },
+  };
+  const result = {
+    ...src,
+    id: 'total',
+    title: 'Total',
+    widgetId: 'linked_table',
+    params: {},
+    layout: { ...src.layout, x: 20 },
+    linkedSql: {
+      version: 1,
+      sources: [{ alias: 'items', sourceWidgetId: 'local' }],
+      sql: 'SELECT sum(amount) AS amount FROM items',
+    },
+  };
+  const seed = dashboardSeed([src, result]);
+  seed['backends.json'] = '[]';
+  seed['files/' + file] = 'amount\n20\n30\n28\n';
+  await seedApp(page, seed);
+  const total = card(page, 'Total');
+  const sum = total.getByRole('cell', { name: '78', exact: true });
+  const enable = async () => {
+    await expect(card(page, 'Local')).toContainText('20');
+    await (await openParameters(total)).getByText('Enable locally').click();
+    await total.getByRole('button', { name: 'Hide parameters' }).click();
+    await expect(sum).toBeVisible();
+  };
+  await enable();
+  await page.reload();
+  await expect(total.getByRole('alert')).toContainText(/review required|access unavailable/);
+  await enable();
+  const cdp = await page.context().newCDPSession(page);
+  const storePath = await runtimePath(page);
+  const revision = () =>
+    page.evaluate(async (path) => {
+      const store = (await import(path))
+        .tableExecutionStore as import('../src/stores/tableExecutionStore').TableExecutionStore;
+      const view = store.readView('d1', 'total');
+      return view.status === 'ready' ? view.active?.output : undefined;
+    }, storePath);
+  let workers = 0;
+  page.on('worker', (worker) => {
+    if (worker.url().includes('sql.worker')) workers++;
+  });
+  const sizes: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const before = await revision();
+    expect(before).toBeDefined();
+    await total.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect.poll(revision).toBeGreaterThan(before!);
+    await expect(sum).toBeVisible();
+    await expect.poll(() => page.workers().filter((w) => w.url().includes('sql.worker')).length).toBe(0);
+    await cdp.send('HeapProfiler.collectGarbage');
+    sizes.push((await cdp.send('Runtime.getHeapUsage')).usedSize);
+    console.log({ revision: await revision(), heapBytes: sizes.at(-1) });
+  }
+  expect(workers).toBe(5);
+  expect(sizes.at(-1)! - sizes[0]).toBeLessThan(16 * 1024 * 1024);
+  expect(requests).toEqual([]);
+});
+
+test('schema change blocks publication until the query is repaired', async ({ page }) => {
+  await preparePortfolio(page);
+  const value = card(page, 'Valuation');
+  await card(page, 'lots').getByRole('checkbox', { name: 'Select all rows' }).click();
+  const parameters = await openParameters(value);
+  await parameters.getByText('Enable locally').click();
+  // The docked Parameters panel can leave no viewport for virtual rows.
+  await value.getByRole('button', { name: 'Hide parameters' }).click();
+  await expect(value.getByRole('cell', { name: 'A1', exact: true })).toBeVisible();
+  const storePath = await runtimePath(page);
+  const publication = () => page.evaluate(async (path) => {
+    const store = (await import(path))
+      .tableExecutionStore as import('../src/stores/tableExecutionStore').TableExecutionStore;
+    const { active, stale, sqlRevisions } = store.readView('d1', 'valuation');
+    return { active, stale, sqlRevisions };
+  }, storePath);
+  const before = await publication();
+  expect(before.active).toBeDefined();
+  await page.route(
+    origin + '/lots*',
+    (route) =>
+      route.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: {
+          rows: [{ lot_id: 'A1', symbol: 'A', units: 6, sector: 'Tech' }],
+          completeness: 'complete',
+          receipt: { as_of: '2026-12-15' },
+        },
+      }),
+  );
+  await card(page, 'lots').getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(card(page, 'lots').getByRole('columnheader', { name: 'units' })).toBeVisible();
+  await expect(value).toContainText(/SQL_QUERY|field names/);
+  await openParameters(value);
+  await parameters.getByText('Preview', { exact: true }).click();
+  await expect(parameters.getByRole('alert')).toContainText('Check field names');
+  expect(await publication()).toEqual({ ...before, stale: true });
+  const sql = parameters.getByLabel('SQL', { exact: true });
+  await sql.fill((await sql.inputValue()).replaceAll('h.quantity', 'h.units'));
+  await parameters.getByText('Enable locally').click();
+  await parameters.getByText('Apply', { exact: true }).click();
+  await value.getByRole('button', { name: 'Hide parameters' }).click();
+  await expect(value.getByRole('row', { name: 'Select row 1 A1 A Tech 6 2026-12-15 10 60', exact: true }))
+    .toBeVisible();
+  const repaired = await publication();
+  expect(repaired.stale).toBe(false);
+  expect(repaired.active!.output).toBeGreaterThan(before.active!.output);
+  expect(repaired.sqlRevisions).not.toEqual(before.sqlRevisions);
+});
+
+test('an editor can reopen, check, preview and apply a linked query', async ({page}, info) => {
+  await preparePortfolio(page);
+  await card(page,'lots').getByRole('checkbox',{name:'Select all rows'}).click();
+  const table = card(page,'Valuation');
+  const params = await openParameters(table);
+  await params.getByText('Expand editor').click();
+  const dialog = page.getByRole('dialog',{name:'Linked SQL table'});
+  const sql = dialog.getByLabel('SQL',{exact:true});
+  const query = `SELECT h.lot_id, h.symbol, c.sector, h.quantity,
+       p.close, h.quantity * p.close AS market_value
+FROM holdings.selected AS h
+LEFT JOIN companies AS c ON c.symbol = h.symbol
+LEFT JOIN prices.filtered AS p ON p.symbol = h.symbol
+  AND p.trade_date = '2026-12-15'
+ORDER BY h.lot_id`;
+  await sql.fill(query.replace('p.close,','p.unknown,'));
+  await dialog.getByText('Enable locally').click();
+  await dialog.getByText('Check SQL').click();
+  await expect(dialog.getByRole('alert')).toContainText('Check field names');
+  await sql.fill(query);
+  await expect(dialog.getByText('Check SQL')).toBeDisabled();
+  await dialog.getByText('Enable locally').click();
+  await dialog.getByText('Check SQL').click();
+  await expect(dialog).toContainText('SQL check passed. Output columns: 6');
+  const description = dialog.getByRole('table',{name:'DESCRIBE result'});
+  await expect(description.getByRole('row',{name:'symbol VARCHAR'})).toBeVisible();
+  await expect(description.getByRole('row',{name:'market_value DOUBLE'})).toBeVisible();
+  await dialog.locator('.sql-editor').screenshot({path:info.outputPath('linked-sql-describe.png')});
+  await dialog.getByText('Preview',{exact:true}).click();
+  await expect(dialog).toContainText('Preview · 3 rows');
+  await expect(dialog.getByRole('cell',{name:'28',exact:true})).toBeVisible();
+  await dialog.locator('.sql-editor').screenshot({path:info.outputPath('linked-sql-editor.png')});
+  await dialog.getByText('Apply',{exact:true}).click();
+  await expect(dialog).toBeHidden();
+  await table.getByRole('button',{name:'Hide parameters'}).click();
+  await table.getByRole('button',{name:'Card menu'}).click();
+  await page.getByRole('menuitem',{name:'Parameters',exact:true}).click();
+  await expect(params.getByLabel('SQL',{exact:true})).toHaveValue(query);
+});

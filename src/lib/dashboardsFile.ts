@@ -1,6 +1,8 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { localPresentation } from "./pivotPresentation/card";
+import { validateSqlGraph } from "./linkedSql/persistence";
 import { persistedCard } from "./widgetData/persistence";
 import { loadJsonDir, removeJson, saveJson } from "./jsonStore";
 import { parseExchange } from "./calendar";
@@ -86,6 +88,7 @@ function isStoredColumnFilter(filter: unknown): boolean {
 
 function isStoredTable(value: unknown): boolean {
   return isRecord(value)
+    && (value.configurationName === undefined || isString(value.configurationName))
     && optionalArrayOf(value.columnOrder, isString)
     && optionalArrayOf(value.hidden, isString)
     && optionalArrayOf(value.sorting, (sort) =>
@@ -110,10 +113,14 @@ function isStoredDashboard(value: unknown): value is StoredDashboard {
   if (!isRecord(value) || !isString(value.id) || !isString(value.name)) return false;
   if (!optionalArrayOf(value.groups, isStoredGroup)) return false;
   if ("tabs" in value) {
-    return arrayOf(value.tabs, (tab) =>
-      isRecord(tab) && isString(tab.id) && isString(tab.name) && arrayOf(tab.cards, isStoredCard));
-  }
-  return arrayOf(value.cards, isStoredCard);
+    if (!arrayOf(value.tabs, (tab) =>
+      isRecord(tab) && isString(tab.id) && isString(tab.name) && arrayOf(tab.cards, isStoredCard))) return false;
+  } else if (!arrayOf(value.cards, isStoredCard)) return false;
+  const stored = value as StoredDashboard;
+  try {
+    validateSqlGraph("tabs" in stored ? stored.tabs.flatMap(t => t.cards) : stored.cards, undefined, true);
+    return true;
+  } catch { return false; }
 }
 
 /** A group written before groupType existed is keyed by its own paramName. */
@@ -131,6 +138,9 @@ function withGroupType(groups: StoredGroup[] | undefined): ParamGroup[] | undefi
 function withBindings(card: StoredCard, groups: ParamGroup[]): DashboardCard {
   const { groupIds, ...rest } = card;
   // A plugin part over its cap, or a config that is not an object, is dropped: the store would have refused it.
+  const presentation = localPresentation(rest.pivotPresentation);
+  if (presentation) rest.pivotPresentation = presentation;
+  else delete rest.pivotPresentation;
   if (rest.plugin !== undefined) {
     const plugin = isRecord(rest.plugin) ? { ...rest.plugin } : {};
     if (!isRecord(plugin.config) || !pluginWriteFits({ config: plugin.config })) delete plugin.config;
@@ -158,6 +168,14 @@ function withDefaults(stored: StoredDashboard): Dashboard {
     "tabs" in stored
       ? stored.tabs.map((t) => ({ ...t, cards: cards(t.cards) }))
       : [{ id: crypto.randomUUID(), name: "Main", cards: cards(stored.cards) }];
+  // Older local files retain the original ID for repair after a parent is deleted.
+  // Mark only the specific missing edge. Portable imports validate independently.
+  const ids = new Set(tabs.flatMap(tab => tab.cards.map(card => card.id)));
+  for (const tab of tabs) for (const card of tab.cards) {
+    const link = card.linkedSource;
+    if (link && !ids.has(link.sourceWidgetId))
+      card.linkedSource = { ...link, localMissingId: link.sourceWidgetId };
+  }
   return {
     id: stored.id,
     name: stored.name,
@@ -234,8 +252,17 @@ async function readOrSeed(): Promise<Dashboard[]> {
  * The viewer window never writes, so it never emits; nothing echoes.
  */
 export async function saveDashboard(dashboard: Dashboard): Promise<void> {
-  await saveJson(pathFor(dashboard.id), { ...dashboard, tabs: dashboard.tabs.map(t => ({ ...t, cards: t.cards.map(persistedCard) })) });
+  await saveJson(pathFor(dashboard.id), storedDashboard(dashboard));
   await notifyDashboardChanged(dashboard.id);
+}
+
+export function storedDashboard(dashboard: Dashboard): Dashboard {
+  validateSqlGraph(dashboard.tabs.flatMap(t => t.cards), undefined, true);
+  return { ...dashboard, tabs: dashboard.tabs.map(t => ({ ...t, cards: t.cards.map(persistedCard) })) };
+}
+
+export function readStoredDashboard(value: unknown): Dashboard | null {
+  return isStoredDashboard(value) ? withDefaults(value) : null;
 }
 
 export async function deleteDashboard(id: string): Promise<void> {

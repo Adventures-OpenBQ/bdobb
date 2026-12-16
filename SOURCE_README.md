@@ -65,3 +65,7 @@ A self-build is distinct from the signed/notarized official macOS downloads.
 Signing requires the builder's own account credentials. No credentials or user
 data belong in corresponding source or release artifacts. A downstream modified
 build must regenerate its own source offer, not reuse this edition's identity.
+
+## Linked SQL dependency additions
+
+The linked SQL engine adds DuckDB-Wasm and Apache Arrow. Verify the compressed package distributions against the exact current lockfile and the refreshed dependency inventory before building. Historical source offers retain their original identities.

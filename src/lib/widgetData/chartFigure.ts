@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { memberLabel } from '../tableModel/pivotParams';
 import { pivotValueKey } from '../pivotKeys';
 import { LABEL_FIELD } from '../pivotTable';
 import type { PlotlyFigure } from '../chartShapes';
@@ -33,10 +34,57 @@ function rowNames(rows: DatasetRows, labels: string[]): string[] {
 export function measureName(column: Pick<DatasetColumn, 'label' | 'splitPath'>): string {
     return [...(column.splitPath ?? []).map(member => String(member.label ?? member.value ?? '')), column.label].join(' — ');
 }
+/** Partition once per delivered revision, using the same typed identities as pivot Pages. */
+export function chartPages(dataset: WidgetDataset, field: string) {
+    const groups = new Map<string, {key: string; label: string; value: unknown; rows: DatasetRows}>();
+    const labels = new Set<string>(), repeated = new Set<string>();
+    for (const row of dataset.rows) {
+        const value = row.values[field];
+        const key = pivotValueKey(value);
+        let member = groups.get(key);
+        if (!member) {
+            const label = memberLabel(key);
+            if (labels.has(label)) repeated.add(label);
+            labels.add(label);
+            member = {key, label, value, rows: []};
+            groups.set(key, member);
+        }
+        member.rows.push(row);
+    }
+    const members = [...groups.values()];
+    const compare = new Intl.Collator('en', {numeric: true}).compare;
+    members.sort((a, b) => compare(a.label, b.label) || compare(a.key, b.key));
+    for (const member of members) {
+        if (repeated.has(member.label)) member.label += ' (' + JSON.parse(member.key)[0] + ')';
+    }
+    return {members, label: dataset.columns.find(c => c.id === field)?.label ?? field};
+}
+
+function leafDepth(rows: DatasetRows) {
+    return rows.reduce((n, row) => Math.max(n, row.groupPath?.length ?? 0), 0);
+}
+
+function numericCell(raw: unknown, column: DatasetColumn) {
+    const nonnegative = column.aggregation === 'count' || column.sqlInteger === 'uint64';
+    const n = typeof raw === 'bigint' && (nonnegative || column.sqlInteger === 'int64')
+        && raw >= (nonnegative ? 0n : BigInt(Number.MIN_SAFE_INTEGER)) && raw <= BigInt(Number.MAX_SAFE_INTEGER)
+        ? Number(raw) : raw;
+    return typeof n === 'number' && Number.isFinite(n) && (column.aggregation !== 'count' || Number.isSafeInteger(n)) ? n : undefined;
+}
+
 /** Presentation only: the worker has already selected, ordered and aggregated these rows. */
-export function buildLinkedFigure(dataset: WidgetDataset, settings: LinkedChartSettings, theme: 'light' | 'dark'): LinkedFigureResult {
+export function buildLinkedFigure(dataset: WidgetDataset, settings: LinkedChartSettings, theme: 'light' | 'dark', scaleDataset?: WidgetDataset): LinkedFigureResult {
     if (settings.type === 'surface' && isPivoted(dataset.columns))
         return pivotSurface(dataset, settings, theme);
+    const heatPivot = settings.type === 'heatmap' && isPivoted(dataset.columns);
+    if (heatPivot) {
+        if (!settings.height) return { ok: false, message: 'Choose a value for the heatmap.' };
+        const splits = expiryColumns(dataset.columns, settings.height);
+        if (!splits.length) return { ok: false, message: 'The heatmap value is unavailable. Repair chart fields.' };
+        const depth = leafDepth(dataset.rows);
+        dataset = { ...dataset, rows: dataset.rows.filter(row => (row.groupPath?.length ?? 0) === depth) };
+        settings = { ...settings, category: LABEL_FIELD, measures: splits.filter(c => !settings.measures.length || settings.measures.includes(c.id)).map(c => c.id) };
+    }
     const columns = new Map(dataset.columns.map(c => [c.id, c]));
     if (settings.category === undefined || !columns.has(settings.category))
         return { ok: false, message: 'Choose an available category field.' };
@@ -59,16 +107,42 @@ export function buildLinkedFigure(dataset: WidgetDataset, settings: LinkedChartS
                 values.push(null);
                 continue;
             }
-            const n = typeof raw === 'bigint' && column.aggregation === 'count' && raw >= 0n && raw <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(raw) : raw;
-            if (typeof n !== 'number' || !Number.isFinite(n) || (column.aggregation === 'count' && !Number.isSafeInteger(n)))
+            const n = numericCell(raw, column);
+            if (n === undefined)
                 return { ok: false, message: `Measure ${column.label} contains non-numeric or unsafe values.` };
             values.push(n);
         }
         const split = column.splitPath ?? [];
         const name = measureName(column);
         const colorKey = split.length ? JSON.stringify(split.map(member => [member.categoryId ?? member.field, member.memberKey ?? pivotValueKey(member.value)])) : id;
-        const text = dataset.rows.map((row, index) => [escape(labels[index]), ...(row.groupPath ?? []).map(m => `${escape(m.field)}: ${escape(m.label ?? m.value)}`), ...(column.splitPath ?? []).map(m => `${escape(m.field)}: ${escape(m.label ?? m.value)}`), `${escape(column.label)}${column.aggregation ? ` (${column.aggregation})` : ''}: ${values[index] ?? 'Missing'}`].join('<br>'));
+        const text = settings.type === 'heatmap' ? [] : dataset.rows.map((row, index) => [escape(labels[index]), ...(row.groupPath ?? []).map(m => `${escape(m.field)}: ${escape(m.label ?? m.value)}`), ...(column.splitPath ?? []).map(m => `${escape(m.field)}: ${escape(m.label ?? m.value)}`), `${escape(column.label)}${column.aggregation ? ` (${column.aggregation})` : ''}: ${values[index] ?? 'Missing'}`].join('<br>'));
         measures.push({ id, name, colorKey, column, aggregation: column.aggregation, values, text });
+    }
+    if (settings.type === 'heatmap') {
+        // Keep source order, even when the user ticks measures in another order.
+        const byId = new Map(measures.map(m => [m.id, m]));
+        const ordered = dataset.columns.flatMap(c => byId.has(c.id) ? [byId.get(c.id)!] : []);
+        const rowLabels = dataset.rows.map((row, i) => heatPivot && row.groupPath?.length ? row.groupPath.map(memberText).join(' — ') : labels[i]);
+        const columnLabels = ordered.map(m => heatPivot ? m.column.splitPath!.map(memberText).join(' — ') : m.name);
+        const z = rowLabels.map((_, i) => ordered.map(m => m.values[i]));
+        const splitTitle = ordered[0]?.column.splitPath?.map(m => m.field).join(' › ');
+        const monthNames = columnLabels.every(s => /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/i.test(s));
+        let extent = 0;
+        if (scaleDataset) {
+            // Keep the colour mapping stable without building figures for inactive pages.
+            const depth = heatPivot ? leafDepth(scaleDataset.rows) : 0;
+            for (const row of scaleDataset.rows) {
+                if (heatPivot && (row.groupPath?.length ?? 0) !== depth) continue;
+                for (const {id, column} of ordered) {
+                    const value = numericCell(row.values[id], column);
+                    if (value !== undefined) extent = Math.max(extent, Math.abs(value));
+                }
+            }
+        } else {
+            for (const row of z) for (const value of row) if (value !== null) extent = Math.max(extent, Math.abs(value));
+        }
+        return heatmapFigure(rowLabels, columnLabels, z, columns.get(category)!.label, splitTitle || (monthNames ? 'Month' : 'Measure'),
+            heatPivot ? ordered[0].column.label : '', settings, theme, extent || 1);
     }
     if (settings.type === 'surface') {
         // x = category, y = measure, z = value: one plot per pair/date present in the rows, on one shared colour scale.
@@ -158,6 +232,34 @@ export function buildLinkedFigure(dataset: WidgetDataset, settings: LinkedChartS
     const percent = settings.display === 'percent' && settings.type !== 'line';
     const axis = { type: 'category', categoryorder: 'array', categoryarray: positions, tickmode: 'array', tickvals: positions, ticktext: ticks };
     return { ok: true, revision, notes, figure: { data: traces, layout: { uirevision: revision, margin, barmode: settings.display === 'stacked' || percent ? 'stack' : 'group', ...(percent ? { barnorm: 'percent', [horizontal ? 'xaxis' : 'yaxis']: { ticksuffix: '%' } } : {}), [horizontal ? 'yaxis' : 'xaxis']: axis, showlegend: true, legend, ...frame } } };
+}
+/** A single categorical grid shares one symmetric scale across all visible groups. */
+function heatmapFigure(rows: string[], columns: string[], z: (number | null)[][], rowTitle: string, columnTitle: string,
+    valueTitle: string, settings: LinkedChartSettings, theme: 'light' | 'dark', extent: number): LinkedFigureResult {
+    const percent = settings.heatmapPercent === true;
+    const revision = JSON.stringify(['heatmap', settings.category, settings.height, settings.measures, percent]);
+    const formatter = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 5});
+    const text = z.map(row => row.map(value => value === null ? '' : percent ? value.toFixed(2) + '%' : formatter.format(value)));
+    const hovertext = text.map((row, i) => row.map((value, j) => value ?
+        [escape(rowTitle) + ': ' + escape(rows[i]), escape(columnTitle) + ': ' + escape(columns[j]),
+            (valueTitle ? escape(valueTitle) + ': ' : '') + value].join('<br>') : ''));
+    // Integer positions keep duplicate labels distinct and prevent Plotly date coercion.
+    const axis = (labels: string[], title: string) => ({
+        title: { text: escape(title) }, type: 'linear', tickmode: 'array', tickvals: labels.map((_, i) => i),
+        ticktext: labels.map(escape), automargin: true, showgrid: false, zeroline: false,
+    });
+    const dark = theme === 'dark';
+    const coloraxis = {
+        cmin: -extent, cmax: extent, cmid: 0,
+        colorscale: [[0, '#b34339'], [0.5, '#f4f1e7'], [1, '#087c70']],
+        colorbar: { ticksuffix: percent ? '%' : '', thickness: 12, len: 0.9 },
+    };
+    const data = [{type: 'heatmap', z, coloraxis: 'coloraxis', text, texttemplate: '%{text}', hovertext,
+        hoverinfo: 'text', hoverongaps: false, connectgaps: false, zsmooth: false, xgap: 1, ygap: 1}];
+    const layout = { uirevision: revision, coloraxis, xaxis: axis(columns, columnTitle), yaxis: {...axis(rows, rowTitle), autorange: 'reversed'},
+        margin: {l: 56, r: 34, t: 10, b: 44}, paper_bgcolor: dark ? '#1e242e' : '#ffffff',
+        plot_bgcolor: dark ? '#343e4e' : '#d6dde5', font: {color: dark ? '#dfe4ec' : '#1a1f28'} };
+    return {ok: true, figure: {data, layout}, revision, notes: []};
 }
 /** One plot of a Surface: x by row, y by column, z[column][row]. */
 type Plot = { title: string; x: number[]; xTicks?: string[]; y: number[]; yTicks: string[]; colorKeys: string[]; z: (number | null)[][]; text: string[][] };

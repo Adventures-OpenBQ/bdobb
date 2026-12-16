@@ -10,6 +10,7 @@ import {useFormulaAuthoring} from '../../hooks/useFormulaAuthoring';
 import { memberLabel } from '../../lib/tableModel/pivotParams';
 import {LinkedGroupsInspection} from '../LinkedGroupInspector';
 import { FilterPlacement } from './table-model/FilterPlacement';
+import { plainPivot, SavedPresentation } from './pivot-drawer/PresentationPanel';
 import { PivotDrawer, useDismissOnOutside, useDrawer, type SectionSpec } from './pivot-drawer/PivotDrawer';
 import { ArrangePanel } from './pivot-drawer/ArrangePanel';
 import { PivotSplitter } from './pivot-drawer/PivotSplitter';
@@ -40,7 +41,9 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { useTableResult, TABLE_BLOCK_SIZE } from "../../hooks/useTableResult";
 import { isPivoting } from "../../lib/pivotConfig";
 import { tableColumns, type Row, type TableColumn } from "../../lib/tableColumns";
-import type { RowBlock, SelectionAction } from "../../lib/tableExecution/types";
+import { executionIndex } from "../../lib/pivotPresentation/window";
+import { executionKey, statementStyle } from "../../lib/pivotPresentation/policy";
+import type { SelectionAction } from "../../lib/tableExecution/types";
 import { MeasuresPanel } from "./PivotPanel";
 import { tableExecutionStore } from "../../stores/tableExecutionStore";
 import { readLocalFile } from "../../lib/localFiles";
@@ -48,7 +51,7 @@ import { tableRows } from "../../lib/tableColumns";
 import { NOTHING_TO_TRANSPOSE, transposeRows } from "../../lib/transpose";
 import type { Dashboard, TableCardState, TableSpec } from "../../lib/types";
 import { cardSourceIdentity } from "../../lib/cardSourceIdentity";
-import { TableRenderer, type CellClickEvent, type TableStatePatch, type ExecutionSlot, type ExecutionTableView } from "./TableRenderer";
+import { TableRenderer, type CellClickEvent, type TableStatePatch, type ExecutionTableView } from "./TableRenderer";
 
 import { dataFromBytes } from "../../lib/localTableData";
 export { dataFromBytes } from "../../lib/localTableData";
@@ -146,30 +149,11 @@ function LegacyLocalTableRenderer({
 }
 
 export type TableExecutionIdentity = { dashboardId: string; widgetId: string };
-type ExpandedGroup = { path: string[]; childCount: number; offset: number };
-const pathKey = (path: string[]) => JSON.stringify(path);
+const defaultFolds = new Set<string>();
+const defaultStyle = {...statementStyle, keepTotals:false};
 /** Every card on one dashboard, or none. */
 const cardsOf = (s: { dashboards: Dashboard[] }, dashboardId: string) => s.dashboards.find(d => d.id === dashboardId)?.tabs.flatMap(t => t.cards) ?? [];
 
-/** Retains only expanded-node metadata; row values remain in the bounded hook cache. */
-function executionIndex(blocks: RowBlock[], topLevelCount: number, expanded: ExpandedGroup[]) {
-  const children = (path: string[]) => expanded.filter(g => pathKey(g.path.slice(0, -1)) === pathKey(path)).sort((a, b) => a.offset - b.offset);
-  const size = (path: string[], count: number): number => count + children(path).reduce((n, g) => n + size(g.path, g.childCount), 0);
-  const locate = (index: number, path: string[], count: number): ExecutionSlot => {
-    let added = 0;
-    for (const g of children(path)) {
-      const position = g.offset + added; const childSize = size(g.path, g.childCount);
-      if (index <= position) break;
-      if (index <= position + childSize) return locate(index - position - 1, g.path, g.childCount);
-      added += childSize;
-    }
-    const offset = Math.min(count - 1, index - added);
-    const block = blocks.find(b => pathKey(b.groupPath) === pathKey(path) && offset >= b.offset && offset < b.offset + b.rows.length);
-    const row = block?.rows[offset - block.offset]; const group = block?.groups.find(g => g.rowId === row?.id);
-    return { rowId: row?.id, groupPath: path, offset, ...(group && group.childCount ? { group: { ...group, open: expanded.some(g => pathKey(g.path) === pathKey(group.path)) } } : {}) };
-  };
-  return { count: size([], topLevelCount), slot: (i: number) => locate(i, [], topLevelCount) };
-}
 export function schemaColumns(columns: NonNullable<ReturnType<typeof useTableResult>['view']['ready']>['columns'], spec?: TableSpec): TableColumn[] {
   // A backend table's own columns keep their widgets.json presentation (cell
   // clicks, renderFn, prefix/suffix); split and calculated columns stay plain.
@@ -178,7 +162,7 @@ export function schemaColumns(columns: NonNullable<ReturnType<typeof useTableRes
 }
 function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosizeKey, dateContext, spec, onCellClick, boundsRows }: { identity: TableExecutionIdentity } & RuntimeExtras & Parameters<typeof LegacyLocalTableRenderer>[0]) {
   const { dashboardId, widgetId } = identity;
-  const { view, blocks, totals, requestRows } = useTableResult(dashboardId, widgetId);
+  const { view, blocks, totals, discover, requestVisible, hierarchy } = useTableResult(dashboardId, widgetId);
   const viewer = useDashboardStore(s => s.viewer);
   const linked = useDashboardStore(s => !!cardsOf(s, dashboardId).find(c => c.id === widgetId)?.linkedSource);
   const sourceContext=useDashboardStore(s=>cardSourceIdentity(cardsOf(s, dashboardId).find(c=>c.id===widgetId)));
@@ -238,13 +222,45 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const definitionError = commits.error;
 
   const chooseSelection = (action: SelectionAction) => commits.coordinator.chooseSelection(commits.base, action);
-  const [folds, setFolds] = useState<{ revision: string; groups: ExpandedGroup[] }>({ revision: '', groups: [] });
+  const presentation = useDashboardStore(s => cardsOf(s, dashboardId).find(card => card.id === widgetId)?.pivotPresentation?.pivot);
+  const style = presentation ?? defaultStyle;
+  const [folds, setFolds] = useState<{scope:string; opened:Set<string>}>();
   const previousRefresh = useRef(refreshKey);
   useEffect(() => { if (previousRefresh.current !== refreshKey) tableExecutionStore.refresh(dashboardId, widgetId); previousRefresh.current = refreshKey; }, [dashboardId, widgetId, refreshKey]);
-  // Selection changes output, but never the visible hierarchy or its fold state.
-  const revision = JSON.stringify([view.active?.input, view.ready?.inspection.definition]);
-  const expanded = folds.revision === revision ? folds.groups : [];
-  const index = executionIndex(blocks, view.ready?.topLevelCount ?? 0, expanded);
+  // Typed paths are stable across filters. Scope them to the input and grouping, never a search result.
+  const foldDefinition = view.ready?.inspection.definition;
+  const scope = JSON.stringify([dashboardId, widgetId, view.active?.input, view.ready?.selectionNamespace,
+    foldDefinition?.table.sorting, analytical?.enabled, statementRecognized]);
+  const opened = folds?.scope === scope ? folds.opened : defaultFolds;
+  const top = view.ready?.topLevelCount ?? 0;
+  const pivot = foldDefinition?.table.pivot;
+  const depth = statementRecognized ? 1 : analytical?.enabled ? analytical.layout.rows.length : pivot?.enabled ? pivot.grouping.length : 0;
+  const projection = useMemo(() => executionIndex(top, hierarchy ?? {groups:new Map(), pages:new Set(), roles:new Map()},
+    opened, style, statementRecognized), [top, hierarchy, opened, style, statementRecognized]);
+  const index = {count:projection.count, slot:(i:number)=>projection.slot(i,blocks)};
+  const [discoveryFailed, setDiscoveryFailed] = useState(false);
+  const expandable = !!hierarchy?.groups.size;
+  useEffect(() => {
+    setDiscoveryFailed(false);
+    if (!expandable || view.status !== 'ready' || (style.collapsible && !(statementRecognized && style.keepTotals))) return;
+    let active = true;
+    void discover(depth).catch(() => { if (active) setDiscoveryFailed(true); });
+    return () => { active = false; };
+  }, [discover, depth, expandable, view.active, view.status, style.collapsible, style.keepTotals, statementRecognized]);
+  const foldAll = async (closed: boolean) => {
+    const paths = await discover(depth);
+    if (!paths) return;
+    const ids = [...paths];
+    setFolds(old => {
+      const next = new Set(old?.scope === scope ? old.opened : undefined);
+      for (const id of ids) {
+        if (closed) next.delete(id);
+        else next.add(id);
+      }
+      return {scope, opened:next};
+    });
+    setDiscoveryFailed(false);
+  };
   const saveDefinition = async (definition: TableDefinition, latest = tableExecutionStore.readView(dashboardId, widgetId)): Promise<boolean> => {
     if (tableExecutionStore.readView(dashboardId, widgetId) !== latest) return false;
     return (await commits.coordinator.replaceDefinition(commits.coordinator.authoringBase(), definition)).status === 'saved';
@@ -297,6 +313,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
     rowIds: blocks.flatMap(b => b.rows.map(r => r.id)), totals: totals?.values ?? {},
     totalErrors: totals?.cellErrors, totalsEmpty: totals?.empty,
     // Pivot on: its grand-total setting decides. Pivot off: only a total that says something.
+    statement: statementRecognized,
     showTotals: statementRecognized ? false : analytical?.enabled ? analytical.subtotals.grandTotal : Object.values(totals?.values ?? {}).some(v => v !== null && v !== undefined && v !== '') || Object.keys(totals?.cellErrors ?? {}).length > 0,
     // "N of M rows" counts source rows, so only a flat table of its own input has an M:
     // a linked table's completeness is its producer's, and a grouped count holds group rows.
@@ -304,28 +321,42 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
     sourceCount: !linked && !analytical?.enabled && !blocks.some(b => b.groups.length) ? view.ready?.completeness.acquiredRowCount : undefined,
     totalLabel: page ? `Grand total · ${pageCategory?.name ?? page.categoryId}: ${pageLabel ?? 'Unavailable page'} · Surviving groups` : 'Grand total · Surviving groups',
     requestRange: (start, end) => {
-      for (let i = start; i <= end; i++) {
+      const pages = [];
+      for (let i = start; i <= end && i < index.count; i++) {
         const slot = index.slot(i);
-        if (!slot.rowId) requestRows({ groupPath: slot.groupPath, offset: Math.floor(slot.offset / TABLE_BLOCK_SIZE) * TABLE_BLOCK_SIZE, limit: TABLE_BLOCK_SIZE });
+        pages.push({ groupPath: slot.groupPath, offset: Math.floor(slot.offset / TABLE_BLOCK_SIZE) * TABLE_BLOCK_SIZE, limit: TABLE_BLOCK_SIZE });
       }
+      requestVisible(pages);
     },
+    foldAll, grouped: depth > 0,
     toggle: path => {
-      const active = expanded.find(g => pathKey(g.path) === pathKey(path));
-      if (active) setFolds({ revision, groups: expanded.filter(g => !path.every((id, i) => g.path[i] === id)) });
-      else {
-        const block = blocks.find(b => b.groups.some(g => pathKey(g.path) === pathKey(path)));
-        const group = block?.groups.find(g => pathKey(g.path) === pathKey(path));
-        if (block && group) {
-          setFolds({ revision, groups: [...expanded, { ...group, offset: block.offset + block.rows.findIndex(r => r.id === group.rowId) }] });
-          requestRows({ groupPath: path, offset: 0, limit: TABLE_BLOCK_SIZE });
-        }
-      }
+      if (!style.collapsible) return;
+      const id = executionKey(path);
+      setFolds(old => {
+        const next = new Set(old?.scope === scope ? old.opened : undefined);
+        if (!next.delete(id)) next.add(id);
+        return {scope, opened:next};
+      });
     },
   };
   const rows = blocks.flatMap(b => b.rows.map(r => r.values));
   const tableHidden=drawer.open&&geometry.mode==='fill';
   const columns=repairColumns??[];
   const formulaAuthoring=useFormulaAuthoring(dashboardId,widgetId,commits.editModel);
+  const savedName = view.definition.table.configurationName;
+  const configurationName = typeof savedName === 'string' ? savedName.trim() : '';
+  const nameForm = (
+    <form key={configurationName} className="pivot-panel-row configuration-name" onSubmit={event => {
+      event.preventDefault();
+      if (locked) return;
+      const name = String(new FormData(event.currentTarget).get('configurationName') ?? '').trim();
+      if (name !== configurationName) patch({ configurationName: name || undefined });
+    }}>
+      <label>Configuration name <input name="configurationName" defaultValue={configurationName}
+        disabled={locked} placeholder="Unnamed" /></label>
+      {!viewer && <button type="submit" disabled={locked}>Save name</button>}
+    </form>
+  );
   const inspector=<ModelInspector linkedGroups={<LinkedGroupsInspection dashboardId={dashboardId} widgetId={widgetId}/>} raw={view.definition.analytical} columns={repairColumns??[]} readonly={viewer||definitionPending||selectionPending||view.status==='updating'||!repairColumns} pending={needsRepairContext?!repairColumns&&!repairContext?.error:metadata.pending} error={needsRepairContext?repairContext?.error:metadata.error} page={needsRepairContext?undefined:metadata.inspection} counts={needsRepairContext?undefined:view.ready?.inspection.counts} onRequestInspection={requestInspection} onCommitModel={commitRepair} onShowFormula={showFormula}/>;
   const notReady=<p>{statementRecognized?'Statement settings are available in Statement; use Inspect for advanced repair.':view.definition.analytical===undefined?'Enable report model to use this section.':'The report model needs repair. Open Inspect to review its definitions.'}</p>;
   // A table without a report model still opens on the four-list chooser. The draft is what
@@ -334,16 +365,24 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const commitDraft=async(next:TableModelV1)=>{const latest=tableExecutionStore.readView(dashboardId,widgetId);if(locked||!view.ready||JSON.stringify(latest.definition)!==JSON.stringify(view.ready.inspection.definition))return false;return saveDefinition({...latest.definition,analytical:next},latest);};
   const sections:SectionSpec[]=[
    {id:'arrange',label:'Arrange',hint:'Drag fields between lists · click a pill for actions',badge:{text:String((analytical?.layout.rows.length??0)+(analytical?.layout.columns.length??0)),tone:'count'},render:()=>analytical?<><div className="pivot-drawer-arrange-actions"><button type="button" disabled={functionalLocked||analytical.layout.rows.length+analytical.layout.columns.length===0} title="Turn the pivot off and empty Row Groups and Column Groups; data columns stay" onClick={()=>void commits.editModel({apply:current=>({...current,enabled:false,layout:{...current.layout,rows:[],columns:[]}})})}>Clear groups</button></div><ArrangePanel model={analytical} columns={columns} readonly={functionalLocked} onCommitModel={commitModel} onEditModel={commits.editModel} sourceInspection={authorMetadata.inspection} onRequestSourceInspection={authorMetadata.requestInspection}/></>:draftModel?<ArrangePanel model={draftModel} columns={columns} readonly={locked} onCommitModel={commitDraft}/>:notReady,foot:()=> <>{draftModel?<button type="button" disabled={locked} onClick={()=>void commitDraft(draftModel)}>Enable report model</button>:null}{analytical?<label><input type="checkbox" role="switch" checked={analytical.enabled} disabled={functionalLocked} onChange={event=>{const enabled=event.target.checked;void commits.editModel({apply:current=>({...current,enabled}),replaceKey:'pivot-enabled'});}}/>Pivot on</label>:null}<label><input type="checkbox" checked={dismissOnOutside} onChange={event=>setDismissOnOutside(dashboardId,widgetId,event.target.checked)}/>Dismiss on table click</label>{waitingForAggregation?<span className="pivot-drawer-foot-warn" title={aggregationWarning}>{aggregationWarning}</span>:null}</>},
+   {id:'presentation',label:'Presentation',hint:'Style rows and totals',render:()=> <SavedPresentation
+      value={presentation ?? plainPivot} plain={plainPivot} grouped={!!execution.grouped} expandable={expandable} locked={locked}
+      onReset={presentation && (() => useDashboardStore.getState().patchPresentation(widgetId, {resetPivot:true}))}
+      onChange={pivot=>useDashboardStore.getState().patchPresentation(widgetId,{pivotPresentation:{pivot}})}
+      onFoldAll={closed=>execution.foldAll?.(closed)}/>},
    {id:'categories',label:'Categories',hint:'Define report categories and their transformations',badge:{text:String(analytical?.categories.length??0),tone:'count'},render:()=>analytical?<div className="table-model-authoring"><CategoryEditor model={analytical} columns={columns} readonly={locked} pending={definitionPending} onCommitModel={commitModel}/></div>:notReady},
    {id:'measures',label:'Measures',hint:'Choose aggregation for every data column',badge:{text:String(analytical?.measures.length??0),tone:'count'},render:()=>analytical?<MeasuresPanel model={analytical} columns={columns} readonly={locked} pending={definitionPending} onCommitModel={commitModel} sourceInspection={authorMetadata.inspection} onRequestSourceInspection={authorMetadata.requestInspection}/>:notReady},
    {id:'pages',label:'Pages',hint:'Select the current report page',render:()=>analytical?<div className="table-model-authoring"><PageSelector effectiveSummary={pageCandidate||pageEntry?.source==='viewer'?pageLabel:undefined} contextKey={JSON.stringify([sourceContext,viewer])} model={analytical} facet={pageMetadata.facet} readonly={functionalLocked} pending={pageMetadata.pending||view.stale} error={pageMetadata.error} onRequestFacet={pageMetadata.requestFacet} onCommitModel={commitModel} onEditModel={commits.editModel}/></div>:notReady},
    {id:'formulas',label:'Formulas',hint:'Source and aggregate expressions',badge:{text:String(analytical?.formulas.length??0),tone:'count'},render:()=>analytical?<div className="table-model-authoring"><FormulaPanel authoring={formulaAuthoring} key={formulaId??'formulas'} model={analytical} columns={columns} readonly={viewer} selectedId={formulaId} inspection={metadata.inspection} onRequestInspection={requestInspection} pending={selectionPending}/></div>:notReady},
    {id:'checklists',label:'Category filters',hint:'Keep selected category members',badge:{text:String(analytical?.checklists.length??0),tone:'count'},render:()=>analytical?<div className="pivot-category-panel pivot-filter-layout"><fieldset className="pivot-category-list"><legend>Checklist category</legend><select aria-label="Checklist category" value={checklistCategory} onChange={event=>setChecklistCategory(event.target.value)}><option value="">Choose category</option>{analytical.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><ul>{analytical.categories.map(c=><li key={c.id} data-selected={checklistCategory===c.id?'':undefined}><button type="button" onClick={()=>setChecklistCategory(c.id)}>{c.name}</button>{analytical.params.filters.some(p=>p.categoryId===c.id)?<span className="pivot-filter-tag">Param</span>:null}<span>{analytical.checklists.some(p=>p.categoryId===c.id)?`${analytical.checklists.find(p=>p.categoryId===c.id)!.memberKeys.length} selected`:'All'}</span></li>)}</ul></fieldset><div>{checklistCategory?<><FacetFilterPopover key={checklistCategory} model={analytical} categoryId={checklistCategory} facet={authorMetadata.facet} readonly={functionalLocked} pending={authorMetadata.pending} error={authorMetadata.error} onCommitModel={commitModel} onEditModel={commits.editModel}/><FilterPlacement key={`placement:${checklistCategory}`} model={analytical} categoryId={checklistCategory} readonly={functionalLocked} onEditModel={commits.editModel}/></>:<p className="pivot-panel-note">Choose a category to filter its members.</p>}</div></div>:notReady},
    {id:'resultFilters',label:'Result filters',hint:'Filter report groups by their results',badge:{text:String(analytical?.resultFilters.length??0),tone:'count'},render:()=>analytical?<div className="table-model-authoring"><ResultFilterPanel model={analytical} columns={columns} readonly={locked} pending={definitionPending} onCommitModel={commitModel}/></div>:notReady},
-   {id:'inspect',label:'Saved',subLabel:'Model',hint:'Saved definitions, warnings and repair',render:()=>inspector},
+   {id:'inspect',label:'Saved',subLabel:'Model',hint:'Configuration name, saved definitions, warnings and repair',render:()=><>{nameForm}{inspector}</>},
    {id:'statement',label:'Statement template',tabOf:'inspect',subLabel:'Statement template',hint:'Map source facts · preview · apply a pinned financial statement',render:()=>view.definition.analytical===undefined||statementRecognized?<StatementPanel raw={view.definition.analytical} columns={columns} readonly={viewer||definitionPending||selectionPending||view.status==='updating'||!repairColumns} contextKey={authoringContext} onPreview={previewStatement} onCompanies={statementCompanies} onCommit={commitStatement}/>:<p className="pivot-panel-note">This table already uses a report model. Statement templates apply to tables without one; review or repair the saved model under Model.</p>},
   ];
   const summary=statementRecognized?'Statement model':analytical?.enabled?[analytical.layout.rows.map(id=>analytical.categories.find(c=>c.id===id)?.name??id).join(' › '),analytical.layout.columns.map(id=>analytical.categories.find(c=>c.id===id)?.name??id).join(' › ')].filter(Boolean).join(' × ')||'Report model · no groups':isPivoting(view.definition.table.pivot,new Set((view.ready?.inspection.inputColumns??[]).map(c=>c.id)))?'Report model off':'Pivot off';
+  const renderFooter = (selection?: React.ReactNode, navigation?: React.ReactNode) => (
+    <PivotFooterStrip summary={configurationName || summary} tableHidden={tableHidden} navigation={navigation}>{selection}</PivotFooterStrip>
+  );
   return <div ref={root} className="table-with-pivot" style={{'--pivot-split':`${clampSplitPct(splitPct)*100}%`} as import('react').CSSProperties}>
    {view.error?<p role="alert" className="pivot-note">{view.error}</p>:view.status==='updating'?<p role="status" className="pivot-note">Updating…</p>:null}
    {definitionPending?<p role="status" className="pivot-note">Saving table…</p>:null}
@@ -356,8 +395,8 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
    {view.ready&&index.count===0?<p className="empty-state" hidden={tableHidden}>{view.ready.diagnostics.find(d=>d.code.startsWith('PIVOT_PARAM_'))?.message??view.ready.diagnostics.find(d=>d.severity==='error')?.message??'No rows.'}</p>:null}
    <PivotDrawer dashboardId={dashboardId} widgetId={widgetId} sections={sections} layout={geometry} splitPct={clampSplitPct(splitPct)}/>
    {drawer.open&&geometry.mode==='split'?<PivotSplitter bodyH={geometry.bodyH} splitPct={splitPct} onChange={setSplitPct}/>:null}
-   {view.ready?<TableRenderer data={rows} autosizeKey={autosizeKey} execution={execution} executionHidden={tableHidden&&geometry.measured} executionIdentity={identity} onExecutionOutside={()=>dispatchDrawer(dashboardId,widgetId,{kind:'outside'})} onCellClick={onCellClick} state={view.definition.table} onStateChange={patch} filterRow={filterRow&&!analytical} dateContext={dateContext}/>:null}
-   <PivotFooterStrip dashboardId={dashboardId} widgetId={widgetId} summary={summary} tableHidden={tableHidden}/>
+   {discoveryFailed && <p role="alert">Could not load all group headings.</p>}
+   {view.ready?<TableRenderer presentation={presentation} data={rows} autosizeKey={autosizeKey} execution={execution} renderFooter={renderFooter} executionHidden={tableHidden&&geometry.measured} executionIdentity={identity} onExecutionOutside={()=>dispatchDrawer(dashboardId,widgetId,{kind:'outside'})} onCellClick={onCellClick} state={view.definition.table} onStateChange={patch} filterRow={filterRow&&!analytical} dateContext={dateContext}/>:renderFooter()}
   </div>;
 }
 /** What a backend table brings to the runtime table that a local file has not. */
