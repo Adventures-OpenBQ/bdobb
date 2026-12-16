@@ -1,9 +1,9 @@
 {
   "lockfile": "pnpm-lock.yaml",
-  "baseCommit": "40b40341ee1e027818cd7ecded0f4e3c063f2d97",
-  "baseLockSha256": "ee725a54011046f710410c2c4ab615914749129f6c0076e01172d23d24ebc0af",
-  "lockSha256": "15798412dcf0aba94bbc1eb2195df85e60db26d2fee54038f9af6767c0b306ff",
-  "scope": "npm distributions added for linked SQL relative to baseCommit",
+  "baseCommit": "6c0101c00490b438ba518822e5e93b72be052511",
+  "baseLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
+  "lockSha256": "8c067f29eb1dd839b3717d38e1e48cba4af1510fdb8178503495105f9264561f",
+  "scope": "Exact nineteen npm distribution additions for V6 linked SQL. Original package records are unchanged; the resolver removed cliui@9.0.1 from the lock inventory. Retained earlier shared-pack coverage has its own historical scope.",
   "packages": [
     {
       "name": "@duckdb/duckdb-wasm",

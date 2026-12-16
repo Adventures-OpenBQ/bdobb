@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Test-only composition of Vite assets and the real authenticated private server.
 import { build, createServer as createViteServer } from 'vite';
+import {registerOwnedProcess} from './test-owned-process.mjs';
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { readFile, writeFile, cp, mkdir } from 'node:fs/promises';
@@ -10,6 +11,8 @@ import { execFileSync } from 'node:child_process';
 import { encode } from '@auth/core/jwt';
 import { createPreviewServer } from '../web/server.mjs';
 import { readConfig, SESSION_COOKIE } from '../web/config.mjs';
+
+registerOwnedProcess();
 
 const root=resolve('e2e/fixtures'),out=resolve('dist/pivot-conformance');
 function workerGraph() {

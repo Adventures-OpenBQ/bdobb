@@ -121,7 +121,7 @@ test('workspace reimport requires review', async ({ page, context }) => {
   await fresh.close();
 });
 
-test('local snapshots reopen without providers and repeated refresh releases SQL workers', async ({ page, baseURL }) => {
+test('local snapshots reopen without providers and repeated refresh releases SQL workers', async ({ page, baseURL, browserName }) => {
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   const requests: string[] = [];
   await page.route(/^https?:/, (route) => {
@@ -167,7 +167,8 @@ test('local snapshots reopen without providers and repeated refresh releases SQL
   await page.reload();
   await expect(total.getByRole('alert')).toContainText(/review required|access unavailable/);
   await enable();
-  const cdp = await page.context().newCDPSession(page);
+  // CDP heap collection is Chromium-only; lifecycle and offline checks run on every browser.
+  const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : undefined;
   const storePath = await runtimePath(page);
   const revision = () =>
     page.evaluate(async (path) => {
@@ -188,12 +189,14 @@ test('local snapshots reopen without providers and repeated refresh releases SQL
     await expect.poll(revision).toBeGreaterThan(before!);
     await expect(sum).toBeVisible();
     await expect.poll(() => page.workers().filter((w) => w.url().includes('sql.worker')).length).toBe(0);
-    await cdp.send('HeapProfiler.collectGarbage');
-    sizes.push((await cdp.send('Runtime.getHeapUsage')).usedSize);
+    if (cdp) {
+      await cdp.send('HeapProfiler.collectGarbage');
+      sizes.push((await cdp.send('Runtime.getHeapUsage')).usedSize);
+    }
     console.log({ revision: await revision(), heapBytes: sizes.at(-1) });
   }
   expect(workers).toBe(5);
-  expect(sizes.at(-1)! - sizes[0]).toBeLessThan(16 * 1024 * 1024);
+  if (cdp) expect(sizes.at(-1)! - sizes[0]).toBeLessThan(16 * 1024 * 1024);
   expect(requests).toEqual([]);
 });
 
