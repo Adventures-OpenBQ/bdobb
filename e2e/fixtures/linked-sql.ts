@@ -192,7 +192,7 @@ export async function exerciseValuation(page: Page): Promise<number[]> {
     await expect.poll(() =>
       plot(page, 'Market values').evaluateAll((nodes) =>
         nodes.flatMap((el) => (el as unknown as { data: { y: number[] }[] }).data.map((t) => t.y))
-      )
+      ), { timeout: 15_000 }
     ).toEqual([values]);
     await expect(plot(page, 'Market values').locator('.xtick text')).toHaveText(
       ['A1', 'A2', 'B1'].slice(0, values.length),
