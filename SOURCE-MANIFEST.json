@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "619dcaf1d3e7eee2766e5b651011adef8dfc73d1",
-  "sourceId": "af2bca0679c2ddd536cbe302873144ad94179513a8e1c8b29d67f88b2456f56c",
+  "baseCommit": "1bde3a7727d4f1faa3279aa0a9d5055414b0e220",
+  "sourceId": "f8c9395d40c7fd0aee2d61f691b998dfabc4f32f5589bf58249372326878815a",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -41,22 +41,22 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 9938,
-      "sha256": "fc73c644a22579a6ac5ee3eda36c63b4aa78b9012a48e71cf6d1d24aa2f49339"
+      "size": 10498,
+      "sha256": "98f3b02fbb8c36a122d3a64c56fe6821610286d71fa7d1ac47461d5f2d3c0f27"
     },
     {
       "path": ".github/workflows/pivot-qualification.yml",
       "type": "file",
       "mode": 420,
-      "size": 3324,
-      "sha256": "51f7e095a77297517bd9c6e2978f62e9f86177d0f305c00e16f4749cd957d2aa"
+      "size": 3407,
+      "sha256": "aef04b1b475b64ed21098b8e1dd8b3a4d3056576c985deea29567387d3837898"
     },
     {
       "path": ".gitignore",
       "type": "file",
       "mode": 420,
-      "size": 1436,
-      "sha256": "92ff8237c79d225ff7f7e172a1002ac8b7a14860cfe30ac0c573341cae1fa3c7"
+      "size": 1502,
+      "sha256": "1c9fe5262893d64443e298d609020c977cb61744e482df441e6aa6bd60151dd5"
     },
     {
       "path": ".superpowers/sdd/2026-10-13-rust-pivot-foundation/final-fix-report.md",
@@ -14020,15 +14020,15 @@
       "path": "knip.json",
       "type": "file",
       "mode": 420,
-      "size": 1072,
-      "sha256": "c5d1309900f6fb14fbbc94c307d56e15e91d8e212601c5cdb2846c3ce5c80b1c"
+      "size": 1151,
+      "sha256": "1b0ddbe010f8d1895d707fc112e6ca0c1729544c471320f7cb854c1a82067070"
     },
     {
       "path": "package.json",
       "type": "file",
       "mode": 420,
-      "size": 4747,
-      "sha256": "07f6ec4b459129af508b96a5b64c462c221d984ae0f3f97336c62f65c15f484f"
+      "size": 5730,
+      "sha256": "a7b34f1926796d830eeb50a0f2c2084cd8ea85b27159157176eff2f38fec6516"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -14169,6 +14169,13 @@
       "mode": 420,
       "size": 1933,
       "sha256": "fbd9e8b1bcce5ec08085c7785feb356a930513176396ca51cdb3066048ba0b07"
+    },
+    {
+      "path": "scripts/TEST-STORAGE.md",
+      "type": "file",
+      "mode": 420,
+      "size": 3293,
+      "sha256": "fdd488504351217eab8650a409704a5c9d505d004c7e65f3ce6de54ead92943f"
     },
     {
       "path": "scripts/applymodel-profile/README.md",
@@ -14983,6 +14990,34 @@
       "sha256": "eba4d689bbb9533cb9cbe92e39daecd4f8d7779e6555c3e36123faaff93b76d4"
     },
     {
+      "path": "scripts/test-runner.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 7734,
+      "sha256": "00b0c0269a75c8827ba6c41adae4c665f3eb11aee3563392c0770fbf72848357"
+    },
+    {
+      "path": "scripts/test-runner.node.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 21610,
+      "sha256": "87e2089bd17fd3938f679b6e612a6ab384651d0983d38b80d7785f744f94677f"
+    },
+    {
+      "path": "scripts/test-storage-cli.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 2357,
+      "sha256": "15c53c728f65c154c5d07c82430216832c3ea01d0dd6982d0ff6e1d7cd87d534"
+    },
+    {
+      "path": "scripts/test-storage.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 11178,
+      "sha256": "8c4e735937a595a3ad494ba1b9b23491d3a5d558e175cd3b4cb9e9b8a9316195"
+    },
+    {
       "path": "scripts/test_public_release.py",
       "type": "file",
       "mode": 420,
@@ -15016,6 +15051,13 @@
       "mode": 420,
       "size": 1478,
       "sha256": "53221c3d0982f7f0dad7fda0140a0d5e91723b47a5d4491827ca968197ae077c"
+    },
+    {
+      "path": "scripts/windows-test-job.ps1",
+      "type": "file",
+      "mode": 420,
+      "size": 9038,
+      "sha256": "acb2157bfda9ea4ced07419c85412fdee20ee948e004383d121af85f86e49342"
     },
     {
       "path": "security/.gitignore",
@@ -15204,7 +15246,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "b2a3cc24dc9767d41e169e200bad2e781a37e450f8b660ba8cd493415a39c693"
+      "sha256": "d83a62748569e8eaf790a877317f462d438438656c6ec3dece3cd72340e527ad"
     },
     {
       "path": "source_bundle.py",
@@ -20189,6 +20231,13 @@
       "mode": 420,
       "size": 1148,
       "sha256": "9fc7bdcbda13869c30bb697f26880e61899a6a5cec37aa6fbb1b55f0f3398c37"
+    },
+    {
+      "path": "src/lib/plugins/chartingPlugins.conformance.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5256,
+      "sha256": "02cfd14ace731eb8bc68593ffb023d1b8be50dc91edf8729e869060987e7149d"
     },
     {
       "path": "src/lib/plugins/commands.test.ts",
