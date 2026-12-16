@@ -793,11 +793,11 @@
 
 @media (pointer: coarse) {
   /* When the filled drawer uses horizontal tabs, reserve room for the tab row,
-     a member button, panel actions and the return-to-table strip. A wrapped
+     a member button, panel actions, borders and the return-to-table strip. A wrapped
      toolbar can still be scrolled to reach its last row. */
   .widget-card:has(.pivot-drawer[data-mode="fill"][data-orientation="horizontal"][data-short])
     > .card-header:not(:has(.card-controls-collapsed)) {
-    max-height: max(52px, calc(100% - 220px));
+    max-height: max(52px, calc(100% - 224px));
     overflow-y: auto;
   }
 }

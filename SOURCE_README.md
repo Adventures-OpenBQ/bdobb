@@ -1,10 +1,12 @@
 # Corresponding source for V10 combined table, SQL and presentation updates
 
 Repository: Adventures-OpenBQ/bdobb
-Runtime implementation snapshot: b09d28f88edfa0b95629290cec0fa56059e829c0
+Table implementation baseline: b09d28f88edfa0b95629290cec0fa56059e829c0
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
 This complete edition carries the V4/V5 table footer, linked SQL, sector heatmap and Statement/Pivot presentation updates. It preserves V10 Live Grid, Day/Live chart guests, quotes, News batching, Rita/MCP, fiscal provenance and native exports. It includes validated Workspace presentation sync, compact rows, fractional-percent menus and GET/POST request identity fencing. Historical source offers retain their original scope.
+
+The current edition also reserves the full 44-point member controls in short touch cards, including their borders. The sector example test covers delayed real matrix-row delivery. These maintenance changes are included in this source archive.
 
 ## Verify the source
 

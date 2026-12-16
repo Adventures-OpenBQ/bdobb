@@ -3,12 +3,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { dashboardSeed, memfs, openRail, seedApp } from './fixtures';
-import { card, openParameters, origin } from './fixtures/linked-sql';
+import { card, openParameters, origin, runtimePath } from './fixtures/linked-sql';
 
 const sql = readFileSync('examples/sector-heatmap.sql', 'utf8');
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
 test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacent month ends', async ({ page }, info) => {
+  test.setTimeout(60000);
   const apps = JSON.parse(readFileSync('docs/examples/v5.0.0-yfinance-sector-returns.apps.json','utf8'));
   const widget = 'openbq_sector_prices';
   const chart = card(page, 'Monthly sector returns');
@@ -48,12 +49,55 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   const table = card(page, 'Sector returns SQL');
   const matrix = card(page, 'Monthly matrix (%)');
   await expect(table).toContainText('review required');
+  // Delay the real matrix's first row delivery beyond Playwright's default
+  // expectation window; retain the executor object and all actual row values.
+  const matrixId = await matrix.getAttribute('data-card-id');
+  expect(matrixId).toBeTruthy();
+  await page.evaluate(async ({path, matrixId}) => {
+    const {tableExecutionStore: store} = await import(path) as typeof import('../src/stores/tableExecutionStore');
+    const read = store.readExecutor.bind(store);
+    const wrapped = new WeakSet<object>();
+    let delayed = false;
+    store.readExecutor = (dashboardId, widgetId) => {
+      const executor = read(dashboardId, widgetId);
+      if (executor && widgetId === matrixId && !wrapped.has(executor)) {
+        wrapped.add(executor);
+        const rows = executor.rows.bind(executor);
+        executor.rows = async (...args) => {
+          if (!delayed) {
+            delayed = true;
+            document.documentElement.dataset.qaMatrixRows = 'held';
+            await new Promise<void>((resolve, reject) => {
+              let timer: ReturnType<typeof setTimeout> | undefined;
+              const signal = args[2];
+              const close = () => {
+                if (timer) clearTimeout(timer);
+                document.removeEventListener('qa-deliver-matrix-rows', release);
+                signal?.removeEventListener('abort', abort);
+              };
+              const release = () => { timer = setTimeout(() => { close(); resolve(); }, 6000); };
+              const abort = () => { close(); reject(new DOMException('Aborted', 'AbortError')); };
+              document.addEventListener('qa-deliver-matrix-rows', release, {once:true});
+              signal?.addEventListener('abort', abort, {once:true});
+              if (signal?.aborted) abort();
+            });
+          }
+          return rows(...args);
+        };
+      }
+      return executor;
+    };
+  }, {path:await runtimePath(page), matrixId});
   const parameters = await openParameters(table);
   await expect(parameters.getByLabel('SQL', {exact:true})).toHaveValue(sql);
   await parameters.getByText('Enable locally').click();
   await table.getByRole('button', { name: 'Hide parameters' }).click();
   await expect(table).toContainText('Technology');
-  await expect(matrix).toContainText('Communication services');
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.qaMatrixRows), {timeout:15000}).toBe('held');
+  await page.evaluate(() => document.dispatchEvent(new Event('qa-deliver-matrix-rows')));
+  // Rows can still be queued after the source card has completed. Keep the
+  // real delivered-value assertion bounded beyond the controlled six-second read.
+  await expect(matrix).toContainText('Communication services', {timeout:15000});
   const initialRequests = requests;
   const year = chart.getByLabel('Page member', { exact: true });
   await expect(year).toBeVisible({timeout: 3000});
