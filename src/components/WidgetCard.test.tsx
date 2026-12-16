@@ -1,6 +1,9 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import * as statementView from "./renderers/StatementWorkerView";
+import * as dashboardFiles from "../lib/dashboardsFile";
+import { TableFooterActions } from "./renderers/pivot-drawer/TableFooterActions";
 import { useState } from "react";
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -211,7 +214,10 @@ vi.mock("../lib/tableExecution/eligibility", async (importOriginal) => ({
 vi.mock("./renderers/LocalTableRenderer", async (importOriginal) => ({
   schemaColumns: (await importOriginal<typeof import("./renderers/LocalTableRenderer")>()).schemaColumns,
   LocalTableRenderer: (props: { file: string; label: string; refreshKey: number; executionIdentity?: { widgetId: string }; spec?: unknown }) => (
+    <>
     <span data-testid="local-table" data-runtime={props.executionIdentity?.widgetId} data-spec={props.spec ? "yes" : "no"}>{`${props.file}|${props.label}|${props.refreshKey}`}</span>
+    {props.executionIdentity && <TableFooterActions.Consumer>{({filter, pivot}) => <>{filter}{pivot}</>}</TableFooterActions.Consumer>}
+    </>
   ),
 }));
 
@@ -1445,6 +1451,15 @@ describe("WidgetCard renderer dispatch", () => {
     render(<WidgetCard card={card} onRemove={vi.fn()} />);
     expect(screen.queryByTitle("Embedded page")).toBeNull();
     expect(screen.getByText("This address is not a valid http or https URL.")).toBeInTheDocument();
+  });
+
+  it("keeps filters available for a complete backend snapshot and preserves its raw receipt", () => {
+    const snapshot = { rows: [{ symbol: "A" }], completeness: "complete", receipt: { as_of: "2026-12-15" } };
+    setUp({ type: "table" }, snapshot);
+    const rendered = render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Filter rows" })).toBeInTheDocument();
+    rendered.rerender(<WidgetCard card={{ ...card, view: "raw" }} onRemove={vi.fn()} />);
+    expect(JSON.parse(screen.getByTestId("raw-json").textContent!)).toEqual(snapshot);
   });
 
   it("keeps singleton table controls and preserves the actual object in Raw view", () => {
@@ -5622,9 +5637,31 @@ describe('managed SSRM consumer controls',()=>{
   render(<WidgetCard card={setupManaged()} onRemove={vi.fn()}/>);
   expect(screen.getByRole('option',{name:'Statement'})).toBeInTheDocument();
  });
+  it("keeps both section toggles when the first save is delayed", async () => {
+    const managed = setupManaged("statement");
+    const view = vi.spyOn(statementView, "StatementWorkerView").mockImplementation(({ onToggle }) =>
+      <>{["A", "B"].map(key => <button key={key} onClick={() => onToggle(key)}>Fold {key}</button>)}</>);
+    let release: (() => void) | undefined;
+    const save = vi.spyOn(dashboardFiles, "saveDashboard")
+      .mockImplementationOnce(() => new Promise<void>(resolve => { release = resolve; }));
+    try {
+      render(<WidgetCard card={managed} onRemove={vi.fn()} />);
+      fireEvent.click(screen.getByText("Fold A"));
+      await waitFor(() => expect(release).toBeDefined());
+      fireEvent.click(screen.getByText("Fold B"));
+      release?.();
+      await waitFor(() => expect(useDashboardStore.getState().activeDashboard()?.tabs[0].cards[0].statement?.collapsed)
+        .toEqual(["A", "B"]));
+    } finally {
+      release?.();
+      save.mockRestore();
+      view.mockRestore();
+    }
+  });
  it('routes managed Statement view through the owned result stream',()=>{
   const {container}=render(<WidgetCard card={setupManaged('statement')} onRemove={vi.fn()}/>);
   expect(container.querySelector('.statement-view')).not.toBeNull();
+  expect(screen.queryByRole('button',{name:/^(Filter rows|Pivot)$/})).toBeNull();
  });
 });
 

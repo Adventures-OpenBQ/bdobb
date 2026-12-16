@@ -18,7 +18,7 @@ export function LinkedWidgetDialog({ dashboardId, tabId, cardId, presentation = 
   const target = useId();
   const selectId = useId();
   const dialogRef = useModalDialog(onClose);
-  const choices = dashboard?.tabs.flatMap(tab => tab.cards.filter(card => canUseLinkedSource(dashboard, cardId ?? target, card.id)).map(card => ({ id: card.id, label: `${card.title ?? card.widgetId} — ${tab.name}` }))) ?? [];
+  const choices = dashboard?.tabs.flatMap(tab => tab.cards.filter(card => canUseLinkedSource(dashboard, cardId ?? target, card.id)).map(card => ({ id: card.id, label: `${card.title ?? card.widgetId} — ${tab.name}${card.linkedSql ? " · "+card.id : ""}` }))) ?? [];
   const valid = choices.some(c => c.id === source);
   const label = cardId ? 'Choose source' : `Create linked ${presentation}`;
   async function save() {

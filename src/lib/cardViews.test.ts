@@ -30,3 +30,10 @@ it.each(["aggrid-table", "bq-ag-grid"])("offers translated %s rows the native ta
 it.each(["aggrid-table", "bq-ag-grid"])("lets Rita select table views for %s before its rows arrive", (type) => {
   expect(possibleViews(def(type), {})).toEqual(expect.arrayContaining(["statement", "transposed"]));
 });
+
+it('keeps linked SQL Statement available without offering it on a linked metric', () => {
+  const metric = { backendId: 'builtin', widgetId: 'linked_metric', linkedSource: {kind: 'widget' as const, sourceWidgetId: 'source'} };
+  expect(availableViews(def('metric'), null, metric).map(v => v.value)).not.toContain('statement');
+  expect(possibleViews(def('metric'), metric)).not.toContain('statement');
+  expect(availableViews(def('table'), null, {linkedSql: {version: 1, query: 'SELECT 1', inputs: []} as never}).map(v => v.value)).toContain('statement');
+});

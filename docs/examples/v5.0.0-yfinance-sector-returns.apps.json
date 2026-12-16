@@ -1,0 +1,352 @@
+[
+  {
+    "name": "yfinance sector returns",
+    "description": "Monthly sector ETF returns from Yahoo Finance. Review the query on Sector returns SQL and choose Enable locally. Scroll over the focused heatmap to change the year in both the chart and the Monthly matrix pivot. Opens in BDOBB 5.0.0 or later with local linked SQL support.",
+    "img": "",
+    "img_dark": "",
+    "img_light": "",
+    "allowCustomization": true,
+    "tabs": {
+      "t1": {
+        "id": "t1",
+        "name": "2016\u20132025",
+        "layout": [
+          {
+            "i": "openbq_sector_prices",
+            "x": 0,
+            "y": 22,
+            "w": 12,
+            "h": 14,
+            "state": {
+              "params": {},
+              "chartView": {
+                "enabled": false,
+                "chartType": "line"
+              },
+              "extensions": {
+                "bdobb": {
+                  "schemaVersion": 1,
+                  "profile": "v3",
+                  "title": "Daily prices"
+                }
+              }
+            }
+          },
+          {
+            "i": "linked_table",
+            "x": 12,
+            "y": 22,
+            "w": 28,
+            "h": 14,
+            "state": {
+              "params": {},
+              "chartView": {
+                "enabled": false,
+                "chartType": "line"
+              },
+              "extensions": {
+                "bdobb": {
+                  "schemaVersion": 1,
+                  "profile": "v3",
+                  "title": "Sector returns SQL"
+                }
+              }
+            }
+          },
+          {
+            "i": "linked_chart",
+            "x": 0,
+            "y": 0,
+            "w": 40,
+            "h": 11,
+            "groups": [
+              "Report year"
+            ],
+            "groupBindings": [
+              {
+                "group": "Report year",
+                "paramName": "chart:page:Year"
+              }
+            ],
+            "state": {
+              "params": {},
+              "chartView": {
+                "enabled": false,
+                "chartType": "line"
+              },
+              "extensions": {
+                "bdobb": {
+                  "schemaVersion": 1,
+                  "profile": "v3",
+                  "title": "Monthly sector returns (%) \u00b7 2016\u20132025 \u00b7 Yahoo Finance"
+                }
+              }
+            }
+          },
+          {
+            "i": "linked_table",
+            "x": 0,
+            "y": 11,
+            "w": 40,
+            "h": 11,
+            "state": {
+              "params": {},
+              "chartView": {
+                "enabled": false,
+                "chartType": "line"
+              },
+              "extensions": {
+                "bdobb": {
+                  "schemaVersion": 1,
+                  "profile": "v3",
+                  "title": "Monthly matrix (%)"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "groups": [
+      {
+        "name": "Report year",
+        "type": "param",
+        "paramName": "Year",
+        "defaultValue": "2025",
+        "groupType": "Year"
+      }
+    ],
+    "prompts": [],
+    "extensions": {
+      "bdobb": {
+        "schemaVersion": 1,
+        "profile": "v4",
+        "base": {
+          "schemaVersion": 1,
+          "profile": "v3",
+          "tabOrder": [
+            "t1"
+          ]
+        },
+        "cards": [
+          {
+            "ref": "c0",
+            "tab": "t1",
+            "index": 0,
+            "extras": {}
+          },
+          {
+            "ref": "c1",
+            "tab": "t1",
+            "index": 1,
+            "extras": {
+              "linkedSql": {
+                "version": 1,
+                "sql": "-- Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only\n-- Each January return needs the preceding December close.\nWITH daily AS (\n  SELECT symbol, CAST(\"date\" AS DATE) AS day_key,\n         CAST(adjusted_close AS DOUBLE) AS px\n  FROM prices\n), month_ends AS (\n  SELECT symbol, year(day_key) AS yr, month(day_key) AS mo, px\n  FROM daily\n  WHERE day_key IS NOT NULL\n  QUALIFY row_number() OVER (\n    PARTITION BY symbol, year(day_key), month(day_key) ORDER BY day_key DESC\n  ) = 1\n), returns AS (\n  SELECT a.symbol, a.yr, a.mo,\n         round(100 * (a.px / nullif(b.px, 0) - 1), 2) AS pct\n  FROM month_ends a\n  LEFT JOIN month_ends b ON a.symbol = b.symbol\n    AND a.yr * 12 + a.mo = b.yr * 12 + b.mo + 1\n)\nSELECT yr AS \"Year\", CASE\n         WHEN symbol = 'XLB' THEN 'Materials'\n         WHEN symbol = 'XLC' THEN 'Communication services'\n         WHEN symbol = 'XLE' THEN 'Energy'\n         WHEN symbol = 'XLF' THEN 'Financials'\n         WHEN symbol = 'XLI' THEN 'Industrials'\n         WHEN symbol = 'XLK' THEN 'Technology'\n         WHEN symbol = 'XLP' THEN 'Consumer staples'\n         WHEN symbol = 'XLRE' THEN 'Real estate'\n         WHEN symbol = 'XLU' THEN 'Utilities'\n         WHEN symbol = 'XLV' THEN 'Health care'\n         WHEN symbol = 'XLY' THEN 'Consumer discretionary'\n         ELSE symbol END AS \"Sector\",\n       max(pct) FILTER (WHERE mo = 1) AS \"Jan\",\n       max(pct) FILTER (WHERE mo = 2) AS \"Feb\",\n       max(pct) FILTER (WHERE mo = 3) AS \"Mar\",\n       max(pct) FILTER (WHERE mo = 4) AS \"Apr\",\n       max(pct) FILTER (WHERE mo = 5) AS \"May\",\n       max(pct) FILTER (WHERE mo = 6) AS \"Jun\",\n       max(pct) FILTER (WHERE mo = 7) AS \"Jul\",\n       max(pct) FILTER (WHERE mo = 8) AS \"Aug\",\n       max(pct) FILTER (WHERE mo = 9) AS \"Sep\",\n       max(pct) FILTER (WHERE mo = 10) AS \"Oct\",\n       max(pct) FILTER (WHERE mo = 11) AS \"Nov\",\n       max(pct) FILTER (WHERE mo = 12) AS \"Dec\"\nFROM returns\nGROUP BY yr, symbol\nORDER BY \"Year\", \"Sector\"\n",
+                "sources": [
+                  {
+                    "alias": "prices",
+                    "sourceRef": "c0"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "c2",
+            "tab": "t1",
+            "index": 2,
+            "extras": {
+              "linkedChart": {
+                "type": "heatmap",
+                "display": "grouped",
+                "category": "Sector",
+                "pageField": "Year",
+                "measures": [
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov",
+                  "Dec"
+                ],
+                "heatmapPercent": true
+              },
+              "sourceRef": "c1"
+            }
+          },
+          {
+            "ref": "c3",
+            "tab": "t1",
+            "index": 3,
+            "extras": {
+              "compactRows": true,
+              "tableDefinition": {
+                "table": {
+                  "widths": {
+                    "\u001egroup": 196,
+                    "rJan": 73,
+                    "rFeb": 73,
+                    "rMar": 73,
+                    "rApr": 73,
+                    "rMay": 73,
+                    "rJun": 73,
+                    "rJul": 73,
+                    "rAug": 73,
+                    "rSep": 73,
+                    "rOct": 73,
+                    "rNov": 73,
+                    "rDec": 73
+                  }
+                },
+                "search": "",
+                "analytical": {
+                  "schemaVersion": 1,
+                  "enabled": true,
+                  "params": {
+                    "promotePage": true,
+                    "filters": []
+                  },
+                  "categories": [
+                    {
+                      "id": "catSector",
+                      "name": "Sector",
+                      "sourceFieldId": "Sector",
+                      "transform": "native"
+                    },
+                    {
+                      "id": "catYear",
+                      "name": "Year",
+                      "sourceFieldId": "Year",
+                      "transform": "native"
+                    }
+                  ],
+                  "measures": [
+                    {
+                      "id": "rJan",
+                      "sourceFieldId": "Jan",
+                      "customLabel": "Jan",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rFeb",
+                      "sourceFieldId": "Feb",
+                      "customLabel": "Feb",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rMar",
+                      "sourceFieldId": "Mar",
+                      "customLabel": "Mar",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rApr",
+                      "sourceFieldId": "Apr",
+                      "customLabel": "Apr",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rMay",
+                      "sourceFieldId": "May",
+                      "customLabel": "May",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rJun",
+                      "sourceFieldId": "Jun",
+                      "customLabel": "Jun",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rJul",
+                      "sourceFieldId": "Jul",
+                      "customLabel": "Jul",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rAug",
+                      "sourceFieldId": "Aug",
+                      "customLabel": "Aug",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rSep",
+                      "sourceFieldId": "Sep",
+                      "customLabel": "Sep",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rOct",
+                      "sourceFieldId": "Oct",
+                      "customLabel": "Oct",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rNov",
+                      "sourceFieldId": "Nov",
+                      "customLabel": "Nov",
+                      "aggregation": "max"
+                    },
+                    {
+                      "id": "rDec",
+                      "sourceFieldId": "Dec",
+                      "customLabel": "Dec",
+                      "aggregation": "max"
+                    }
+                  ],
+                  "formulas": [],
+                  "layout": {
+                    "rows": [
+                      "catSector"
+                    ],
+                    "columns": [],
+                    "values": [
+                      "rJan",
+                      "rFeb",
+                      "rMar",
+                      "rApr",
+                      "rMay",
+                      "rJun",
+                      "rJul",
+                      "rAug",
+                      "rSep",
+                      "rOct",
+                      "rNov",
+                      "rDec"
+                    ],
+                    "page": {
+                      "categoryId": "catYear",
+                      "memberKeys": [
+                        "[\"bigint\",\"2025\"]"
+                      ]
+                    }
+                  },
+                  "checklists": [],
+                  "resultFilters": [],
+                  "subtotals": {
+                    "grandTotal": false,
+                    "groups": false
+                  }
+                }
+              },
+              "sourceRef": "c1",
+              "pivotBindings": [
+                {
+                  "group": "Report year",
+                  "paramName": "pivot:page"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

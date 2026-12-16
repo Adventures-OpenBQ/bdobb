@@ -345,3 +345,53 @@ describe("opaque server tab keys survive the complete persisted Workspace round 
     expect(normalize(uploaded)).toEqual(normalize(received));
   });
 });
+
+
+describe("presentation state through the Workspace server", () => {
+  const style = { collapsible: true, indent: false, bold: true, keepTotals: true, lines: "sections" as const };
+  for (const store of ["dashboard", "app"] as const) {
+    it(`round-trips a styled ordinary Pivot in ${store} without changing the strict v3 record`, () => {
+      const d = fromWorkspace(store === "dashboard" ? famaFrench() : app(), store, []);
+      const card = d.tabs[0].cards[0];
+      card.view = "table";
+      card.pivotPresentation = { pivot: style };
+      const wire = toWorkspace(d, store);
+      const record = widgetsOf(wire, store).find(w => w.id === card.extensions?.workspace?.widget.id)!;
+      expect(record.extensions).toMatchObject({ bdobbPresentation: { schemaVersion: 1, settings: { pivot: style } } });
+      expect((record.extensions as Rec).bdobb).not.toHaveProperty("pivotPresentation");
+      const reopened = fromWorkspace(wire, store, []);
+      expect(reopened.tabs[0].cards[0].pivotPresentation).toEqual({ pivot: style });
+      expect(normalize(toWorkspace(reopened, store), store)).toEqual(normalize(wire, store));
+      delete reopened.tabs[0].cards[0].pivotPresentation;
+      expect(widgetsOf(toWorkspace(reopened, store), store).find(w => w.id === record.id)?.extensions).not.toHaveProperty("bdobbPresentation");
+    });
+  }
+  it("preserves sibling News/pinning state and unrelated server extensions", () => {
+    const wire = famaFrench();
+    const original = widgetsOf(wire).find(w => w.widgetId !== "navigation_bar")!;
+    original.extensions = { vendor: { untouched: [1, 2] } };
+    const d = fromWorkspace(wire, "dashboard", []);
+    const card = d.tabs[0].cards[0];
+    card.pinned = "bottom";
+    card.news = { feeds: [{ url: "https://example.org/feed", name: "Wire", tab: "News" }], highlights: [], tabOrder: ["News"] };
+    card.pivotPresentation = { pivot: style, statement: { ...style, bold: false } };
+    const uploaded = toWorkspace(d, "dashboard");
+    const reopened = fromWorkspace(uploaded, "dashboard", []);
+    expect(reopened.tabs[0].cards[0]).toMatchObject({ pinned: "bottom", news: card.news, pivotPresentation: card.pivotPresentation });
+    expect(widgetsOf(toWorkspace(reopened, "dashboard")).find(w => w.id === original.id)?.extensions).toMatchObject({ vendor: { untouched: [1, 2] } });
+  });
+  it("continues to refuse the pre-existing unsupported Statement Workspace view", () => {
+    const d = fromWorkspace(famaFrench(), "dashboard", []);
+    d.tabs[0].cards[0].view = "statement";
+    expect(() => toWorkspace(d, "dashboard")).toThrow("Unsupported v3 view.");
+  });
+  it("rejects malformed presentation on upload and download", () => {
+    const d = fromWorkspace(famaFrench(), "dashboard", []);
+    d.tabs[0].cards[0].pivotPresentation = { pivot: { ...style, lines: "unknown" } } as never;
+    expect(() => toWorkspace(d, "dashboard")).toThrow();
+    const wire = famaFrench();
+    const card = widgetsOf(wire).find(w => w.widgetId !== "navigation_bar")!;
+    card.extensions = { bdobbPresentation: { schemaVersion: 2, settings: { pivot: style } } };
+    expect(() => fromWorkspace(wire, "dashboard", [])).toThrow();
+  });
+});

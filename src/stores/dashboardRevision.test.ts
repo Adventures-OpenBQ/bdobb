@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { statementStyle } from "../lib/pivotPresentation/policy";
 import type { Dashboard } from "../lib/types";
 import type { LinkedPresentation } from "../lib/widgetData/types";
 import type { TableModelV1 } from "../lib/tableModel/types";
@@ -54,12 +55,14 @@ const MUTATING = [
   "setCardMinimized",
   "pinCard",
   "patchCardField",
+  "patchPresentation",
   "clearManagedSource",
   "setDashboardExchange",
   "dropUngroupable",
   "savePreset",
   "deletePreset",
   "addLinkedCard",
+  "addSqlCard",
   "commitLinkedChartSettings",
   "commitLinkedMetricSettings",
   "replaceLinkedSource",
@@ -164,11 +167,13 @@ const STEPS: Record<(typeof MUTATING)[number], Step> = {
   setCardMinimized: { run: () => store().setCardMinimized("c1", true) },
   pinCard: { run: () => store().pinCard("c1", "bottom") },
   clearManagedSource: { setup: () => store().patchCardField('c1', 'managedSource', {sourceId:'source',kind:'upload',version:1}), run: () => store().clearManagedSource('c1',store().dashboards.find(d=>d.id==='d1')!.tabs[0].cards[0].backendId,'source') },
+  patchPresentation: { run: () => store().patchPresentation("c1", { pivotPresentation: { pivot: statementStyle } }) },
   patchCardField: { run: () => store().patchCardField("c1", "title", "Prices") },
   setDashboardExchange: { run: () => store().setDashboardExchange("d1", "XLON") },
   dropUngroupable: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: () => store().dropUngroupable("c1", ["symbol"]) },
   savePreset: { run: () => store().savePreset(store().activeId!, "Two weeks", "T-2w") },
   deletePreset: { setup: () => store().savePreset(store().activeId!, "Two weeks", "T-2w"), run: () => store().deletePreset(store().activeId!, "Two weeks") },
+  addSqlCard: { setup: () => addLocalTable(), run: (source) => store().addSqlCard("d1", "t1", source as string) },
   addLinkedCard: { setup: () => addLocalTable(), run: (source) => store().addLinkedCard({ dashboardId: "d1", tabId: "t1", sourceWidgetId: source as string, presentation: "table" }) },
   commitLinkedChartSettings: {
     setup: () => addLinked("chart"),
@@ -215,6 +220,7 @@ const STEPS: Record<(typeof MUTATING)[number], Step> = {
  * group, not only the active one. Driven with another dashboard active.
  */
 const SCOPED: Record<string, Step> = {
+  addSqlCard: { run: () => store().addSqlCard("d1", "t1") },
   addTab: { run: () => store().addTab("d1", "Three") },
   renameGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: (id) => store().renameGroup("d1", id as string, "Tickers") },
   deleteGroup: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: (id) => store().deleteGroup("d1", id as string) },
@@ -233,6 +239,7 @@ const SCOPED: Record<string, Step> = {
   setCardMinimized: { run: () => store().setCardMinimized("c1", true) },
   pinCard: { run: () => store().pinCard("c1", "top") },
   clearManagedSource: { setup: () => store().patchCardField('c1', 'managedSource', {sourceId:'source',kind:'upload',version:1}), run: () => store().clearManagedSource('c1',store().dashboards.find(d=>d.id==='d1')!.tabs[0].cards[0].backendId,'source') },
+  patchPresentation: { run: () => store().patchPresentation("c1", { pivotPresentation: { pivot: statementStyle } }) },
   patchCardField: { run: () => store().patchCardField("c1", "title", "Prices") },
 };
 

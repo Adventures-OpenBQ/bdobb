@@ -86,7 +86,9 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz#sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==",
     "zustand": "^5.0.2",
     "@internationalized/date": "^3.12.4",
-    "react-aria-components": "^1.21.1"
+    "react-aria-components": "^1.21.1",
+    "apache-arrow": "17.0.0",
+    "@duckdb/duckdb-wasm": "1.32.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

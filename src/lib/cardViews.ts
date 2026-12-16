@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ViewMode } from "../components/ViewToggle";
-import { fetchesData, isTableType, SSRM_TYPES } from "./builtins";
+import { BUILTIN_BACKEND_ID, LINKED_METRIC_ID, fetchesData, isTableType, SSRM_TYPES } from "./builtins";
 import { detectDateColumn } from "./calendarView";
 import { rowChartAxes, rowsOf } from "./chartShapes";
 import { widenLongRows } from "./statementRows";
@@ -26,13 +26,16 @@ export const TYPE_LABELS: Record<string, string> = {
   local_table: "Table",
 };
 
+type ViewCard = Pick<DashboardCard, "linkedSource" | "linkedSql"> & Partial<Pick<DashboardCard, "backendId" | "widgetId">>;
+const linkedMetric = (card: ViewCard) => card.backendId === BUILTIN_BACKEND_ID && card.widgetId === LINKED_METRIC_ID;
+
 /** A managed-native SSRM widget: its statement view needs no rows from `data`. */
 function isManaged(widget: WidgetDef | undefined): boolean {
   return widget !== undefined && SSRM_TYPES.has(widget.type) && widget.provider === "managed-native" && widget.protocolVersion === 1;
 }
 
 /** The views a card can offer for its widget and the data that arrived (moved verbatim from WidgetCard's `modes` memo). */
-export function availableViews(widget: WidgetDef | undefined, data: unknown, card: Pick<DashboardCard, "linkedSource">): ViewMode[] {
+export function availableViews(widget: WidgetDef | undefined, data: unknown, card: ViewCard): ViewMode[] {
   const type = widget?.type ?? "table";
   const rows = rowsOf(tableRows(data, widget?.table) ?? data);
   const tableData = tableRows(data, widget?.table);
@@ -41,7 +44,7 @@ export function availableViews(widget: WidgetDef | undefined, data: unknown, car
   // actually arrived carry a time column — a property of the DATA, per the
   // spec, not of the widget's self-description.
   if (type !== "chart" && rows && rowChartAxes(rows, widget?.table?.columns) !== null) list.push({ value: "chart", label: "Chart" });
-  if (isManaged(widget) || type === "local_table" || card.linkedSource || (isTableType(type) && tableData && detectStatement([...new Set((widenLongRows(tableData) ?? tableData).flatMap(row => Object.keys(row)))]) !== null)) list.push({ value: "statement", label: "Statement" });
+  if (!linkedMetric(card) && (isManaged(widget) || type === "local_table" || card.linkedSql || card.linkedSource || (isTableType(type) && tableData && detectStatement([...new Set((widenLongRows(tableData) ?? tableData).flatMap(row => Object.keys(row)))]) !== null))) list.push({ value: "statement", label: "Statement" });
   if (rows?.length && detectDateColumn(rows) !== null) list.push({ value: "calendar", label: "Calendar" });
   // Raw shows the payload useWidgetData fetched. iframe/note/clock/keys
   // never fetch — they report data: null unconditionally and WidgetCard's
@@ -75,13 +78,13 @@ export function availableViews(widget: WidgetDef | undefined, data: unknown, car
  * the rows: without a date/time column the card says so instead of drawing.
  * pdf and multi_file_viewer cards show no view toggle, so only their default.
  */
-export function possibleViews(widget: WidgetDef, card: Pick<DashboardCard, "linkedSource">): CardView[] {
+export function possibleViews(widget: WidgetDef, card: ViewCard): CardView[] {
   if (widget.type === "pdf" || widget.type === "multi_file_viewer") return [];
   const fetches = fetchesData(widget);
   const table = isTableType(widget.type) || widget.type === "local_table";
   const views: CardView[] = [];
   if (fetches && widget.type !== "chart") views.push("chart");
-  if (table || card.linkedSource || isManaged(widget)) views.push("statement");
+  if (!linkedMetric(card) && (table || card.linkedSql || card.linkedSource || isManaged(widget))) views.push("statement");
   if (fetches) views.push("calendar", "raw");
   if (table) views.push("transposed");
   return views;

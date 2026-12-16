@@ -32,6 +32,8 @@ export type DatasetModelWarning = {
   origin: { widgetId: string; input: number; model: number; output: number };
 };
 export type DatasetColumn = {
+  /** Preserve exact integer width across SQL results, even for empty or all-null columns. */
+  sqlInteger?: "int64" | "uint64";
   /** Description of this presented value, never an executable upstream definition. */
   analytical?: { kind: 'formula' | 'category'; definitionId: string; name: string;
     scope?: 'source' | 'aggregate'; transform?: 'native' | 'Y' | 'Q' | 'M' | 'FY' | 'FQ'; valueKind?: 'number' };
@@ -89,10 +91,14 @@ export type WidgetDataset = {
   completeness: DatasetCompleteness;
   freshness: DatasetFreshness;
 };
-export type LinkedSource = { kind: "widget"; sourceWidgetId: string };
-export const LEGACY_LINKED_CHART_TYPES = ["bar", "column", "line", "pie", "bullet", "waterfall", "surface"] as const;
+export type LinkedSource = { kind: "widget"; sourceWidgetId: string; localMissingId?: string };
+export const LEGACY_LINKED_CHART_TYPES = ["bar", "column", "line", "pie", "bullet", "waterfall", "surface", "heatmap"] as const;
 export type LinkedChartSettings = {
-  type: (typeof LEGACY_LINKED_CHART_TYPES)[number] | RecipeOptions["kind"];
+  type: (typeof LEGACY_LINKED_CHART_TYPES)[number] | RecipeOptions["kind"] | "heatmap";
+  /** Already expressed in percentage points, never rescaled. */
+  heatmapPercent?: boolean;
+  /** Dimension to page locally on a single delivered source revision. */
+  pageField?: string;
   category?: string;
   measures: string[];
   display: "grouped" | "stacked" | "percent";
