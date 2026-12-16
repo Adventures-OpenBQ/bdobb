@@ -295,6 +295,15 @@ def data_widgets(widgets, manual_widgets):
             if column.get("field") == "amount" and column.get("cellDataType") == "number":
                 # Match the Libre card's four-place per-share amounts after stock splits.
                 column.setdefault("decimalPlaces", 4)
+    book = widgets.get("deribit_market_book_summary_deribit_obb", {})
+    if book.get("endpoint") == "/api/v1/deribit/market/book_summary":
+        # Option premiums can be much smaller than a hundredth of a coin.
+        prices = ("last_price", "bid", "ask", "mid", "mark_price", "high", "low",
+                  "estimated_delivery_price", "underlying_price")
+        for column in book.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if (column.get("field") in prices and column.get("cellDataType") == "number"
+                    and column.get("formatterFn") is None):
+                column["formatterFn"] = "none"
     treasury = widgets.get("fixedincome_government_treasury_prices_us_treasury_obb", {})
     if treasury.get("endpoint") == "/api/v1/fixedincome/government/treasury_prices":
         # The route returns a provider union, not one shared fixed column schema.

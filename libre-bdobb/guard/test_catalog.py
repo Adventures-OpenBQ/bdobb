@@ -373,6 +373,26 @@ class CatalogContractTest(unittest.TestCase):
         self.assertNotIn("transpose", state(dict(item, view="chart")))
         self.assertNotIn("transpose", state(dict(item, widgetId="other")))
 
+    def test_deribit_book_preserves_price_digits_only(self):
+        key = "deribit_market_book_summary_deribit_obb"
+        path = "/api/v1/deribit/market/book_summary"
+        fields = ("last_price", "bid", "ask", "mid", "mark_price", "high", "low",
+                  "estimated_delivery_price", "underlying_price")
+        prices = [dict(field=field, cellDataType="number", formatterFn=None) for field in fields]
+        other = [dict(field="volume", cellDataType="number"),
+                 dict(field="change_percent", cellDataType="number", formatterFn="percent"),
+                 dict(field="last_price", cellDataType="text"),
+                 dict(field="bid", cellDataType="number", formatterFn="currency")]
+
+        def columns(widget_id=key, endpoint=path):
+            cols = [c.copy() for c in prices + other]
+            widgets = {widget_id: dict(endpoint=endpoint, data=dict(table=dict(columnsDefs=cols)))}
+            return catalog.data_widgets(widgets, set())[widget_id]["data"]["table"]["columnsDefs"]
+
+        self.assertEqual(columns(), [dict(c, formatterFn="none") for c in prices] + other)
+        self.assertEqual(columns(endpoint="/other"), prices + other)
+        self.assertEqual(columns(widget_id="other"), prices + other)
+
     def test_corrected_mct_column_replaces_cached_outer_band(self):
         key = "ny_core_trend_inflation_federal_reserve_obb"
         manifest = {key: {"endpoint": "/api/v1/federal_reserve/ny/core_trend_inflation", "data": {"table": {"columnsDefs": [
