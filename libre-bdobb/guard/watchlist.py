@@ -25,6 +25,16 @@ def adapt_views_widgets(widgets):
             updated = [dict(c, hide=True) if isinstance(c, dict) and c.get("field") in internal else c for c in columns]
             updated.extend({"field": field, "hide": True} for field in internal if field not in defined)
             adapted[widget_id] = dict(widget, data=dict(data, table=dict(table, columnsDefs=updated)))
+    cds = widgets.get("x_cds_indices")
+    if isinstance(cds, dict) and cds.get("type") == "table" and cds.get("endpoint") == "/x/cds_indices":
+        data = cds.get("data")
+        table = data.get("table") if isinstance(data, dict) else None
+        columns = table.get("columnsDefs") if isinstance(table, dict) else None
+        if isinstance(columns, list):
+            # Notional is already expressed in millions. Keep every reported digit.
+            updated = [dict(c, abbreviate=False) if isinstance(c, dict) and c.get("field") == "notional_mn"
+                       else c for c in columns]
+            adapted["x_cds_indices"] = dict(cds, data=dict(data, table=dict(table, columnsDefs=updated)))
     fx = widgets.get("x_fx_matrix")
     if isinstance(fx, dict) and fx.get("type") == "table":
         data = fx.get("data")
