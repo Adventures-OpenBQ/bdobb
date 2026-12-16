@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v7.0.0",
-  "baseCommit": "c3b9c684c671e12a0a6f347972424162efca9567",
-  "sourceId": "c9162e7c46e18c616f2cdea2c5891e3583d483e710dad1d1a54f7b997596531c",
+  "baseCommit": "4abe86580972270aa23f7699265b7eff18f0e54d",
+  "sourceId": "c024c76cd44944131f33482b351482985c1b740b763175915f26e64e60407ff5",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -21546,7 +21546,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "9654aa3480cc92e91592bb82d714dc2ea06fe0914e6c6c99e73c4a3eeb039421"
+      "sha256": "5804e898c2bb186b71bcc8f5c693469be2d1af8fdd0e75c8e7e27d4f5e11a17f"
     },
     {
       "path": "source_bundle.py",
@@ -27446,8 +27446,8 @@
       "path": "src/lib/pivotPresentation/portable.ts",
       "type": "file",
       "mode": 420,
-      "size": 3954,
-      "sha256": "11b82690d01bc405c696685e9bf16dcec4b02fc6590addff5f63d4bdbc3b2a0f"
+      "size": 4004,
+      "sha256": "fad6f1c978b4e1180c9442a737304ed962e567abec35410e2d648c4b7f6f2d90"
     },
     {
       "path": "src/lib/pivotPresentation/window.test.ts",
@@ -29574,15 +29574,15 @@
       "path": "src/lib/workspaceDashboards.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 14719,
-      "sha256": "ed2b1be6905e6c653d5230c46a5096411dcf901b46d6759a10b95bb343fe4ddb"
+      "size": 16905,
+      "sha256": "91c5eb79c7b8fe265e5a35d4bf3554102f40f9935a4e88a8550e5a9fe4604c25"
     },
     {
       "path": "src/lib/workspaceDashboards.ts",
       "type": "file",
       "mode": 420,
-      "size": 16347,
-      "sha256": "d1bdb8b4e01e255432ba04d7fd03ec7f7fed4421ca11110e84a3a7923dc06363"
+      "size": 17128,
+      "sha256": "2953c124048cab7bc7f1bab7f2ba2be72d2f0dccf3f331e37e11d03aa3a51f78"
     },
     {
       "path": "src/lib/workspaceFocus.test.ts",
