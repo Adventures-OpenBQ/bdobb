@@ -96,3 +96,9 @@ counts partial and error tiles separately, and the standalone native build and
 release cleanup are supervised. Lockfiles and dependency records are
 unchanged; only this file, the source offer, the manifest and the coverage
 checkpoint are refreshed.
+
+## Combined weekly table and presentation integration
+
+Main carries the V4/V5 footer, compact presentation, packed pivot and linked SQL/sector updates plus Libre financial statements, FINRA and effective theme handling, while retaining main TemporalDB and Arts features. The exact current source identity and URL are recorded in source-offer.json.
+
+The prior shared dependency packs are retained historical inputs, without a complete current archive closure claim. LINKED-SQL-DEPENDENCIES.json lists nineteen additional official npm distributions bound to the current root lock; verify each SHA-512 integrity and SHA-256 before extraction. Existing package records are unchanged. Current application/build Cargo inventories remain separately disclosed.
