@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sqlAvailable } from '../lib/linkedSql/executor';
 import { holdings, sqlCard } from '../lib/linkedSql/fixtures';
@@ -11,6 +11,9 @@ import { useDashboardStore } from '../stores/dashboardStore';
 import { tableExecutionStore as runtime } from '../stores/tableExecutionStore';
 import { LinkedSqlParameters, assertCurrentExport } from './LinkedSqlParameters';
 
+// The SQL field is its textarea fallback here: the editor stand-in throws.
+vi.mock('./SqlCodeEditor', () => ({ default: () => { throw Error('no editor in this file'); } }));
+
 const applied = { version: 1 as const, sources: [{ alias: 'source', sourceWidgetId: 'lots' }], sql: 'SELECT * FROM source.presented' };
 const source = { ...sqlCard, id: 'lots', title: 'Lots', widgetId: LOCAL_TABLE_ID, linkedSql: undefined };
 const card = { ...sqlCard, linkedSql: applied };
@@ -19,6 +22,13 @@ const props = { dashboardId: 'qa', cardId: card.id, viewer: false };
 const current = () => useDashboardStore.getState().dashboards[0].tabs[0].cards[0].linkedSql;
 const editor = () => screen.getByRole('textbox',{name:'SQL'}) as HTMLTextAreaElement;
 const click = (name:string) => fireEvent.click(screen.getByRole('button',{name}));
+const dialog = () => screen.queryByRole('dialog',{name:'Linked SQL table'});
+async function openEditor() {
+  click('Edit SQL…');
+  const shell = await screen.findByRole('dialog',{name:'Linked SQL table'});
+  await waitFor(()=>expect(editor()).toBeEnabled());
+  return within(shell);
+}
 const result = () => ({
   isCurrent: () => true, dispose: vi.fn(), signal: new AbortController().signal,
   dataset: { ...holdings, rows: Array.from({length:101}, (_,i)=>({id:String(i),values:{lot_id:String(i)}})) },
@@ -42,6 +52,7 @@ it('draftIsolation',async()=>{
     .mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
   const apply = vi.spyOn(runtime,'applySql').mockRejectedValue(Error('SQL_QUERY'));
   render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
   const initialSql = editor().value;
   expect(initialSql).toBe('SELECT * FROM source.presented');
   click('Enable locally');
@@ -72,6 +83,7 @@ it('purges a private preview on draft-only revocation',async()=>{
   const candidate=result();
   vi.spyOn(runtime,'prepareSql').mockResolvedValue(candidate);
   render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
   fireEvent.change(editor(),{target:{value:'SELECT quantity FROM source'}});
   click('Enable locally');
   click('Preview');
@@ -82,8 +94,9 @@ it('purges a private preview on draft-only revocation',async()=>{
   expect(screen.getByRole('button',{name:'Preview'})).toBeDisabled();
 });
 
-it('keeps aliases through renames and flags unresolved SQL without rewriting it',()=>{
+it('keeps aliases through renames and flags unresolved SQL without rewriting it',async()=>{
   render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
   act(()=>useDashboardStore.setState({dashboards:[{...dashboard,tabs:[{id:'other',name:'Second',cards:[card,{...source,title:'Renamed'}]}]}]}));
   expect(screen.getByRole('option',{name:/Second.*Renamed/})).toHaveProperty('selected',true);
   const alias = screen.getByLabelText('Alias 1');
@@ -95,9 +108,10 @@ it('keeps aliases through renames and flags unresolved SQL without rewriting it'
   expect(screen.getByText(/sync.*literal/i)).toBeTruthy();
 });
 
-it('offers explicit repair only to editors',()=>{
+it('offers explicit repair only to editors',async()=>{
   useDashboardStore.setState({dashboards:[{...dashboard,tabs:[{id:'t',name:'T',cards:[card]}]}]});
   const ui=render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
   expect(screen.getByText(/source.*missing.*change/i)).toBeTruthy();
   expect(screen.getByRole('button',{name:'Enable locally'})).toBeDisabled();
   ui.rerender(<LinkedSqlParameters {...props} viewer/>);
@@ -135,6 +149,7 @@ it('creates separate private prebound and library drafts and inspects real table
   try {
     await runtime.settled('qa');
     const ui=render(<LinkedSqlParameters {...props} cardId={prebound!}/>);
+    await openEditor();
     expect(editor().value).toBe('SELECT * FROM source.presented');
     expect(screen.getByLabelText('Change source 1')).toHaveProperty('value','lots');
     click('Schema');
@@ -152,6 +167,7 @@ it('creates separate private prebound and library drafts and inspects real table
     expect(alert).toHaveTextContent(/source.*snapshot.*restore/i);
     expect(alert).not.toHaveTextContent('private-sentinel');
     ui.rerender(<LinkedSqlParameters {...props} cardId={unbound!}/>);
+    await waitFor(()=>expect(editor()).toBeEnabled());
     expect(screen.queryByLabelText('Change source 1')).toBeNull();
     click('+ Add card');
     fireEvent.change(screen.getByLabelText('Change source 1'),{target:{value:'lots'}});
@@ -190,6 +206,7 @@ it.each(['refresh','executor','revision'])('aborts in-flight preview on source %
   let resolve!: (value:ReturnType<typeof result>)=>void;
   const prepare=vi.spyOn(runtime,'prepareSql').mockImplementation(()=>new Promise(done=>{resolve=done;}));
   render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
   click('Enable locally');
   click('Preview');
   const signal=prepare.mock.calls[0][4];
@@ -211,6 +228,7 @@ it.each(['source','result'])('names the unsupported %s field without showing the
   const { SqlFieldError } = await import('../lib/linkedSql/fields');
   vi.spyOn(runtime,'prepareSql').mockRejectedValue(new SqlFieldError(alias,'quantity'));
   render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
   click('Enable locally');
   click('Preview');
   expect((await screen.findByRole('alert')).textContent).toContain(alias+'.quantity');
@@ -220,6 +238,7 @@ it('checks an approved draft without applying it and clears the verdict after an
   const prepare = vi.spyOn(runtime,'prepareSql').mockResolvedValue(result());
   const apply = vi.spyOn(runtime,'applySql');
   render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
   const check = screen.getByRole('button',{name:'Check SQL'});
   expect(check).toBeDisabled();
   fireEvent.change(editor(),{target:{value:'SELECT lot_id FROM source'}});
@@ -236,9 +255,88 @@ it('checks an approved draft without applying it and clears the verdict after an
   expect(check).toBeDisabled();
 });
 
-it('explains duplicate output names before the draft can be enabled',()=>{
+it('explains duplicate output names before the draft can be enabled',async()=>{
   render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
   fireEvent.change(editor(),{target:{value:'SELECT lot_id AS id, symbol AS id FROM source'}});
   expect(screen.getByRole('alert')).toHaveTextContent('Duplicate output names');
   expect(screen.getByRole('button',{name:'Enable locally'})).toBeDisabled();
+});
+
+const summary = () => screen.getByRole('region',{name:'Linked SQL'});
+
+it('summary statuses',()=>{
+  useDashboardStore.setState({dashboards:[{...dashboard,tabs:[{id:'t',name:'First',cards:[{...card,linkedSql:undefined},source]}]}]});
+  const ui=render(<LinkedSqlParameters {...props}/>);
+  expect(summary()).toHaveTextContent('No query yet');
+  // Unbound: no alias yet. The prebound case is in WidgetCard.linked.test.tsx.
+  expect(summary()).not.toHaveTextContent('source');
+  expect(summary().querySelector('pre')).toBeNull();
+  act(()=>useDashboardStore.setState({dashboards:[structuredClone(dashboard)]}));
+  expect(summary()).toHaveTextContent('Review required');
+  act(()=>grant(runtime.sqlAuthority('qa',card.id,applied)));
+  ui.rerender(<LinkedSqlParameters {...props}/>);
+  const before=summary();
+  expect(before).toHaveTextContent('Enabled locally');
+  act(()=>revokeAll());
+  expect(summary()).toBe(before);
+  expect(summary()).toHaveTextContent('Review required');
+});
+
+it('summary excerpt',()=>{
+  const five={...applied,sql:'SELECT *\nFROM source\nWHERE 1=1\nAND 2=2\nLIMIT 5'};
+  useDashboardStore.setState({dashboards:[{...dashboard,tabs:[{id:'t',name:'First',cards:[{...card,linkedSql:five},source]}]}]});
+  const ui=render(<LinkedSqlParameters {...props}/>);
+  expect(summary().querySelector('pre')!.textContent).toBe('SELECT *\nFROM source\nWHERE 1=1\n…');
+  const three={...applied,sql:'SELECT *\nFROM source\nLIMIT 5'};
+  act(()=>useDashboardStore.setState({dashboards:[{...dashboard,tabs:[{id:'t',name:'First',cards:[{...card,linkedSql:three},source]}]}]}));
+  ui.rerender(<LinkedSqlParameters {...props}/>);
+  expect(summary().querySelector('pre')!.textContent).toBe('SELECT *\nFROM source\nLIMIT 5');
+});
+
+it('Edit SQL opens the shell',async()=>{
+  render(<LinkedSqlParameters {...props}/>);
+  const shell=await openEditor();
+  expect(shell.getByText('Linked SQL table',{selector:'.bd-eyebrow'})).toBeTruthy();
+  expect(shell.getByRole('heading',{level:2})).toHaveTextContent('SQL table');
+  expect(shell.getByText('Join complete snapshots from cards on this dashboard with one read-only DuckDB query.')).toBeTruthy();
+  const footer=dialog()!.querySelector('.bd-footer')!;
+  expect(footer).toHaveTextContent('Workspace sync and exports include SQL literals. Keep secrets out of queries.');
+  expect(within(footer as HTMLElement).getAllByRole('button').map(b=>b.textContent)).toEqual(['Revert','Check SQL','Preview','Apply']);
+});
+
+it('Escape discards the draft',async()=>{
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  fireEvent.change(editor(),{target:{value:'SELECT lot_id FROM source'}});
+  fireEvent.keyDown(document,{key:'Escape'});
+  await waitFor(()=>expect(dialog()).toBeNull());
+  expect(current()).toEqual(applied);
+  await openEditor();
+  expect(editor().value).toBe(applied.sql);
+});
+
+it('Apply closes the dialog',async()=>{
+  const next={...applied,sql:'SELECT lot_id\nFROM source'};
+  vi.spyOn(runtime,'applySql').mockImplementation(async()=>{
+    useDashboardStore.setState(s=>({dashboards:s.dashboards.map(d=>({...d,tabs:d.tabs.map(t=>({...t,cards:t.cards.map(c=>c.id===card.id?{...c,linkedSql:next}:c)}))}))}));
+  });
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  fireEvent.change(editor(),{target:{value:next.sql}});
+  click('Enable locally');
+  click('Apply');
+  await waitFor(()=>expect(dialog()).toBeNull());
+  expect(summary().querySelector('pre')!.textContent).toBe(next.sql);
+});
+
+it('failed Apply stays open',async()=>{
+  vi.spyOn(runtime,'applySql').mockRejectedValue(Error('SQL_QUERY'));
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  click('Enable locally');
+  click('Apply');
+  await waitFor(()=>expect(dialog()!.querySelector('.bd-notice--error'))
+    .toHaveTextContent('Check field names, duplicate output names and types. Try an explicit cast.'));
+  expect(dialog()).not.toBeNull();
 });

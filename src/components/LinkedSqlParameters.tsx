@@ -1,8 +1,13 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useSyncExternalStore, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useMemo, useSyncExternalStore, useCallback, useEffect, useRef, useState,
+  type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useModalDialog } from '../hooks/useModalDialog';
+import { DialogShell } from './dialogs/DialogShell';
+import { SqlField, type SqlFieldHandle } from './SqlField';
+import { sqlNamespace } from '../lib/linkedSql/editorLanguage';
 import type { Dashboard, DashboardCard } from '../lib/types';
 import type { DatasetColumn, WidgetDataset } from '../lib/widgetData/types';
 import { canUseLinkedSource } from '../lib/widgetData/sources';
@@ -125,30 +130,76 @@ function Preview({data}:{data:WidgetDataset}) {
   </table></div>;
 }
 
-function Expanded({close,children}:{close:()=>void; children:React.ReactNode}) {
+// The Editor's footer actions render into the shell's footer through this slot.
+const FooterSlot = createContext<HTMLElement | null>(null);
+
+function SqlDialog({card,close,children}:{card:DashboardCard; close:()=>void; children:ReactNode}) {
   const ref = useModalDialog(close);
-  return <dialog ref={ref} aria-label="Linked SQL table" className="sql-dialog">{children}</dialog>;
+  const [footer,setFooter] = useState<HTMLElement | null>(null);
+  return <DialogShell dialogRef={ref} ariaLabel="Linked SQL table" plain modifier="bd-dialog--sql"
+    eyebrow="Linked SQL table" title={card.title ?? 'SQL table'}
+    subtitle="Join complete snapshots from cards on this dashboard with one read-only DuckDB query."
+    note={<p>Workspace sync and exports include SQL literals. Keep secrets out of queries.</p>}
+    footerActions={<span ref={setFooter} className="bd-sql-slot"/>} onClose={close}>
+    <FooterSlot.Provider value={footer}>{children}</FooterSlot.Provider>
+  </DialogShell>;
+}
+
+// Status comes from the saved definition, never the dialog's draft.
+function SqlSummary({dashboard,card,open}:{dashboard:Dashboard; card:DashboardCard; open():void}) {
+  const d=dashboard.id, id=card.id;
+  const [,bump] = useState(0);
+  useSyncExternalStore(runtime.subscribe, () => runtime.readView(d,id));
+  useEffect(()=>onRevoke(d,()=>bump(n=>n+1)),[d]);
+  const saved=card.linkedSql;
+  let status='No query yet';
+  if (saved) {
+    status='Review required';
+    try { requireAccess(runtime.sqlAuthority(d,id,saved)); status='Enabled locally'; }
+    catch { /* Imported, replaced or revoked. */ }
+  }
+  const aliases=saved ? saved.sources.map(s=>s.alias) : sqlPrebinding(card) ? ['source'] : [];
+  const lines=saved?.sql.split('\n') ?? [];
+  return <section className="bd-sql-summary" aria-label="Linked SQL">
+    <div className="bd-sql-summary-top">
+      <strong>Linked SQL</strong>
+      <span className={status==='Enabled locally' ? 'bd-status bd-status--online' : 'bd-status'}>{status}</span>
+      {aliases.length > 0 && <span className="bd-muted">{aliases.join(' · ')}</span>}
+    </div>
+    {saved && <pre>{lines.slice(0,3).join('\n')+(lines.length>3?'\n…':'')}</pre>}
+    <div className="bd-actions"><button type="button" className="bd-button" onClick={open}>Edit SQL…</button></div>
+  </section>;
 }
 
 export function LinkedSqlParameters({dashboardId,cardId,viewer}:Props):React.ReactElement {
   const dashboard = useDashboardStore(s=>s.dashboards.find(d=>d.id===dashboardId));
   const readOnly = useDashboardStore(s=>s.viewer);
+  const [open,setOpen] = useState(false);
+  const field = useRef<SqlFieldHandle>(null);
   const card = dashboard?.tabs.flatMap(t=>t.cards).find(c=>c.id===cardId);
   if (!dashboard || !card || viewer || readOnly) return <p>SQL editing requires an editor.</p>;
   if (!sqlAvailable()) return <p>Local SQL is unavailable on this platform. Use a supported web browser.</p>;
-  return <Editor key={JSON.stringify([dashboardId,cardId,card.linkedSql])} dashboard={dashboard} card={card}/>;
+  return <>
+    <SqlSummary dashboard={dashboard} card={card} open={()=>setOpen(true)}/>
+    {open && <SqlDialog card={card} close={()=>setOpen(false)}>
+      <Editor key={JSON.stringify([dashboardId,cardId,card.linkedSql])} dashboard={dashboard} card={card}
+        fieldRef={field} onApplied={()=>setOpen(false)}/>
+    </SqlDialog>}
+  </>;
 }
 
 const duplicateOutput = 'Duplicate output names. Use AS to give each result column a unique name.';
 
-function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
+function Editor({dashboard,card,fieldRef,onApplied}:{
+  dashboard:Dashboard; card:DashboardCard; fieldRef:React.RefObject<SqlFieldHandle | null>; onApplied():void;
+}) {
+  const footer = useContext(FooterSlot);
   const d=dashboard.id, id=card.id;
   const [initial] = useState<SqlDefinition>(()=>{
     const sourceWidgetId=sqlPrebinding(card);
     return card.linkedSql ?? {version:1,sources:sourceWidgetId?[{alias:'source',sourceWidgetId}]:[],sql:'SELECT * FROM source.presented'};
   });
   const [draft,setDraft] = useState(initial);
-  const [expanded,setExpanded] = useState(false);
   const [schema,setSchema] = useState<string>();
   const [token,setToken] = useState<number>();
   useEffect(()=>{
@@ -160,7 +211,6 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
   const [checked,setChecked] = useState(false);
   const [busy,setBusy] = useState('');
   const [error,setError] = useState('');
-  const text = useRef<HTMLTextAreaElement>(null);
   const job = useRef<{controller:AbortController;candidate?:SqlCandidate;pending?:()=>boolean;token:number} | undefined>(undefined);
   const [,refresh] = useState(0);
   const stop = useCallback(()=>{
@@ -197,11 +247,15 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
     id:c.id, label:tab.name+' / '+(c.title || c.widgetId)+' · '+c.id, issue:sourceIssue(dashboard,id,c),
   })));
   const bindings=draft.sources.map(s=>'sourceWidgetId' in s ? choices.find(c=>c.id===s.sourceWidgetId) : undefined);
-  let problem='';
+  let problem='', unknownAlias:string|undefined, invalidSql=false;
   if (!bindings.length) problem='Add a table to begin.';
   else if (bindings.some(b=>!b || b.issue)) problem='Repair unavailable sources before running SQL.';
   else try { checkSql(draft); } catch (e) {
-    if (e instanceof UnknownRelation) problem='Unknown source “'+e.alias+'”. Update the SQL or add this alias.';
+    invalidSql=true;
+    if (e instanceof UnknownRelation) {
+      unknownAlias=e.alias;
+      problem='Unknown source “'+e.alias+'”. Update the SQL or add this alias.';
+    }
     else if (e instanceof Error && e.message==='Duplicate SQL output name') problem=duplicateOutput;
     else if (e instanceof Error && ['Invalid source alias','Duplicate or reserved source alias'].includes(e.message))
       problem='Choose unique, nonreserved aliases starting with a letter. Use only letters, digits and underscores.';
@@ -248,7 +302,10 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
         job.current.candidate=candidate;
         setChecked(sample==='check');
         setPreview(candidate);
-      } else await runtime.applySql(d,id,draft,signal);
+      } else {
+        await runtime.applySql(d,id,draft,signal);
+        onApplied();
+      }
     } catch (err) {
       if (!signal.aborted) {
         const code=err instanceof Error ? err.message : '';
@@ -273,12 +330,18 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
     }
   }
   function insert(value:string) {
-    const field=text.current!;
-    const start=field.selectionStart;
-    edit({...draft,sql:draft.sql.slice(0,start)+value+draft.sql.slice(field.selectionEnd)});
-    field.focus();
-    requestAnimationFrame(()=>field.setSelectionRange(start+value.length,start+value.length));
+    fieldRef.current?.insert(value);
   }
+  const aliases=draft.sources.map(s=>s.alias).join('\0');
+  const namespace=useMemo(()=>sqlNamespace(aliases ? aliases.split('\0').map(alias=>({alias})) : []),[aliases]);
+  const ready=!problem && !!token && !busy;
+  const actions=<>
+    <span className="bd-sql-busy" role="status">{busy}</span>
+    <button type="button" className="bd-button bd-button--ghost" onClick={()=>edit(card.linkedSql ?? initial)}>Revert</button>
+    <button type="button" className="bd-button" disabled={!ready} title="Describe the result columns and types without calculating rows" onClick={()=>void run('check')}>Check SQL</button>
+    <button type="button" className="bd-button" disabled={!ready} onClick={()=>void run(true)}>Preview</button>
+    <button type="button" className="bd-button bd-button--primary" disabled={!ready} onClick={()=>void run(false)}>Apply</button>
+  </>;
   const content=<div className="sql-editor">
     <div className="sql-line">
       <strong>Sources</strong>
@@ -287,7 +350,6 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
         while(draft.sources.some(s=>s.alias.toLowerCase()===alias)) alias='source'+(++n);
         edit({...draft,sources:[...draft.sources,{alias,missing:true}]});
       }}>+ Add card</button>
-      <button type="button" className="bd-button sql-expand" onClick={()=>setExpanded(!expanded)}>{expanded?'Collapse':'Expand editor'}</button>
     </div>
     {draft.sources.map((s,i)=>{
       const selected=bindings[i];
@@ -315,22 +377,20 @@ function Editor({dashboard,card}:{dashboard:Dashboard;card:DashboardCard}) {
           <SourceSchema key={JSON.stringify([selected.id,view && view.active])} d={d} id={selected.id} alias={s.alias} insert={insert}/>}
       </div>;
     })}
-    <label>SQL<textarea aria-label="SQL" ref={text} rows={expanded?12:5} spellCheck={false} value={draft.sql}
-      onChange={e=>edit({...draft,sql:e.target.value})}/></label>
-    <p>Review SQL and all sources, including hidden input fields. Workspace sync and exports include SQL literals. Keep secrets out of queries.</p>
-    {(problem || error) && <p role="alert">{problem || error}</p>}
+    <SqlField ref={fieldRef} value={draft.sql} onChange={sql=>edit({...draft,sql})}
+      onRun={kind=>void run(kind==='check'?'check':true)} namespace={namespace}
+      unknownAlias={unknownAlias} invalid={invalidSql}/>
+    <p>Review SQL and all sources, including hidden input fields.</p>
+    {(problem || error) && <p role="alert" className="bd-notice bd-notice--error">{problem || error}</p>}
     <div className="sql-line">
       <button type="button" className="bd-button" disabled={!!problem || !!token} onClick={enable}>Enable locally</button>
-      <button type="button" className="bd-button" disabled={!!problem || !token || !!busy} title="Describe the result columns and types without calculating rows" onClick={()=>void run('check')}>Check SQL</button>
-      <button type="button" className="bd-button" disabled={!!problem || !token || !!busy} onClick={()=>void run(true)}>Preview</button>
-      <button type="button" className="bd-button" onClick={()=>edit(card.linkedSql ?? initial)}>Revert</button>
-      <button type="button" className="bd-button bd-button--primary" disabled={!!problem || !token || !!busy} onClick={()=>void run(false)}>Apply</button>
       {(card.linkedSql || token) && <button type="button" onClick={()=>runtime.revokeSql(d,id)}>Revoke access</button>}
-      <span role="status">{busy || (token?'Enabled locally':'')}</span>
+      <span role="status">{token?'Enabled locally':''}</span>
     </div>
     {preview?.isCurrent() && (checked
       ? <Description data={preview.dataset}/>
       : <Preview data={preview.dataset}/>)}
+    {footer && createPortal(actions,footer)}
   </div>;
-  return expanded ? <Expanded close={()=>setExpanded(false)}>{content}</Expanded> : content;
+  return content;
 }
