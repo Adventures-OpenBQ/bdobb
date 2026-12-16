@@ -313,6 +313,18 @@ class CatalogContractTest(unittest.TestCase):
         self.assertNotIn("transpose", state(dict(item, view="chart")))
         self.assertNotIn("transpose", state(dict(item, widgetId="other")))
 
+    def test_analyst_consensus_defaults_to_field_rows_on_import(self):
+        item = dict(CARD, widgetId="equity_estimates_consensus_yfinance_obb")
+        def state(card):
+            tab = dict(DASH["tabs"][0], items=[card])
+            layouts = catalog.Layouts({"dashboards": [dict(DASH, tabs=[tab])]})
+            return layouts.apps[0]["tabs"][tab["id"]]["layout"][0]["state"]
+        consensus = state(item)
+        self.assertTrue(consensus["transpose"])
+        self.assertEqual(consensus["extensions"]["bdobb"]["view"], "transposed")
+        self.assertNotIn("transpose", state(dict(item, view="chart")))
+        self.assertNotIn("transpose", state(dict(item, widgetId="other")))
+
     def test_corrected_mct_column_replaces_cached_outer_band(self):
         key = "ny_core_trend_inflation_federal_reserve_obb"
         manifest = {key: {"endpoint": "/api/v1/federal_reserve/ny/core_trend_inflation", "data": {"table": {"columnsDefs": [
