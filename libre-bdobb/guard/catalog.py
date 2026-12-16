@@ -295,6 +295,13 @@ def data_widgets(widgets, manual_widgets):
             if column.get("field") == "amount" and column.get("cellDataType") == "number":
                 # Match the Libre card's four-place per-share amounts after stock splits.
                 column.setdefault("decimalPlaces", 4)
+    calendar = widgets.get("equity_calendar_dividend_nasdaq_obb", {})
+    if calendar.get("endpoint") == "/api/v1/equity/calendar/dividend":
+        # Nasdaq reports sub-cent amounts as small as 0.0000001.
+        for column in calendar.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if (column.get("field") in ("amount", "annualized_amount")
+                    and column.get("cellDataType") == "number" and column.get("formatterFn") is None):
+                column.setdefault("decimalPlaces", 10)
     for kind in ("institutional", "mutual_fund"):
         holdings = widgets.get(f"yfinance_ownership_{kind}_yfinance_obb", {})
         if holdings.get("endpoint") != f"/api/v1/yfinance/ownership/{kind}":
