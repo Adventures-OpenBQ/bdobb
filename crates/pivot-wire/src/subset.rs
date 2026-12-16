@@ -8,6 +8,8 @@ pub(super) fn encode(session_id: u32, response: &CoreResponse) -> Option<Result<
         return None;
     };
     if batch.sequence == 0
+        || batch.masks.is_some()
+        || batch.input_count.is_some()
         || batch.columns.is_some()
         || batch.provenance.is_some()
         || batch.freshness.is_some()

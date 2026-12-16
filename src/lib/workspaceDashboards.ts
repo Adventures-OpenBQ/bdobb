@@ -1,10 +1,11 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { decodeSql, encodeSql, validateSqlGraph } from "./linkedSql/persistence";
 import { decodeV3CardExtension, encodeV3CardExtension, unwrapExtension } from "./appsExtensionsV3";
 import { V8_SYNC_KEY, encodeV8CardRecord, readV8CardRecord, withoutV8State } from "./appsExtensionsV8";
 import { EXTRA_FIELDS, extras } from "./appsExtensionsV4";
-import { importApps, toParams } from "./appsJson";
+import { importAppsBase, toParams } from "./appsJson";
 import { LOCAL_TABLE_ID } from "./builtins";
 import { isRecord } from "./isRecord";
 import type { CardWorkspaceState, Dashboard, DashboardCard, ParamBinding, ParamGroup, SyncStore, WidgetDef } from "./types";
@@ -99,7 +100,8 @@ export function fromWorkspace(content: unknown, store: SyncStore, registry: Widg
     tabs[`t${t}`] = { name: typeof label === "string" ? label : key, layout };
     states.push(tabStates);
   });
-  const [dashboard] = importApps([{ name, tabs }], registry).dashboards;
+  // Native table links arrive below, so validate the graph only after restoring them.
+  const [dashboard] = importAppsBase([{ name, tabs }], registry).dashboards;
   dashboard.tabs.forEach((tab, t) =>
     tab.cards.forEach((card, c) => {
       const state = states[t]?.[c];
@@ -110,14 +112,34 @@ export function fromWorkspace(content: unknown, store: SyncStore, registry: Widg
     }),
   );
   // Resolve persisted parent references only after every placed card has its fresh local identity.
-  const refs = new Map(dashboard.tabs.flatMap((tab,t) => tab.cards.map((card,c) => [states[t][c].widget.id, card.id])));
+  const refs = new Map<string,string>();
+  let ambiguous = byId.size !== widgets.length;
+  dashboard.tabs.forEach((tab,t) => tab.cards.forEach((card,c) => {
+    const id = states[t][c].widget.id;
+    if (typeof id !== "string" || !id.trim() || refs.has(id)) ambiguous = true;
+    else refs.set(id, card.id);
+  }));
+  for (const widget of widgets) {
+    const ext = widget.extensions;
+    if (isRecord(ext) && isRecord(ext.bdobbTable) && isRecord(ext.bdobbTable.state)
+        && ext.bdobbTable.state.linkedSql !== undefined && (ambiguous || !placed.has(widget) || widget.widgetId === NAV))
+      fail("Ambiguous or unplaced SQL widget.");
+  }
   dashboard.tabs.forEach((tab,t) => tab.cards.forEach((card,c) => {
     const extensions = states[t][c].widget.extensions;
     if (!isRecord(extensions) || extensions.bdobbTable === undefined) return;
     const record = rec(extensions.bdobbTable, 'table state');
     if (record.schemaVersion !== 1 || Object.keys(record).some(k => !['schemaVersion', 'state'].includes(k))) fail('Invalid table state.');
-    const {sourceRef, pivot, ...state} = extras(record.state, '$.widgets[].extensions.bdobbTable');
+    const {sourceRef, linkedSql, pivot, ...state} = extras(record.state, '$.widgets[].extensions.bdobbTable');
     Object.assign(card, state);
+    if (linkedSql !== undefined) {
+      card.linkedSql = decodeSql(linkedSql, refs);
+      // Rebuild bdobbTable from the applied model on upload. Retaining the
+      // imported copy would preserve old literals and deleted references.
+      const workspace = card.extensions!.workspace!;
+      workspace.widget = { ...workspace.widget };
+      withNative(workspace.widget, undefined, "bdobbTable");
+    }
     if (pivot) card.table = {...card.table, pivot};
     if (sourceRef !== undefined) {
       const sourceWidgetId = refs.get(sourceRef);
@@ -125,6 +147,7 @@ export function fromWorkspace(content: unknown, store: SyncStore, registry: Widg
       card.linkedSource = {kind:'widget',sourceWidgetId};
     }
   }));
+  validateSqlGraph(dashboard.tabs.flatMap(t => t.cards), registry);
   if (native?.groups !== undefined) dashboard.groups = parseGroups(native.groups);
   if (typeof native?.groupsDisabled === "boolean") dashboard.groupsDisabled = native.groupsDisabled;
   const rest: Rec = { ...body };
@@ -155,6 +178,7 @@ function nativeOf(card: DashboardCard): Rec | undefined {
   const clean = withoutV8State(card);
   for (const field of EXTRA_FIELDS) delete clean[field];
   delete clean.linkedSource;
+  delete clean.linkedSql;
   // A calendar view and a pivot travel in extensions.bdobbTable (see toWorkspace), as exportV4 carries them.
   if (clean.view === "calendar") delete clean.view;
   if (clean.table?.pivot) { clean.table = { ...clean.table }; delete clean.table.pivot; }
@@ -220,6 +244,7 @@ export type NewItem = { index: string; parentId: string | null };
  * dropped): its index and parentId win over any server shell's.
  */
 export function toWorkspace(dashboard: Dashboard, store: SyncStore, item?: NewItem): Rec {
+  validateSqlGraph(dashboard.tabs.flatMap(t => t.cards));
   const ws = dashboard.extensions?.workspace;
   const keyOf = (tabId: string) => ws?.tabKeys[tabId] ?? tabId;
   const widgets: Rec[] = [];
@@ -243,6 +268,7 @@ export function toWorkspace(dashboard: Dashboard, store: SyncStore, item?: NewIt
     for (const field of EXTRA_FIELDS) if (card[field] !== undefined) state[field] = card[field];
     if (card.view === "calendar") state.view = "calendar";
     if (card.table?.pivot) state.pivot = card.table.pivot;
+    if (card.linkedSql !== undefined) state.linkedSql = encodeSql(card.linkedSql, references);
     if (card.linkedSource) {
       const ref = references.get(card.linkedSource.sourceWidgetId);
       if (!ref) fail('Linked source is outside this dashboard.');

@@ -838,14 +838,21 @@ it('accepted source witness refuses unsynchronized linked source and presentatio
  expect(store.readView('d','root').active).toEqual(active);expect(store.sourceMatches('d','child',retarget)).toBe(false);
  expect(store.sourceMatches('d','root',retarget)).toBe(false);await store.settled('d');store.disposeDashboard('d');
 });
-it('names a backend table source as unsupported, not unknown (#21)', () => {
+it('rejects a discovered backend chart as a table source (#21)', () => {
   const store = createTableExecutionStore({ executor: () => { throw Error(); }, source: () => undefined });
   const backend: DashboardCard = { id: 'bt', widgetId: 'income', backendId: 'b1', params: {}, layout: { x: 0, y: 0, w: 1, h: 1 } };
-  store.syncDashboard(dashboard([backend, card('child', 'bt')]));
-  store.ensureTable('d', 'child');
-  const error = store.readView('d', 'child').error;
-  expect(error).not.toContain('Unknown source');
-  expect(error).toBe('Card bt cannot feed a linked table; only a table can');
+  const previous = useWidgetRegistryStore.getState().widgets;
+  useWidgetRegistryStore.setState({widgets:[{id:'income', backendId:'b1', type:'chart',name:'Income',endpoint:'',params:[]} as never]});
+  try {
+    store.syncDashboard(dashboard([backend, card('child', 'bt')]));
+    store.ensureTable('d', 'child');
+    const error = store.readView('d', 'child').error;
+    expect(error).not.toContain('Unknown source');
+    expect(error).toBe('Card bt cannot feed a linked table; only a table can');
+  } finally {
+    store.disposeDashboard('d');
+    useWidgetRegistryStore.setState({widgets:previous});
+  }
 });
 // A date expression in a filter is kept as text and resolved for the worker
 // each time the model is applied, so a refresh a day later moves it.
@@ -1059,7 +1066,8 @@ it('finishes only the still-owned statement rows after fiscal metadata arrives',
     await Promise.resolve(); // The detached lookup is already in flight.
     store.syncDashboard(dashboard([{ ...bt, params: { symbol: 'MSFT' } }]));
     await rebound();
-    expect(await read('d')).toBe('2026-10-31');
+    // A rebound source must wait for its own response, never retain the old symbol's rows.
+    expect(await Promise.race([read('d').then(() => 'old rows'), new Promise(resolve => setTimeout(() => resolve('waiting'), 20))])).toBe('waiting');
     store.setBackendRows('d', bt.id, [{ heading: 'last response' }]);
     const disposed = defer();
     await Promise.resolve(); // The detached lookup is already in flight.

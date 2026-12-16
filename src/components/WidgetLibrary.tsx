@@ -1,8 +1,9 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { sqlAvailable } from '../lib/linkedSql/executor';
 import { LinkedWidgetDialog } from "./LinkedWidgetDialog";
-import { BUILTIN_BACKEND_ID, LINKED_TABLE_ID, LINKED_CHART_ID } from "../lib/builtins";
+import { BUILTIN_BACKEND_ID, LINKED_TABLE_ID, LINKED_CHART_ID, LINKED_METRIC_ID } from "../lib/builtins";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildTree, railDashboardsWithPath } from "../lib/folderTree";
 import { buildPresenceIndex, presenceOf } from "../lib/libraryPresence";
@@ -26,7 +27,9 @@ import {
   type LibraryFilter,
 } from "./LibraryFilters";
 
-const isLinkedBuiltin = (widget: WidgetDef) => widget.backendId === BUILTIN_BACKEND_ID && (widget.id === LINKED_TABLE_ID || widget.id === LINKED_CHART_ID);
+// Library action only. Persist the same linked table ID as the card menu.
+const sqlAction = 'create_linked_sql';
+const isLinkedBuiltin = (widget: WidgetDef) => widget.backendId === BUILTIN_BACKEND_ID && (widget.id === sqlAction || widget.id === LINKED_TABLE_ID || widget.id === LINKED_CHART_ID || widget.id === LINKED_METRIC_ID);
 
 /** Custom type so a file or text drag cannot masquerade as a widget drop. */
 export const WIDGET_DRAG_TYPE = "application/x-bdobb-widget";
@@ -143,7 +146,11 @@ function PreviewImage({ src, alt }: { src: string; alt: string }) {
 }
 
 export function WidgetLibrary({ onClose, target }: { onClose: () => void; target: LibraryTarget }) {
-  const widgets = useWidgetRegistryStore((s) => s.widgets);
+  const registry = useWidgetRegistryStore((s) => s.widgets);
+  const widgets = useMemo(() => registry.filter(w => w.backendId !== BUILTIN_BACKEND_ID || w.id !== LINKED_METRIC_ID).flatMap(w =>
+    w.backendId === BUILTIN_BACKEND_ID && w.id === LINKED_TABLE_ID && sqlAvailable()
+      ? [w, { ...w, id: sqlAction, name: 'Linked SQL table', description: 'Join tables across dashboard tabs with a local SQL query.' }]
+      : [w]), [registry]);
   const addCardTo = useDashboardStore((s) => s.addCardTo);
   // Read live so shading updates as cards are added without closing the library.
   // The docks too (v8): the Locked Widgets editor's + targets a band.
@@ -297,6 +304,13 @@ export function WidgetLibrary({ onClose, target }: { onClose: () => void; target
   // there is nothing left to add to, so log it and close rather than leave
   // the library open over dead UI.
   async function handleAdd(widget: WidgetDef) {
+    if (widget.backendId === BUILTIN_BACKEND_ID && widget.id === sqlAction) {
+      if (!target.dashboardId || !target.tabId) return;
+      try {
+        if (await useDashboardStore.getState().addSqlCard(target.dashboardId, target.tabId)) onClose();
+      } catch { await logError('SQL_CARD_CREATE_FAILED'); }
+      return;
+    }
     if (isLinkedBuiltin(widget)) {
       setLinkedPresentation(widget.id === LINKED_CHART_ID ? 'chart' : 'table');
       return;

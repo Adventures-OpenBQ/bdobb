@@ -99,10 +99,12 @@ describe.skipIf(!ROOT)("charting-plugins packages in this host", () => {
     expect(resolvePluginType("chart-vegalite")?.plugin.id).toBe("bdobb-vega");
   });
 
-  test("Maps declares its route and a map definition this host validates", () => {
+  test("Maps declares its backend permission and a map definition this host validates", () => {
     const resolved = resolvePluginType("map");
     expect(resolved?.plugin.id).toBe("bdobb-maps");
-    expect(resolved?.widget.routes).toEqual(["map-resource"]);
+    // Current published Maps uses the core request path; older builds may
+    // declare the supported named route. Both still need explicit permission.
+    if (resolved?.widget.routes !== undefined) expect(resolved.widget.routes).toEqual(["map-resource"]);
     expect(resolved?.widget.permissions).toContain("core:backend:call");
     const schema = resolved!.widget.handles.find((h) => h.type === "map")?.definition;
     expect(validateDefinition({ lat: "latitude", lon: "longitude", sources: [{ id: "regions", name: "Regions", kind: "geojson", endpoint: "/maps/regions.geojson" }] }, schema)).toEqual([]);

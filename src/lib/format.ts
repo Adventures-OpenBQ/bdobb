@@ -188,7 +188,7 @@ export function formatCell(
   // exactly what the formatterFn switch above now does when it does.
   if (typeof value === "number" && Number.isInteger(value) && YEAR_HINT.test(column)) return String(value);
   if (typeof value === "number") return formatNumber(value, decimals, locale, format?.abbreviate);
-  if (typeof value === "boolean") return String(value);
+  if (typeof value === "boolean" || typeof value === "bigint") return String(value);
 
   if (typeof value === "string") {
     // `new Date(value).toISOString()` guesses at a timezone: a

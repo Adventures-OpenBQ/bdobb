@@ -264,3 +264,34 @@ it('assembles logical row windows from bounded managed subrequests while preserv
   expect(block.siblingCount).toBe(7);expect(block.groups.map(g=>g.rowId)).toEqual(block.rows.map(r=>r.id));
  }finally{session.result.dispose();}
 });
+
+it('expands nested offscreen groups using indexed metadata on both snapshot adapters', async()=>{
+ const {input,definition}=await import('../fixtures');
+ const {discoverHierarchy}=await import('../../pivotPresentation/window');
+ const local=localProvider();
+ const remote=createRemoteProviderFixture({runtime,sourceId:'fixture-source',snapshotId:'opaque-snapshot',input});
+ const sessions=[await local.provider.open({kind:'local',input,inputRevision:1},options),
+  await remote.provider.open({kind:'remote',sourceId:'fixture-source',snapshotId:'opaque-snapshot'},options)];
+ try {
+  for(const session of sessions){
+   const executor=tableExecutorAdapter(session);
+   const model=structuredClone(definition);
+   model.table.pivot!.grouping.push('date');
+   const ready=await executor.applyModel(model,{kind:'none'},revision,signal);
+   const seen:number[][]=[];
+   const tree=await discoverHierarchy({groups:new Map(),pages:new Set(),roles:new Map()},ready.topLevelCount,3,1,
+    async(request,offsets)=>{
+     seen.push(offsets);
+     const block=await executor.rows(revision,request,signal,'headings',offsets);
+     expect(block.selection).toBeUndefined();
+     expect(block.rows[0].values).toEqual({});
+     return block;
+    });
+   expect(tree.groups.size).toBe(8);
+   expect(seen).toEqual([[],[],[0],[0],[1],[0,0],[0,1],[1,0]]);
+   const visible=await executor.rows(revision,{groupPath:[],offset:0,limit:1},signal);
+   expect(visible.selection).toBeDefined();
+   expect(visible.rows[0].values).not.toEqual({});
+  }
+ } finally {for(const session of sessions)session.result.dispose();}
+});

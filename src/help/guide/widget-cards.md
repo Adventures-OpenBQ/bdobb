@@ -17,9 +17,10 @@ A card is one widget on the grid. Everything you can do to it lives in its heade
 - The **parameter chips** — one per visible parameter, on the title line itself, each showing its *value* with its name in the tooltip, and, on a card whose widget needs one, an **FY ends** chip as the last of them. They wrap onto a second line when the title bar is too narrow to hold them. See [[card-parameters|Card Parameters]].
 - `⌄` **Show widget controls** — only when **Settings ▸ Widget ▸ Collapse widget controls** is on (off by default). The chips and everything after this point then hide behind it.
 - The **view dropdown**. Its first entry is named for the card's own kind — `Table`, `Chart`, `Markdown`, `HTML`, `Page`, `Metric`, `Note`, `Clock`, `Feed`, `Keys`, or `Default` for a kind it has no name for, such as the Markdown note — and choosing it clears any saved view. Then, when they apply: `Chart`, added to any non-chart card whose rows turn out to contain a time column, or any other axis column with numeric columns beside it; `Calendar`, on any card whose rows have a date column (see [[calendar-view|Calendar View]]); `Raw`, on any card that actually fetches data; and `Transposed`, on table cards. PDF and multi-file cards have no dropdown at all. A saved view the list no longer offers — a chart view whose rows lost their time column, say — is shown as an extra **disabled** entry, so the control never claims to be showing something it is not.
-- `⌕` **Filter rows** — table cards only. See [[tables|Tables]].
-- The **Rita** badge — only on a card you have shared with Rita for this conversation, and only while **AI Library ▸ Agents ▸ Context sharing** is on. See [[rita-chat|Rita (AI Chat)]].
+- **Filter rows** appears in the footer on tables with a Pivot drawer and in the header on other filterable tables. See [[tables|Tables]].
 - `⋯` **Card menu** — on every card whose widget resolved; see below.
+- **Pivot** appears at the far right of the footer on tables with a drawer and in the header on tables with an in-card Pivot panel. See [[tables|Tables]].
+- The **Rita** badge — only on a card you have shared with Rita for this conversation, and only while **AI Library ▸ Agents ▸ Context sharing** is on. See [[rita-chat|Rita (AI Chat)]].
 - `⤢` **Maximize** / `⤡` **Restore**.
 - `—` **Minimize card** / `▢` **Expand card**.
 - `✕` **Remove card**.

@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BUILTIN_WIDGETS, LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID } from "./builtins";
+import { BUILTIN_WIDGETS, LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID, LINKED_METRIC_ID } from "./builtins";
 import { importApps, isAppsJson, type App } from "./appsJson";
 import type { WidgetDef } from "./types";
 import { GRID_COLS } from "../stores/dashboardStore";
@@ -81,6 +81,7 @@ describe("docs/examples", () => {
     "v7.0.0-touch.apps.json",
     "v8.0.0-news.apps.json",
     "v8.0.0-pinned.apps.json",
+    "v5.0.0-yfinance-sector-returns.apps.json",
     "v5-financial-demo/apps.json",
   ];
   it("ships every known example file, and no file the list does not name", () => {
@@ -276,7 +277,7 @@ describe("docs/examples", () => {
     // registry entry, but the fixture registry here has to stand in for
     // every id a file names, built-in or not, since importApps takes one
     // flat registry.
-    const registry = [...new Set(ids)].map(widget);
+    const registry = [...new Set(ids)].map(id => BUILTIN_WIDGETS.find(w => w.id === id) ?? widget(id));
     const { dashboards, cards, unresolved } = importApps(apps, registry);
     expect(unresolved).toBe(0);
     expect(cards).toBe(ids.length);
@@ -300,7 +301,7 @@ describe("docs/examples", () => {
       // The Picture in Picture only does anything in the macOS app (it is a
       // placeholder elsewhere) and needs a Chrome player to park, so it gets
       // no sample card either.
-      if ([LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID, "picture_in_picture"].includes(w.id)) continue;
+      if ([LOCAL_TABLE_ID, LINKED_TABLE_ID, LINKED_CHART_ID, LINKED_METRIC_ID, "picture_in_picture"].includes(w.id)) continue;
       expect(present.has(w.id), `${w.id} has no card in v4.0.0-builtins.apps.json`).toBe(true);
     }
     expect(present.has("param_echo")).toBe(true);
