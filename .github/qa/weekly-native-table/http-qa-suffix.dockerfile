@@ -10,3 +10,12 @@ RUN cargo test --locked --manifest-path crates/table-service/Cargo.toml --test h
 ENV TABLE_NATIVE_WORKER=/target/release/pivot-native-worker
 USER 10001:10001
 RUN --network=none /qa/http-tests --test-threads=1
+
+# Current main retained-execution integration control, in the same pinned environment.
+USER 0:0
+RUN cargo test --locked --manifest-path crates/table-service/Cargo.toml --test temporal --no-run \
+ && find /target/debug/deps -maxdepth 1 -type f -name 'temporal-*' -executable > /qa/temporal-list \
+ && test "$(wc -l < /qa/temporal-list)" = 1 \
+ && cp "$(cat /qa/temporal-list)" /qa/temporal-tests
+USER 10001:10001
+RUN --network=none /qa/temporal-tests --test-threads=1

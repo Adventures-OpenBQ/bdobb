@@ -1,14 +1,14 @@
-name: Weekly V9 V10 native AMD64 table HTTP qualification
+name: Weekly main native AMD64 table and Temporal qualification
 on:
   push:
-    branches: [codex/weekly-native-table-amd64-20261216]
+    branches: [codex/weekly-main-native-table-amd64-20261216]
     paths:
       - .github/workflows/weekly-native-table-amd64.yml
       - .github/qa/weekly-native-table/**
 permissions:
   contents: read
 concurrency:
-  group: weekly-native-table-amd64-20261216
+  group: weekly-main-native-table-amd64-20261216
   cancel-in-progress: false
 jobs:
   qualify:
@@ -18,12 +18,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - line: v9
-            client: 3bc11a7ccdef7e360afc436c1bed48e5444e5e8c
-            backend: 19d292de9eda17dba7ced9dc3881d0616730001d
-          - line: v10
-            client: b09d28f88edfa0b95629290cec0fa56059e829c0
-            backend: 2f25520ac8ee8e6e58938f2fd4dada000ab60861
+          - line: main
+            client: 2675c6f1b9d00a6e3a6ae3b98c080c1d4707aee1
+            backend: 98baa18f05a59d0f2b830d5e05c0b681fa2d693d
     steps:
       - uses: actions/checkout@v6
         with:
