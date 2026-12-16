@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "25c3830c5913231e6782ebc5285f6315119be88d",
-  "sourceId": "912d76836a3ea09d42f5778954d61d2be3415d1d24eec87d8a8b196e2106537a",
+  "baseCommit": "dfd585f12eb61160a4f6fc72048ca88118a3481d",
+  "sourceId": "ea8d03b6f9adda6afec00b6a50d6abec66e68cb3fe1f2ba1a8ffe412310e0f1d",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24184,8 +24184,8 @@
       "path": "libre-bdobb/guard/oecd_dimensions.py",
       "type": "file",
       "mode": 420,
-      "size": 1919,
-      "sha256": "ebc686407d5e74fcaaf2282e52b1ba834a8430ad890ea706a3928166d049a7c2"
+      "size": 2061,
+      "sha256": "d973ebdbf96cf891abf145fd7fe47b9b022615dead45bfd6b60efd3b3c8f1980"
     },
     {
       "path": "libre-bdobb/guard/test_catalog.py",
@@ -26285,7 +26285,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "eb2c5e739c108319b401e924fb651ab3f2224b491d3c30c612fe614ce695c5ce"
+      "sha256": "34a815b07bfdd6835887c192b9af441d87156c1c64cc0f184cf931a97d75ab91"
     },
     {
       "path": "source_bundle.py",
