@@ -78,6 +78,24 @@ class CatalogTest(unittest.TestCase):
         con.close()
         return response, data
 
+    def test_yahoo_reported_eps_only(self):
+        wid = "equity_calendar_earnings_yfinance_obb"
+        nasdaq = "equity_calendar_earnings_nasdaq_obb"
+        route = "/api/v1/equity/calendar/earnings"
+        reported = {"field": "eps_previous", "headerName": "EPS Previous", "cellDataType": "number"}
+        consensus = {"field": "eps_consensus", "headerName": "EPS Consensus"}
+        widget = {"endpoint": route, "data": {"table": {"columnsDefs": [reported, consensus]}}}
+        self.docs["/widgets.json"] = {wid: widget, nasdaq: widget}
+        adapted = json.loads(self.get(0, "/widgets.json")[1])
+        self.assertEqual(adapted[nasdaq], widget)
+        self.assertEqual(adapted[wid]["data"]["table"]["columnsDefs"], [
+            {**reported, "headerName": "Reported EPS",
+             "headerTooltip": "Earnings per share reported for this earnings event."}, consensus])
+        for other in ({**widget, "endpoint": "/other"},
+                      {**widget, "data": {"table": {"columnsDefs": [{**reported, "headerName": "Custom"}]}}}):
+            self.docs["/widgets.json"] = {wid: other}
+            self.assertEqual(json.loads(self.get(0, "/widgets.json")[1])[wid], other)
+
     def test_yahoo_dividend_amount_precision_on_bdobb_catalog(self):
         wid = "equity_fundamental_dividends_yfinance_obb"
         route = "/api/v1/equity/fundamental/dividends"
