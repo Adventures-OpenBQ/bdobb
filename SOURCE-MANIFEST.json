@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "f13c114667f1bdc4be8bf3706105d9b32d3db75a",
-  "sourceId": "9383357195247d7a96e00d23b1cea293deef286d69dd09663b219155649e8478",
+  "baseCommit": "f0f4f5a6889b872f9698ffb3784b5d6cd255f0c0",
+  "sourceId": "d3299f4d590b4b255e4f662345f4a28d9f091b765f19924277964dfcba6e1c07",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24114,8 +24114,8 @@
       "path": "libre-bdobb/guard/catalog.py",
       "type": "file",
       "mode": 420,
-      "size": 19143,
-      "sha256": "c18724a2ffae269bed7c862671f95fbb17ec34ccb5a9e5b96552b91c88259648"
+      "size": 19487,
+      "sha256": "8673f6c6f6d352efb8f029a75b2e1124fc09347142d8d5d98c8fd76f1b07cfbb"
     },
     {
       "path": "libre-bdobb/guard/cboe_table_metadata.py",
@@ -24191,8 +24191,8 @@
       "path": "libre-bdobb/guard/test_catalog.py",
       "type": "file",
       "mode": 420,
-      "size": 24979,
-      "sha256": "14ee2016b604d51b4b1735e0a5342994bdd94e5a05a93521bd54e3b0e8e6d11c"
+      "size": 25795,
+      "sha256": "ae9eeffafbb53ddcdc0e6c03e0ca8a119320c3ae30baca502991d9871362e83d"
     },
     {
       "path": "libre-bdobb/guard/test_chart_recipes.py",
@@ -26285,7 +26285,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "e8d112adead15319d04e27ea04e2227e57fdefea48769f3460e43c56ed4e988f"
+      "sha256": "00247ded24e72039fe9ec1697c7c2b307f69a2a073d48340a81438f5b3e64755"
     },
     {
       "path": "source_bundle.py",
