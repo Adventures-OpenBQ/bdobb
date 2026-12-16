@@ -373,6 +373,25 @@ class CatalogContractTest(unittest.TestCase):
         self.assertNotIn("transpose", state(dict(item, view="chart")))
         self.assertNotIn("transpose", state(dict(item, widgetId="other")))
 
+    def test_nasdaq_calendar_preserves_subcent_amounts(self):
+        key = "equity_calendar_dividend_nasdaq_obb"
+        path = "/api/v1/equity/calendar/dividend"
+        amounts = [dict(field=f, cellDataType="number", formatterFn=None)
+                   for f in ("amount", "annualized_amount")]
+        other = [dict(field="amount", cellDataType="text"),
+                 dict(field="amount", cellDataType="number", decimalPlaces=12),
+                 dict(field="annualized_amount", cellDataType="number", formatterFn="currency"),
+                 dict(field="yield", cellDataType="number")]
+
+        def columns(widget_id=key, endpoint=path):
+            cols = [c.copy() for c in amounts + other]
+            widgets = {widget_id: dict(endpoint=endpoint, data=dict(table=dict(columnsDefs=cols)))}
+            return catalog.data_widgets(widgets, set())[widget_id]["data"]["table"]["columnsDefs"]
+
+        self.assertEqual(columns(), [dict(c, decimalPlaces=10) for c in amounts] + other)
+        self.assertEqual(columns(endpoint="/other"), amounts + other)
+        self.assertEqual(columns(widget_id="other"), amounts + other)
+
     def test_holdings_keep_exact_shares_and_values(self):
         for kind in ("institutional", "mutual_fund"):
             key = f"yfinance_ownership_{kind}_yfinance_obb"
