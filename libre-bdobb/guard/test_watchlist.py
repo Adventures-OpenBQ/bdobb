@@ -23,6 +23,19 @@ class QuoteBoardTests(unittest.TestCase):
         self.assertEqual(catalog, original)
         self.assertEqual(adapt_views_widgets(adapted), adapted)
 
+    def test_watchlist_fits_original_overview_and_keeps_row_precision(self):
+        fields = ["name", "currency", "price", "chg_pct", "ytd"]
+        cols = [{"field": field} for field in fields] + [{"field": "spark", "renderFn": "sparkline"}]
+        widget = {"type": "table", "data": {"table": {"columnsDefs": cols}}}
+        tables = adapt_views_widgets({"x_watchlist": widget, "x_board": widget})
+        table = tables["x_watchlist"]["data"]["table"]
+        by_field = {c["field"]: c for c in table["columnsDefs"]}
+        self.assertLessEqual(sum(by_field[field]["width"] for field in fields), 338)
+        self.assertIs(by_field["price"]["abbreviate"], False)
+        self.assertEqual(table["rowFormatField"], "_fmt")
+        self.assertNotIn("width", tables["x_board"]["data"]["table"]["columnsDefs"][0])
+        self.assertNotIn("width", cols[0])
+
     def test_keeps_explicit_metadata_and_unrecognized_shapes(self):
         fields = [{"field": "spark", "renderFn": "sparkline", "sparkline": {"type": "area"}},
                   {"field": "_fmt", "hide": False}]

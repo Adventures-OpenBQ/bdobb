@@ -3,6 +3,9 @@
 """Translate Libre quote-board and FX display hints in the adapter catalog."""
 
 
+WATCHLIST_WIDTHS = {"name": 103, "currency": 38, "price": 75, "chg_pct": 60, "ytd": 60}
+
+
 def adapt_views_widgets(widgets):
     if not isinstance(widgets, dict):
         return widgets
@@ -31,6 +34,11 @@ def adapt_views_widgets(widgets):
         has_fmt = False
         for col in columns:
             if isinstance(col, dict):
+                field = col.get("field")
+                if widget_id == "x_watchlist" and isinstance(field, str) and field in WATCHLIST_WIDTHS:
+                    col = {"width": WATCHLIST_WIDTHS[field], **col}
+                    if field == "price":
+                        col = dict(col, abbreviate=False)
                 if col.get("field") == "spark" and col.get("renderFn") == "sparkline":
                     has_spark = True
                     if "sparkline" not in col:
@@ -41,5 +49,8 @@ def adapt_views_widgets(widgets):
         if has_spark:
             if not has_fmt:
                 updated.append({"field": "_fmt", "headerName": "Row formatting", "hide": True})
-            adapted[widget_id] = dict(widget, data=dict(data, table=dict(table, columnsDefs=updated)))
+            display = dict(table, columnsDefs=updated)
+            if widget_id == "x_watchlist":
+                display["rowFormatField"] = "_fmt"
+            adapted[widget_id] = dict(widget, data=dict(data, table=display))
     return adapted
