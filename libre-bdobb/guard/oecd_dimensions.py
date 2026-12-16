@@ -10,7 +10,7 @@ WIDGET_ROUTE = "/openbb/oecd-dataflow-parameters"
 def bind_widget(widgets):
     widget = widgets.get("oecd_get_dataflow_parameters_custom_obb", {})
     if widget.get("endpoint") == PROVIDER_ROUTE and widget.get("type") == "markdown":
-        widget.update(type="html", endpoint=WIDGET_ROUTE)
+        widget.update(type="iframe", endpoint=WIDGET_ROUTE)
 
 
 def render(dimensions):

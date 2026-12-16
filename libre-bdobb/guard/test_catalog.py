@@ -104,7 +104,7 @@ class CatalogTest(unittest.TestCase):
         self.docs["/widgets.json"] = {wid: original, "other": original}
         widgets = json.loads(self.get(0, "/widgets.json")[1])
         self.assertEqual(widgets["other"], original)
-        self.assertEqual(widgets[wid]["type"], "html")
+        self.assertEqual(widgets[wid]["type"], "iframe")
         endpoint = widgets[wid]["endpoint"]
         for dataset in ("DF_PRICES_ALL", "DF_SECOND"):
             self.docs[route + "?dataflow_id=" + dataset + "&output_format=json"] = {
@@ -112,7 +112,8 @@ class CatalogTest(unittest.TestCase):
                             "FREQ": [{"value": "Q", "label": "<Quarterly>"}]}}
             reply, body = self.get(0, endpoint + "?dataflow_id=" + dataset + "&output_format=markdown")
             self.assertEqual(reply.status, 200)
-            page = json.loads(body)["results"]
+            self.assertEqual(reply.headers.get_content_type(), "text/html")
+            page = body.decode()
             self.assertEqual(page.count("<details>"), 2)
             self.assertIn("<summary>REF_AREA (1 value)</summary>", page)
             self.assertIn("<td>ARG</td><td>Argentina &amp; neighbours</td>", page)

@@ -438,7 +438,7 @@ def handler_for(config: Config, target_port: int):
                     return self._reply(exc.status, "Libre could not retrieve the OECD dataflow.")
                 except (OSError, http.client.HTTPException, KeyError, TypeError, ValueError):
                     return self._reply(502, "Invalid OECD dimension response.")
-                return self._earnings_response("application/json", json.dumps({"results": page}).encode())
+                return self._earnings_response("text/html", page.encode())
             if target_port == config.data_port and path == ecb_rates.WIDGET_ROUTE and self.command in {"GET", "HEAD"}:
                 if parse_qs(urlsplit(self.path).query, keep_blank_values=True) not in ({}, {"provider": ["ecb"]}):
                     return self._reply(400, "This widget accepts only ECB reference rates.")
