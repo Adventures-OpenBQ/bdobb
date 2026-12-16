@@ -2095,6 +2095,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     <article
       className={railChrome ? "widget-card card-rail" : "widget-card"}
       data-card-id={card.id}
+      data-compact-rows={card.compactRows || undefined}
       data-parameter-layout={parameterLayout}
       data-minimized={minimized || undefined}
       // The only feedback a manual Refresh gives once the body stops
