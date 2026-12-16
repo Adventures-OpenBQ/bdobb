@@ -9,10 +9,18 @@ import { LOCAL_TABLE_ID } from '../lib/builtins';
 import { grant, revokeAll } from '../lib/linkedSql/trust';
 import { useDashboardStore } from '../stores/dashboardStore';
 import { tableExecutionStore as runtime } from '../stores/tableExecutionStore';
+import { readSnapshot } from '../lib/linkedSql/transfer';
 import { LinkedSqlParameters, assertCurrentExport } from './LinkedSqlParameters';
 
+vi.mock(import('../lib/linkedSql/transfer'), async original => {
+  const real = await original();
+  return { ...real, readSnapshot: vi.fn(real.readSnapshot) };
+});
+// The editor stand-in records the props SqlField passed before it fails.
+const field = vi.hoisted(() => ({ props: undefined as undefined | { unknownAlias?: string } }));
+
 // The SQL field is its textarea fallback here: the editor stand-in throws.
-vi.mock('./SqlCodeEditor', () => ({ default: () => { throw Error('no editor in this file'); } }));
+vi.mock('./SqlCodeEditor', () => ({ default: (props: { unknownAlias?: string }) => { field.props = props; throw Error('no editor in this file'); } }));
 
 const applied = { version: 1 as const, sources: [{ alias: 'source', sourceWidgetId: 'lots' }], sql: 'SELECT * FROM source.presented' };
 const source = { ...sqlCard, id: 'lots', title: 'Lots', widgetId: LOCAL_TABLE_ID, linkedSql: undefined };
@@ -23,6 +31,9 @@ const current = () => useDashboardStore.getState().dashboards[0].tabs[0].cards[0
 const editor = () => screen.getByRole('textbox',{name:'SQL'}) as HTMLTextAreaElement;
 const click = (name:string) => fireEvent.click(screen.getByRole('button',{name}));
 const dialog = () => screen.queryByRole('dialog',{name:'Linked SQL table'});
+const rail = () => screen.getByRole('complementary',{name:'Sources'});
+const pick = (alias:string) => fireEvent.click(within(rail()).getByRole('button',{name:new RegExp('^'+alias+' ')}));
+const strip = () => screen.getByRole('region',{name:'Local review'});
 async function openEditor() {
   click('Edit SQL…');
   const shell = await screen.findByRole('dialog',{name:'Linked SQL table'});
@@ -98,6 +109,7 @@ it('keeps aliases through renames and flags unresolved SQL without rewriting it'
   render(<LinkedSqlParameters {...props}/>);
   await openEditor();
   act(()=>useDashboardStore.setState({dashboards:[{...dashboard,tabs:[{id:'other',name:'Second',cards:[card,{...source,title:'Renamed'}]}]}]}));
+  pick('source');
   expect(screen.getByRole('option',{name:/Second.*Renamed/})).toHaveProperty('selected',true);
   const alias = screen.getByLabelText('Alias 1');
   expect(alias).toHaveProperty('value','source');
@@ -151,13 +163,13 @@ it('creates separate private prebound and library drafts and inspects real table
     const ui=render(<LinkedSqlParameters {...props} cardId={prebound!}/>);
     await openEditor();
     expect(editor().value).toBe('SELECT * FROM source.presented');
+    pick('source');
     expect(screen.getByLabelText('Change source 1')).toHaveProperty('value','lots');
-    click('Schema');
-    await screen.findByText('base · 2');
-    expect(screen.getByText('selected · 0')).toBeTruthy();
-    expect(screen.getByText('presented · 2')).toBeTruthy();
+    await screen.findByRole('button',{name:'"source" 2'});
+    expect(screen.getByRole('button',{name:'"source".selected 0'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'"source".presented 2'})).toBeTruthy();
     editor().setSelectionRange(7,8);
-    fireEvent.click(screen.getAllByRole('button',{name:/Company ·/})[0]);
+    fireEvent.click(screen.getAllByRole('button',{name:/^"Company"/})[0]);
     expect(editor().value).toBe('SELECT "Company" FROM source.presented');
     click('Enable locally');
     expect(screen.getByRole('button',{name:'Apply'})).toBeEnabled();
@@ -339,4 +351,142 @@ it('failed Apply stays open',async()=>{
   await waitFor(()=>expect(dialog()!.querySelector('.bd-notice--error'))
     .toHaveTextContent('Check field names, duplicate output names and types. Try an explicit cast.'));
   expect(dialog()).not.toBeNull();
+});
+
+const lotsSnapshot = () => {
+  const presented = { ...holdings, columns: holdings.columns.filter(c=>c.id!=='sector') };
+  return { input: holdings, presented, flags: { filtered:[1,1,0], selected:[0,1,0] } };
+};
+function inspectable() {
+  const executor = {} as NonNullable<ReturnType<typeof runtime.readExecutor>>;
+  vi.spyOn(runtime,'readExecutor').mockReturnValue(executor);
+  vi.spyOn(runtime,'sourceMatches').mockReturnValue(true);
+  vi.mocked(readSnapshot).mockClear().mockResolvedValue(lotsSnapshot() as unknown as Awaited<ReturnType<typeof readSnapshot>>);
+}
+
+it('strip states',async()=>{
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  expect(strip().className).toContain('bd-ws-strip');
+  expect(strip()).toHaveTextContent('Review required');
+  expect(strip()).toHaveTextContent('Review SQL and all sources, including hidden input fields.');
+  expect(within(strip()).getByRole('button',{name:'Enable locally'})).toHaveClass('bd-button--primary');
+  expect(within(strip()).getByRole('button',{name:'Revoke access'})).toHaveClass('bd-button--danger');
+  click('Enable locally');
+  expect(strip()).toHaveTextContent('Enabled locally');
+  expect(within(strip()).getAllByRole('button').map(b=>b.textContent)).toEqual(['Revoke access']);
+});
+
+it('strip has no Revoke without a query or a token',async()=>{
+  useDashboardStore.setState({dashboards:[{...dashboard,tabs:[{id:'t',name:'First',cards:[{...card,linkedSql:undefined},source]}]}]});
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  expect(within(strip()).queryByRole('button',{name:'Revoke access'})).toBeNull();
+});
+
+it('rail',async()=>{
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  const cards = () => rail().querySelectorAll('.bd-ws-card');
+  expect(cards()).toHaveLength(1);
+  expect(cards()[0]).toHaveTextContent('source');
+  expect(cards()[0]).toHaveTextContent('First / Lots · lots');
+  expect(cards()[0]).toHaveTextContent(/ready · revision \d+ · .* input rows/);
+  fireEvent.click(within(rail()).getByRole('button',{name:'+ Add card'}));
+  expect(cards()).toHaveLength(2);
+  expect(cards()[1]).toHaveTextContent('source2');
+});
+
+it('selection',async()=>{
+  inspectable();
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  expect(screen.getByText('Choose a source to see its fields.')).toBeTruthy();
+  expect(readSnapshot).not.toHaveBeenCalled();
+  pick('source');
+  const panel = screen.getByRole('region',{name:'Source source'});
+  expect(panel).toHaveClass('bd-service');
+  await within(panel).findByRole('heading',{name:'Insert at cursor'});
+  expect(readSnapshot).toHaveBeenCalledTimes(1);
+  pick('source');
+  expect(screen.queryByRole('region',{name:'Source source'})).toBeNull();
+  expect(screen.getByText('Choose a source to see its fields.')).toBeTruthy();
+});
+
+it('tokens insert',async()=>{
+  inspectable();
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  pick('source');
+  const [token] = await screen.findAllByRole('button',{name:/^"lot_id"/});
+  editor().setSelectionRange(7,8);
+  fireEvent.click(token);
+  expect(editor().value).toBe('SELECT "lot_id" FROM source.presented');
+  expect(screen.getByRole('button',{name:/^"sector"/})).toHaveClass('bd-sql-token--hidden');
+  expect(screen.getAllByRole('button',{name:/^"lot_id"/}).every(b=>!b.classList.contains('bd-sql-token--hidden'))).toBe(true);
+});
+
+it('revoke while open',async()=>{
+  inspectable();
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  click('Enable locally');
+  pick('source');
+  await screen.findByRole('heading',{name:'Insert at cursor'});
+  act(()=>revokeAll());
+  expect(screen.queryByRole('region',{name:'Source source'})).toBeNull();
+  expect(strip()).toHaveTextContent('Review required');
+  expect(dialog()).not.toBeNull();
+});
+
+it('source becomes unavailable',async()=>{
+  const listeners = new Set<()=>void>();
+  vi.spyOn(runtime,'subscribe').mockImplementation(listener=>{ listeners.add(listener); return ()=>listeners.delete(listener); });
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  pick('source');
+  const view = runtime.readView('qa','lots');
+  vi.mocked(runtime.readView).mockReturnValue({...view,stale:true});
+  act(()=>listeners.forEach(l=>l()));
+  expect(rail()).toHaveTextContent('source · Open the source tab and refresh the table.');
+  expect(rail().querySelector('.bd-ws-card')).toHaveAttribute('data-issue');
+  expect(screen.getByRole('alert')).toHaveTextContent('Repair unavailable sources before running SQL.');
+});
+
+it('remove selected source',async()=>{
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  pick('source');
+  click('Remove source');
+  expect(screen.queryByRole('region',{name:'Source source'})).toBeNull();
+  expect(screen.getByText('Choose a source to see its fields.')).toBeTruthy();
+  expect(rail().querySelectorAll('.bd-ws-card')).toHaveLength(0);
+});
+
+it('results',async()=>{
+  vi.spyOn(runtime,'prepareSql').mockResolvedValue(result());
+  const ui=render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  expect(ui.baseElement.querySelector('.bd-sql-result')).toBeNull();
+  click('Enable locally');
+  click('Check SQL');
+  const describe = await screen.findByRole('region',{name:'DESCRIBE result'});
+  expect(describe).toHaveClass('bd-sql-result');
+  expect(within(describe).getByRole('heading',{name:'DESCRIBE result'})).toBeTruthy();
+  expect(describe).toHaveTextContent('SQL check passed. Output columns: 4. Preview to test the data.');
+  click('Preview');
+  const preview = await screen.findByRole('region',{name:'Preview'});
+  expect(within(preview).getByRole('heading',{name:'Preview'})).toBeTruthy();
+  expect(within(preview).getByRole('table')).toHaveTextContent('Preview · 100 rows · truncated to 100 rows');
+  expect(within(preview).getByRole('columnheader',{name:'quantity'})).toHaveClass('num');
+});
+
+it('unknown alias lint',async()=>{
+  useDashboardStore.setState({dashboards:[{...dashboard,tabs:[{id:'t',name:'First',cards:[{...card,linkedSql:{...applied,sql:'SELECT * FROM profiles'}},source]}]}]});
+  field.props = undefined;
+  render(<LinkedSqlParameters {...props}/>);
+  await openEditor();
+  const seen = field.props as { unknownAlias?: string } | undefined; // set during render
+  expect(seen?.unknownAlias).toBe('profiles');
+  expect(editor()).toHaveAttribute('aria-invalid','true');
 });

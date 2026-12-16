@@ -40,7 +40,7 @@
 .bd-dialog .bd-sql-token { display: inline-flex; align-items: baseline; gap: var(--bd-s2); min-height: 28px; padding: 2px var(--bd-s2); background: var(--bd-field); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: ui-monospace, monospace; font-size: var(--bd-xs); cursor: pointer; }
 .bd-sql-token:hover { border-color: var(--accent); }
 .bd-sql-token small { color: var(--text-muted); font-family: var(--font-sans, inherit); font-size: inherit; }
-.bd-sql-token[data-hidden] { border-style: dashed; color: var(--text-muted); }
+.bd-sql-token--hidden { border-style: dashed; color: var(--text-muted); }
 .bd-sql-token--view { color: var(--accent); }
 
 /* SQL box. */
@@ -60,6 +60,10 @@
 .bd-sql-table th.num { text-align: right; }
 .bd-sql-table code { font-size: var(--bd-xs); color: var(--accent); }
 .bd-sql-empty { padding: var(--bd-s5) var(--bd-s4); color: var(--text-muted); font-size: var(--bd-sm); }
+.bd-sql-table caption { caption-side: top; padding: var(--bd-s2) var(--bd-s4); text-align: left; color: var(--text-muted); font-size: var(--bd-xs); }
+.bd-sql-result-head p { margin: 0; }
+/* The DESCRIBE caption repeats the panel heading: keep it for screen readers only. */
+.bd-sql-table caption.bd-sql-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
 
 /* Footer: busy state sits with the actions it describes. */
 .bd-sql-busy { color: var(--text-muted); font-size: var(--bd-xs); }
