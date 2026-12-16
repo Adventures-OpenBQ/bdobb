@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "dbcf5f802d6c054476cfd9f009b555a8189770c4",
-  "sourceId": "6cdae7cfdbfdfcd78f8b4c27ad02b479100ec44c6081c3147c92d1214e26ffa6",
+  "baseCommit": "834cda45d90ae6a9e2fd22b31096d348ecf0dce7",
+  "sourceId": "7b43f74b1328864a9f0f106956f0f74f553c49901d16dd0690e746083105ea0c",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24261,15 +24261,15 @@
       "path": "libre-bdobb/guard/test_watchlist.py",
       "type": "file",
       "mode": 420,
-      "size": 4826,
-      "sha256": "33b09f12440170c1d76ed376b40f07ee7236bd2b333b8442dfafcbac564e95b4"
+      "size": 5602,
+      "sha256": "19f2201d42381241d7a58c18522799c0c398a79b07c966703b61a2d897aa4098"
     },
     {
       "path": "libre-bdobb/guard/watchlist.py",
       "type": "file",
       "mode": 420,
-      "size": 3629,
-      "sha256": "a5d1d7a10f81195722847e7b00de84307178399fa576dd9919d4cbc12073168e"
+      "size": 3789,
+      "sha256": "eeb5e76f1cba0628a1aa7caefc3b199e7eb97d6be326e10a7393c07b3da03360"
     },
     {
       "path": "libre-bdobb/remove_tornado_test_key.py",
@@ -26285,7 +26285,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "46b5306582c2e67e73e58a510664d8786ad2e5fa988bb45e36b1b43c832a3de2"
+      "sha256": "43023eaaa8f5bc1d43240d261f2053be1840564791a4ed4d426ccb3e95475fed"
     },
     {
       "path": "source_bundle.py",
