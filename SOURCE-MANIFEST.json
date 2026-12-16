@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "836b3241ffd501c1636c32809b54462733af51a3",
-  "sourceId": "d81be026b0b4131040f1e148aaf7365a6ada91618f204e23011e42610cb762f2",
+  "baseCommit": "4cfd7cc85da4b4f1097220b9fa4ec1ce4ed6818d",
+  "sourceId": "589782b1217852cfcf50fa1aa5e044e34ea1f3f439c68934a04dd969e142fe9c",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -13341,8 +13341,8 @@
       "path": "e2e/fixtures/linked-sql.ts",
       "type": "file",
       "mode": 420,
-      "size": 12591,
-      "sha256": "d985f59cd1fa474de66860691713f2d7292a60e6f1619827632ec0679aa94236"
+      "size": 12719,
+      "sha256": "25f3101de05939aaf1b150c6dac8987b453e381dbb0014edfa6f1310ccee3b66"
     },
     {
       "path": "e2e/fixtures/matched-executors.ts",
@@ -15197,7 +15197,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "05052e5e5b2c32828b43e64615b86cbbb7531dcf0286a811809e94ebe2580afe"
+      "sha256": "c29dddd38a15f468873a6faacf0c580c584324ff3e7081db0bd5246336555ec0"
     },
     {
       "path": "source_bundle.py",
@@ -15595,15 +15595,15 @@
       "path": "src/components/LinkedSqlParameters.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 24526,
-      "sha256": "c2ccbc3d514cbe950b4e87eccd6f9de18cb8d6f4c6c830c41291fa170bc7e89b"
+      "size": 25236,
+      "sha256": "b21d7631ef4a4c3dcfc0c931e144b9da500fd6837c549a07079d7810b2bbaf73"
     },
     {
       "path": "src/components/LinkedSqlParameters.tsx",
       "type": "file",
       "mode": 420,
-      "size": 25241,
-      "sha256": "53a6c785dceb04e55d98e8819733a7bf146bc9237ddcc4442f5ad3248f0aa856"
+      "size": 25734,
+      "sha256": "8e250972a8f5376b2448106950626356affa2cb8bc530d19a621718d095718c1"
     },
     {
       "path": "src/components/LinkedWidgetDialog.test.tsx",
@@ -15756,29 +15756,29 @@
       "path": "src/components/SqlCodeEditor.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 5337,
-      "sha256": "b7b0b618fd4a6b6c200219f460fe3e5a3388c8187eb6d005992651bca703fa40"
+      "size": 5707,
+      "sha256": "1928c2743e1fc2c6f8a83159852fc97ea63b20e3d2fb4e04e19f56ff4fe8ac7a"
     },
     {
       "path": "src/components/SqlCodeEditor.tsx",
       "type": "file",
       "mode": 420,
-      "size": 7956,
-      "sha256": "7e9f65cd27fae5163cc071e513115a3902d218537010a43c584f895aea28f158"
+      "size": 8067,
+      "sha256": "9a31ebad34aae5cca4d9d33e5380272883c4d9a34c2b16dae259729f5d8a3e90"
     },
     {
       "path": "src/components/SqlField.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 3978,
-      "sha256": "55961fc5e958174a16be731f05f6db6d24b8e4d1243317a1fc830b049a293f22"
+      "size": 4206,
+      "sha256": "02ee58e738d7ba2fd41fa95d1dbd68ba6b69a3e2db54de2d423051b27bc9b3c0"
     },
     {
       "path": "src/components/SqlField.tsx",
       "type": "file",
       "mode": 420,
-      "size": 2840,
-      "sha256": "4cc8f5a2fd3e48842e10f7abb3cb6d23e2efbb50e0a86bfc552e477644b5be8b"
+      "size": 3171,
+      "sha256": "13bd15f02a29f75519956809369c752c44308a472169f135962d2b5787f75440"
     },
     {
       "path": "src/components/TabBar.test.tsx",
