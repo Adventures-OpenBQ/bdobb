@@ -16,7 +16,7 @@ function fixture(t) {
  const env={...process.env,BDOBB_BUILD_EVIDENCE_ROOT:evidence};
  for(const k of ['BDOBB_TEST_CONTEXT','BDOBB_TEST_RUN_ID','BDOBB_TEST_EVIDENCE_DIR','CARGO_TARGET_DIR','CARGO_BUILD_TARGET_DIR','CARGO_BUILD_BUILD_DIR'])delete env[k];
  for(const d of ['scripts','bin','node_modules/@tauri-apps/cli'])mkdirSync(join(source,d),{recursive:true});
- for(const f of ['test-runner.mjs','test-storage.mjs','windows-test-job.ps1'])writeFileSync(join(source,'scripts',f),readFileSync(resolve('scripts',f)));
+ for(const f of ['test-runner.mjs','test-owned-process.mjs','test-storage.mjs','windows-test-job.ps1'])writeFileSync(join(source,'scripts',f),readFileSync(resolve('scripts',f)));
  writeFileSync(join(source,'.gitignore'),'src-tauri/target/\n.test-runs/\n');
  writeFileSync(join(source,'package.json'),JSON.stringify({private:true,type:'module',scripts:{release:scripts.release,'tauri:build':scripts['tauri:build']}}));
  // Replace only heavyweight compilation/signing. Actual pnpm scripts and the
