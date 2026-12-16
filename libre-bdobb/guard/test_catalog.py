@@ -301,6 +301,44 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(self.requested, [])
 
 class CatalogContractTest(unittest.TestCase):
+    def test_company_calendar_defaults_to_field_rows_on_import(self):
+        item = dict(CARD, widgetId="yfinance_company_calendar_yfinance_obb")
+        def state(card):
+            tab = dict(DASH["tabs"][0], items=[card])
+            layouts = catalog.Layouts({"dashboards": [dict(DASH, tabs=[tab])]})
+            return layouts.apps[0]["tabs"][tab["id"]]["layout"][0]["state"]
+        calendar = state(item)
+        self.assertTrue(calendar["transpose"])
+        self.assertEqual(calendar["extensions"]["bdobb"]["view"], "transposed")
+        self.assertNotIn("transpose", state(dict(item, view="chart")))
+        self.assertNotIn("transpose", state(dict(item, widgetId="other")))
+
+    def test_key_metrics_transposes_only_the_original_single_company_card(self):
+        item = dict(CARD, uid="price-peers-2", widgetId="equity_fundamental_metrics_yfinance_obb", params={})
+        layouts = catalog.Layouts({"dashboards": []})
+
+        def state(card, dashboard="d:eq-company", tab="price-peers"):
+            return layouts._card(dashboard, tab, card)["state"]
+
+        self.assertEqual(state(item)["extensions"]["bdobb"].get("view"), "transposed")
+        self.assertTrue(state(item)["transpose"])
+        for card in (dict(item, view="table"), dict(item, view="chart"),
+                     dict(item, params={"symbol": "AAPL,MSFT"}), dict(item, uid="comparison")):
+            self.assertNotIn("transpose", state(card))
+        self.assertNotIn("transpose", state(item, dashboard="d:credit"))
+
+    def test_analyst_consensus_defaults_to_field_rows_on_import(self):
+        item = dict(CARD, widgetId="equity_estimates_consensus_yfinance_obb")
+        def state(card):
+            tab = dict(DASH["tabs"][0], items=[card])
+            layouts = catalog.Layouts({"dashboards": [dict(DASH, tabs=[tab])]})
+            return layouts.apps[0]["tabs"][tab["id"]]["layout"][0]["state"]
+        consensus = state(item)
+        self.assertTrue(consensus["transpose"])
+        self.assertEqual(consensus["extensions"]["bdobb"]["view"], "transposed")
+        self.assertNotIn("transpose", state(dict(item, view="chart")))
+        self.assertNotIn("transpose", state(dict(item, widgetId="other")))
+
     def test_corrected_mct_column_replaces_cached_outer_band(self):
         key = "ny_core_trend_inflation_federal_reserve_obb"
         manifest = {key: {"endpoint": "/api/v1/federal_reserve/ny/core_trend_inflation", "data": {"table": {"columnsDefs": [

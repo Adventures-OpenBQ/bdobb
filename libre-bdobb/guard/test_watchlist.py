@@ -23,6 +23,46 @@ class QuoteBoardTests(unittest.TestCase):
         self.assertEqual(catalog, original)
         self.assertEqual(adapt_views_widgets(adapted), adapted)
 
+    def test_global_yields_hides_only_internal_rate_kind(self):
+        fields = [{"field": "note"}, {"field": "policy_as_of"}]
+        widget = {"type": "table", "endpoint": "/x/global_yields", "data": {"table": {"columnsDefs": fields}}}
+        original = {"x_global_yields": widget, "other": widget}
+        result = adapt_views_widgets(original)
+        self.assertEqual(result["x_global_yields"]["data"]["table"]["columnsDefs"],
+                         fields + [{"field": "_m3_kind", "hide": True}])
+        self.assertEqual(result["other"], widget)
+        self.assertEqual(adapt_views_widgets(result), result)
+        wrong_endpoint = {"x_global_yields": dict(widget, endpoint="/other")}
+        self.assertEqual(adapt_views_widgets(wrong_endpoint), wrong_endpoint)
+
+    def test_comparable_companies_hides_only_internal_presentation_fields(self):
+        standard = [{"field": "name"}, {"field": "_user"}, {"field": "_pin", "headerName": "Pinned"}]
+        widget = {"endpoint": "/x/comps", "type": "table", "data": {"table": {"columnsDefs": standard}}}
+        source = {"x_comps": widget, "other": widget}
+        result = adapt_views_widgets(source)
+        columns = result["x_comps"]["data"]["table"]["columnsDefs"]
+        self.assertEqual({c["field"] for c in columns if c.get("hide")}, {"_hl", "_pin", "_stat"})
+        self.assertEqual(len(columns), 5)
+        self.assertEqual(columns[2]["headerName"], "Pinned")
+        self.assertEqual(result["other"], source["other"])
+        self.assertEqual(adapt_views_widgets(result), result)
+
+    def test_watchlist_fits_original_overview_and_keeps_row_precision(self):
+        fields = ["name", "currency", "price", "chg_pct", "ytd"]
+        cols = [{"field": field} for field in fields] + [{"field": "spark", "renderFn": "sparkline"}]
+        widget = {"type": "table", "data": {"table": {"columnsDefs": cols}}}
+        tables = adapt_views_widgets({"x_watchlist": widget, "x_board": widget})
+        table = tables["x_watchlist"]["data"]["table"]
+        by_field = {c["field"]: c for c in table["columnsDefs"]}
+        self.assertLessEqual(sum(by_field[field]["width"] for field in fields), 338)
+        self.assertGreaterEqual(by_field["currency"]["width"], 40)
+        self.assertGreaterEqual(by_field["chg_pct"]["width"], 65)
+        self.assertGreaterEqual(by_field["ytd"]["width"], 70)
+        self.assertIs(by_field["price"]["abbreviate"], False)
+        self.assertEqual(table["rowFormatField"], "_fmt")
+        self.assertNotIn("width", tables["x_board"]["data"]["table"]["columnsDefs"][0])
+        self.assertNotIn("width", cols[0])
+
     def test_keeps_explicit_metadata_and_unrecognized_shapes(self):
         fields = [{"field": "spark", "renderFn": "sparkline", "sparkline": {"type": "area"}},
                   {"field": "_fmt", "hide": False}]
