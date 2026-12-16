@@ -97,7 +97,8 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
       const siblingCount = children.length || source.length - (group ? 1 : 0);
       // The engine has already ordered and filtered these children. Offsets
       // refer to the actual sibling page, never the original template order.
-      const summaryOffsets = roles.size && !group ? groups
+      // Keep ordinary V5 row responses compatible with the frozen wire format.
+      const summaryOffsets = headingsOnly && roles.size && !group ? groups
         .map(section => section.children.flatMap((line, i) => {
           const id = line.rows[0].groupPath?.at(-1)?.value;
           return typeof id === 'string' && roles.has(id) ? [i] : [];

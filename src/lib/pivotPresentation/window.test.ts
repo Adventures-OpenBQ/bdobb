@@ -44,11 +44,14 @@ it("delivers pinned summary offsets through the worker and discovers missing pro
   try {
     await executor.registerInput(source,revision.input,signal);
     await executor.applyModel({table:{},search:"",analytical:statement},{kind:"none"},revision,signal);
-    const root = await executor.rows(revision,{groupPath:[],offset:0,limit:100},signal);
+    const request = {groupPath:[],offset:0,limit:100};
+    const ordinary = await executor.rows(revision,request,signal);
+    expect(ordinary).not.toHaveProperty("summaryOffsets");
+    const root = await executor.rows(revision,request,signal,"headings");
     const base = {groups:new Map(), pages:new Set<string>(), roles:lineRoles(statement)};
     const tree = indexBlock(root,base);
     expect(root.summaryOffsets?.[0]).toContain(0);
-    const fallback = indexBlock({...root,summaryOffsets:undefined},base);
+    const fallback = indexBlock(ordinary,base);
     const discovered = await discoverHierarchy(fallback,root.siblingCount,1,100,async page=>{
       const metadata = await executor.rows(revision,page,signal,"headings");
       expect(metadata.selection).toBeUndefined();
