@@ -4,7 +4,7 @@ from pathlib import Path
 from sysconfig import get_path
 
 ORIGINAL = "db68252a0306225342ddb52b2127c3bc129e9492ec086d7cb91020b83c07aed5"
-UPDATED = "3a9d3018bd4a68acaa6704d6eb2d80ef6681b58dec847e60c0d1ad96b70cdae0"
+UPDATED = "df35823a6e0d5e294c7e9b0e1b761f0ef0a28cb1484a58c708ff4ccb31d7ba71"
 
 
 def apply(site):
@@ -19,10 +19,34 @@ def apply(site):
     denominator: float | None = Field(description="Denominator of the stock split.")
     symbol: str | None''',
     ).replace(
-        '        return df.to_dict("records")',
-        '''        if df.index.name == "Symbol" and "Symbol" not in df.columns:
-            df = df.reset_index()
+        '''        df = Calendars(start=query.start_date, end=query.end_date).get_splits_calendar()
+        if df is None or df.empty:
+            raise EmptyDataError()
         return df.to_dict("records")''',
+        '''        calendar = Calendars(start=query.start_date, end=query.end_date)
+        rows = []
+        pages = []
+        # Yahoo defaults to 12 and caps each response at 100. Never publish
+        # a plausible partial calendar if paging stalls or exceeds the budget.
+        for offset in range(0, 2001, 100):
+            df = calendar.get_splits_calendar(limit=100, offset=offset)
+            if df is None:
+                raise ValueError("Missing Yahoo splits page")
+            if df.empty:
+                break
+            if offset >= 2000:
+                raise ValueError("Too many split events. Narrow the date range.")
+            if any(df.equals(page) for page in pages):
+                raise ValueError("Repeated Yahoo splits page")
+            pages.append(df)
+            if df.index.name == "Symbol" and "Symbol" not in df.columns:
+                df = df.reset_index()
+            rows.extend(df.to_dict("records"))
+            if len(df) < 100:
+                break
+        if not rows:
+            raise EmptyDataError()
+        return rows''',
     ).replace(
         "            results.append(",
         """            numerator, denominator = float(numerator), float(denominator)
