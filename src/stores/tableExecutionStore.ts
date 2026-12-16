@@ -208,6 +208,15 @@ export function backendTableSource(card: DashboardCard, dashboardId?: string): S
 /** Only this store owns acquisition and activation; UI caches consume exact active revisions. */
 export function createTableExecutionStore(deps: ExecutionDependencies) {
   const backendRows = new Map<string, BackendRows>();
+  function releaseBackendRows(d: string, id: string) {
+    const key = rowKey(d, id), entry = backendRows.get(key);
+    if (entry) {
+      entry.retired = true;
+      delete entry.data; delete entry.spec; delete entry.pivot; delete entry.sorting;
+      delete entry.scope; delete entry.finishLabels;
+    }
+    backendRows.delete(key);
+  }
   function sourceFor(d: string, card: DashboardCard) {
     const backend = isBackendTable(card);
     if (backend) bindBackendInput(card, d, rowsEntry(backendRows, rowKey(d, card.id)));
@@ -787,7 +796,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         const owner = entry?.scope?.backendId ?? node.inputScope?.backendId
           ?? backendResultScope(entry?.data)?.backendId ?? node.card.backendId;
         if (owner !== backendId || (!entry && !node.inputScope && !node.card.managedSource)) continue;
-        backendRows.delete(key);
+        releaseBackendRows(d, id);
         backendInputs.delete(node.card);
         node.awaitingBackend = true;
         sources.add(id);
@@ -885,15 +894,12 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
           node.acquisition = undefined;
           disposeNode(node);
           runtime.nodes.delete(id);
-          const retiredInput = backendRows.get(rowKey(dashboard.id, id));
-          if (retiredInput) { retiredInput.retired = true; retiredInput.finishLabels = undefined; }
-          backendRows.delete(rowKey(dashboard.id, id));
+          releaseBackendRows(dashboard.id, id);
           for (const child of runtime.nodes.values())
             if (dependsOn(child.card,id))
               invalidate(runtime, child.card.id);
         }
       for (const card of cards) {
-        if (isBackendTable(card)) bindBackendInput(card, dashboard.id, rowsEntry(backendRows, rowKey(dashboard.id, card.id)));
         const existing = runtime.nodes.get(card.id), definition:TableDefinition = buildDefinition(card, backendRows.get(rowKey(dashboard.id, card.id))), selection = card.tableSelection ?? { kind: 'none' };
         const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
         if (!existing)
@@ -901,7 +907,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         else {
           const requestChanged = existing.card.widgetId !== card.widgetId || existing.card.backendId !== card.backendId
             || !sameConfig(acquisitionParams(existing.card, previousGroups), acquisitionParams(card, runtime));
-          if (requestChanged) backendRows.delete(rowKey(dashboard.id, card.id));
+          if (requestChanged) releaseBackendRows(dashboard.id, card.id);
           const sourceChanged = requestChanged
             || !sameConfig(existing.card.linkedSql, card.linkedSql)
             || !sameConfig(existing.card.linkedSource, card.linkedSource) || !sameConfig(existing.card.managedSource, card.managedSource)
@@ -924,10 +930,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             existing.view = { ...existing.view, definition: structuredClone(nextDefinition), selection: structuredClone(nextSelection) };
           }
           if(sourceChanged && existing.managed){disposeNode(existing);existing.executor=undefined;existing.managed=undefined;}
-          if (sourceChanged) {
-            const entry = backendRows.get(JSON.stringify([dashboard.id, card.id]));
-            if (entry) entry.finishLabels = undefined;
-          }
+          if (sourceChanged) releaseBackendRows(dashboard.id, card.id);
           if (sourceChanged || modelChanged || runtimeChanged || groupsChanged)
             invalidate(runtime, card.id, sourceChanged);
           if (!card.linkedSql && !isUnboundLinkedTable(card) && !card.linkedChart && !isLinkedMetricCard(card) && !isWorkerTableProducer(card)) {
@@ -936,6 +939,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             unavailable(existing, 'unavailable', 'This presentation is unavailable as a table source; restore Table view');
           }
         }
+        if (isBackendTable(card)) bindBackendInput(card, dashboard.id, rowsEntry(backendRows, rowKey(dashboard.id, card.id)));
         runtime.seen.add(card.id);
       }
       if (runtime.invalid)
@@ -1220,9 +1224,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         node.acquisition?.controller.abort();
         node.acquisition = undefined;
         disposeNode(node);
-        const retiredInput = backendRows.get(rowKey(d, node.card.id));
-        if (retiredInput) { retiredInput.retired = true; retiredInput.finishLabels = undefined; }
-        backendRows.delete(rowKey(d, node.card.id));
+        releaseBackendRows(d, node.card.id);
       }
       runtime.nodes.clear();
       runtime.seen.clear();

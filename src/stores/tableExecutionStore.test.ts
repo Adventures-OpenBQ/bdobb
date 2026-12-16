@@ -1066,7 +1066,8 @@ it('finishes only the still-owned statement rows after fiscal metadata arrives',
     await Promise.resolve(); // The detached lookup is already in flight.
     store.syncDashboard(dashboard([{ ...bt, params: { symbol: 'MSFT' } }]));
     await rebound();
-    expect(await read('d')).toBe('2026-10-31');
+    // A rebound source must wait for its own response, never retain the old symbol's rows.
+    expect(await Promise.race([read('d').then(() => 'old rows'), new Promise(resolve => setTimeout(() => resolve('waiting'), 20))])).toBe('waiting');
     store.setBackendRows('d', bt.id, [{ heading: 'last response' }]);
     const disposed = defer();
     await Promise.resolve(); // The detached lookup is already in flight.
