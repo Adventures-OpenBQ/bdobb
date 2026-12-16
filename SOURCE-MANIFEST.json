@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "a50795764d8b27a856e36563d306c793a0ed36ff",
-  "sourceId": "f748cec99974c1298989bfa5460e53dbb123b7669bf51c0b357bedc62f01e5f0",
+  "baseCommit": "18433691229b4e90ea118606aa5270a5457e0555",
+  "sourceId": "46f1fadfbc663f9fdc1d408de83dfdcdfde10d86885cbd3d65b8caff3daf05fa",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -25556,8 +25556,8 @@
       "path": "scripts/native-build.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 15420,
-      "sha256": "fee74617b0b93401a058c1536d8e0f7ea31aac916ab6d45e0c3f8348236dab95"
+      "size": 15445,
+      "sha256": "9e59bce0eaa431badb849703ec379c4c6ad591fcf41664cc6a69d87513a1b3fa"
     },
     {
       "path": "scripts/openbq-smoke.mjs",
@@ -26390,7 +26390,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "3c0254a3a05f1551b267e3689950870d334d6b07e4675d10c27a9f9e3f6ad6f3"
+      "sha256": "a98a587b878ec03db058e67abdec162ab0cce5339953abacb9f697c9f4fee1f7"
     },
     {
       "path": "source_bundle.py",
