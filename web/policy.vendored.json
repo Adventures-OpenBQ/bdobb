@@ -1,6 +1,6 @@
 {
   "tag": "v11.0.0",
-  "commit": "e6f3cf16434cec76e87f77c551a4c008d4c69f14",
+  "commit": "98baa18f05a59d0f2b830d5e05c0b681fa2d693d",
   "repository": "https://github.com/Adventures-OpenBQ/openbq-docker",
   "path": "funnel-gateway/policy.mjs",
   "sha256": "c894e8ee935ce25dc35b16b6f790e7eae226c25e607976eaeeeb30cca34475ef"
