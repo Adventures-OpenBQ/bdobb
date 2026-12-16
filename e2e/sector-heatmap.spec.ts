@@ -78,7 +78,7 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   expect(trace.z[trace.y.indexOf('Communication services')].slice(0, 4)).toEqual([-4, null, null, -4.55]);
   await expect(plot.locator('.hm image')).toBeVisible();
   // Enabling SQL scrolls to the source cards below the synchronized pair.
-  await page.locator('main').evaluate(el => { el.scrollTop = 0; });
+  await page.locator('.dashboard-scroll').evaluate(el => { el.scrollTop = 0; });
   const checkFit = async (target = page) => {
     const chart = card(target, 'Monthly sector returns');
     const matrix = card(target, 'Monthly matrix (%)');
@@ -148,7 +148,7 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   await expect(card(reopened, 'Monthly matrix (%)')).toContainText('Technology');
   await expect(card(reopened, 'Monthly sector returns').getByLabel('Page member', {exact:true})
     .locator('option:checked')).toHaveText('2024');
-  await reopened.locator('main').evaluate(el => { el.scrollTop = 0; });
+  await reopened.locator('.dashboard-scroll').evaluate(el => { el.scrollTop = 0; });
   await checkFit(reopened);
   await reopened.close();
 });

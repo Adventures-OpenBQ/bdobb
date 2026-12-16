@@ -36,8 +36,12 @@ test('empty clear children bind timing and probe to their own revisions',async()
  const manifest={version:1,id:'synthetic-control',kind:'ticks',format:'ticks-csv',rows:3,classification:'synthetic',sampling:'complete-control',tick:{granularity:'1s',venue:'Q'},reference:{}};
  for(const [key,value] of Object.entries(files)){await writeFile(join(dir,key),value);manifest[key]={path:key,sha256:await checksumFile(join(dir,key))};}
  manifest.reference.policy=TICK_REFERENCE_POLICY;manifest.reference.independent=true;
- const report=await runBenchmark(manifest,{engine:'typescript',workload:'ticks',output:join(dir,'run'),manifestDirectory:dir,samples:1,performance:{sampleIntervalMs:100,artifactDirectory:process.env.PIVOT_PROFILE_CLEAN_DIR}});
+ // This control checks engine revisions and child timings, not OS ps latency.
+ // Real sampled-RSS/refusal controls below remain separate from these semantics.
+ const report=await runBenchmark(manifest,{engine:'typescript',workload:'ticks',output:join(dir,'run'),manifestDirectory:dir,samples:1,performance:{artifactDirectory:process.env.PIVOT_PROFILE_CLEAN_DIR}});
  assert.equal(report.status,'passed');
+ assert.equal(report.performance.sampleIntervalMs,null);assert.equal(report.observations.length,4);
+ for(const observation of report.observations)assert.equal(observation.process.intervalMs,null);
  const {validateRun}=await import('./report.mjs');
  const missing=structuredClone(report);delete missing.observations[0].sessions;assert.throws(()=>validateRun(missing));
  const wrong=structuredClone(report);wrong.observations[1].sessions[0].id='wrong';assert.throws(()=>validateRun(wrong));
@@ -52,7 +56,7 @@ test('empty clear children bind timing and probe to their own revisions',async()
  assert.ok(warm.trace.at(-1).revision.model>cold.trace.at(-1).revision.model);
  assert.notEqual(report.observations[2].process.id,cold.process.id);
  if(process.env.PIVOT_PROFILE_DIR){
-  const profiled=await runBenchmark(manifest,{engine:'typescript',workload:'ticks',output:join(dir,'profile'),manifestDirectory:dir,samples:1,performance:{sampleIntervalMs:100,artifactDirectory:process.env.PIVOT_PROFILE_DIR}});
+  const profiled=await runBenchmark(manifest,{engine:'typescript',workload:'ticks',output:join(dir,'profile'),manifestDirectory:dir,samples:1,performance:{artifactDirectory:process.env.PIVOT_PROFILE_DIR}});
   assert.equal(profiled.status,'passed',JSON.stringify(profiled.observations.filter(o=>o.status!=='passed')));assert.equal(profiled.performance.instrumented,true);
   for(let i=0;i<report.observations.length;i++){
    assertChildren(profiled.observations[i],true);
@@ -70,6 +74,19 @@ test('empty clear children bind timing and probe to their own revisions',async()
  const cliOutput=join(dir,'cli-matrix');
  const cli=await promisify(execFile)(process.execPath,[fileURLToPath(new URL('./run-performance-matrix.mjs',import.meta.url)),'--manifest',matrixPath,'--engine','typescript','--output',cliOutput],{timeout:30000});
  assert.match(cli.stdout,/recorded/);const {readFile}=await import('node:fs/promises');const cliIndex=JSON.parse(await readFile(join(cliOutput,'index.json'),'utf8'));assert.equal(cliIndex.records.length,2);assert.equal(cliIndex.records[1].status,'not-run');
+
+ // A real delayed OS sampler must refuse qualification, while preserving both
+ // completed engine samples. Never turn missing RSS into measured zero or PASS.
+ const {mkdir}=await import('node:fs/promises');const bin=join(dir,'slow-ps');await mkdir(bin);
+ await writeFile(join(bin,'ps'),'#!/bin/sh\nexec /bin/sleep 3\n',{mode:0o755});const oldPath=process.env.PATH;
+ try{
+  process.env.PATH=bin+':'+oldPath;
+  const unobserved=await runBenchmark(manifest,{engine:'typescript',workload:'ticks',output:join(dir,'unobserved'),manifestDirectory:dir,samples:1,performance:{sampleIntervalMs:100}});
+  assert.equal(unobserved.status,'not-run');assert.deepEqual(unobserved.observations.map(o=>o.outcome),['completed','completed','observer-incomplete']);
+  for(const o of unobserved.observations.slice(0,2)){assertChildren(o,false);assert.equal(o.numericalCheck,'passed');assert.equal(o.process.sampledTreePeakBytes,null);}
+  const gap=unobserved.observations[2];assert.equal(gap.status,'not-run');assert.equal(gap.failureStage,'observer');assert.match(gap.reason,/No root-containing RSS snapshot/);
+  const falselyAccepted=structuredClone(unobserved);falselyAccepted.status='passed';assert.throws(()=>validateRun(falselyAccepted));
+ }finally{process.env.PATH=oldPath;}
 
  // Rehashed corrupt independent oracle is still rejected by numerical validation.
  const corrupt=JSON.parse(files.reference);corrupt[0].open=11;await writeFile(join(dir,'reference'),JSON.stringify(corrupt));manifest.reference.sha256=await checksumFile(join(dir,'reference'));

@@ -393,6 +393,15 @@ beforeEach(() => {
 });
 
 describe("WidgetCard", () => {
+  it.each([true, false, undefined])('applies saved compact row styling only when enabled (%s)', compactRows => {
+    const {container, rerender}=render(<WidgetCard card={{...card,compactRows}} dashboardId="d1" onRemove={()=>{}} />);
+    const root=container.querySelector('article')!;
+    expect(root.getAttribute('data-compact-rows')).toBe(compactRows?'true':null);
+    rerender(<WidgetCard card={{...card,compactRows:!compactRows}} dashboardId="d1" onRemove={()=>{}} />);
+    expect(root.getAttribute('data-compact-rows')).toBe(!compactRows?'true':null);
+  });
+
+
   it("keeps only row zero in the compact title and exposes later rows in the parameter card", async () => {
     register(normalizeWidgets({w1: {name: "One", endpoint: "/a", params: [{paramName: "symbol", label: "Symbol", type: "text"}, {paramName: "start", label: "Start", type: "date", row: 1}]}}, "b1").widgets[0]);
     useWidgetData.mockReturnValue({status: "ready", data: [], retry: vi.fn()});
