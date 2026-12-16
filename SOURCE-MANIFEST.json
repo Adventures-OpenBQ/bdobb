@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "2640618a6e3779efcb19acd6205482f235dcf006",
-  "sourceId": "cefcd81d571dd6926f1309421e1f56fda3c40fbdfc56ac02f5ea4e8631644abf",
+  "baseCommit": "d2d02c3623a30c0c45c6a4bff691aa4a7c4cf6c9",
+  "sourceId": "0019b8b641c938b82a157263622d2e4616659702669a2200e71daa8eacc877c8",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24065,8 +24065,8 @@
       "path": "libre-bdobb/Dockerfile",
       "type": "file",
       "mode": 420,
-      "size": 4955,
-      "sha256": "59dd1fa30f1ac35bf318f26bb38c3a3b48acad1ea4da537a6bad24526723cf8e"
+      "size": 5010,
+      "sha256": "34dea66377de899e41ebbc6cc0b7eb624691b9c38845bfb1171056cf1097a5d9"
     },
     {
       "path": "libre-bdobb/NOTICE",
@@ -24797,6 +24797,13 @@
       "sha256": "a48736126bcf475f525c5de564ab93881065fa52ae9f45b8db7b31b95d074255"
     },
     {
+      "path": "libre-bdobb/repairs/yahoo-yield/apply_views.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1249,
+      "sha256": "0ad7f824360627c155c9ae897146ade8581c8327e90dc13458f237b9c59a6392"
+    },
+    {
       "path": "libre-bdobb/repairs/yahoo-yield/install.py",
       "type": "file",
       "mode": 420,
@@ -24811,11 +24818,25 @@
       "sha256": "b7f2691de03ef8ab22df918a93009d783921f4791fd6bb724412c28f96d44702"
     },
     {
+      "path": "libre-bdobb/repairs/yahoo-yield/test_views.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1237,
+      "sha256": "8cb185957e3a4a8fe2800811396bb81e9c10e93bc285fd88db218dce263b6837"
+    },
+    {
       "path": "libre-bdobb/repairs/yahoo-yield/test_yield.py",
       "type": "file",
       "mode": 420,
       "size": 1320,
       "sha256": "e3815532f9494754e8c9561395c6c83522b738a755ab27ca6bff1f9c86120380"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/views.sha256",
+      "type": "file",
+      "mode": 420,
+      "size": 151,
+      "sha256": "2033e33d84e1da174b4705f0a84829157c46a8f19ac122e38208949a4cb3ced7"
     },
     {
       "path": "libre-bdobb/test_tornado_packaging.py",
@@ -26306,7 +26327,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "4c174c6e0a409b501abe61e171474d544ca0b09f66e88ce8c59e7aa0d66c34a0"
+      "sha256": "b27559980b22b3aa90fc8fead870b3ea3619e5e0c504a6d26ec946546bc01b43"
     },
     {
       "path": "source_bundle.py",
