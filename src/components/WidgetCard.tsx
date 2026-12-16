@@ -7,6 +7,7 @@ import { CalendarRenderer } from "./renderers/CalendarRenderer";
 import { detectDateColumn } from "../lib/calendarView";
 import type { CalendarCardState } from "../lib/types";
 import { PivotParamRow } from './PivotParamRow';
+import { TableFooterActions } from "./renderers/pivot-drawer/TableFooterActions";
 import { PivotToggle } from "./renderers/pivot-drawer/PivotToggle";
 import { PivotIcon } from "./PivotIcon";
 
@@ -204,6 +205,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const deletePresetAction = useDashboardStore((s) => s.deletePreset);
   const deletePreset = (name: string) => deletePresetAction(dashboardId, name);
   const setCardMinimized = useDashboardStore((s) => s.setCardMinimized);
+  const patchPresentation = useDashboardStore((s) => s.patchPresentation);
   const patchCardField = useDashboardStore((s) => s.patchCardField);
   const refreshEpoch = useDashboardStore((s) => s.refreshEpoch);
   const setMaximized = useDashboardStore((s) => s.setMaximized);
@@ -1107,11 +1109,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       dashboardId={dashboard.id} widgetId={card.id} owned={workerTable}
       data={data} spec={tableSpec} definition={statementDefinition} selection={card.tableSelection}
       sourceLoading={status === "loading"} sourceError={status === "error"}
+      presentation={card.pivotPresentation?.statement} readOnly={viewer}
       collapsed={statementCollapsed} onSnapshot={setStatementSnapshot}
       onToggle={section => {
-        const folded = currentCard()?.statement?.collapsed ?? [];
-        const collapsed = folded.includes(section) ? folded.filter(name => name !== section) : [...folded, section];
-        void patchCardField(card.id, "statement", collapsed.length ? { collapsed } : null).catch(() => setExportNotice("Could not save Statement sections."));
+        void patchPresentation(card.id, { toggleSection: section }).catch(() => setExportNotice("Could not save Statement sections."));
       }} /></>;
     if (sqlTable && dashboard) return <>
       {staleSql}
@@ -1439,6 +1440,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             filterRow={filterRowOpen}
             autosizeKey={autosizeKey}
             dateContext={dateContext}
+            presentation={card.pivotPresentation?.pivot}
+            onToggleFold={(pivot, togglePivot) => {
+              void patchPresentation(card.id, {pivot, togglePivot}).catch(() => setExportNotice("Could not save Pivot sections."));
+            }}
+            onSaveFolds={viewer ? undefined : (pivot, foldPivot, closed) => patchPresentation(card.id, {pivot, foldPivot, closed})}
+            onPresentation={viewer ? undefined : pivot => patchPresentation(card.id, pivot ? {pivotPresentation:{pivot}} : {resetPivot:true})}
             pivotOpen={pivotPanelOpen}
             onPivotOpen={() => setPivotPanelOpen(true)}
           />
@@ -1562,9 +1569,26 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     };
   }, [titleStrip]);
 
+  const filterButton = showsTable ? (
+    <button
+      type="button"
+      className="card-action"
+      aria-label="Filter rows"
+      aria-pressed={filterRowOpen}
+      onClick={() => setFilterRowOpen((v) => !v)}
+    >
+      <FilterIcon />
+    </button>
+  ) : null;
+  const footerActions = dashboard && !isTransposed && !isStatement && !linkedMetric &&
+    (!managedTable || card.managedSource) && (workerTable || (!!card.linkedSource && !card.linkedChart))
+    ? { filter: filterButton, pivot: !managedTable && <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> }
+    : null;
+
   return (
     <article
       className="widget-card"
+      data-compact-rows={card.compactRows || undefined}
       data-minimized={minimized || undefined}
       // The only feedback a manual Refresh gives once the body stops
       // blanking. Styled as a dimmed title plus a dot, not an animation:
@@ -1700,27 +1724,21 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             </button>
           ) : null}
           <div className="card-controls-icons">
+            {dashboard && !viewer && isStatement ? <PivotToggle presentation dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {widget && DOCUMENT_TYPES.has(widget.type) ? null : (
               <ViewToggle
                 modes={modes}
                 current={view}
                 onSelect={(v) =>
                   // Caught like commitTitle's write: the save can reject.
-                  void patchCardField(card.id, "view", v ?? null).catch(logFail("save the view"))
+                  void patchPresentation(card.id, { view: v ?? undefined }).catch(err => {
+                    setExportNotice("Could not save the view.");
+                    void logFail("save the view")(err);
+                  })
                 }
               />
             )}
-            {showsTable ? (
-              <button
-                type="button"
-                className="card-action"
-                aria-label="Filter rows"
-                aria-pressed={filterRowOpen}
-                onClick={() => setFilterRowOpen((v) => !v)}
-              >
-                <FilterIcon />
-              </button>
-            ) : null}
+            {!footerActions && filterButton}
             {hasMenu ? (
               <>
                 <button
@@ -1987,7 +2005,6 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 ) : null}
               </>
             ) : null}
-            {dashboard && !isTransposed && !isStatement && (workerTable || (!!card.linkedSource && !card.linkedChart && !linkedMetric)) ? <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {backendPivot ? (
               <button
                 type="button"
@@ -2095,7 +2112,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         // asking for a different renderer than the one that failed.
         <div className="card-body">
           <ErrorBoundary label={cardLabel} resetKey={view}>
-            {body()}
+            <TableFooterActions.Provider value={footerActions ?? {}}>{body()}</TableFooterActions.Provider>
           </ErrorBoundary>
         </div>
       ) : (
@@ -2138,7 +2155,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           )}
           <div className="card-render">
             <ErrorBoundary label={cardLabel} resetKey={view}>
-              {body()}
+              <TableFooterActions.Provider value={footerActions ?? {}}>{body()}</TableFooterActions.Provider>
             </ErrorBoundary>
           </div>
         </div>

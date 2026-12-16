@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { discoverHierarchy, indexBlock, lineRoles, type Hierarchy } from '../lib/pivotPresentation/window';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { tableExecutionStore, type ViewState } from '../stores/tableExecutionStore';
 import type { LocalWorkerExecutor, Revision, RowBlock, RowRequest, TotalResult } from '../lib/tableExecution/types';
@@ -8,8 +9,26 @@ export const TABLE_BLOCK_SIZE = 100;
 export const TABLE_CACHE_BLOCKS = 12;
 const key = (r: Revision | undefined) => JSON.stringify(r);
 const blockKey = (r: Pick<RowRequest, "groupPath" | "offset">) => JSON.stringify([r.groupPath, r.offset]);
+type PendingRead = { controller: AbortController; block?: RowBlock };
+// The viewport can span many one-row sibling pages. Only off-screen
+// pages compete for the fixed background budget.
+function retainBlocks(blocks: RowBlock[], visible: ReadonlySet<string>) {
+  let remaining = TABLE_CACHE_BLOCKS;
+  const kept: RowBlock[] = [];
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    if (visible.has(blockKey(blocks[i])) || remaining-- > 0) kept.push(blocks[i]);
+  }
+  return kept.length === blocks.length ? blocks : kept.reverse();
+}
+function trimPending(reads: Map<string, PendingRead>, visible: ReadonlySet<string>) {
+  const background = [...reads.keys()].filter(id => !visible.has(id));
+  for (const id of background.slice(0, -TABLE_CACHE_BLOCKS)) {
+    reads.get(id)!.controller.abort();
+    reads.delete(id);
+  }
+}
 type Delivery = { identity: string; executor: LocalWorkerExecutor; revision: Revision };
-type Snapshot = Delivery & { view: ViewState; blocks: RowBlock[]; totals: TotalResult };
+type Snapshot = Delivery & { hierarchy: Hierarchy; view: ViewState; blocks: RowBlock[]; totals: TotalResult };
 /** Joins schema, rows and totals before publishing, and fences every later delivery. */
 // A newer view replaced this one mid-read; its own reads follow, so this is not an error.
 const superseded = (e: unknown) => (e as { descriptor?: { code?: string } } | null)?.descriptor?.code === 'REVISION_MISMATCH';
@@ -32,8 +51,10 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
     if (snapshot && !delivered) setSnapshot(previous => previous === snapshot ? undefined : previous);
     if (failed && !error) setFailed(previous => previous === failed ? undefined : previous);
   }, [snapshot, delivered, failed, error]);
+  const discovery = useRef<AbortController | undefined>(undefined);
   const generation = useRef(0);
-  const pending = useRef(new Map<string, AbortController>());
+  const visible = useRef(new Set<string>());
+  const pending = useRef(new Map<string, PendingRead>());
   const snapshotRef = useRef(delivered); snapshotRef.current = delivered;
   const currentRef = useRef(current); currentRef.current = current;
   useEffect(() => {
@@ -42,8 +63,9 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
   useEffect(() => {
     const pendingReads = pending.current;
     const version = ++generation.current;
-    for (const controller of pendingReads.values()) controller.abort();
+    for (const read of pendingReads.values()) read.controller.abort();
     pendingReads.clear();
+    visible.current = new Set();
     const candidate = currentRef.current;
     const executor = store.readExecutor(dashboardId, widgetId);
     if (!executor || !candidate.active || !candidate.ready || !["ready", "empty"].includes(candidate.status)) return;
@@ -55,31 +77,70 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
     ]).then(([block, totals]) => {
       if (version !== generation.current || controller.signal.aborted) return;
       if (key(block.revision) !== key(revision) || key(totals.revision) !== key(revision)) return;
-      setFailed(undefined); setSnapshot({ ...delivery, view: candidate, blocks: [block], totals });
+      setFailed(undefined); setSnapshot({ ...delivery, hierarchy:indexBlock(block, {groups:new Map(), pages:new Set(), roles:lineRoles(candidate.ready?.inspection.definition.analytical)}), view: candidate, blocks: [block], totals });
     }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setFailed(delivery); });
-    return () => { controller.abort(); for (const c of pendingReads.values()) c.abort(); pendingReads.clear(); };
+    return () => { controller.abort(); discovery.current?.abort(); for (const c of pendingReads.values()) c.controller.abort(); pendingReads.clear(); };
     // Model readiness is the publication trigger; status-only changes retain delivered rows.
   }, [store, dashboardId, widgetId, identity, current.ready, current.active]);
+  // Bulk reads retain metadata only. Publish once, and discard the entire draft on a revision change.
+  const discover = useCallback(async (depth: number) => {
+    const old = snapshotRef.current;
+    const revision = old?.view.active;
+    const executor = store.readExecutor(dashboardId, widgetId);
+    if (!old?.view.ready || !revision || !executor || old.executor !== executor || old.identity !== JSON.stringify([dashboardId, widgetId])) return;
+    const controller = new AbortController();
+    discovery.current?.abort();
+    discovery.current = controller;
+    const current = () => !controller.signal.aborted && store.readExecutor(dashboardId, widgetId) === executor && key(store.readView(dashboardId, widgetId).active) === key(revision);
+    if (!current()) return;
+    try {
+      const tree = await discoverHierarchy(old.hierarchy, old.view.ready.topLevelCount, depth, TABLE_BLOCK_SIZE, async (request, positions) => {
+        const block = await executor.rows(revision, request, controller.signal, 'headings', positions);
+        if (!current() || key(block.revision) !== key(revision)) throw new Error('Table revision changed');
+        return block;
+      });
+      if (!current()) return;
+      if (tree !== old.hierarchy) setSnapshot(s => s?.view.active === revision ? {...s, hierarchy:tree} : s);
+      return tree.groups.keys();
+    } catch (error) {
+      if (current() && !superseded(error)) throw error;
+    }
+  }, [store, dashboardId, widgetId]);
   const requestRows = useCallback((request: RowRequest) => {
     const old = snapshotRef.current; const executor = store.readExecutor(dashboardId, widgetId);
     if (!old?.view.active || old.identity !== identity || !executor || old.executor !== executor || key(old.view.active) !== key(store.readView(dashboardId, widgetId).active)) return;
     const bounded = { ...request, limit: Math.min(TABLE_BLOCK_SIZE, request.limit) };
     const id = blockKey(bounded);
-    if (pending.current.has(id) || old.blocks.some(b => blockKey(b) === id && b.rows.length >= Math.min(bounded.limit, b.siblingCount - b.offset))) return;
-    if (pending.current.size >= TABLE_CACHE_BLOCKS) {
-      const oldest = pending.current.entries().next().value;
-      if (oldest) { oldest[1].abort(); pending.current.delete(oldest[0]); }
-    }
-    const controller = new AbortController(); pending.current.set(id, controller);
+    const covers = (block: RowBlock) => block.rows.length >= Math.min(bounded.limit, block.siblingCount - block.offset);
+    const inFlight = pending.current.get(id);
+    if ((inFlight && (!inFlight.block || covers(inFlight.block))) || old.blocks.some(b => blockKey(b) === id && covers(b))) return;
+    const controller = new AbortController(), read: PendingRead = { controller }; pending.current.set(id, read);
+    trimPending(pending.current, visible.current);
     const version = generation.current; const revision = old.view.active;
     void executor.rows(revision, bounded, controller.signal).then(block => {
       if (controller.signal.aborted || version !== generation.current || key(block.revision) !== key(revision)) return;
+      read.block = block;
       setFailed(undefined);
-      setSnapshot(s => s?.executor === executor && key(s.view.active) === key(revision) ? { ...s, blocks: [...s.blocks.filter(b => blockKey(b) !== id), block].slice(-TABLE_CACHE_BLOCKS) } : s);
-    }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setFailed({ identity, executor, revision }); }).finally(() => { if (pending.current.get(id) === controller) pending.current.delete(id); });
+      setSnapshot(s => !controller.signal.aborted && version === generation.current && s?.executor === executor && s.identity === old.identity && key(s.view.active) === key(revision) ? { ...s, hierarchy:indexBlock(block, s.hierarchy), blocks: retainBlocks([...s.blocks.filter(b => blockKey(b) !== id), block], visible.current) } : s);
+    }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setFailed({ identity, executor, revision }); }).finally(() => { if (!read.block && pending.current.get(id) === read) pending.current.delete(id); });
   }, [store, dashboardId, widgetId, identity]);
+  const requestVisible = useCallback((requests: RowRequest[]) => {
+    const pages = new Map(requests.map(request => [blockKey(request), request]));
+    const previous = visible.current;
+    if (previous.size !== pages.size || [...previous].some(id => !pages.has(id))) {
+      const next = new Set(pages.keys());
+      visible.current = next;
+      trimPending(pending.current, next);
+      setSnapshot(old => {
+        if (!old) return old;
+        const blocks = retainBlocks(old.blocks, next);
+        return blocks === old.blocks ? old : {...old, blocks};
+      });
+    }
+    for (const request of pages.values()) requestRows(request);
+  }, [requestRows]);
   const view = delivered ? { ...delivered.view, definition: current.definition, selection: current.selection,
     status: current.error ? current.status : key(delivered.view.active) !== key(current.active) || current.status === 'updating' ? 'updating' as const : current.status,
     stale: current.stale, error: current.error ?? error } : { ...current, ready: undefined, active: undefined, error: current.error ?? error };
-  return { view, blocks: delivered?.blocks ?? [], totals: delivered?.totals, requestRows };
+  return { view, hierarchy:delivered?.hierarchy, blocks: delivered?.blocks ?? [], totals: delivered?.totals, discover, requestRows, requestVisible };
 }

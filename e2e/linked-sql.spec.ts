@@ -30,12 +30,19 @@ test('portfolioWorkflow', async ({ page }) => {
   const sum = chain.getByRole('cell', { name: '20', exact: true });
   await expect(sum).toBeVisible();
   const chainedTotal = Number(await sum.innerText());
+  const footer = chain.locator('.pivot-footer-strip');
+  for (const name of ['Filter rows', 'Pivot']) {
+    await expect(footer.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(chain.getByRole('button', { name, exact: true })).toHaveCount(1);
+  }
   await chain.getByRole('button', { name: 'Card menu' }).click();
   await page.getByRole('menuitem', { name: 'Create linked metric', exact: true }).click();
   const metric = card(page, 'Linked metric');
   await expect(metric.getByText('SQL result', { exact: true })).toBeVisible();
   await expect(metric.getByText('portfolio', { exact: true })).toBeVisible();
   await expect(metric.locator('.metric-value')).toHaveText('20');
+  await expect(metric.locator('.pivot-footer-strip')).toHaveCount(0);
+  await expect(metric.getByRole('button', { name: /^(Filter rows|Pivot)$/ })).toHaveCount(0);
   await expect(sum).toBeVisible();
   await capture(page, 'summary');
   await revokeSql(chain);

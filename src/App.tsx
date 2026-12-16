@@ -229,7 +229,7 @@ export default function App() {
    * (a "Name" beside a "Name (2)"). A ref, not state, so the second click sees
    * the first one's claim in the same frame.
    */
-  async function openApp(app: AppManifest) {
+  async function openApp(app: AppManifest, backendId: string) {
     if (openingApp.current) return;
     openingApp.current = true;
     setAppsError(null);
@@ -241,7 +241,7 @@ export default function App() {
       // call; Keep both still makes a plain dashboard named as the importer
       // names it ("Macro (2)").
       const text = JSON.stringify([app]);
-      const decided = await decideAppsImport(text, text.length);
+      const decided = await decideAppsImport(text, text.length, backendId);
       // Cancel import and Skip write nothing, so the dialog stays up for
       // another pick and nothing below runs.
       if (decided === "cancelled") return;
@@ -605,11 +605,7 @@ export default function App() {
           <ErrorBoundary label="the apps dialog" onDismiss={() => setAppsOpen(false)}>
             <AppsDialog
               onClose={() => setAppsOpen(false)}
-              // The backendId the dialog also hands over is deliberately
-              // unused: per the design's D3 a copy keeps no provenance, and a
-              // card resolves against the whole registry rather than against
-              // the backend the app came from.
-              onOpen={(app) => void openApp(app)}
+              onOpen={(app, backendId) => void openApp(app, backendId)}
               error={appsError ?? undefined}
             />
           </ErrorBoundary>

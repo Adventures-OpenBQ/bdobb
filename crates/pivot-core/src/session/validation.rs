@@ -90,7 +90,12 @@ pub(super) fn request(q: &CoreRequest, locale: &str) -> Result<(), Diagnostic> {
                 }
             }
         }
-        Operation::Rows(r) => {
+        Operation::Rows(r) | Operation::Headings(r, _) => {
+            if let Operation::Headings(_, Some(offsets)) = &q.operation {
+                if offsets.len() != r.group_path.len() || offsets.iter().any(|n| *n > MAX_SAFE) {
+                    return Err(problem("INVALID_REQUEST", "Invalid group offsets"));
+                }
+            }
             ids(&r.group_path)?;
             if r.offset > MAX_SAFE {
                 return Err(problem(

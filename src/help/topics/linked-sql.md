@@ -4,6 +4,8 @@ To see what a query will return, open the **linked SQL table**, choose **⋯ →
 
 ## Check the output before applying
 
+For a worked example that links a pivot and heatmap by Year, see **yfinance sector returns**.
+
 1. Open the source tabs to load their data. Select a source under **Sources** to see its input fields.
 2. Enter a read-only query in **SQL**. Leave out the word `DESCRIBE`. Ctrl+Space suggests aliases, views and fields on every platform. Ctrl+Enter previews and Shift+Ctrl+Enter checks; on a Mac use ⌘ instead of Ctrl. Review the sources and choose **Enable locally** if needed.
 3. Click **Check SQL**. Read **DESCRIBE result** below the SQL box. Each row lists one output column and its DuckDB type. The check leaves the applied table unchanged.

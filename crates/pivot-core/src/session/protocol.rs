@@ -54,6 +54,8 @@ pub enum Operation {
         visible_ids: Vec<String>,
     },
     Rows(RowRequest),
+    /// Optional sibling positions accelerate lookup. Each must match its path ID.
+    Headings(RowRequest, Option<Vec<u64>>),
     Facets {
         category_id: String,
     },
