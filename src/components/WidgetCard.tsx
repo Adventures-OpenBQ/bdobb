@@ -1561,7 +1561,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       if (transposed === null) {
         return <p className="empty-state">{NOTHING_TO_TRANSPOSE}</p>;
       }
-      return <TableRenderer data={transposed.rows} columns={transposed.columns} />;
+      return <TableRenderer data={transposed.rows} columns={transposed.columns} sourceColumns={menuColumns} />;
     }
 
     const type = widget?.type;

@@ -306,6 +306,7 @@ function flashRowKey(row: Row, index: number, rowIdColumn: string | undefined): 
 export function TableRenderer({
   data,
   columns,
+  sourceColumns,
   ...view
 }: TableViewProps & {
   data: unknown;
@@ -317,13 +318,15 @@ export function TableRenderer({
    * exist on screen. Never derived from the rows' keys: see transposeRows.
    */
   columns?: string[];
+  /** Source formats follow their fields into rows in the transposed view. */
+  sourceColumns?: TableColumn[];
 }) {
   const rows = tableRows(data, view.spec);
 
   // An unexpected shape always falls through to raw JSON, never to nothing.
   if (!rows) return <RawJsonView data={data} />;
   if (rows.length === 0 && !view.execution) return <p className="empty-state">No rows.</p>;
-  if (columns) return <PlainTable rows={rows} columns={columns} />;
+  if (columns) return <PlainTable rows={rows} columns={columns} sourceColumns={sourceColumns} />;
 
   if (view.execution) return <VirtualTable rows={rows} tableState={view.state ?? NO_STATE} patch={view.onStateChange ?? (() => {})} {...view} />;
   return <TableView rows={rows} {...view} />;
@@ -341,10 +344,16 @@ export function TableRenderer({
 const PlainTable = memo(function PlainTable({
   rows,
   columns,
+  sourceColumns,
 }: {
   rows: Row[];
   columns: string[];
+  sourceColumns?: TableColumn[];
 }) {
+  const formats = useMemo(
+    () => new Map(sourceColumns?.map(column => [column.field, column.format])),
+    [sourceColumns],
+  );
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
   const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   return (
@@ -376,7 +385,7 @@ const PlainTable = memo(function PlainTable({
                     field,
                     maxDecimalPlaces,
                     undefined,
-                    undefined,
+                    field !== "Field" && typeof row.Field === "string" ? formats.get(row.Field) : undefined,
                     defaultCurrency,
                   )}
                 </td>

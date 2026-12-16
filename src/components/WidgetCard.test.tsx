@@ -1591,6 +1591,20 @@ describe("WidgetCard renderer dispatch", () => {
     expect(screen.queryByRole("option", { name: "Transposed" })).not.toBeInTheDocument();
   });
 
+  it("keeps source percentage formats when transposed across symbols", () => {
+    setUp({ type: "table", table: { columns: [
+      { field: "dividend_yield", formatterFn: "normalizedPercent" },
+      { field: "average", formatterFn: "normalizedPercent" },
+    ] } }, [
+      { symbol: "AAPL", dividend_yield: 0.0032, average: 0.0046, beta: 1.07 },
+      { symbol: "MSFT", dividend_yield: 0.0092, average: null, beta: 1.06 },
+    ]);
+    render(<WidgetCard card={{ ...card, view: "transposed" }} onRemove={vi.fn()} />);
+    for (const value of ["0.32 %", "0.46 %", "0.92 %", "1.07", "1.06"]) {
+      expect(screen.getByText(value)).toBeInTheDocument();
+    }
+  });
+
   it("renders the transposed grid with Field and the first column's values as headers, toolkit hidden", () => {
     setUp({ type: "table" }, [
       { symbol: "AAPL", price: 1, volume: 10 },
