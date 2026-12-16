@@ -78,7 +78,7 @@ function copyIn(from: string, to: string) {
 describe.skipIf(!ROOT)("charting-plugins packages in this host", () => {
   const installed: Record<string, InstalledPlugin> = {};
   beforeAll(async () => {
-    for (const name of ["vega", "maps", "kline-charts"]) {
+    for (const name of ["maps", "kline-charts"]) {
       copyIn(packageDir(name), `/src/${name}`);
       const plugin = await installPackageFromFolder(`/src/${name}`);
       installed[plugin.id] = plugin;
@@ -87,7 +87,7 @@ describe.skipIf(!ROOT)("charting-plugins packages in this host", () => {
   });
 
   test("each installs with its FINOS checksum verified, and loads", async () => {
-    expect(Object.keys(installed).sort()).toEqual(["bdobb-kline-charts", "bdobb-maps", "bdobb-vega"]);
+    expect(Object.keys(installed).sort()).toEqual(["bdobb-kline-charts", "bdobb-maps"]);
     for (const plugin of Object.values(installed)) {
       expect(plugin.checksum).toMatch(/^sha256-/);
       const bundle = await loadBundle(plugin);
@@ -95,14 +95,18 @@ describe.skipIf(!ROOT)("charting-plugins packages in this host", () => {
     }
   });
 
-  test("Vega claims the delegated chart-vegalite type", () => {
-    expect(resolvePluginType("chart-vegalite")?.plugin.id).toBe("bdobb-vega");
+  test("V5 keeps native Vega and refuses an add-in overriding its built-in type", async () => {
+    copyIn(packageDir("vega"), "/src/vega");
+    await expect(installPackageFromFolder("/src/vega")).rejects.toThrow(/chart-vegalite.*built-in type/);
+    expect(resolvePluginType("chart-vegalite")).toBeNull();
   });
 
-  test("Maps declares its route and a map definition this host validates", () => {
+  test("Maps declares its backend permission and a map definition this host validates", () => {
     const resolved = resolvePluginType("map");
     expect(resolved?.plugin.id).toBe("bdobb-maps");
-    expect(resolved?.widget.routes).toEqual(["map-resource"]);
+    // Current published Maps uses the core request path; older builds may
+    // declare the supported named route. Both still need explicit permission.
+    if (resolved?.widget.routes !== undefined) expect(resolved.widget.routes).toEqual(["map-resource"]);
     expect(resolved?.widget.permissions).toContain("core:backend:call");
     const schema = resolved!.widget.handles.find((h) => h.type === "map")?.definition;
     expect(validateDefinition({ lat: "latitude", lon: "longitude", sources: [{ id: "regions", name: "Regions", kind: "geojson", endpoint: "/maps/regions.geojson" }] }, schema)).toEqual([]);
