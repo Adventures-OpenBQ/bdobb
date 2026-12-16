@@ -32,7 +32,7 @@ A linked SQL table runs a read-only DuckDB query over complete, authorized table
 
 ### Describe the result with Check SQL
 
-1. Enter a single read-only query. Leave off the `DESCRIBE` prefix. The editor checks supported syntax and aliases as you edit. It suggests aliases, views and the fields of sources you have opened. Ctrl+Space suggests aliases, views and fields on every platform. Ctrl+Enter previews and Shift+Ctrl+Enter checks; on a Mac use ⌘ instead of Ctrl.
+1. Enter a single read-only query. Leave off the `DESCRIBE` prefix. The editor checks supported syntax and aliases as you edit. It suggests aliases, views and the fields of sources you have opened. Press Ctrl+Space for suggestions on every platform. Ctrl+Enter previews and Shift+Ctrl+Enter checks; on a Mac use ⌘ instead of Ctrl.
 2. Review the SQL and source bindings, including hidden input fields. Choose **Enable locally** if required. Editing the query or bindings requires approval again. Enabling an unchanged saved query can start it.
 3. Click **Check SQL**. The local worker loads authorized snapshots and asks DuckDB to describe the query. Read **DESCRIBE result** below the SQL box. Each row is one output column in query order, with its name and DuckDB type. This step does not compute result rows or replace the applied table.
 4. Compare the output with what your downstream cards need. A source's fields under **Sources** describe that source, while **Check SQL** describes your query, including aliases and calculations. If a name is ambiguous, qualify it with the table alias. Use `AS` for duplicate names. Correct a field or add a supported `CAST`, then enable and check again.
@@ -99,7 +99,7 @@ Run the [synthetic financial demo](https://github.com/Adventures-OpenBQ/bdobb/bl
 The compact layout fits the heatmap and all 12 months of the pivot in a 1280 × 720 window at 100% zoom. The price and SQL cards sit below them.
 
 1. Connect to an updated openbq-docker V5 API with yfinance. In the left rail, open **Apps → yfinance sector returns**. The **Daily prices** card requests daily adjusted closes for 11 sector ETFs from 2016 through 2025.
-2. Scroll down to **Sector returns SQL**. Open **Parameters** if needed. Check the `prices` source and the query, then choose **Enable locally**. **Check SQL** shows 14 columns under **DESCRIBE result**. Expect **Year**, **Sector** and **Jan** through **Dec**. Leave the saved query as it is.
+2. Scroll down to **Sector returns SQL**. Open **Parameters** if needed and choose **Edit SQL…**. Check the `prices` source and the query, then choose **Enable locally**. **Check SQL** shows 14 columns under **DESCRIBE result**. Expect **Year**, **Sector** and **Jan** through **Dec**. Leave the saved query as it is and choose **Close**.
 3. Return to the heatmap. Click a colored cell and scroll up once. The chart and **Monthly matrix (%)** should both change from 2025 to 2024. Try the year list, slider or left and right arrow keys. Choose 2025 to return.
 
 Both cards read the same SQL result. The **Report year** group shares one **Year** in edit mode. To change it from the pivot, open **Group → Edit shared value** and confirm a single available year. A viewer’s page choice stays local. If the cards disagree, check that both belong to **Report year** and that the group contains one year.
