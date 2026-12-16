@@ -30,7 +30,10 @@ class QuoteBoardTests(unittest.TestCase):
         tables = adapt_views_widgets({"x_watchlist": widget, "x_board": widget})
         table = tables["x_watchlist"]["data"]["table"]
         by_field = {c["field"]: c for c in table["columnsDefs"]}
-        self.assertLessEqual(sum(by_field[field]["width"] for field in fields), 312)
+        self.assertLessEqual(sum(by_field[field]["width"] for field in fields), 338)
+        self.assertGreaterEqual(by_field["currency"]["width"], 40)
+        self.assertGreaterEqual(by_field["chg_pct"]["width"], 65)
+        self.assertGreaterEqual(by_field["ytd"]["width"], 70)
         self.assertIs(by_field["price"]["abbreviate"], False)
         self.assertEqual(table["rowFormatField"], "_fmt")
         self.assertNotIn("width", tables["x_board"]["data"]["table"]["columnsDefs"][0])

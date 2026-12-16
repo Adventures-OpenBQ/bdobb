@@ -237,6 +237,9 @@ class Layouts:
         if table:
             native["table"] = table
         state = {"params": params, "extensions": {"bdobb": native}}
+        if item["widgetId"] == "yfinance_company_calendar_yfinance_obb" and not item.get("view"):
+            native["view"] = "transposed"
+            state["transpose"] = True
         if item.get("view") == "chart":
             chart = item.get("chart")
             state["chartView"] = {"enabled": True, "chartType": chart.get("type", "line") if isinstance(chart, dict) else "line"}

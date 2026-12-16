@@ -3,7 +3,7 @@
 """Translate Libre quote-board and FX display hints in the adapter catalog."""
 
 
-WATCHLIST_WIDTHS = {"name": 80, "currency": 36, "price": 68, "chg_pct": 58, "ytd": 70}
+WATCHLIST_WIDTHS = {"name": 82, "currency": 42, "price": 72, "chg_pct": 67, "ytd": 71}
 
 
 def adapt_views_widgets(widgets):
