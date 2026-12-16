@@ -163,20 +163,31 @@ test('reject mismatched presented proof and unproven masks',async ({page})=>{
 });
 
 test('abort dequeues a pending job immediately and navigation disposes the active worker', async ({page})=>{
+  // Fault injection: the script response can arrive after the old 100ms lifetime.
+  await page.route('**/sql.worker.ts*', async route => {
+    await new Promise(resolve => setTimeout(resolve, 350));
+    await route.continue();
+  });
   const workers: string[] = [];
   page.on('worker',w=>workers.push(w.url()));
-  const closed = page.waitForEvent('worker').then(w=>w.waitForEvent('close'));
-  const codes = await page.evaluate(async()=>{
+  const started = page.waitForEvent('worker');
+  const pendingCodes = page.evaluate(async()=>{
     const controller = new AbortController();
     const first = window.run(window.job('SELECT sum(a.quantity) FROM '+
       Array.from('abcdefghijklmnopqrstuvwxy',x=>'holdings '+x).join(' CROSS JOIN '))).catch(e=>e.message);
     const second = window.run(window.job(),controller.signal).catch(e=>e.message);
-    await new Promise(resolve=>setTimeout(resolve,100));
+    // Navigation must dispose an observed active worker, not a constructor
+    // terminated before its delayed script can attach to browser instrumentation.
+    await new Promise<void>(resolve => addEventListener('qa-sql-worker-observed', () => resolve(), {once:true}));
     controller.abort();
     const cancelled = await Promise.race([second,new Promise(resolve=>setTimeout(()=>resolve('still queued'),50))]);
     dispatchEvent(new Event('pagehide'));
     return [cancelled,await first];
   });
+  const worker = await started;
+  const closed = worker.waitForEvent('close');
+  await page.evaluate(() => dispatchEvent(new Event('qa-sql-worker-observed')));
+  const codes = await pendingCodes;
   await closed;
   expect(codes).toEqual(['SQL_CANCELLED','SQL_CANCELLED']);
   expect(workers.length).toBe(1);
