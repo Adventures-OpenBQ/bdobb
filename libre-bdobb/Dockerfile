@@ -63,6 +63,7 @@ RUN --mount=type=bind,source=repairs,target=/build/repairs,readonly \
     "$py" /build/repairs/yahoo-yield/install.py; \
     "$py" /build/repairs/yahoo-splits/install.py; \
     "$py" /build/repairs/yahoo-ipo/install.py; \
+    "$py" /build/repairs/nasdaq-ipo/install.py; \
     "$py" /build/repairs/yahoo-yield/apply_views.py; \
     "$py" /build/repairs/richmond/install.py; \
     "$py" /build/repairs/ny-mct/install.py; \
