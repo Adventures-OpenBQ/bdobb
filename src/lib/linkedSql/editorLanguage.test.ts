@@ -3,21 +3,12 @@
 
 import type { Completion } from '@codemirror/autocomplete';
 import { describe, expect, it } from 'vitest';
-import { aliasRanges, duckdbDialect, sqlNamespace } from './editorLanguage';
+import { aliasRanges, sqlNamespace } from './editorLanguage';
 
 type Node = { self: Completion; children: Record<string, Node> | readonly Completion[] };
 const children = (ns: unknown, name: string) => (ns as Record<string, Node>)[name].children as Record<string, Node>;
 const labels = (level: Record<string, Node>) =>
   Object.values(level).map(n => n.self).sort((a, b) => (b.boost ?? 0) - (a.boost ?? 0)).map(c => c.label);
-
-describe('duckdbDialect', () => {
-  it('keywords include DuckDB words and exclude column-like PostgreSQL words', () => {
-    const words = new Set(duckdbDialect.spec.keywords!.split(' '));
-    for (const w of ['qualify', 'asof', 'pivot', 'exclude', 'describe']) expect(words).toContain(w);
-    for (const w of ['close', 'symbol', 'sector', 'quantity']) expect(words).not.toContain(w);
-    expect(duckdbDialect.spec.types!.split(' ')).toContain('hugeint');
-  });
-});
 
 describe('sqlNamespace', () => {
   it('orders fields, then views, then the flag columns', () => {
@@ -53,5 +44,13 @@ describe('aliasRanges', () => {
 
   it('ignores longer identifiers and string literals', () => {
     expect(aliasRanges("SELECT profiles_2.a, 'profiles' FROM profiles_2", 'profiles')).toEqual([]);
+  });
+});
+
+// The eager module must not pull CodeMirror code into the entry chunk.
+describe('editorLanguage imports', () => {
+  it('imports CodeMirror types only', async () => {
+    const source = (await import('./editorLanguage.ts?raw')).default;
+    expect(source.match(/^import (?!type ).*@codemirror.*$/gm)).toBeNull();
   });
 });

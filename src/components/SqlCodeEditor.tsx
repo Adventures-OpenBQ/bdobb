@@ -12,7 +12,8 @@ import { Annotation, Compartment, EditorState, Prec } from '@codemirror/state';
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import { aliasRanges, duckdbDialect } from '../lib/linkedSql/editorLanguage';
+import { duckdbDialect } from '../lib/linkedSql/editorDialect';
+import { aliasRanges } from '../lib/linkedSql/editorLanguage';
 import { hintText, isMac, type SqlFieldHandle, type SqlFieldProps } from './SqlField';
 
 // Colours come only from existing tokens, so dark and light follow data-theme.

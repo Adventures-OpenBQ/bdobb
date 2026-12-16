@@ -27,10 +27,6 @@ const ROOTS = Object.keys(manifest.dependencies).filter((n) => n.startsWith("@co
 const PRESENT_AT_BASE = new Set(["w3c-keyname@2.2.8"]);
 
 const unquote = (key) => key.replace(/^'|'$/g, "");
-const splitKey = (key) => {
-  const at = key.lastIndexOf("@");
-  return { name: key.slice(0, at), version: key.slice(at + 1) };
-};
 
 // Top-level keys of a lockfile v9 section: two-space indent, then 'name@version':
 function section(name) {

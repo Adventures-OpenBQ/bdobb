@@ -1,14 +1,14 @@
 # Linked SQL and DESCRIBE
 
-To see what a query will return, open the **linked SQL table**, choose **⋯ → Parameters**, then **Expand editor**. The SQL box shows the current draft or saved query. A chart or metric displays the result. Edit the SQL on its source table.
+To see what a query will return, open the **linked SQL table**, choose **⋯ → Parameters**, then **Edit SQL…**. The Parameters summary shows the review status, the aliases and the first three lines of the saved query. The dialog shows the full query. A chart or metric displays the result. Edit the SQL on its source table.
 
 ## Check the output before applying
 
-1. Open the source tabs to load their data. Use **Schema** beside a source to see its input fields.
-2. Enter a read-only query in **SQL**. Leave out the word `DESCRIBE`. Review the sources and choose **Enable locally** if needed.
-3. Click **Check SQL**. Scroll below the buttons to **DESCRIBE result**. Each row lists one output column and its DuckDB type. The check leaves the applied table unchanged.
+1. Open the source tabs to load their data. Select a source under **Sources** to see its input fields.
+2. Enter a read-only query in **SQL**. Leave out the word `DESCRIBE`. Ctrl+Space suggests aliases, views and fields on every platform. Ctrl+Enter previews and Shift+Ctrl+Enter checks; on a Mac use ⌘ instead of Ctrl. Review the sources and choose **Enable locally** if needed.
+3. Click **Check SQL**. Read **DESCRIBE result** below the SQL box. Each row lists one output column and its DuckDB type. The check leaves the applied table unchanged.
 
-![DESCRIBE result for a three-card join with six columns and their DuckDB types](./shots/linked-sql-describe.png)
+![Linked SQL dialog with three sources, the query and a DESCRIBE result of six columns and their DuckDB types](./shots/linked-sql-describe.png)
 
 For example, with a source named `holdings`, try this query.
 
@@ -18,19 +18,19 @@ SELECT COUNT(*) AS lots FROM holdings.selected
 
 **Check SQL** shows one column, `lots`, of type `BIGINT`. **Preview** shows the actual count, including zero when nothing is checked. **Apply** saves the query and publishes its full result. **Revert** discards draft edits.
 
-![Preview with three rows of calculated market values](./shots/linked-sql-editor.png)
+![Linked SQL dialog previewing rows of calculated market values](./shots/linked-sql-editor.png)
 
 ## If a check fails
 
-Use **Schema** to verify the field spelling. Qualify ambiguous fields with the table alias and use `AS` to give duplicate columns distinct names. After an edit, choose **Enable locally** again and repeat the check. A valid type does not guarantee that every value can be converted. Use **Preview** to test the data.
+Select the source under **Sources** to verify the field spelling. Qualify ambiguous fields with the table alias and use `AS` to give duplicate columns distinct names. After an edit, choose **Enable locally** again and repeat the check. A valid type does not guarantee that every value can be converted. Use **Preview** to test the data.
 
 ## Join and filter source cards
 
 To combine tables, choose **Create linked SQL table** on the first card
 or **Linked SQL table** in the library. Open **Parameters** and choose
-**Expand editor**. Use **+ Add card** to bind tables from other tabs of
-this dashboard. Give each a distinct alias. **Schema** shows the field
-names, row counts and hidden input fields available to the query.
+**Edit SQL…**. Use **+ Add card** to bind tables from other tabs of
+this dashboard. Give each a distinct alias. Select a source to see the
+field names, row counts and hidden input fields available to the query.
 
 For example, name two sources `holdings` and `companies`. Check some
 holdings and run this query to show the sector for each selected lot.

@@ -1,22 +1,12 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Editor support for linked SQL: the DuckDB dialect, completion built from
-// source metadata (never rows) and the ranges the unknown-source lint marks.
-// Pure data, so the policy stays in policy.ts and the editor stays lazy.
+// Editor support for linked SQL: completion built from source metadata (never
+// rows) and the ranges the unknown-source lint marks. LinkedSqlParameters
+// loads this eagerly, so it may import CodeMirror types only. The dialect,
+// which needs CodeMirror code, lives in editorDialect.ts beside the lazy editor.
 import type { Completion } from '@codemirror/autocomplete';
-import { PostgreSQL, SQLDialect, type SQLNamespace } from '@codemirror/lang-sql';
-
-// PostgreSQL's grammar plus DuckDB's words. Column names the fixtures and
-// common portfolio queries use are dropped from the keyword list so they
-// highlight as identifiers.
-const notKeywords = new Set(['close', 'symbol', 'sector', 'quantity']);
-export const duckdbDialect = SQLDialect.define({
-  ...PostgreSQL.spec,
-  keywords: PostgreSQL.spec.keywords!.split(' ').filter(w => !notKeywords.has(w)).join(' ') +
-    ' qualify asof positional pivot unpivot exclude replace columns describe summarize',
-  types: PostgreSQL.spec.types + ' hugeint ubigint uinteger usmallint utinyint list struct map union varchar',
-});
+import type { SQLNamespace } from '@codemirror/lang-sql';
 
 export type SourceField = { name: string; dtype: string };
 export type SourceFields = { alias: string; input?: SourceField[]; presented?: SourceField[] };
