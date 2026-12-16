@@ -32,7 +32,7 @@ ORDER BY h.lot_id
 
 With the example data, the check reports six columns. The first three are text (`VARCHAR`). The last three, including the calculated `market_value`, are numeric (`DOUBLE`).
 
-![Linked SQL dialog with three sources, the query and six DESCRIBE output columns](../attachments/linked-sql-describe.png)
+![Linked SQL dialog with three sources, the query and a DESCRIBE result of six output columns](../attachments/linked-sql-describe.png)
 
 ## Preview, apply or discard
 
