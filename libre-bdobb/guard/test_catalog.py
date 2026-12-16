@@ -342,6 +342,25 @@ class CatalogContractTest(unittest.TestCase):
         self.assertNotIn("transpose", state(item, dashboard="d:custom"))
         self.assertNotIn("transpose", state(item, tab="another"))
 
+    def test_etf_risk_field_rows_preserve_params_and_other_placements(self):
+        item = dict(CARD, manual=None, uid="etf-profile-5", widgetId="yfinance_funds_risk_yfinance_obb",
+                    params={"symbol": "SPY", "benchmark": "^GSPC", "risk_free_rate": "0"})
+        layouts = catalog.Layouts({"dashboards": []})
+
+        def state(card, dashboard="d:etfs", tab="etf-profile"):
+            return layouts._card(dashboard, tab, card)["state"]
+
+        self.assertEqual(state(item)["extensions"]["bdobb"].get("view"), "transposed")
+        self.assertTrue(state(item)["transpose"])
+        self.assertTrue(state(dict(item, params={}))["transpose"])
+        self.assertEqual(state(item)["params"], item["params"])
+        for card in (dict(item, view="table"), dict(item, view="chart"),
+                     dict(item, params={"symbol": "SPY,QQQ"}), dict(item, uid="comparison"),
+                     dict(item, widgetId="other")):
+            self.assertNotIn("transpose", state(card))
+        self.assertNotIn("transpose", state(item, dashboard="d:custom"))
+        self.assertNotIn("transpose", state(item, tab="mutual-funds"))
+
     def test_analyst_consensus_defaults_to_field_rows_on_import(self):
         item = dict(CARD, widgetId="equity_estimates_consensus_yfinance_obb")
         def state(card):
