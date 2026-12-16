@@ -243,7 +243,12 @@ class Layouts:
             and item["widgetId"] == "equity_fundamental_metrics_yfinance_obb"
             and "," not in params.get("symbol", "")
         )
-        if not item.get("view") and (single_company_metrics or item["widgetId"] in {
+        market_status = (
+            dashboard_id == "d:eq-screen" and tab_id == "lookup-reference"
+            and item["uid"] == "lookup-reference-4"
+            and item["widgetId"] == "nasdaq_markets_status_nasdaq_obb"
+        )
+        if not item.get("view") and (single_company_metrics or market_status or item["widgetId"] in {
             "yfinance_company_calendar_yfinance_obb", "equity_estimates_consensus_yfinance_obb",
         }):
             native["view"] = "transposed"

@@ -327,6 +327,21 @@ class CatalogContractTest(unittest.TestCase):
             self.assertNotIn("transpose", state(card))
         self.assertNotIn("transpose", state(item, dashboard="d:credit"))
 
+    def test_market_status_field_rows_only_on_original_reference_card(self):
+        item = dict(CARD, uid="lookup-reference-4", widgetId="nasdaq_markets_status_nasdaq_obb", params={})
+        layouts = catalog.Layouts({"dashboards": []})
+
+        def state(card, dashboard="d:eq-screen", tab="lookup-reference"):
+            return layouts._card(dashboard, tab, card)["state"]
+
+        self.assertEqual(state(item)["extensions"]["bdobb"].get("view"), "transposed")
+        self.assertTrue(state(item)["transpose"])
+        for card in (dict(item, view="table"), dict(item, view="chart"),
+                     dict(item, uid="another"), dict(item, widgetId="other")):
+            self.assertNotIn("transpose", state(card))
+        self.assertNotIn("transpose", state(item, dashboard="d:custom"))
+        self.assertNotIn("transpose", state(item, tab="another"))
+
     def test_analyst_consensus_defaults_to_field_rows_on_import(self):
         item = dict(CARD, widgetId="equity_estimates_consensus_yfinance_obb")
         def state(card):
