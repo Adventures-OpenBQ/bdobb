@@ -248,7 +248,13 @@ class Layouts:
             and item["uid"] == "lookup-reference-4"
             and item["widgetId"] == "nasdaq_markets_status_nasdaq_obb"
         )
-        if not item.get("view") and (single_company_metrics or market_status or item["widgetId"] in {
+        single_etf_risk = (
+            dashboard_id == "d:etfs" and tab_id == "etf-profile"
+            and item["uid"] == "etf-profile-5"
+            and item["widgetId"] == "yfinance_funds_risk_yfinance_obb"
+            and "," not in params.get("symbol", "")
+        )
+        if not item.get("view") and (single_company_metrics or market_status or single_etf_risk or item["widgetId"] in {
             "yfinance_company_calendar_yfinance_obb", "equity_estimates_consensus_yfinance_obb",
         }):
             native["view"] = "transposed"
