@@ -7,6 +7,11 @@ def bind_widget(catalog):
     widget = catalog.get("currency_reference_rates_ecb_obb") if isinstance(catalog, dict) else None
     if isinstance(widget, dict) and widget.get("type") == "table" and widget.get("endpoint") == PROVIDER_ROUTE:
         widget["endpoint"] = WIDGET_ROUTE
+        # The default two-decimal display loses published digits on FX rates.
+        # Keep numeric values for sorting and export, and display them as supplied.
+        for column in widget.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if column.get("cellDataType") == "number" and column.get("formatterFn") is None:
+                column["formatterFn"] = "none"
 
 
 def widget_rows(document):
