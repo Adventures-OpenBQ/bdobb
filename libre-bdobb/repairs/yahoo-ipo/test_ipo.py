@@ -23,6 +23,30 @@ class IpoCalendarTest(unittest.TestCase):
             rows, _ = self.fetch(src)
             self.assertEqual([r.symbol for r in rows], ["AAA", "BBB", "0003.KQ"])
 
+    def test_filter_before_limit_with_original_date_window(self):
+        params = dict(start_date="2026-12-02", end_date="2027-01-15", limit=1)
+        with patch("yfinance.Calendars._get_data", return_value=DataFrame({"Symbol": ["0003.KQ"]})) as get:
+            Fetcher.extract_data(Fetcher.transform_query(params), None)
+            dates = get.call_args.kwargs["query"].to_dict()
+            self.assertEqual(dates["operator"], "OR")
+            query = Fetcher.transform_query(dict(params, symbol=" 0003.kq "))
+            Fetcher.extract_data(query, None)
+            args = get.call_args.kwargs
+            self.assertEqual(args["limit"], 1)
+            self.assertEqual(args["query"].to_dict(), {
+                "operator": "AND", "operands": [dates, {"operator": "EQ", "operands": ["ticker", "0003.KQ"]}]
+            })
+
+    def test_never_returns_unrelated_symbols(self):
+        from openbb_core.provider.utils.errors import EmptyDataError
+        frame = DataFrame({"Company": ["Test"] * 5, "Symbol": ["ABC", None, "ABC.A", "ABC.A", "ABCXA"]}).set_index("Symbol")
+        with patch("yfinance.Calendars._get_data", return_value=frame):
+            query = Fetcher.transform_query(dict(symbol="abc.a"))
+            rows = Fetcher.extract_data(query, None)
+            self.assertEqual([row["Symbol"] for row in rows], ["ABC.A", "ABC.A"])
+            with self.assertRaises(EmptyDataError):
+                Fetcher.extract_data(Fetcher.transform_query(dict(symbol="ABSENT")), None)
+
     def test_unnamed_index_is_not_a_ticker(self):
         rows, _ = self.fetch(DataFrame({"Company": ["New"]}))
         self.assertIsNone(rows[0].symbol)
