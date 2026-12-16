@@ -5,6 +5,15 @@ import { describe, expect, it } from "vitest";
 import { cellFormat, currFormat, decimalPlacesExample, formatCell, isIsoDate, isValidCurrency } from "./format";
 
 describe("formatCell", () => {
+  // DuckDB BIGINT columns arrive as JavaScript BigInt, which JSON.stringify rejects.
+  it("formats a BigInt like the integer it holds", () => {
+    expect(formatCell(2016n, "Year", 2)).toBe("2016");
+    expect(formatCell(1234567n, "count", 2, "en-US")).toBe(formatCell(1234567, "count", 2, "en-US"));
+    expect(formatCell(5n, "n", 2, "en-US", { formatterFn: "int" })).toBe("5");
+  });
+  it("keeps every digit of a BigInt beyond the safe integer range", () => {
+    expect(formatCell(2n ** 63n - 1n, "id", 2, "en-US")).toBe("9,223,372,036,854,775,807");
+  });
   it("renders null and undefined as an em dash", () => {
     expect(formatCell(null, "close", 2, "en-US")).toBe("—");
     expect(formatCell(undefined, "close", 2, "en-US")).toBe("—");

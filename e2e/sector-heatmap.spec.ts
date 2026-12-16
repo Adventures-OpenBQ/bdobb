@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { dashboardSeed, seedApp } from './fixtures';
-import { card, openParameters } from './fixtures/linked-sql';
+import { card, enableSql } from './fixtures/linked-sql';
 
 const sql = readFileSync('examples/sector-heatmap.sql', 'utf8');
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -39,9 +39,9 @@ test('sector heatmap uses adjacent month ends on a ten-year daily snapshot', asy
   await seedApp(page, seed);
   await expect(card(page, 'Daily prices')).toContainText('XLB');
   const table = card(page, 'Monthly matrix');
-  await (await openParameters(table)).getByText('Enable locally').click();
+  await enableSql(table);
   await table.getByRole('button', { name: 'Hide parameters' }).click();
-  await expect(table).toContainText('Technology');
+  await expect(table.getByRole('cell', { name: 'Technology', exact: true }).first()).toBeVisible({ timeout: 15000 });
   const year = card(page, chart.title).getByLabel('Page member', { exact: true });
   await expect(year).toBeVisible({timeout: 3000});
   await expect(year.locator('option')).toHaveText(Array.from({length:10}, (_,i) => String(2016+i)));

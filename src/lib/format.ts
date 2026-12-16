@@ -143,6 +143,14 @@ export function formatCell(
 ): string {
   if (value === null || value === undefined) return "—";
 
+  // DuckDB BIGINT results arrive as BigInt. A safe integer formats as the
+  // number it holds; a larger one keeps every digit.
+  if (typeof value === "bigint") {
+    const n = Number(value);
+    if (Number.isSafeInteger(n)) return formatCell(n, column, maxDecimals, locale, format, defaultCurrency);
+    return value.toLocaleString(locale);
+  }
+
   // The column's own decimalPlaces wins over the app-wide setting, for this
   // column only.
   const decimals = format?.decimalPlaces ?? maxDecimals;
