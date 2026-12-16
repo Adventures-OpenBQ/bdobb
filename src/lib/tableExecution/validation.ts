@@ -223,7 +223,17 @@ export function validateExecutionRequest(raw: unknown): ExecutionRequest {
       strings(v.visibleIds); if ((v.visibleIds as string[]).length > 1200) fail('Selection visible IDs must be bounded');
       const a = obj(v.action); choice(a.kind, ['summary', 'all', 'clear', 'toggle']); if (a.kind === 'toggle') str(a.rowId); break;
     }
-    case "rows": { const r = obj(v.request); strings(r.groupPath); count(r.offset); count(r.limit); break; }
+    case "rows": {
+      const r = obj(v.request);
+      strings(r.groupPath); count(r.offset); count(r.limit);
+      optional(v, "headingsOnly", bool);
+      if (v.groupOffsets !== undefined) {
+        array(v.groupOffsets, count);
+        if (!v.headingsOnly || (v.groupOffsets as number[]).length !== (r.groupPath as string[]).length)
+          fail("Invalid heading offsets");
+      }
+      break;
+    }
     case "facets": str(v.categoryId); break;
     case "chartData": fieldNames(v.fields); break;
     case "presented": str(v.transferId); optional(v, "ignoreSelection", bool); optional(v, "source", bool); break;
@@ -265,6 +275,18 @@ export function validateExecutionResponse(raw: unknown, expected: Revision, requ
           if (seen.has(g.rowId) || !(v.rows as Obj[]).some(row => row.id === g.rowId) || path.length !== parent.length + 1 || path.at(-1) !== g.rowId || parent.some((id, i) => path[i] !== id)) fail("Invalid group delivery path");
           seen.add(g.rowId);
         });
+        if (v.summaryOffsets !== undefined) {
+          const groups = v.groups as Obj[];
+          if (!Array.isArray(v.summaryOffsets) || v.summaryOffsets.length !== groups.length || parent.length) fail("Invalid summary groups");
+          v.summaryOffsets.forEach((offsets, index) => {
+            let previous = -1;
+            array(offsets, offset => {
+              count(offset);
+              if (offset <= previous || offset >= (groups[index].childCount as number)) fail("Invalid summary offset");
+              previous = offset;
+            });
+          });
+        }
         break;
       }
       case "viewReady": optional(v, "selection", selection); optional(v, "selectionNamespace", str); columns(v.columns); optional(v, "chartColumns", columns); count(v.topLevelCount); { const inspection = obj(v.inspection); columns(inspection.inputColumns); record(inspection.inputPeriodicity, x => choice(x, ["daily", "weekly", "monthly", "quarterly", "annual", "irregular"])); definition(inspection.definition); cloneRecord(inspection.aggregations); optional(inspection,"paramMatches",validateParamMatches); optional(inspection, "counts", x => { const c=obj(x); for(const k of ["definitions","warnings","periodBounds"]) count(c[k]); }); } break;

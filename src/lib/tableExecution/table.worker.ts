@@ -113,7 +113,7 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
               break;
             }
             case 'selection': send(store.selection(request.requestId, request.revision, request.action, request.visibleIds)); break;
-            case 'rows': send(store.rows(request.requestId, request.revision, request.request)); break;
+            case 'rows': send(store.rows(request.requestId, request.revision, request.request, request.headingsOnly)); break;
             case 'facets': send(store.facets(request.requestId, request.revision, request.categoryId)); break;
             case 'inspect': send(store.inspect(request.requestId, request.revision, request)); break;
             case 'totals': send(store.totals(request.requestId, request.revision)); break;

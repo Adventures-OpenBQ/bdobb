@@ -145,11 +145,13 @@ pub fn calculate_view(
             )
             .unwrap(),
         );
-        // Applied only after calculation succeeds, matching calculateAnalyticalView.
-        presentation = Some(crate::statement::statement_presentation(
-            intent,
-            &compiled.model.layout,
-        ));
+        // Only the period layout supplies a Statement projection to consumers.
+        if intent.layout != Some(crate::statement::StatementLayout::LinesByCompany) {
+            presentation = Some(crate::statement::statement_presentation(
+                intent,
+                &compiled.model.layout,
+            ));
+        }
         effective.definition.analytical =
             Some(AnalyticalDefinition::Table(Box::new(compiled.model)));
         effective.analytical_recipe_source = Some(tag_json(

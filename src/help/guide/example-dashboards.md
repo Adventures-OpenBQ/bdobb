@@ -64,7 +64,13 @@ The v4 parameter features on their own tabs: **Groups** (one value propagated to
 
 ## V5 Statement Example
 
-A synthetic cash-flow statement for trying the **Statement** view with no provider key. One dashboard, one tab, **Cash flow**, holding one card on the `synthetic_cash_flow` widget opened in the Statement view: fiscal 2026 Q3 and TTM operating cash flow (12 and 33) and capital expenditure (−5 and −18). The values are made up; they are not investment data. openbq-docker serves the fixture widget under the same id from v5 on, so the card opens from the API's apps list. It ships as `docs/examples/v5-financial-demo/apps.json`, with the fixture beside it (`widgets.json`, `cash-flow.json`) and a README that serves the fixture locally for a check without the stack. The Statement view travels in BDOBB's v5 extension, so it opens in BDOBB 5.0.0 or later. See [[statement-view|Statement View]].
+Open **Apps → V5 Statement Example → Cash flow** to try a synthetic statement without a provider key. The **Operating** and **Investing** sections each show three details and a total. Operating cash flow is 12 for FY2026-Q3 and 33 for FY2026-TTM. Investing cash flow is −7 and −22.
+
+In builds with **Presentation**, the example opens with **Horizontal lines → Every row** and the preset reads **Custom**. Try **Sections and totals** to remove the dividers between details. **Collapse all** keeps both totals visible. **Expand all** restores the six detail rows. Exports include all eight line items.
+
+The example opens in BDOBB 5.0.0 or later. To apply the standard Statement preset on a grouped table, choose **Pivot → Presentation → Preset → Statement**. See [[statement-view|Statement View]].
+
+openbq-docker serves the `synthetic_cash_flow` widget from v5 onward. The README in `docs/examples/v5-financial-demo/` explains how to serve the same example locally.
 
 ## Version 5.0.0 — Treasury auctions
 

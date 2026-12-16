@@ -1,0 +1,56 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+
+export type VocabularyStatement = "income" | "balance" | "cashflow";
+export type LineEmphasis = "subtotal" | "total";
+export const EMPHASIS: Record<VocabularyStatement, Readonly<Record<string, LineEmphasis>>> = {
+  income: {
+    revenue: "total", net_interest_income: "subtotal", total_other_income_expense_net: "subtotal",
+    total_other_income_expenses: "subtotal", total_operating_expenses: "subtotal",
+    depreciation_and_amortization: "subtotal", total_interest_expense: "subtotal",
+    income_tax_expense: "subtotal", gross_profit: "subtotal", operating_income: "subtotal",
+    total_operating_income: "subtotal", ebit: "subtotal", ebitda: "subtotal", income_before_tax: "subtotal",
+    total_pre_tax_income: "subtotal", net_income: "total", net_income_to_common: "subtotal",
+    total_revenue: "total", total_other_finance_cost: "subtotal", pretax_income: "subtotal",
+    basic_eps: "subtotal", diluted_eps: "subtotal", total_operating_income_as_reported: "subtotal",
+    total_expenses: "subtotal", total_unusual_items_excluding_goodwill: "subtotal",
+    total_unusual_items: "subtotal", total_cost_of_revenue: "subtotal", total_gross_profit: "subtotal",
+    costs_and_expenses: "subtotal", total_interest_income: "subtotal", total_other_income: "subtotal",
+    total_pretax_income: "subtotal", net_income_continuing: "subtotal",
+    net_income_to_noncontrolling_interest: "subtotal", basic_diluted_eps: "subtotal",
+    comprehensive_income_parent: "subtotal", comprehensive_income_nci: "subtotal",
+    comprehensive_income: "subtotal", investment_securities_interest_income: "subtotal",
+    total_noninterest_income: "subtotal", total_noninterest_expense: "subtotal",
+    benefits_costs_expenses: "subtotal",
+  },
+  balance: {
+    total_current_assets: "subtotal", total_investments: "subtotal", total_assets: "total",
+    total_payables: "subtotal", total_current_liabilities: "subtotal",
+    total_non_current_liabilities: "subtotal", total_liabilities: "total", total_debt: "subtotal",
+    total_common_equity: "subtotal", total_equity_non_controlling_interests: "subtotal",
+    total_permanent_equity: "subtotal", total_shareholders_equity: "total",
+    liabilities_and_stockholders_equity: "total", total_liabilities_and_shareholders_equity: "total",
+    total_liabilities_and_total_equity: "total", current_assets: "subtotal", net_ppe: "subtotal",
+    total_non_current_assets: "subtotal", total_tax_payable: "subtotal", current_liabilities: "subtotal",
+    total_non_current_liabilities_net_minority_interest: "subtotal",
+    total_liabilities_net_minority_interest: "total", total_partnership_capital: "subtotal",
+    stockholders_equity: "total", total_equity_gross_minority_interest: "total",
+    total_capitalization: "subtotal", total_noncurrent_assets: "subtotal",
+    total_noncurrent_liabilities: "subtotal", temporary_equity: "subtotal",
+    redeemable_noncontrolling_interest: "subtotal", total_preferred_equity: "subtotal", total_equity: "total",
+    total_equity_and_noncontrolling_interests: "subtotal", total_liabilities_and_equity: "total",
+    net_loans_and_leases: "subtotal",
+  },
+  cashflow: {
+    depreciation_and_amortization: "subtotal", net_cash_from_operating_activities: "total",
+    operating_cash_flow: "total", cash_flow_from_continuing_operating_activities: "subtotal",
+    net_cash_from_investing_activities: "total", cash_flow_from_continuing_investing_activities: "subtotal",
+    investing_cash_flow: "total", net_cash_from_financing_activities: "total",
+    cash_flow_from_continuing_financing_activities: "subtotal", financing_cash_flow: "total",
+    net_change_in_cash: "total", free_cash_flow: "subtotal", changes_in_cash: "total",
+    net_income_continuing: "subtotal", increase_decrease_in_operating_capital: "subtotal",
+    net_cash_from_continuing_operating_activities: "subtotal",
+    net_cash_from_continuing_investing_activities: "subtotal",
+    net_cash_from_continuing_financing_activities: "subtotal",
+  },
+};

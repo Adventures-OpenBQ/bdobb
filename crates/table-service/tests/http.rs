@@ -678,3 +678,42 @@ async fn control_body_error_and_deadline_return_both_permits() {
         }
     }
 }
+
+#[tokio::test]
+async fn heading_reads_preserve_group_identity_without_values_or_selection() {
+    let h = Harness::new(table_service::ServiceLimits {
+        max_row_block_rows: 100,
+        ..Default::default()
+    });
+    let source = h.upload(b"region,team,value\nA,one,2\nB,two,3\n").await;
+    let opened = h.open(&source, "en-US", 1).await;
+    assert_eq!(opened["capabilities"]["headingReads"], true);
+    let mut model = apply(1);
+    model["definition"]["definition"]["table"]["pivot"] = json!({"enabled":true,"grouping":["region","team"],"split":[],"aggregationFns":{"value":"sum"}});
+    let (status, result) = h.command(&opened, model, None).await;
+    assert_eq!(status, 200, "{result}");
+    let root = request(
+        "rows",
+        1,
+        json!({"request":{"groupPath":[],"offset":0,"limit":2}}),
+    );
+    let page = wire(&h.command(&result, root, None).await.1);
+    let path = &page["response"]["groups"][1]["path"];
+    assert!(path.is_array(), "{page}");
+    let rows = json!({"groupPath":path,"offset":0,"limit":1});
+    let read = request("rows", 1, json!({"request":rows}));
+    let full = wire(&h.command(&result, read, None).await.1);
+    let mut metadata = request(
+        "rows",
+        1,
+        json!({"request":rows,"headingsOnly":true,"groupOffsets":[1]}),
+    );
+    let light = wire(&h.command(&result, metadata.clone(), None).await.1);
+    assert_eq!(light["response"]["groups"], full["response"]["groups"]);
+    assert_eq!(light["response"]["rows"][0]["values"], json!({}));
+    assert!(light["response"].get("selection").is_none());
+    assert!(full["response"]["selection"].is_object());
+    assert_ne!(full["response"]["rows"][0]["values"], json!({}));
+    metadata["request"]["limit"] = json!(101);
+    assert_ne!(h.command(&result, metadata, None).await.0, 200);
+}

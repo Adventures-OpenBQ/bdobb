@@ -102,6 +102,8 @@ pub struct Session {
     limits: ResourceLimits,
     input: Option<(u64, SourceDataset)>,
     view: Option<StoredView>,
+    // Input and published view are immutable between register, apply and dispose.
+    snapshot_bytes: std::sync::OnceLock<usize>,
     transfers: BTreeMap<String, Transfer>,
     batch_rows: u32,
     disposed: bool,
@@ -148,6 +150,7 @@ impl Session {
             limits,
             input: None,
             view: None,
+            snapshot_bytes: Default::default(),
             transfers: BTreeMap::new(),
             batch_rows: 500,
             disposed: false,
@@ -168,6 +171,7 @@ impl Session {
     }
     pub fn register(&mut self, input: SourceDataset, revision: u64) -> Result<(), Diagnostic> {
         self.check_registration(&input, revision)?;
+        self.snapshot_bytes.take();
         self.input = Some((revision, input));
         self.view = None;
         self.transfers.clear();

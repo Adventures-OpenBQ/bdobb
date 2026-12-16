@@ -205,6 +205,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const deletePresetAction = useDashboardStore((s) => s.deletePreset);
   const deletePreset = (name: string) => deletePresetAction(dashboardId, name);
   const setCardMinimized = useDashboardStore((s) => s.setCardMinimized);
+  const patchPresentation = useDashboardStore((s) => s.patchPresentation);
   const patchCardField = useDashboardStore((s) => s.patchCardField);
   const refreshEpoch = useDashboardStore((s) => s.refreshEpoch);
   const setMaximized = useDashboardStore((s) => s.setMaximized);
@@ -1108,11 +1109,10 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       dashboardId={dashboard.id} widgetId={card.id} owned={workerTable}
       data={data} spec={tableSpec} definition={statementDefinition} selection={card.tableSelection}
       sourceLoading={status === "loading"} sourceError={status === "error"}
+      presentation={card.pivotPresentation?.statement} readOnly={viewer}
       collapsed={statementCollapsed} onSnapshot={setStatementSnapshot}
       onToggle={section => {
-        const folded = currentCard()?.statement?.collapsed ?? [];
-        const collapsed = folded.includes(section) ? folded.filter(name => name !== section) : [...folded, section];
-        void patchCardField(card.id, "statement", collapsed.length ? { collapsed } : null).catch(() => setExportNotice("Could not save Statement sections."));
+        void patchPresentation(card.id, { toggleSection: section }).catch(() => setExportNotice("Could not save Statement sections."));
       }} /></>;
     if (sqlTable && dashboard) return <>
       {staleSql}
@@ -1440,6 +1440,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             filterRow={filterRowOpen}
             autosizeKey={autosizeKey}
             dateContext={dateContext}
+            presentation={card.pivotPresentation?.pivot}
+            onToggleFold={(pivot, togglePivot) => {
+              void patchPresentation(card.id, {pivot, togglePivot}).catch(() => setExportNotice("Could not save Pivot sections."));
+            }}
+            onSaveFolds={viewer ? undefined : (pivot, foldPivot, closed) => patchPresentation(card.id, {pivot, foldPivot, closed})}
+            onPresentation={viewer ? undefined : pivot => patchPresentation(card.id, pivot ? {pivotPresentation:{pivot}} : {resetPivot:true})}
             pivotOpen={pivotPanelOpen}
             onPivotOpen={() => setPivotPanelOpen(true)}
           />
@@ -1718,13 +1724,17 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             </button>
           ) : null}
           <div className="card-controls-icons">
+            {dashboard && !viewer && isStatement ? <PivotToggle presentation dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {widget && DOCUMENT_TYPES.has(widget.type) ? null : (
               <ViewToggle
                 modes={modes}
                 current={view}
                 onSelect={(v) =>
                   // Caught like commitTitle's write: the save can reject.
-                  void patchCardField(card.id, "view", v ?? null).catch(logFail("save the view"))
+                  void patchPresentation(card.id, { view: v ?? undefined }).catch(err => {
+                    setExportNotice("Could not save the view.");
+                    void logFail("save the view")(err);
+                  })
                 }
               />
             )}
