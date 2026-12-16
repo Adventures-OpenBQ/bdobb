@@ -237,13 +237,15 @@ class Layouts:
         if table:
             native["table"] = table
         state = {"params": params, "extensions": {"bdobb": native}}
-        single_company_metrics = (
+        single_company_card = (
             dashboard_id == "d:eq-company" and tab_id == "price-peers"
-            and item["uid"] == "price-peers-2"
-            and item["widgetId"] == "equity_fundamental_metrics_yfinance_obb"
+            and (item["uid"], item["widgetId"]) in {
+                ("price-peers-2", "equity_fundamental_metrics_yfinance_obb"),
+                ("price-peers-3", "equity_price_quote_yfinance_obb"),
+            }
             and "," not in params.get("symbol", "")
         )
-        if not item.get("view") and (single_company_metrics or item["widgetId"] in {
+        if not item.get("view") and (single_company_card or item["widgetId"] in {
             "yfinance_company_calendar_yfinance_obb", "equity_estimates_consensus_yfinance_obb",
         }):
             native["view"] = "transposed"
