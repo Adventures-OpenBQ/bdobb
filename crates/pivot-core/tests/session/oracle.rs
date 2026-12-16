@@ -247,7 +247,9 @@ fn run(name: &str) {
             }
             "columnProfile" => {
                 let fields = match get(op, "fields") {
-                    WireValue::Array(ids) => Some(ids.iter().map(|id| text(id).to_string()).collect()),
+                    WireValue::Array(ids) => {
+                        Some(ids.iter().map(|id| text(id).to_string()).collect())
+                    }
                     _ => None,
                 };
                 let Response::ColumnProfile(a) = call(

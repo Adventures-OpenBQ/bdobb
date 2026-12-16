@@ -6,6 +6,7 @@ import { tmpdir,homedir } from 'node:os';
 import { resolve,join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { closeOwnedProcesses } from './test-owned-process.mjs';
 import { closeStorage,freeBytes,nativeIdentity,writeJson,assertNativeOutputsAbsent } from './test-storage.mjs';
 
 function parse(args) {
@@ -81,7 +82,12 @@ async function run() {
   const env={...process.env,...nativeEnv,BDOBB_TEST_CONTEXT:context.owner,BDOBB_TEST_RUN_ID:context.run_id,BDOBB_TEST_EVIDENCE_DIR:evidence,TMPDIR:scratch,TMP:scratch,TEMP:scratch};
   if(!context.native&&!env.CARGO_TARGET_DIR)env.CARGO_TARGET_DIR=join(scratch,'cargo-target');
   const log=createWriteStream(join(evidence,'test.log'),{flags:'wx'});let child;let childClosed;let treeClosed=false;let interrupted=0;let code=1;let shutdown;let shutdownError;let cancelTimer;
-  const signal=s=>{if(interrupted)return;interrupted=s==='SIGINT'?130:143;if(child){if(process.platform==='win32'){try{writeFileSync(join(root,'windows-cancel'),String(interrupted),{flag:'wx',mode:0o600});}catch(error){shutdownError=error;}cancelTimer=setTimeout(()=>{shutdownError=Error('Windows guardian did not finish cancellation');child.kill('SIGKILL');},12000);}else shutdown=stopGroup(child.pid,s).catch(error=>{shutdownError=error;});}};
+  let ownedShutdown;
+  const stopOwned=(firstSignal='SIGTERM')=>ownedShutdown??=(async()=>{
+    try {context.detached_processes=await closeOwnedProcesses(context,stopGroup);writeJson(join(evidence,'POSIX-PROCESS-GROUP-CLOSEOUT.json'),context.detached_processes);}
+    finally {if(child?.pid)await stopGroup(child.pid,firstSignal);}
+  })();
+  const signal=s=>{if(interrupted)return;interrupted=s==='SIGINT'?130:143;if(child){if(process.platform==='win32'){try{writeFileSync(join(root,'windows-cancel'),String(interrupted),{flag:'wx',mode:0o600});}catch(error){shutdownError=error;}cancelTimer=setTimeout(()=>{shutdownError=Error('Windows guardian did not finish cancellation');child.kill('SIGKILL');},12000);}else shutdown=stopOwned(s).catch(error=>{shutdownError=error;});}};
   const sigint=()=>signal('SIGINT'),sigterm=()=>signal('SIGTERM');process.on('SIGINT',sigint);process.on('SIGTERM',sigterm);
   try {
     if(process.platform==='win32') {
@@ -101,7 +107,7 @@ async function run() {
       else {
         if(process.platform==='win32') {
           context.process_tree=verifiedWindowsProof(context,child,code,root,evidence);
-        } else if(child?.pid)await stopGroup(child.pid);
+        } else if(child?.pid)await stopOwned();
         treeClosed=true;
       }
     }catch(error){log.write(String(error)+'\n');}

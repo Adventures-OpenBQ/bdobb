@@ -42,6 +42,12 @@ another. Interrupted or refused exports fail visibly; they never become a
 successful partial download. **Reopen table** recovers an expired session. Use
 **Re-upload or rebind source** when its saved source is missing.
 
+In grouped LIVE tables, **Expand all** loads nested groups as you scroll.
+Each group has its own pages. Use its page buttons to see more rows, or
+the arrow beside a group to open it on its own. Expansion stays on across
+pages. **Collapse all** cancels pending group reads. Reopening the table,
+refreshing it or changing the query resets expansion.
+
 **LIVE · paged** identifies a standard OpenBB SSRM provider. Its pages may change
 between requests. Sorting, filtering, grouping and aggregation follow the
 provider's declared capabilities. Whole-result formulas, selection, charts,
@@ -85,7 +91,11 @@ resize handle at its right edge.
 
 ## The filter row
 
-The `⌕` **Filter rows** button in the card header shows a second header row
+On tables with a Pivot drawer, the footer shows how many rows are selected. Choose the dashed square with an × to **Clear selection**, or **+N columns** to scroll one page right. Use **‹** and **›** to move one column at a time, or **«** and **»** to jump to the first or last column. The funnel toggles **Filter rows**. Use **Pivot** at the far right to open or close the drawer.
+
+To name the current configuration, open **Pivot → Saved → Model**, enter a **Configuration name** and choose **Save name**. The name replaces the footer summary and stays with the card as you edit it. Save an empty name to restore the summary.
+
+The **Filter rows** button shows a second header row
 with one control per visible column:
 
 - text — one box, *contains*, case-insensitive substring

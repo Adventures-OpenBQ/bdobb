@@ -9,7 +9,7 @@ import { estimateProvenance } from './widgetData/chartRecipes/estimateEvidence';
 import { priceAcquisitionProvenance } from './widgetData/chartRecipes/priceEvidence';
 import { parseTableSnapshot, tableRows, type Snapshot } from "./tableRowValues";
 export { parseTableSnapshot } from "./tableRowValues";
-import { identifyRows } from "./widgetData/identity";
+import { identifyRows, fillMissingTableFields } from "./widgetData/identity";
 import type { Row } from "./tableColumns";
 import type { DatasetColumn, DatasetRow, WidgetDataset } from "./widgetData/types";
 import { acquiredStatementRows, correctStatementRows, FISCAL_AS_REPORTED } from "./statementFiscal";
@@ -172,12 +172,7 @@ export function datasetFromRows(rows: Row[], widgetId: string, inputRevision: nu
     // The provider returns period records without repeated issuer and period kind columns.
     rows = rows.map(row => ({ ...row, symbol: row.symbol ?? evidence.qualified_symbol, period_kind: row.period_kind ?? evidence.period_kind }));
   }
-  const fields = [...new Set(rows.flatMap(row => Object.keys(row)))];
-  // SheetJS leaves a blank cell out of its row and JSON rows may omit a key;
-  // the engine reads an absent key as an unavailable field, so a file column
-  // is present as null on every row. defineProperty keeps "__proto__" an own key.
-  for (const row of rows) for (const field of fields) if (!Object.hasOwn(row, field))
-    Object.defineProperty(row, field, {value:null, enumerable:true, writable:true, configurable:true});
+  const fields = fillMissingTableFields(rows);
   const declared = sourceKind === 'backend' && rows.length === 0 ? columns : columns.filter(c => fields.includes(c.id));
   const named = new Set(declared.map(c => c.id));
   const dataset: WidgetDataset = {

@@ -15,7 +15,8 @@ describe("the help guide", () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(slugs).toEqual(GUIDE_PAGES.map((p) => p.slug));
     // Added v4 Calendar and v5 Workspace/Statement pages, v6's three Rita/AI pages, v7's two iPad pages, and v8's News, Locked and Pinned Widgets and Picture in Picture pages, are deliberate; so is v4's Linked Widgets page.
-    expect(GUIDE_PAGES).toHaveLength(50); // Includes main TemporalDB, query source and table feeds pages.
+    expect(GUIDE_PAGES).toHaveLength(52); // Main TemporalDB/query feeds plus linked SQL and sector returns.
+    expect(slugs).toEqual(expect.arrayContaining([`${GUIDE_PREFIX}linked-sql`, `${GUIDE_PREFIX}yfinance-sector-returns`]));
   });
 
   it("gives every page a title from its own H1, with the frontmatter gone", () => {

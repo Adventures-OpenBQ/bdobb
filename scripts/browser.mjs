@@ -14,8 +14,11 @@
  * Requires Node >= 23.6 (type stripping) to import mockServer.ts directly.
  */
 import { spawn } from "node:child_process";
+import {registerOwnedProcess} from './test-owned-process.mjs';
 import { MOCK_PORT, MOCK_URL, routes } from "./browser-fixtures.mjs";
 import { startMockServer } from "../src/test/mockServer.ts";
+
+registerOwnedProcess();
 
 const VITE_PORT = Number(process.env.BDOBB_BROWSER_PORT ?? 4173);
 

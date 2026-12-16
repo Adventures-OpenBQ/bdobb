@@ -13,12 +13,12 @@ export type PresentationOverlay = { schemaVersion: 1; cards: Slot[] };
 type Prepared = { plain: unknown; restore: (result: ImportResult) => ImportResult };
 const path = "$.extensions.bdobbPresentation";
 
-function settings(value: unknown): Presentation {
-  if (!isRecord(value) || !Object.keys(value).length) extensionError(path, "Missing presentation settings.");
+export function presentationSettings(value: unknown, at = path): Presentation {
+  if (!isRecord(value) || !Object.keys(value).length) extensionError(at, "Missing presentation settings.");
   const result: Presentation = {};
   for (const [key, raw] of Object.entries(value)) {
     const style = parseStyle(raw);
-    if (!style || (key !== "pivot" && key !== "statement")) extensionError(path, "Invalid presentation style.");
+    if (!style || (key !== "pivot" && key !== "statement")) extensionError(at, "Invalid presentation style.");
     result[key] = style;
   }
   return result;
@@ -29,7 +29,7 @@ export function exportPresentation(d: Dashboard, base: (d: Dashboard) => Extensi
   const tabs = d.tabs.map(tab => ({
     ...tab,
     cards: tab.cards.map(({ pivotPresentation, ...card }, index) => {
-      if (pivotPresentation !== undefined) cards.push({ tab: tab.id, index, settings: settings(pivotPresentation) });
+      if (pivotPresentation !== undefined) cards.push({ tab: tab.id, index, settings: presentationSettings(pivotPresentation) });
       return card;
     }),
   }));
@@ -50,7 +50,7 @@ function slots(value: unknown): Slot[] {
     const key = JSON.stringify([item.tab, item.index]);
     if (seen.has(key)) extensionError(path, "Duplicate presentation slot.");
     seen.add(key);
-    return { tab: item.tab, index: item.index, settings: settings(item.settings) };
+    return { tab: item.tab, index: item.index, settings: presentationSettings(item.settings) };
   });
 }
 
@@ -65,14 +65,13 @@ export function preparePresentation(input: unknown, prepare: (v: unknown) => Pre
   }));
   return { plain: prepared.plain, restore(result) {
     const restored = prepared.restore(result);
-    // v8 moves docks out of dashboards. The original array still holds the same
-    // validated card objects, in the base profile's tab order.
+    // Attach styles by card position in the portable base profile's tab order.
     for (const [app, cards] of pending) {
       const raw = Array.isArray(prepared.plain) ? prepared.plain[app] : undefined;
       const base = raw?.extensions?.bdobb;
       if (!Array.isArray(base?.tabOrder)) extensionError(path, "Missing compatible presentation base.");
       for (const { tab, index, settings } of cards) {
-        const card = result.dashboards[app]?.tabs[base.tabOrder.indexOf(tab)]?.cards[index];
+        const card = restored.dashboards[app]?.tabs[base.tabOrder.indexOf(tab)]?.cards[index];
         if (!card) extensionError(path, "Missing presentation card.");
         card.pivotPresentation = settings;
       }

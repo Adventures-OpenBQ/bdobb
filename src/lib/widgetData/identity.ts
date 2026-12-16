@@ -3,6 +3,16 @@
 import type { Row } from "../tableColumns";
 import type { DatasetRow } from "./types";
 
+export function fillMissingTableFields(rows: Row[]): string[] {
+  const fields = [...new Set(rows.flatMap(row => Object.keys(row)))];
+  // SheetJS leaves a blank cell out of its row and JSON rows may omit a key;
+  // the engine reads an absent key as an unavailable field, so a file column
+  // is present as null on every row. defineProperty keeps "__proto__" an own key.
+  for (const row of rows) for (const field of fields) if (!Object.hasOwn(row, field))
+    Object.defineProperty(row, field, {value:null, enumerable:true, writable:true, configurable:true});
+  return fields;
+}
+
 /** Typed canonical encoding; field names are literal own keys, never access paths. */
 function encode(value: unknown): unknown {
   if (value === null) return ["null"];

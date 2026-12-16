@@ -981,14 +981,21 @@ it('accepted source witness refuses unsynchronized linked source and presentatio
  expect(store.readView('d','root').active).toEqual(active);expect(store.sourceMatches('d','child',retarget)).toBe(false);
  expect(store.sourceMatches('d','root',retarget)).toBe(false);await store.settled('d');store.disposeDashboard('d');
 });
-it('names a backend table source as unsupported, not unknown (#21)', () => {
+it('rejects a discovered backend chart as a table source (#21)', () => {
   const store = createTableExecutionStore({ executor: () => { throw Error(); }, source: () => undefined });
   const backend: DashboardCard = { id: 'bt', widgetId: 'income', backendId: 'b1', params: {}, layout: { x: 0, y: 0, w: 1, h: 1 } };
-  store.syncDashboard(dashboard([backend, card('child', 'bt')]));
-  store.ensureTable('d', 'child');
-  const error = store.readView('d', 'child').error;
-  expect(error).not.toContain('Unknown source');
-  expect(error).toBe('Card bt cannot feed a linked table; only a table can');
+  const previous = useWidgetRegistryStore.getState().widgets;
+  useWidgetRegistryStore.setState({widgets:[{id:'income', backendId:'b1', type:'chart',name:'Income',endpoint:'',params:[]} as never]});
+  try {
+    store.syncDashboard(dashboard([backend, card('child', 'bt')]));
+    store.ensureTable('d', 'child');
+    const error = store.readView('d', 'child').error;
+    expect(error).not.toContain('Unknown source');
+    expect(error).toBe('Card bt cannot feed a linked table; only a table can');
+  } finally {
+    store.disposeDashboard('d');
+    useWidgetRegistryStore.setState({widgets:previous});
+  }
 });
 // A date expression in a filter is kept as text and resolved for the worker
 // each time the model is applied, so a refresh a day later moves it.
@@ -1495,4 +1502,88 @@ describe('backend table starting pivot (worker-path default)', () => {
     store.disposeDashboard('other');
   });
 
+});
+
+it('keeps fiscal updates on the owned request and refuses superseded corrections', async () => {
+  const store = createTableExecutionStore({});
+  const bt: DashboardCard = { id: 'income', widgetId: 'income', backendId: 'b1', params: { symbol: 'NVDA' }, layout: { x: 0, y: 0, w: 1, h: 1 } };
+  const dashboard = (card = bt, id = 'd'): Dashboard => ({ id, name: 'Fiscal', tabs: [{ id: 't', name: 'Statements', cards: [card] }] });
+  useWidgetRegistryStore.setState({ widgets: [{ id: 'income', backendId: 'b1', type: 'table', name: 'Income', endpoint: '', params: [] } as never] });
+  const raw = [{ heading: '2026-10-31' }];
+  const corrected = [{ heading: 'FY2027-Q3' }];
+  const read = async (id: string, card = bt) => {
+    const input = await store.backendSource(id, card).acquire(new AbortController().signal);
+    return input.kind === 'dataset' ? input.dataset.rows[0].values.heading : undefined;
+  };
+  try {
+    store.syncDashboard(dashboard());
+    store.syncDashboard(dashboard(bt, 'other'));
+    const first = store.beginBackendRequest('d', bt);
+    const held = store.backendSource('d', bt);
+    store.setBackendRows(first, raw);
+    store.setBackendRows(store.beginBackendRequest('other', bt), [{ heading: 'other dashboard' }]);
+    expect(await read('d')).toBe('2026-10-31');
+    store.setBackendRows(first, corrected);
+    expect(await read('d')).toBe('FY2027-Q3');
+    expect(await read('other')).toBe('other dashboard');
+    const replacement = store.beginBackendRequest('d', bt);
+    store.setBackendRows(replacement, [{ heading: 'new response' }]);
+    store.setBackendRows(first, corrected);
+    expect(await read('d')).toBe('new response');
+    await expect(held.acquire(new AbortController().signal)).rejects.toThrow('retired');
+    store.setBackendRows(replacement, new Error('income failed'));
+    await expect(read('d')).rejects.toThrow('income failed');
+    const rebound = { ...bt, params: { symbol: 'MSFT' } };
+    store.syncDashboard(dashboard(rebound));
+    const next = store.beginBackendRequest('d', rebound);
+    store.setBackendRows(next, [{ heading: 'MSFT response' }]);
+    store.setBackendRows(replacement, corrected);
+    expect(await read('d', rebound)).toBe('MSFT response');
+    store.disposeDashboard('d');
+    store.syncDashboard(dashboard());
+    store.setBackendRows(store.beginBackendRequest('d', bt), [{ heading: 'new dashboard instance' }]);
+    store.setBackendRows(next, corrected);
+    expect(await read('d')).toBe('new dashboard instance');
+  } finally {
+    store.disposeDashboard('d');
+    store.disposeDashboard('other');
+  }
+});
+
+
+it('retires GET results and late tickets when the same endpoint becomes a declared POST', async () => {
+  const store=createTableExecutionStore({});
+  const root=fixtureCard({id:'method-root',widgetId:'quotes'});
+  const source=widget({id:'quotes',endpoint:'/quotes',dataKey:'results'});
+  const connection=backend();
+  try {
+    store.observeBackendProducer('method',root,connection,source);
+    const get=store.beginBackendRequest('method',root);
+    store.identifyBackendRequest(get,'https://example.invalid/quotes',{},'results');
+    store.setBackendRows(get,[{value:'GET'}]);
+    const revision=store.backendWireRevision('method',root.id);
+    store.observeBackendProducer('method',root,connection,{...source,method:'POST'});
+    expect(store.backendWireRevision('method',root.id)).toBeGreaterThan(revision);
+    let ready=false;
+    const waiting=store.backendSource('method',root).acquire(new AbortController().signal).then(result=>{ready=true;return result;});
+    store.setBackendRows(get,[{value:'late GET'}]);await Promise.resolve();expect(ready).toBe(false);
+    const post=store.beginBackendRequest('method',root);
+    store.setBackendRows(post,[{value:'POST'}]);
+    const result=await waiting;expect(result.kind==='dataset'&&result.dataset.rows[0].values.value).toBe('POST');
+  } finally {store.disposeDashboard('method');}
+});
+
+
+it('binds actual POST method/body while leaving identical POST wire identity stable', () => {
+  const store=createTableExecutionStore({});const root=fixtureCard({id:'wire-method-root',widgetId:'quotes'});
+  try {
+    store.observeBackendProducer('wire-method',root,backend(),widget({id:'quotes',endpoint:'/quotes'}));
+    const request=store.beginBackendRequest('wire-method',root),url='https://example.invalid/quotes';
+    store.identifyBackendRequest(request,url,{},'results',{method:'GET',body:undefined});
+    const get=store.backendWireRevision('wire-method',root.id);
+    store.identifyBackendRequest(request,url,{},'results',{method:'POST',body:'{}'});
+    const post=store.backendWireRevision('wire-method',root.id);expect(post).toBeGreaterThan(get);
+    store.identifyBackendRequest(request,url,{},'results',{method:'POST',body:'{}'});
+    expect(store.backendWireRevision('wire-method',root.id)).toBe(post);
+  } finally {store.disposeDashboard('wire-method');}
 });

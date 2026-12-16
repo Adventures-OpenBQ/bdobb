@@ -10,13 +10,13 @@ import type {OracleCase,OracleResult} from './oracle';
 import type {DatasetRow} from '../../widgetData/types';
 import {input,definition,revision} from '../fixtures';
 import {fixture as statementFixture} from '../../statementModel/compileFixtures';
-let runtime:RustRuntime;
+let runtime:RustRuntime, packedRuntime:RustRuntime;
 beforeAll(async()=>{
- runtime=await loadRustRuntime(async()=>{
-  const module=await import('./generated/pivot_wasm');
-  await module.default({module_or_path:readFileSync(new URL('./generated/pivot_wasm_bg.wasm',import.meta.url))});
-  return module as unknown as WasmModule;
- });
+ const module=await import('./generated/pivot_wasm');
+ await module.default({module_or_path:readFileSync(new URL('./generated/pivot_wasm_bg.wasm',import.meta.url))});
+ const load=async():Promise<WasmModule>=>module;
+ runtime=await loadRustRuntime(load);
+ packedRuntime=await loadRustRuntime(load,true);
 });
 it('executes moved Statement inputs and formula references through the compiled wire',()=>{
  const {source,statement,ids}=statementFixture();
@@ -70,13 +70,14 @@ function equivalent(actual:unknown,expected:unknown,path=''):void {
  expect(actual,path).toEqual(expected);
 }
 for(const file of readdirSync(new URL('../../../test/fixtures/rust-pivot/',import.meta.url)).filter(name=>name.endsWith('.json'))){
- it(`real Wasm frozen consumer trace: ${file}`,()=>{
+ it.each(['json','packed'])(`real Wasm frozen consumer trace: ${file} (%s)`,transport=>{
+  const active=transport==='packed'?packedRuntime:runtime;
   const root=decodeWire(JSON.parse(readFileSync(new URL(`../../../test/fixtures/rust-pivot/${file}`,import.meta.url),'utf8')) as WireValue) as {formatVersion:number;baselineRevision:string;case:OracleCase;result:Required<OracleResult>};
   expect(root.formatVersion).toBe(1);expect(root.baselineRevision).toBe('74cc3f6c4c718cd76044722b954a7bc0761c8866');
   const c=root.case,want=root.result;
-  const handle=runtime.open_session({protocolVersion:1,locale:c.locale,batchRows:2});
+  const handle=active.open_session({protocolVersion:1,locale:c.locale,batchRows:2});
   let rev:Revision={widgetId:'oracle',input:c.dataset.resultRevision,model:1,output:1},def:TableDefinition=c.definition,selection=c.selection,params=c.runtimeParams;
-  const call=(command:object)=>runtime.dispatch(handle,{requestId:'oracle',revision:rev,...command} as ExecutionRequest)!;
+  const call=(command:object)=>active.dispatch(handle,{requestId:'oracle',revision:rev,...command} as ExecutionRequest)!;
   const apply=()=>call({kind:'applyModel',definition:def,selection,reconcileMissing:false,runtimeParams:params});
   try{
    call({kind:'registerInput',input:c.dataset,inputRevision:rev.input});
@@ -99,11 +100,11 @@ for(const file of readdirSync(new URL('../../../test/fixtures/rust-pivot/',impor
       if(op.path.length<2)continue;
       value=clean(call({...op}));break;
      case 'linked': {
-      const delivered=subset(false),{batches:_batches,revision:_revision,...child}=delivered,childHandle=runtime.open_session({protocolVersion:1,locale:c.locale}),childRev={...rev,widgetId:'linked'};
-      const childCall=(command:object)=>runtime.dispatch(childHandle,{requestId:'oracle',revision:childRev,...command} as ExecutionRequest)!;
+      const delivered=subset(false),{batches:_batches,revision:_revision,...child}=delivered,childHandle=active.open_session({protocolVersion:1,locale:c.locale}),childRev={...rev,widgetId:'linked'};
+      const childCall=(command:object)=>active.dispatch(childHandle,{requestId:'oracle',revision:childRev,...command} as ExecutionRequest)!;
       childCall({kind:'registerInput',input:{...child,resultRevision:rev.model,outputRevision:rev.output},inputRevision:rev.input});
       const childReady=childCall({kind:'applyModel',definition:op.definition,selection:op.selection??{kind:'none'}}) as ViewReady;
-      value={ready:clean(childReady),chart:clean(childCall({kind:'chartData',fields:childReady.columns.map(col=>col.id)})),totals:clean(childCall({kind:'totals'}))};runtime.close_session(childHandle);break;
+      value={ready:clean(childReady),chart:clean(childCall({kind:'chartData',fields:childReady.columns.map(col=>col.id)})),totals:clean(childCall({kind:'totals'}))};active.close_session(childHandle);break;
      }
     }
     equivalent(value,want.operations[i].value,`${file}.operations.${i}`);
@@ -123,7 +124,7 @@ for(const file of readdirSync(new URL('../../../test/fixtures/rust-pivot/',impor
     for(;;){const batch=call(sequence===0?{kind:'presented',transferId,ignoreSelection}:{kind:'nextSubset',transferId,sequence}) as SubsetBatch;if(sequence===0)first=batch;batches.push({...clean(batch),transferId:'oracle-transfer'});rows.push(...batch.rows);if(batch.final)break;sequence++;}
     return {batches,revision:rev,rows,columns:first.columns,provenance:first.provenance,completeness:first.completeness,freshness:first.freshness,diagnostics:first.diagnostics};
    }
-  }finally{runtime.close_session(handle);}
+  }finally{active.close_session(handle);}
  });
 }
 it('preserves a cell named tag and negative-zero saved literals through the real wire',()=>{

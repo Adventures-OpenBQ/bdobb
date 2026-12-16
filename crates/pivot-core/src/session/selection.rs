@@ -276,3 +276,141 @@ pub(super) fn reconcile(
         _ => SelectionSpec::None,
     };
 }
+
+/// Bit 0 is qualified detail, bit 1 effective selection. Resolve the exact
+/// structural partition from engine keys, including when splits omit leaves.
+#[allow(clippy::result_large_err)]
+pub(super) fn membership(input: &SourceDataset, v: &StoredView) -> Result<Vec<u8>, Diagnostic> {
+    use crate::pivot::{group_value_key, FieldKind, PivotColumn, KEY_SEP};
+    let invalid = || problem("INVALID_REQUEST", "Unproven SQL detail membership");
+    if !matches!(input.completeness.kind, CompletenessKind::Complete) {
+        return Err(problem("INVALID_REQUEST", "Complete SQL input required"));
+    }
+    let definition = &v.saved.definition;
+    if matches!(
+        definition.analytical,
+        Some(AnalyticalDefinition::Statement(_))
+    ) {
+        return Err(invalid());
+    }
+    let mut positions = BTreeMap::new();
+    for (i, row) in input.rows.iter().enumerate() {
+        if row.id.is_empty() || positions.insert(&row.id, i).is_some() {
+            return Err(invalid());
+        }
+    }
+    let mut masks = vec![0; input.rows.len()];
+    let mut eligible = BTreeMap::new();
+    for row in &v.eligible {
+        if (v.namespace.is_some() && positions.contains_key(&row.id))
+            || eligible.insert(row.id.clone(), false).is_some()
+        {
+            return Err(invalid());
+        }
+    }
+    let (all, ids) = match &v.selection {
+        SelectionSpec::None => (false, BTreeSet::new()),
+        SelectionSpec::Explicit { ids } => (false, ids.iter().collect()),
+        SelectionSpec::AllMatching { excluded_ids } => (true, excluded_ids.iter().collect()),
+    };
+    let mut mark = |id: &String, keys: Vec<String>, columns_only: bool| -> Result<(), Diagnostic> {
+        let i = *positions.get(id).ok_or_else(invalid)?;
+        if masks[i] != 0 {
+            return Err(invalid());
+        }
+        let selected = if columns_only {
+            all && !ids.contains(id)
+        } else {
+            let mut active = all;
+            let mut partition = id.clone();
+            if let Some(namespace) = &v.namespace {
+                for depth in 1..keys.len() {
+                    let parent = legacy::identity(&keys[..depth].join(KEY_SEP), namespace);
+                    if ids.contains(&parent) {
+                        active = !all;
+                    }
+                }
+                partition = legacy::identity(&keys.join(KEY_SEP), namespace);
+            }
+            *eligible.get_mut(&partition).ok_or_else(invalid)? = true;
+            if ids.contains(&partition) {
+                !all
+            } else {
+                active
+            }
+        };
+        masks[i] = if selected { 3 } else { 1 };
+        Ok(())
+    };
+    if let Some(a) = &v.analytical {
+        let layout = &crate::analytical::model(&a.compiled).layout;
+        for id in &a.record_ids {
+            let mut keys = vec![];
+            if v.namespace.is_some() {
+                for field in &layout.rows {
+                    let member = a
+                        .pool
+                        .members
+                        .get(id)
+                        .and_then(|m| m.get(field))
+                        .and_then(|m| m.as_ref().ok())
+                        .ok_or_else(invalid)?;
+                    keys.push(member.key.clone());
+                }
+            }
+            mark(
+                id,
+                keys,
+                layout.rows.is_empty() && !layout.columns.is_empty() && v.namespace.is_some(),
+            )?;
+        }
+    } else if v.namespace.is_none() {
+        for row in &v.eligible {
+            mark(&row.id, vec![], false)?;
+        }
+    } else {
+        let state = &definition.table;
+        let config = state.pivot.as_ref().ok_or_else(invalid)?;
+        let mut fields = vec![];
+        for field in &config.grouping {
+            let col = input
+                .columns
+                .iter()
+                .find(|c| &c.id == field)
+                .ok_or_else(invalid)?;
+            let date = legacy::kind(field, &input.rows, Some(col)).1 == FieldKind::Date;
+            let bucket = config
+                .buckets
+                .as_ref()
+                .and_then(|b| b.get(field))
+                .filter(|_| date)
+                .copied()
+                .unwrap_or(Bucket::Native);
+            fields.push((field, PivotColumn::source(field, &col.label), bucket));
+        }
+        for row in crate::scopes::qualify_source(
+            input,
+            state.column_filters.as_deref().unwrap_or_default(),
+            &definition.search,
+        )? {
+            let mut keys = vec![];
+            for (field, col, bucket) in &fields {
+                keys.push(
+                    group_value_key(
+                        row.values.get(*field).unwrap_or(&WireValue::Missing),
+                        col,
+                        *bucket,
+                    )?
+                    .0,
+                );
+            }
+            mark(&row.id, keys, false)?;
+        }
+    }
+    if eligible.values().any(|seen| !*seen)
+        && !(v.groups.is_empty() && eligible.len() == 1 && masks.iter().all(|m| *m == 0))
+    {
+        return Err(invalid());
+    }
+    Ok(masks)
+}

@@ -7,6 +7,7 @@ import { ErrorCell } from './table-model/ErrorCell';
 import { TotalRows } from './table-model/TotalRows';
 import type { DatasetCellError } from '../../lib/widgetData/types';
 import type { SelectionAction, SelectionSummary } from '../../lib/tableExecution/types';
+import { boardNumber, boardHeatScales, boardSources } from "../../lib/marketBoard";
 import { accessorFor, declaredKind } from "../../lib/tableFiltering";
 
 import {
@@ -214,6 +215,7 @@ export type ExecutionTableView = {
 };
 
 type TableViewProps = {
+  marketBoard?: boolean;
   onToggleFold?: (pivot: PivotConfig, path: string) => void;
   onSaveFolds?: (pivot: PivotConfig, paths: string[], closed: boolean) => Promise<void>;
   onPresentation?: (style?: Style) => Promise<void>;
@@ -225,6 +227,7 @@ type TableViewProps = {
   dateContext?: ResolveContext;
   execution?: ExecutionTableView;
   executionHidden?: boolean;
+  renderFooter?: (selection: React.ReactNode, navigation: React.ReactNode) => React.ReactNode;
   executionIdentity?: {dashboardId:string;widgetId:string};
   onExecutionOutside?: () => void;
   spec?: TableSpec;
@@ -315,6 +318,7 @@ function flashRowKey(row: Row, index: number, rowIdColumn: string | undefined): 
 export function TableRenderer({
   data,
   columns,
+  sourceColumns,
   ...view
 }: TableViewProps & {
   data: unknown;
@@ -326,13 +330,15 @@ export function TableRenderer({
    * exist on screen. Never derived from the rows' keys: see transposeRows.
    */
   columns?: string[];
+  /** Source formats follow their fields into rows in the transposed view. */
+  sourceColumns?: TableColumn[];
 }) {
   const rows = tableRows(data, view.spec);
 
   // An unexpected shape always falls through to raw JSON, never to nothing.
   if (!rows) return <RawJsonView data={data} />;
   if (rows.length === 0 && !view.execution) return <p className="empty-state">No rows.</p>;
-  if (columns) return <PlainTable rows={rows} columns={columns} />;
+  if (columns) return <PlainTable rows={rows} columns={columns} sourceColumns={sourceColumns} />;
 
   if (view.execution) return <VirtualTable rows={rows} tableState={view.state ?? NO_STATE} patch={view.onStateChange ?? (() => {})} {...view} />;
   return <TableView rows={rows} {...view} />;
@@ -350,10 +356,16 @@ export function TableRenderer({
 const PlainTable = memo(function PlainTable({
   rows,
   columns,
+  sourceColumns,
 }: {
   rows: Row[];
   columns: string[];
+  sourceColumns?: TableColumn[];
 }) {
+  const formats = useMemo(
+    () => new Map(sourceColumns?.map(column => [column.field, column.format])),
+    [sourceColumns],
+  );
   const maxDecimalPlaces = useSettingsStore((s) => s.settings.maxDecimalPlaces);
   const defaultCurrency = useSettingsStore((s) => s.settings.defaultCurrency);
   return (
@@ -385,7 +397,7 @@ const PlainTable = memo(function PlainTable({
                     field,
                     maxDecimalPlaces,
                     undefined,
-                    undefined,
+                    field !== "Field" && typeof row.Field === "string" ? formats.get(row.Field) : undefined,
                     defaultCurrency,
                   )}
                 </td>
@@ -798,6 +810,7 @@ function PivotLabelCell({ meta, onToggle, presentation }: { presentation?: Style
 }
 
 function VirtualTable({
+  marketBoard = false,
   rows,
   spec,
   tableState,
@@ -810,7 +823,7 @@ function VirtualTable({
   pivot,
   presentation,
   dateContext,
-  execution, executionHidden, executionIdentity, onExecutionOutside,
+  execution, executionHidden, renderFooter, executionIdentity, onExecutionOutside,
 }: Omit<TableViewProps, "state" | "onStateChange" | "pivotPreset" | "pivotOpen" | "onPivotOpen"> &
   TableStateProps & { rows: Row[]; pivot?: PivotView }) {
   const pivotResult = pivot?.result;
@@ -877,10 +890,15 @@ function VirtualTable({
     [],
   );
 
-  const columns = useMemo<ViewColumn[]>(
-    () => (execution?.columns ?? (pivotResult ? pivotResult.columns : tableColumns(rows, spec))),
-    [execution, pivotResult, rows, spec],
-  );
+  const board = marketBoard && !pivotResult;
+  const columns = useMemo<ViewColumn[]>(() => {
+    const all = execution?.columns ?? (pivotResult ? pivotResult.columns : tableColumns(rows, spec));
+    return board ? all.filter(c => !c.field.startsWith("_")) : all;
+  }, [board, execution, pivotResult, rows, spec]);
+  const boardRows = execution?.boundsRows ?? rows;
+  const acquiredBoardRows = board ? execution?.boundsRows : undefined;
+  const sources = useMemo(() => acquiredBoardRows ? boardSources(acquiredBoardRows) : undefined, [acquiredBoardRows]);
+  const heatScales = useMemo(() => board ? boardHeatScales(boardRows, columns) : undefined, [board, boardRows, columns]);
   /** Field -> its column, for the <th>/<td> that need more than TanStack holds. */
   const byField = useMemo(
     () => new Map<string, TableColumn>(columns.map((c) => [c.field, c])),
@@ -1208,9 +1226,11 @@ function VirtualTable({
   const [totalWidths, setTotalWidths] = useState<Record<string, number>>(() => Object.create(null));
   const [totalGutterWidth,setTotalGutterWidth]=useState(SELECTION_GUTTER_WIDTH);
   const workerBacked = execution !== undefined;
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [offscreenColumns, setOffscreenColumns] = useState(0);
   const measureOverflow = useCallback(() => {
     const scroll = scrollRef.current;
+    setCanScrollLeft(!!scroll && workerBacked && scroll.clientWidth > 0 && scroll.scrollLeft > 1);
     if (!scroll || !workerBacked || scroll.clientWidth <= 0 || scroll.scrollWidth - scroll.clientWidth - scroll.scrollLeft <= 1) {
       setOffscreenColumns(0);
       return;
@@ -1411,10 +1431,6 @@ function VirtualTable({
 
   const tableContent = (
     <div className="table-scroll" ref={scrollRef} data-overflow-right={offscreenColumns > 0 ? "" : undefined} onScroll={execution ? e => { if(totalScrollRef.current) totalScrollRef.current.scrollLeft=e.currentTarget.scrollLeft; measureOverflow(); } : undefined}>
-      {execution?.selection ? <div className="table-selection-controls" role="status">
-        <span>{execution.selection.selectedCount} selected</span>{' '}
-        <button type="button" disabled={execution.selectionPending || execution.selection.selection.kind === 'none'} onClick={() => execution.onSelection?.({ kind: 'clear' })}>Clear selection</button>
-      </div> : null}
       {/* A split hides the filter row, but its filters still apply: say so, and offer Clear. */}
       {hasSplit && pivot && columnFilters.length ? <div className="filter-actions" role="status">
         <span className="filter-count">Filtered: {pivot.filteredCount} of {pivot.sourceCount} source rows</span>{' '}
@@ -1446,7 +1462,7 @@ function VirtualTable({
         <thead ref={theadRef}>
           {table.getHeaderGroups().map((group, groupIndex) => (
             <tr key={group.id}>
-              {execution?.selection && groupIndex === 0 ? <th className="selection-cell pin-left" data-selection-gutter rowSpan={table.getHeaderGroups().length} style={{ width: 32, left: 0 }}>
+              {execution?.selection && groupIndex === 0 ? <th className="selection-cell pin-left" data-selection-gutter rowSpan={table.getHeaderGroups().length} style={{ width: SELECTION_GUTTER_WIDTH, left: 0 }}>
                 <SelectionCheckbox label="Select all rows" checked={execution.selection.checked} indeterminate={execution.selection.indeterminate} disabled={execution.selectionPending || execution.selection.eligibleCount === 0} onChange={() => execution.onSelection?.({ kind: execution.selection?.checked ? 'clear' : 'all' })} />
               </th> : null}
               {group.headers.map((header) => {
@@ -1677,6 +1693,12 @@ function VirtualTable({
             // row.index is the DATA index, which is what the showCellChange
             // effect keys by; item.index is the position after sort/filter.
             const original = row.original as Row;
+            const boardRow = sources?.get(row.id) ?? original;
+            if (board && typeof boardRow._section === "string" && boardRow._section) {
+              return <tr key={row.id} data-index={item.index} data-row-id={row.id} ref={virtualizer.measureElement} className="market-board-section">
+                <td colSpan={columnCount}><span>{boardRow._section}</span></td>
+              </tr>;
+            }
             const rowKey = flashRowKey(original, row.index, rowIdColumn);
             return (
               <PivotRow meta={{ role, depth }} styleConfig={presentation}
@@ -1688,7 +1710,7 @@ function VirtualTable({
               >
                 {/* Named by position: a row id can be a content hash (the row's cells as JSON), which a
                     screen reader would read out. Tests that need one row use the tr's data-row-id. */}
-                {execution?.selection ? <td className="selection-cell pin-left" style={{ width: 32, left: 0 }}>{row.getCanSelect() ? <SelectionCheckbox label={`Select row ${item.index + 1}`} checked={row.getIsSelected()} indeterminate={selectionRows.get(row.id)?.indeterminate ?? false} disabled={execution.selectionPending} onChange={row.getToggleSelectedHandler()} /> : null}</td> : null}
+                {execution?.selection ? <td className="selection-cell pin-left" style={{ width: totalGutterWidth, left: 0 }}>{row.getCanSelect() ? <SelectionCheckbox label={`Select row ${item.index + 1}`} checked={row.getIsSelected()} indeterminate={selectionRows.get(row.id)?.indeterminate ?? false} disabled={execution.selectionPending} onChange={row.getToggleSelectedHandler()} /> : null}</td> : null}
                 {sectionGroup && execution ? (
                   <PivotCell roleKind={role} colSpan={columnCount - (execution.selection ? 1 : 0)}>
                     <GroupToggle section="template" open={sectionGroup.open} label={String(row.getValue(LABEL_FIELD) ?? "")}
@@ -1701,6 +1723,9 @@ function VirtualTable({
                   const errors = execution?.rowErrors?.get(row.id);
                   const error = errors && Object.hasOwn(errors, cell.column.id) ? errors[cell.column.id] : undefined;
                   const visual: CellVisual = column ? cellVisual(column, cell.getValue(), original) : {};
+                  const value = cell.getValue();
+                  const boardCell = board && column && typeof value === "number" && Number.isFinite(value)
+                    ? boardNumber(boardRow, column, value, heatScales?.get(column.field)) : undefined;
                   const cellFlash = column?.cellChange?.enabled
                     ? flash.get(`${rowKey}|${cell.column.id}`)
                     : undefined;
@@ -1737,7 +1762,7 @@ function VirtualTable({
                       style={{
                         ...pinStyle(cell.column),
                         color: error || visual.fill ? undefined : visual.color,
-                        background: !error && visual.fill ? visual.color : undefined,
+                        background: error ? undefined : boardCell?.background ?? (visual.fill ? visual.color : undefined),
                       }}
                     >
                       {error ? <ErrorCell error={error} /> : slot?.group && cell.column.id === LABEL_FIELD ? (
@@ -1761,7 +1786,7 @@ function VirtualTable({
                       ) : rowMeta && pivot && cell.column.id === LABEL_FIELD ? (
                         <PivotLabelCell presentation={presentation} meta={rowMeta} onToggle={pivot.onToggle} />
                       ) : (
-                        flexRender(cell.column.columnDef.cell, cell.getContext())
+                        boardCell?.text ?? flexRender(cell.column.columnDef.cell, cell.getContext())
                       )}
                     </PivotCell>
                   );
@@ -1820,11 +1845,66 @@ function VirtualTable({
       ) : null}
     </div>
   );
-  return execution ? (
-    // Passive dismissal observes clicks on the table surface; buttons retain their own semantics.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+  const selectionControls = execution?.selection ? (
+      <div className="table-selection-controls" role="status">
+        <span>{execution.selection.selectedCount} selected</span>{' '}
+        <button type="button" className="card-action" aria-label="Clear selection" title="Clear selection"
+          disabled={execution.selectionPending || execution.selection.selection.kind === 'none'}
+          onClick={() => execution.onSelection?.({ kind: 'clear' })}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            aria-hidden="true" focusable="false" style={{ display: "block" }}>
+            <path d="M14 21h1"/><path d="M14 3h1"/><path d="M19 3a2 2 0 0 1 2 2"/>
+            <path d="M21 14v1"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M21 9v1"/>
+            <path d="M3 14v1"/><path d="M3 9v1"/><path d="M5 21a2 2 0 0 1-2-2"/>
+            <path d="M5 3a2 2 0 0 0-2 2"/><path d="m9 15 6-6"/><path d="M9 21h1"/>
+            <path d="M9 3h1"/><path d="m9 9 6 6"/>
+          </svg>
+        </button>
+      </div>
+  ) : null;
+
+  function moveColumnView(direction: 'first' | 'previous' | 'next' | 'last') {
+    const scroll = scrollRef.current;
+    if (!scroll) return;
+    const forward = direction === 'next';
+    let left = direction === 'first' || direction === 'previous' ? 0 : scroll.scrollWidth;
+    if (direction === 'previous' || forward) {
+      // Use measured widths so resized columns and the pinned gutter don't skew each step.
+      let boundary = 0;
+      const cells = theadRef.current?.querySelectorAll<HTMLElement>('th[data-field]:not(.pin-left):not(.pin-right)');
+      for (const cell of cells ?? []) {
+        boundary += cell.getBoundingClientRect().width;
+        if (forward && boundary > scroll.scrollLeft + 1) { left = boundary; break; }
+        if (!forward && boundary < scroll.scrollLeft - 1) left = boundary;
+      }
+    }
+    scroll.scrollTo({left, behavior: 'smooth'});
+  }
+
+  const more = offscreenColumns > 0;
+  const indicator = (
+    <button type="button" className="table-overflow-chip" disabled={!more}
+      title={more ? 'Scroll one page right' : 'Last column visible'}
+      onClick={() => scrollRef.current?.scrollBy({ left: scrollRef.current.clientWidth, behavior: 'smooth' })}>
+      {more ? '+' : ''}{offscreenColumns}<span className="footer-detail"> {offscreenColumns === 1 ? "column" : "columns"}</span>
+    </button>
+  );
+  const navigation = (more || canScrollLeft) && (
+    <div role="group" aria-label="Column navigation" className="table-column-nav">
+      <button type="button" title="First column" aria-label="First column" disabled={!canScrollLeft} onClick={() => moveColumnView('first')}>«</button>
+      <button type="button" title="Previous column" aria-label="Previous column" disabled={!canScrollLeft} onClick={() => moveColumnView('previous')}>‹</button>
+      {indicator}
+      <button type="button" title="Next column" aria-label="Next column" disabled={!more} onClick={() => moveColumnView('next')}>›</button>
+      <button type="button" title="Last column" aria-label="Last column" disabled={!more} onClick={() => moveColumnView('last')}>»</button>
+    </div>
+  );
+  return execution ? (<>
+    {/* Passive dismissal observes clicks on the table surface; buttons retain their own semantics. */}
+    {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
     <div className="table-execution-layout" hidden={executionHidden} tabIndex={-1} data-dashboard={executionIdentity?.dashboardId} data-pivot-table={executionIdentity?.widgetId} onClick={event=>{const target=event.target as HTMLElement;if(!target.closest('button,input,select,textarea,a,[role="menu"],[role="dialog"],th,.table-filter-row,.table-selection-controls'))onExecutionOutside?.();}}>{tableContent}
-    {offscreenColumns > 0 ? <><div className="table-overflow-cue" aria-hidden="true" /><button type="button" className="table-overflow-chip" onClick={() => scrollRef.current?.scrollBy({ left: scrollRef.current.clientWidth, behavior: 'smooth' })}>+{offscreenColumns} {offscreenColumns === 1 ? "column" : "columns"} →</button></> : null}
+    {!renderFooter && <>{selectionControls}{more && indicator}</>}
+    {offscreenColumns > 0 && <div className="table-overflow-cue" aria-hidden="true" />}
     {execution.showTotals !== false ? <div className="table-total-footer" data-bold={presentation?.bold}>
       <div className="table-total-context" title={execution.totalLabel}>{execution.totalLabel && execution.totalLabel.length > 160 ? `${execution.totalLabel.slice(0,160)}…` : execution.totalLabel ?? 'Grand total · Surviving groups'}</div>
       <div className="table-total-scroll" ref={totalScrollRef}><table className="widget-table" style={{ width: leafHeaders.reduce((n,{column})=>n+(totalWidths[column.id]??column.getSize()),execution.selection?(totalGutterWidth):0) }}>
@@ -1834,7 +1914,8 @@ function VirtualTable({
       </table></div>
     </div> : null}
     </div>
-  ) : tableContent;
+    {renderFooter?.(selectionControls, navigation)}
+  </>) : tableContent;
 }
 
 function SelectionCheckbox({ label, checked, indeterminate, disabled, onChange }: { label: string; checked: boolean; indeterminate: boolean; disabled?: boolean; onChange: (event: React.ChangeEvent<HTMLInputElement>) => void }) {

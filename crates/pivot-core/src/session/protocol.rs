@@ -75,6 +75,10 @@ pub enum Operation {
         transfer_id: String,
         ignore_selection: bool,
     },
+    /// Original rows plus aligned detail membership, only exposed on local Wasm.
+    SqlSnapshot {
+        transfer_id: String,
+    },
     /// The input rows as received, with per-row model values, for the Excel pivot export.
     Source {
         transfer_id: String,

@@ -44,7 +44,18 @@ test('Pivot folds offscreen groups and keeps the keyboard heading anchored', asy
   const heading = button('Collapse Region346');
   await heading.evaluate(el => el.scrollIntoView({block:'end'}));
   await heading.focus();
-  const y = await heading.evaluate(el => el.getBoundingClientRect().top);
+  // The virtual window may still contain placeholder rows after scroll/focus.
+  // Their late measurements moved scrollTop by 7px in the original WebKit trace.
+  // Establish the baseline only after the current window and geometry settle.
+  let y = 0;
+  await expect.poll(async () => heading.evaluate(async el => {
+    const box = el.closest('.table-scroll')!;
+    const measure = () => JSON.stringify([el.getBoundingClientRect().top, box.scrollTop, box.scrollHeight]);
+    const before = measure();
+    for (let frame = 0; frame < 4; frame++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const settled = measure();
+    return { stable: before === settled && ![...box.querySelectorAll('td')].some(cell => cell.textContent === 'Loading rows…'), y: el.getBoundingClientRect().top };
+  }).then(sample => { y = sample.y; return sample.stable; })).toBe(true);
   await page.keyboard.press('Enter');
   const folded = button('Expand Region346');
   await expect(folded).toBeFocused();

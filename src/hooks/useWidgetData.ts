@@ -4,9 +4,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { acquisitionParams } from "../lib/widgetData/sources";
 import type { BackendAcquisition } from "../lib/widgetData/chartRecipes/financialEvidence";
+import { backendScope, currentBackendScope, tagBackendResult } from "../lib/linkedSql/trust";
 import { fetchesData } from "../lib/builtins";
 import { peekWidgetCalendars } from "../lib/calendars/bundles";
-import { fetchWidgetData, retryAfterSeconds, THEMED_TYPES } from "../lib/dataClient";
+import { fetchWidgetData, retryAfterSeconds, requestsTheme } from "../lib/dataClient";
 import type { AnswerProvenance } from "../lib/dataClient";
 import { fetchStatementData } from "../lib/statementSource";
 import { cronMatches, cronNext, parseCron, type Cron } from "../lib/cron";
@@ -110,7 +111,7 @@ export function useWidgetData(
 ) {
   // The explicit descriptor owns acquisition, even when imported card metadata
   // still names a backend widget. Derived cards only signal their runtime here.
-  const linked = card.linkedSource !== undefined;
+  const linked = card.linkedSource !== undefined || card.linkedSql !== undefined;
   const runButton = !linked && runButtonOpt === true;
   const widget = useWidgetRegistryStore((s) => linked ? undefined : s.find(card.backendId, card.widgetId));
   // The RESOLVED widget's backend, not the card's stored one. They differ for
@@ -128,7 +129,7 @@ export function useWidgetData(
   const intervalMs = widget ? refreshIntervalMs(widget, autoRefreshMinutes) : undefined;
   /**
    * A themed widget's answer depends on the theme: buildWidgetUrl puts the
-   * RESOLVED theme on the query string for exactly the types in THEMED_TYPES,
+   * RESOLVED theme on the query string for widgets whose endpoint accepts it,
    * so the backend draws that fragment or that chart for dark or for light.
    * Nothing re-asked when the OS flipped, and the card kept the old rendering
    * until something unrelated happened to refetch it.
@@ -142,7 +143,7 @@ export function useWidgetData(
    * refetching would ask exactly the same question twice.
    */
   const resolved = useResolvedTheme();
-  const themeKey = widget && THEMED_TYPES.has(widget.type) ? resolved : "";
+  const themeKey = widget && requestsTheme(widget) ? resolved : "";
 
   const tableDashboardId = backendTableDashboard?.id;
   const [completedRequest, setCompletedRequest] = useState<BackendRequest>();
@@ -180,6 +181,23 @@ export function useWidgetData(
    * long ago. null until the first completion.
    */
   const [completedAt, setCompletedAt] = useState<number | null>(null);
+  // Keep last-good rows only within one connection. Reset before rendering
+  // children so an old result cannot be handed back to the table store.
+  const backendId = backend?.id ?? card.backendId;
+  const generation = useBackendsStore(() => backendScope(backendId).generation);
+  const [owner, setOwner] = useState({ backendId, generation });
+  if (owner.backendId !== backendId || owner.generation !== generation) {
+    setOwner({ backendId, generation });
+    setCompletedRequest(undefined);
+    setPayload({ data: null });
+    setHeldBounds(undefined);
+    setError(undefined);
+    setWarnings([]);
+    setFetchedAt(null);
+    setCompletedAt(null);
+    setDataStale(false);
+    setStatus("loading");
+  }
   /**
    * A once-a-minute tick, only so `stalePastInterval` and the "ago" text are
    * re-read while nothing else about the card changes. On the minute
@@ -727,6 +745,26 @@ export function useWidgetData(
         return;
       }
 
+      // Pair the current workspace session with the connection actually
+      // rendered. A callback from an old render must not adopt new credentials.
+      const scope = backendScope(backend.id);
+      if (scope.generation !== generation) return;
+      function superseded() {
+        if (signal.aborted) return true;
+        if (currentBackendScope(scope)) return false;
+        if (backendScope(scope.backendId).generation === generation) {
+          // The workspace session ended mid-request. Keep the ordinary
+          // refresh schedule alive without publishing its late result.
+          setCompletedRequest(undefined);
+    setPayload({ data: null });
+          setHeldBounds(undefined);
+          setWarnings([]);
+          setStatus("incomplete");
+          setError("Session changed. Refresh to load this widget.");
+          armAfterCompletion();
+        }
+        return true;
+      }
       try {
         let received: string[] = [];
         let completedAcquisition: BackendAcquisition | undefined;
@@ -739,9 +777,10 @@ export function useWidgetData(
           exchange,
           bounds,
         }, signal, (w) => { received = w; }, (context) => { completedAcquisition = context; },
-          request ? (url, headers) => tableExecutionStore.identifyBackendRequest(request, url, headers, widget.dataKey) : undefined,
+          request ? (url, headers, transport) => tableExecutionStore.identifyBackendRequest(request, url, headers, widget.dataKey, transport) : undefined,
           (said) => { origins = said; });
-        if (signal.aborted) return;
+        if (superseded()) return;
+        tagBackendResult(result, scope);
         setCompletedRequest(request);
         setWarnings(received);
         setProvenance(origins);
@@ -757,7 +796,7 @@ export function useWidgetData(
         setRetryNotBefore(null);
         armAfterCompletion();
       } catch (err) {
-        if (signal.aborted) return;
+        if (superseded()) return;
         setCompletedRequest(request);
         const message = err instanceof Error ? err.message : String(err);
         setError(message);
@@ -812,6 +851,7 @@ export function useWidgetData(
     runButton,
     widget,
     backend,
+    generation,
     backendStatus,
     card.id,
     card.backendId,

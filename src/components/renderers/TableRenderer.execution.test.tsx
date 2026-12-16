@@ -88,6 +88,26 @@ it.each(['typescript','rust'] as const)('%s activated store output retains rende
  }finally{store.disposeDashboard('renderer');vi.unstubAllGlobals();}
 });
 
+it("uses hidden board formatting from the same acquired worker row after sorting", async () => {
+  const { datasetFromRows } = await import("../../lib/localTableData");
+  const rows = [
+    { _section: "Volatility" },
+    { name: "CBOE VIX", price: 23.25, _fmt: { price: { decimalPlaces: 4 } } },
+    { name: "VIX of VIX", price: 106.25, _fmt: { price: { decimalPlaces: 2 } } },
+  ];
+  const input = datasetFromRows(rows.map(row => ({ ...row })), "board", 1, "backend");
+  const sorted = [input.rows[2], input.rows[1]];
+  const execution: ExecutionTableView = {
+    columns: ["name", "price"].map(field => ({ field, header: field, renderFn: [], colorRules: [], hiddenByDefault: false })),
+    count: sorted.length, rowIds: sorted.map(row => row.id), boundsRows: rows,
+    slot: i => ({ rowId: sorted[i].id, groupPath: [], offset: i }),
+    requestRange: () => {}, toggle: () => {}, totals: {},
+  };
+  render(<TableRenderer marketBoard data={sorted.map(({ values }) => ({ price: values.price, name: values.name }))} execution={execution} />);
+  expect(screen.getByText("CBOE VIX").closest("tr")).toHaveTextContent("23.2500");
+  expect(screen.getByText("VIX of VIX").closest("tr")).toHaveTextContent("106.25");
+});
+
 it('statement section headings span all value columns and fold from the full row button', async () => {
  const {LABEL_FIELD}=await import('../../lib/pivotTable');
  const user=(await import('@testing-library/user-event')).default.setup();
@@ -171,7 +191,6 @@ it('keeps captured FX precision in the in-thread sorted table fallback', async (
  expect(jpy.querySelector('[data-field="USD"]')).toHaveTextContent('0.006196');
  expect(container.querySelector('[data-field="_fmt"]')).toBeNull();
 });
-
 it('styles template summaries without indenting values or dropping formats and errors', async () => {
   const { LABEL_FIELD } = await import('../../lib/pivotTable');
   const execution: ExecutionTableView = {

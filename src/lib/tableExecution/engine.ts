@@ -124,10 +124,16 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
   const hidden = new Set(state.hidden ?? []);
   const order = [...(state.columnOrder ?? []), ...input.columns.map(c => c.id)].filter((f, i, a) => known.has(f) && !hidden.has(f) && a.indexOf(f) === i);
   const base = { rows: filtered.map(r => r.values), columns, kinds, order, config: { ...config, expanded: true as const }, sorting: state.sorting ?? [] };
-  const result = pivotTable(base);
+  const signature = JSON.stringify(lists.grouping.map(f => [f, config.buckets?.[f] ?? 'native']));
+  const partitions = new Map<string, string[]>();
+  const result = pivotTable({
+    ...base,
+    onPartition(path, indices) {
+      partitions.set(groupIdentity(path, signature), indices.map(index => filtered[index].id));
+    },
+  });
   if (result && !result.ok)
     throw new ExecutionProtocolError('INVALID_REQUEST', result.reason);
-  const signature = JSON.stringify(lists.grouping.map(f => [f, config.buckets?.[f] ?? 'native']));
   const selectionNamespace = result?.ok ? lists.grouping.length ? signature : JSON.stringify([lists, config.buckets ?? {}]) : undefined;
   let logicalRows: DatasetRow[] = [];
   const groups: LogicalGroup[] = [];
@@ -180,6 +186,7 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
       else {
         // Split-only pivots have one logical aggregate, distinct from a pinned total.
         const row = { id: groupIdentity('', selectionNamespace!), values: countValues(values, outputColumns) };
+        partitions.set(row.id, filtered.map(record => record.id));
         logicalRows.push(row);
         eligible.push(row);
       }
@@ -218,6 +225,7 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
   const financial = financialPresentationProvenance(etfPresentationProvenance(input.provenance, filteredByPresentation), filteredByPresentation);
   const provenance = chartPresentationProvenance(financial, filteredByPresentation);
   const view: CalculatedView = {
+    detailMembership: { inputIds: input.rows.map(r => r.id), matches: new Set(filtered.map(r => r.id)), partitions },
     modelWarnings: input.modelWarnings, modelWarningCount: input.modelWarningCount,
     inputColumns: input.columns.map(column => withKind(column)), inputPeriodicity: Object.fromEntries(input.columns.filter(c => kinds.get(c.id) === 'date').map(c => [c.id, detectPeriodicity(input.rows.map(r => r.values[c.id]))])), columns: outputColumns.map(column => withKind(column, result?.ok ? column.sourceBindingId ?? column.id : column.id)),
     logicalRows, groups, selectionEligibleRows: eligible, selection, selectionNamespace, selectionHierarchy: new Map(), selectionIdentityRows: [],
@@ -305,6 +313,10 @@ function calculateAnalyticalView(input: WidgetDataset, definition: TableDefiniti
   const view: CalculatedView = {paramMatches:runtimeMatches(runtimeParams??{},result.compiled.model,result.pool,result.groupResolutions),modelWarnings:input.modelWarnings,modelWarningCount:input.modelWarningCount,analytical:result,selection,selectionNamespace:result.selectionNamespace,selectionHierarchy:new Map(),selectionIdentityRows:[],inputColumns:statement ? input.columns : result.pool.columns,inputPeriodicity:{},definition,freshness:input.freshness,presentedRows:[],columns:result.columns,logicalRows:result.rows,groups:result.groups,selectionEligibleRows:result.eligibleRows,
     facets:Object.fromEntries(Object.entries(result.facets).map(([id,members])=>[id,{scope:'filtered' as const,values:Object.fromEntries(members.map(m=>[m.key,m.count])),members:members.map(m=>({key:m.key,label:m.label,value:m.value as CloneSafeValue,count:m.count}))}])),
     totals:{scope:'filtered',values,empty:result.totals.empty,...(Object.keys(cellErrors).length?{cellErrors}:{})},diagnostics,completeness,provenance:result.provenance};
+  // Statement templates may unpivot facts or synthesize rows without a unique detail mapping.
+  if (!statement && result.complete) {
+    view.detailMembership = { inputIds: input.rows.map(r => r.id), matches: result.recordIds, partitions: result.partitions };
+  }
   const model = result.compiled.model;
   if (model.enabled && model.layout.columns.length) {
     const constrained = definition.search || definition.table.columnFilters?.length || model.checklists.length || model.resultFilters.length || model.layout.page || Object.keys(runtimeParams ?? {}).length;

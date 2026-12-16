@@ -88,6 +88,27 @@ beforeEach(() => {
 });
 
 describe("TableRenderer", () => {
+  it("renders Market Board section rows, quote precision and signed return heat", () => {
+    const data = [
+      { _section: "Major indices" },
+      { name: "S&P 500", price: 7066.169921875, w1: -.0316428, _fmt: { price: { decimalPlaces: 2 } } },
+      { _section: "Volatility" },
+      { name: "CBOE VIX", price: 23.25, w1: .0729118, _fmt: { price: { decimalPlaces: 4 } } },
+      { name: "13-Week Bill", price: 4.245, w1: 2.7, _fmt: { w1: { formatterFn: "int", suffix: " bp", heatScale: 25 } } },
+    ];
+    render(<TableRenderer marketBoard data={data} spec={{ columns: [
+      { field: "name" }, { field: "price" }, { field: "w1", formatterFn: "normalizedPercent", renderFn: ["heat"] },
+    ] }} />);
+    expect(screen.getByText("Major indices").closest("td")).toHaveAttribute("colspan", "3");
+    expect(screen.getByText("Volatility").closest("tr")?.cells.length).toBe(1);
+    expect(screen.getByText("7,066.17")).toBeInTheDocument();
+    expect(screen.getByText("23.2500")).toBeInTheDocument();
+    expect(screen.getByText("-3.16%").closest("td")?.style.backgroundColor).toContain("208, 59, 59");
+    expect(screen.getByText("+7.29%").closest("td")?.style.backgroundColor).toContain("12, 163, 12");
+    expect(screen.getByText("+3 bp")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "_fmt" })).toBeNull();
+  });
+
   it("renders a header per column and a row per record", () => {
     render(<TableRenderer data={rows} />);
     expect(screen.getAllByRole("columnheader")).toHaveLength(3);

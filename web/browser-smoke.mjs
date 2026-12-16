@@ -158,10 +158,11 @@ try {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 1000 } });
   // A mistaken external request must never reach GitHub or a live provider.
   const external = [];
-  await context.route("**/*", route => {
+  const localOnly = route => {
     if (new URL(route.request().url()).origin === origin) return route.continue();
     external.push(route.request().url()); return route.abort();
-  });
+  };
+  await context.route("**/*", localOnly);
   // The page's news socket does not come back to this server: the socket shim fetches
   // a ticket and opens it on the gateway. This stands in for the gateway -- it admits a
   // socket only on a ticket that verifies against the machine token for exactly the
@@ -206,6 +207,51 @@ try {
   await context.addCookies([{ name: SESSION_COOKIE, value, domain: "localhost", path: "/",
     secure: true, httpOnly: true, sameSite: "Lax" }]);
   await page.goto(origin);
+  // Exercise the real authenticated static asset routes. Only the synthetic
+  // dashboard and its local file are injected into this tab.
+  const sqlContext = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 1000 } });
+  await sqlContext.addCookies(await context.cookies());
+  await sqlContext.route("**/*", localOnly);
+  const sqlPage = await sqlContext.newPage();
+  sqlPage.on("pageerror", error => errors.push(error.message));
+  const file = "11111111-1111-4111-8111-111111111111.csv";
+  const seed = {
+    "settings.json": "{}", "backends.json": "[]", ["files/" + file]: "amount\n20\n30\n28\n",
+    "dashboards/d1.json": JSON.stringify({ id: "d1", name: "Local SQL", tabs: [{ id: "t1", name: "Main", cards: [
+      { id: "local", title: "Local prices", widgetId: "local_table", backendId: "builtin", params: { file },
+        layout: { x: 0, y: 0, w: 20, h: 16 } },
+      { id: "total", title: "SQL total", widgetId: "linked_table", backendId: "builtin", params: {},
+        layout: { x: 20, y: 0, w: 20, h: 16 }, linkedSql: { version: 1,
+          sources: [{ alias: "prices", sourceWidgetId: "local" }], sql: "SELECT sum(amount) AS total FROM prices" } },
+    ] }] }),
+  };
+  await sqlPage.route(origin + "/preview-bootstrap.js", route => route.fulfill({
+    contentType: "application/javascript", body: "window.__bdobbSeed=" + JSON.stringify(seed),
+  }));
+  const assets = [];
+  sqlPage.on("response", response => {
+    const path = new URL(response.url()).pathname;
+    if (/^\/assets\/(sql\.worker-.*\.js|duckdb-.*\.wasm)$/.test(path)) assets.push([path, response.status()]);
+  });
+  await sqlPage.goto(origin);
+  await sqlPage.getByRole("cell", { name: "20", exact: true }).waitFor({ timeout: 10000 });
+  const total = sqlPage.locator(".widget-card").filter({ hasText: "SQL total" });
+  const show = total.getByRole("button", { name: "Show parameters" });
+  if (await show.isVisible()) await show.click();
+  await total.getByText("Enable locally", { exact: true }).click({ timeout: 5000 });
+  await total.getByRole("button", { name: "Hide parameters" }).click();
+  try {
+    await total.getByRole("cell", { name: "78", exact: true }).waitFor({ timeout: 12000 });
+  } finally {
+    console.log("Private SQL asset responses", assets);
+  }
+  assert.ok(assets.some(([path]) => path.endsWith(".wasm")));
+  assert.ok(assets.some(([path]) => path.endsWith(".js")));
+  assert.ok(assets.every(([, status]) => status === 200));
+  const anonymous = await browser.newContext({ ignoreHTTPSErrors: true });
+  for (const [path] of assets) assert.equal((await anonymous.request.get(origin + path)).status(), 401);
+  await anonymous.close();
+  await sqlContext.close();
   // The seed at this line is the built-ins dashboard (web/bootstrap.mjs): no /api
   // card, so the edit-save-reseed round trip runs on the Grouping tab's Parameter
   // echo card (found by its Ticker field: the Note above it names the card in its
@@ -347,7 +393,7 @@ try {
   /* eslint-enable no-undef */
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
-  console.log("PASS: HTTPS login form, private assets, forwarded /api catalogue, seeded built-ins dashboard, per-user state saved + reseeded on reload, the News card's wire over a ticketed gateway socket plus its /news/api/news seed, the Live quotes grid's /grid/live_grid snapshot and a tick over a ticketed, single-use gateway socket, the ticket route refusing every other target, a Rita turn streamed through /ai with the session's principal, the AI Library's seeded MCP server checked through /mcp, lapsed session goes to sign-in, CSRF logout, mobile login; no external requests.");
+  console.log("PASS: HTTPS login form, private SQL execution and assets, forwarded /api catalogue, seeded built-ins dashboard, per-user state saved + reseeded on reload, the News card's wire over a ticketed gateway socket plus its /news/api/news seed, the Live quotes grid's /grid/live_grid snapshot and a tick over a ticketed, single-use gateway socket, the ticket route refusing every other target, a Rita turn streamed through /ai with the session's principal, the AI Library's seeded MCP server checked through /mcp, lapsed session goes to sign-in, CSRF logout, mobile login; no external requests.");
 } finally {
   await browser?.close();
   if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }

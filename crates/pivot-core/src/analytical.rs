@@ -391,7 +391,10 @@ pub fn calculate_view(
     clear_proof(&mut view.provenance);
     if let Some(AnalyticalDefinition::Statement(intent)) = &definition.definition.analytical {
         if let Some(proof) = income_chart_proof(input, intent, &view) {
-            view.provenance.metadata.get_or_insert_with(Default::default).insert(PROOF_KEY.into(), proof);
+            view.provenance
+                .metadata
+                .get_or_insert_with(Default::default)
+                .insert(PROOF_KEY.into(), proof);
         }
     }
     for warning in &view.warnings {

@@ -19,6 +19,8 @@ Cron refetch is deferred. Analytical Pivot, workspaces and Statement are not par
 
 Read the [user guide](docs/user-guide.md) and [v3 reference manual](docs/reference-manual/v3/README.md), also available through the app’s Help menu.
 
+[Linked SQL tables](docs/reference-manual/v5/README.md#linked-sql-tables) join local card snapshots. Open **Parameters** on the SQL table to edit its query. Use [Check SQL](docs/reference-manual/v5/README.md#describe-the-result-with-check-sql) to inspect output columns and types, or try the [sector heatmap](examples/README.md).
+
 ## Run and verify
 
 ```sh

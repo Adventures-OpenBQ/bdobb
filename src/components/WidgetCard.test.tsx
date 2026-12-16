@@ -4,6 +4,7 @@
 import * as statementView from "./renderers/StatementWorkerView";
 import * as dashboardFiles from "../lib/dashboardsFile";
 import { useEffect, useState, type ReactNode } from "react";
+import { TableFooterActions } from "./renderers/pivot-drawer/TableFooterActions";
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -264,7 +265,10 @@ vi.mock("../lib/tableExecution/eligibility", async (importOriginal) => ({
 vi.mock("./renderers/LocalTableRenderer", async (importOriginal) => ({
   schemaColumns: (await importOriginal<typeof import("./renderers/LocalTableRenderer")>()).schemaColumns,
   LocalTableRenderer: (props: { file: string; label: string; refreshKey: number; executionIdentity?: { widgetId: string }; spec?: unknown }) => (
+    <>
     <span data-testid="local-table" data-runtime={props.executionIdentity?.widgetId} data-spec={props.spec ? "yes" : "no"}>{`${props.file}|${props.label}|${props.refreshKey}`}</span>
+    {props.executionIdentity && <TableFooterActions.Consumer>{({filter, pivot}) => <>{filter}{pivot}</>}</TableFooterActions.Consumer>}
+    </>
   ),
 }));
 
@@ -444,6 +448,29 @@ beforeEach(() => {
 });
 
 describe("WidgetCard", () => {
+  it.each([true, false, undefined])('applies saved compact row styling only when enabled (%s)', compactRows => {
+    const {container, rerender}=render(<WidgetCard card={{...card,compactRows}} dashboardId="d1" onRemove={()=>{}} />);
+    const root=container.querySelector('article')!;
+    expect(root.getAttribute('data-compact-rows')).toBe(compactRows?'true':null);
+    rerender(<WidgetCard card={{...card,compactRows:!compactRows}} dashboardId="d1" onRemove={()=>{}} />);
+    expect(root.getAttribute('data-compact-rows')).toBe(!compactRows?'true':null);
+  });
+
+  it("names imported Market Board cards from the effective preset and preserves custom titles", () => {
+    register({ id: "x_board", name: "Market Board", endpoint: "/x/board", params: [
+      { paramName: "preset", value: "us_equity", options: [{ value: "us_equity", label: "U.S. equity markets" }, { value: "fx", label: "Currencies" }] },
+      { paramName: "symbols" },
+    ] });
+    const imported = { ...card, widgetId: "x_board", title: "Market Board" };
+    const { container, rerender } = render(<WidgetCard card={imported} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-title")).toHaveTextContent("U.S. equity markets");
+    rerender(<WidgetCard card={{ ...imported, params: { preset: "fx" } }} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-title")).toHaveTextContent("Currencies");
+    rerender(<WidgetCard card={{ ...imported, params: { symbols: "MSFT,AAPL" } }} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-title")).toHaveTextContent("MSFT,AAPL");
+    rerender(<WidgetCard card={{ ...imported, title: "My board" }} onRemove={vi.fn()} />);
+    expect(container.querySelector(".card-title")).toHaveTextContent("My board");
+  });
   it("keeps only row zero in the compact title and exposes later rows in the parameter card", async () => {
     register(normalizeWidgets({w1: {name: "One", endpoint: "/a", params: [{paramName: "symbol", label: "Symbol", type: "text"}, {paramName: "start", label: "Start", type: "date", row: 1}]}}, "b1").widgets[0]);
     useWidgetData.mockReturnValue({status: "ready", data: [], retry: vi.fn()});
@@ -1504,6 +1531,15 @@ describe("WidgetCard renderer dispatch", () => {
     expect(screen.getByText("This address is not a valid http or https URL.")).toBeInTheDocument();
   });
 
+  it("keeps filters available for a complete backend snapshot and preserves its raw receipt", () => {
+    const snapshot = { rows: [{ symbol: "A" }], completeness: "complete", receipt: { as_of: "2026-12-15" } };
+    setUp({ type: "table" }, snapshot);
+    const rendered = render(<WidgetCard card={card} onRemove={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Filter rows" })).toBeInTheDocument();
+    rendered.rerender(<WidgetCard card={{ ...card, view: "raw" }} onRemove={vi.fn()} />);
+    expect(JSON.parse(screen.getByTestId("raw-json").textContent!)).toEqual(snapshot);
+  });
+
   it("keeps singleton table controls and preserves the actual object in Raw view", () => {
     const record = { date: "2026-11-19", USD: 1.0992 };
     setUp({ type: "table", table: { columns: [{ field: "date" }, { field: "USD" }] } }, record);
@@ -1575,6 +1611,20 @@ describe("WidgetCard renderer dispatch", () => {
     setUp({ type: "markdown" }, "## Hello");
     render(<WidgetCard card={card} onRemove={vi.fn()} />);
     expect(screen.queryByRole("option", { name: "Transposed" })).not.toBeInTheDocument();
+  });
+
+  it("keeps source percentage formats when transposed across symbols", () => {
+    setUp({ type: "table", table: { columns: [
+      { field: "dividend_yield", formatterFn: "normalizedPercent" },
+      { field: "average", formatterFn: "normalizedPercent" },
+    ] } }, [
+      { symbol: "AAPL", dividend_yield: 0.0032, average: 0.0046, beta: 1.07 },
+      { symbol: "MSFT", dividend_yield: 0.0092, average: null, beta: 1.06 },
+    ]);
+    render(<WidgetCard card={{ ...card, view: "transposed" }} onRemove={vi.fn()} />);
+    for (const value of ["0.32 %", "0.46 %", "0.92 %", "1.07", "1.06"]) {
+      expect(screen.getByText(value)).toBeInTheDocument();
+    }
   });
 
   it("renders the transposed grid with Field and the first column's values as headers, toolkit hidden", () => {
@@ -5946,6 +5996,7 @@ describe('managed SSRM consumer controls',()=>{
  it('routes managed Statement view through the owned result stream',()=>{
   const {container}=render(<WidgetCard card={setupManaged('statement')} onRemove={vi.fn()}/>);
   expect(container.querySelector('.statement-view')).not.toBeNull();
+  expect(screen.queryByRole('button',{name:/^(Filter rows|Pivot)$/})).toBeNull();
  });
 });
 
@@ -6567,4 +6618,20 @@ describe("WidgetCard Vega-Lite (a delegated type)", () => {
     expect(screen.queryByTestId("map-effective-params")).toBeNull();
     expect(container.querySelector(".chart-plot, .raw-json")).not.toBeNull();
   });
+});
+
+it('opens a Libre balance sheet as a financial statement and commits its period control to the card', async () => {
+  register({ type: 'table', endpoint: '/x/financials', params: [
+    { paramName: 'statement', value: 'balance', show: false },
+    { paramName: 'period', value: 'annual', options: [{ value: 'annual', label: 'Annual' }, { value: 'quarter', label: 'Quarterly' }] },
+  ] });
+  const current = { ...card, params: { statement: 'balance', period: 'annual' } };
+  useDashboardStore.setState({ dashboards: [{ id: 'financials', name: 'Company', tabs: [{ id: 'financial-tab', name: 'Financials', cards: [current] }] }],
+    activeId: 'financials', activeTabId: 'financial-tab' });
+  useWidgetData.mockReturnValue({ status: 'ready', data: [{ period_ending: '2026-09-26', reported_currency: 'USD', total_assets: 9e9 }], retry: vi.fn() });
+  render(<WidgetCard card={current} onRemove={vi.fn()} />);
+  expect(screen.getByRole('columnheader', { name: 'USD mn' })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: 'Total assets 9,000' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Quarterly' }));
+  await waitFor(() => expect(useDashboardStore.getState().dashboards[0].tabs[0].cards[0].params.period).toBe('quarter'));
 });

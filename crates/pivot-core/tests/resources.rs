@@ -503,13 +503,25 @@ fn registration_byte_limits_keep_exact_boundary_and_stricter_alias() {
         (Some(0), None, false),
         (None, Some(0), false),
     ] {
-        let mut session = Session::new("en-US".into(), ResourceLimits {
-            input_bytes: legacy, max_input_bytes: current, ..Default::default()
-        });
+        let mut session = Session::new(
+            "en-US".into(),
+            ResourceLimits {
+                input_bytes: legacy,
+                max_input_bytes: current,
+                ..Default::default()
+            },
+        );
         let result = session.register(input.clone(), 1);
-        assert_eq!(result.is_ok(), accepts, "legacy={legacy:?}, current={current:?}");
+        assert_eq!(
+            result.is_ok(),
+            accepts,
+            "legacy={legacy:?}, current={current:?}"
+        );
         if accepts {
-            assert!(matches!(apply(&mut session, definition.clone(), 1), Response::ViewReady(_)));
+            assert!(matches!(
+                apply(&mut session, definition.clone(), 1),
+                Response::ViewReady(_)
+            ));
         } else {
             let error = result.unwrap_err();
             assert_eq!(error.code, "RESOURCE_LIMIT");
@@ -523,25 +535,72 @@ fn registration_without_byte_ceiling_still_validates_dataset() {
     let (mut input, _) = raw();
     input.rows[0].id.clear();
     let mut session = Session::new("en-US".into(), ResourceLimits::default());
-    assert_eq!(session.register(input, 1).unwrap_err().code, "INVALID_REQUEST");
+    assert_eq!(
+        session.register(input, 1).unwrap_err().code,
+        "INVALID_REQUEST"
+    );
 }
 
 #[test]
 fn byte_admission_refusal_precedes_other_checks_and_keeps_publication() {
     let (input, definition) = raw();
     let bytes = serde_json::to_vec(&input).unwrap().len();
-    let mut session = Session::new("en-US".into(), ResourceLimits {
-        max_input_bytes: Some(bytes), max_rows: Some(input.rows.len()), ..Default::default()
-    });
+    let mut session = Session::new(
+        "en-US".into(),
+        ResourceLimits {
+            max_input_bytes: Some(bytes),
+            max_rows: Some(input.rows.len()),
+            ..Default::default()
+        },
+    );
     session.register(input.clone(), 1).unwrap();
-    assert!(matches!(apply(&mut session, definition, 1), Response::ViewReady(_)));
+    assert!(matches!(
+        apply(&mut session, definition, 1),
+        Response::ViewReady(_)
+    ));
     let mut invalid = input;
     invalid.rows.push(invalid.rows[0].clone());
     invalid.rows.last_mut().unwrap().id.clear();
     let error = session.register(invalid, 2).unwrap_err();
     assert_eq!(error.code, "RESOURCE_LIMIT");
     assert_eq!(error.message, "Input admission budget exceeded");
-    assert!(matches!(call(&mut session, 1, Operation::Totals), Response::Totals(_)));
+    assert!(matches!(
+        call(&mut session, 1, Operation::Totals),
+        Response::Totals(_)
+    ));
+}
+
+#[test]
+fn heading_budget_ignores_unrequested_cells() {
+    let (mut input, definition) = raw();
+    let field = input.columns[0].id.clone();
+    input.rows[0]
+        .values
+        .insert(field, WireValue::String("x".repeat(100_000)));
+    let mut s = Session::new(
+        "en-US".into(),
+        ResourceLimits {
+            max_cached_block_bytes: Some(16_384),
+            ..Default::default()
+        },
+    );
+    s.register(input, 1).unwrap();
+    assert!(matches!(
+        apply(&mut s, definition, 1),
+        Response::ViewReady(_)
+    ));
+    let request = RowRequest {
+        group_path: vec![],
+        offset: 0,
+        limit: 1,
+    };
+    resource(call(&mut s, 1, Operation::Rows(request.clone())));
+    let response = call(&mut s, 1, Operation::Headings(request, Some(vec![])));
+    let Response::Rows(page) = response else {
+        panic!("{response:?}")
+    };
+    assert!(page.rows[0].values.is_empty());
+    assert!(page.selection.is_none());
 }
 
 #[test]

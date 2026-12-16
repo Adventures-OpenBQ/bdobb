@@ -3,6 +3,7 @@
 
 import { captureChartSources, chartRequestContext, chartResponseRows, requestsDailyPriceSource } from "./widgetData/chartRecipes/chartSourceContracts";
 import { backendFinancialResponse, type BackendAcquisition } from "./widgetData/chartRecipes/financialEvidence";
+import { isLibreFinraChart } from "./libreFinra";
 import { isTableSnapshotEnvelope } from "./tableRowValues";
 import {withRequestSlot} from "./requestQueue";
 import { fetch } from "@tauri-apps/plugin-http";
@@ -14,7 +15,7 @@ import { loadWidgetCalendars } from "./calendars/bundles";
 import { isOvernight } from "./calendars/catalogue";
 import type { BundleWindow } from "./calendars/window";
 
-/** theme goes on chart and html requests only, using the live RESOLVED theme
+/** theme goes on backend-themed chart and HTML requests, using the live RESOLVED theme
  * (so "system" is sent as dark or light, never as "system"). Never iframe,
  * never table.
  *
@@ -22,7 +23,10 @@ import type { BundleWindow } from "./calendars/window";
  * refetched when the theme flips": these are exactly the requests whose
  * ANSWER depends on it (see src/hooks/useWidgetData.ts). One set, so the URL
  * and the refetch rule cannot drift apart. */
-export const THEMED_TYPES = new Set(["chart", "html"]);
+const THEMED_TYPES = new Set(["chart", "html", "plotly"]);
+export function requestsTheme(widget: WidgetDef): boolean {
+  return THEMED_TYPES.has(widget.type) && !isLibreFinraChart(widget);
+}
 
 /**
  * A host that silently drops packets (no RST, no timely response) would
@@ -70,10 +74,10 @@ export function buildWidgetUrl(
   // Resolved here, not at seed time, so a card that is never edited keeps
   // meaning "today" (or "this quarter"). The card itself persists the
   // expression; wireParams also splits a date_range into its two keys.
-  return endpointUrl(backend, widget.endpoint, {
-    ...sendParams(widget, params, ctx),
-    ...(THEMED_TYPES.has(widget.type) ? { theme: resolvedTheme() } : {}),
-  });
+  const query = { ...sendParams(widget, params, ctx) };
+  if (requestsTheme(widget)) query.theme = resolvedTheme();
+  else if (isLibreFinraChart(widget)) delete query.theme;
+  return endpointUrl(backend, widget.endpoint, query);
 }
 
 /**
@@ -722,6 +726,11 @@ function rejectsDailyPriceTransport({ status, headers, type }: ResponseHead): bo
   return false;
 }
 
+/** Exact method/body used by ordinary declared widget requests. */
+export function widgetRequestTransport(widget: Pick<WidgetDef, 'method'>) {
+  return widget.method === 'POST' ? {method: 'POST' as const, body: '{}' as const} : {method: 'GET' as const, body: undefined};
+}
+
 export async function fetchWidgetData(
   backend: BackendConfig,
   widget: WidgetDef,
@@ -734,7 +743,7 @@ export async function fetchWidgetData(
   signal?: AbortSignal,
   onWarnings?: (warnings: string[]) => void,
   onAcquisition?: (acquisition: BackendAcquisition) => void,
-  onRequest?: (url: string, headers: Record<string, string>) => void,
+  onRequest?: (url: string, headers: Record<string, string>, transport: ReturnType<typeof widgetRequestTransport>) => void,
   // What the answer says of its own origins (envelopeProvenance); undefined when it says nothing.
   onProvenance?: (provenance: AnswerProvenance | undefined) => void,
 ): Promise<unknown> {
@@ -758,10 +767,11 @@ export async function fetchWidgetData(
   }
   const requestUrl = buildWidgetUrl(backend, widget, params, ctx);
   const headers = authHeaders(backend);
-  onRequest?.(requestUrl, headers);
+  const transport = widgetRequestTransport(widget);
+  onRequest?.(requestUrl, headers, transport);
   let response: ResponseHead | undefined;
   // A widget declared POST is fetched as upstream fetches it: POST, params in the query, an empty JSON body.
-  const post = widget.method === "POST";
+  const post = transport.method === 'POST';
   const payload = await request(post ? "POST" : "GET", requestUrl, headers, post ? {} : undefined, {
     signal, onResponse: head => { response = head; },
   });

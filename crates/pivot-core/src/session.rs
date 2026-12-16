@@ -11,6 +11,9 @@ use prepare::prepare;
 mod resource_types;
 pub(crate) mod resources;
 mod selection;
+#[cfg(test)]
+#[path = "../tests/session/sql_snapshot.rs"]
+mod sql_snapshot;
 mod validation;
 use crate::{
     analytical::{CalculatedView, LogicalGroup},
@@ -90,6 +93,7 @@ struct Transfer {
     sequence: u64,
     offset: usize,
     ignore_selection: bool,
+    masks: Option<Vec<u8>>,
     /// Set for a source transfer: computed once, because period members depend on every row.
     source: Option<(Vec<DatasetColumn>, Vec<DatasetRow>)>,
 }
