@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "f0f4f5a6889b872f9698ffb3784b5d6cd255f0c0",
-  "sourceId": "d3299f4d590b4b255e4f662345f4a28d9f091b765f19924277964dfcba6e1c07",
+  "baseCommit": "2640618a6e3779efcb19acd6205482f235dcf006",
+  "sourceId": "cefcd81d571dd6926f1309421e1f56fda3c40fbdfc56ac02f5ea4e8631644abf",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24065,8 +24065,8 @@
       "path": "libre-bdobb/Dockerfile",
       "type": "file",
       "mode": 420,
-      "size": 4904,
-      "sha256": "6c955bd3065c0a2fa849d4b6f68956ee8e15ae0198fd117c1855d391c6b1ab28"
+      "size": 4955,
+      "sha256": "59dd1fa30f1ac35bf318f26bb38c3a3b48acad1ea4da537a6bad24526723cf8e"
     },
     {
       "path": "libre-bdobb/NOTICE",
@@ -24795,6 +24795,27 @@
       "mode": 420,
       "size": 721,
       "sha256": "a48736126bcf475f525c5de564ab93881065fa52ae9f45b8db7b31b95d074255"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/install.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1795,
+      "sha256": "519c706fc7d8d5508535fb30b705c7f2d28edce6ae1949356ea704eab618c8a1"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/original.sha256",
+      "type": "file",
+      "mode": 420,
+      "size": 165,
+      "sha256": "b7f2691de03ef8ab22df918a93009d783921f4791fd6bb724412c28f96d44702"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/test_yield.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1320,
+      "sha256": "e3815532f9494754e8c9561395c6c83522b738a755ab27ca6bff1f9c86120380"
     },
     {
       "path": "libre-bdobb/test_tornado_packaging.py",
@@ -26285,7 +26306,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "00247ded24e72039fe9ec1697c7c2b307f69a2a073d48340a81438f5b3e64755"
+      "sha256": "4c174c6e0a409b501abe61e171474d544ca0b09f66e88ce8c59e7aa0d66c34a0"
     },
     {
       "path": "source_bundle.py",
