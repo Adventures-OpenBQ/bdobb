@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v4.0.0",
-  "baseCommit": "ec0fa841c193bf1cdd86caafe80692b419e571c7",
-  "sourceId": "b9f952da5fe9f43c0f9eaf43a4ac669f00cfdc611a74400b9744e88361007e4e",
+  "baseCommit": "e66b556cfee1cddd6efa50719373c85e7d9f28eb",
+  "sourceId": "e835aac4cbedfa0490fb0fb3283a6df280f842457bcbc98a1c21a100ef3ec443",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -11381,15 +11381,15 @@
       "path": "scripts/scrub-check.sh",
       "type": "file",
       "mode": 493,
-      "size": 7858,
-      "sha256": "779c88e17fffd01413ecd8516fc2b244b267a8438d1f1b02e1380d9498a83794"
+      "size": 9535,
+      "sha256": "fa58a111c7392ab42bed3aef075f363bbdede6d130ce59cceb986ab770aa9ff2"
     },
     {
       "path": "scripts/scrub-check.test.mjs",
       "type": "file",
       "mode": 420,
-      "size": 7984,
-      "sha256": "244b4029ee534dd12e44a3f9d9ce0c9ed229e090e65333dd1e4060390b4fbd8e"
+      "size": 10333,
+      "sha256": "9bccd2f50fab00b95637231fb69e36b23eced52df5ed095a033cc1f15560a72d"
     },
     {
       "path": "scripts/smoke.mjs",
@@ -11725,7 +11725,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "4752589bf205e80d0e772614fcbc4026b05e0fe885226c817cf88b743b9bf051"
+      "sha256": "49e6156d1ac843b08afd50be1a7971c9b18e956bf7e1584863985562680310fb"
     },
     {
       "path": "source_bundle.py",
