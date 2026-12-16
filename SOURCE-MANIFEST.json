@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "76b42273607b3d0ab069dd34b298316fadaaa1c5",
-  "sourceId": "8ce8e142bda755b0bb4c9a78e6655f75a565a97e7d8e413a2887fdbe039dbd8a",
+  "baseCommit": "7b039c9811015d9930b1b67ae8d38a6de13b139a",
+  "sourceId": "ea22a733820783e8d23659ed4b61a347352e392fc2b40990fa4ea18a70970775",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3576,8 +3576,8 @@
       "path": "LINKED-SQL-DEPENDENCIES.json",
       "type": "file",
       "mode": 420,
-      "size": 7599,
-      "sha256": "23bdcf3fd8c036f0b48dbba13d37d63ee37df6d5f150eb114113e334b149f3c7"
+      "size": 12963,
+      "sha256": "df08736c11e8a6963615cdbbfa82d28c63716c2e7398dcb9b1a47ef5365e8eb2"
     },
     {
       "path": "NATIVE-TLS-DEPENDENCY-COVERAGE.json",
@@ -3611,8 +3611,8 @@
       "path": "SOURCE_README.md",
       "type": "file",
       "mode": 420,
-      "size": 6687,
-      "sha256": "abcec0d31ff2879670303a093d428f9bbf97f355148255abd8f8f3252b7b88c3"
+      "size": 6725,
+      "sha256": "98317babbcba65157f8597cf41c9e5babb2aa5fe18d8963775a89d6565fa4eb9"
     },
     {
       "path": "SUPPLEMENTAL_THIRD_PARTY_NOTICES.md",
@@ -3625,8 +3625,8 @@
       "path": "THIRD_PARTY_NOTICES.md",
       "type": "file",
       "mode": 420,
-      "size": 567189,
-      "sha256": "fa3ca61c759d6d69d6d7ec304c9d9afe63a5df4bcfc50b3a535a48ba258616cc"
+      "size": 569159,
+      "sha256": "e96bb54a9a54538c4f75d4791df85344bd32957369e69cc39e1f64f93a77d5b2"
     },
     {
       "path": "crates/pivot-core/Cargo.lock",
@@ -4955,22 +4955,22 @@
       "path": "docs/reference-manual/v5/README.md",
       "type": "file",
       "mode": 420,
-      "size": 12994,
-      "sha256": "6d501b6b46a48a0d1c99c691222d0133133ec9ef7c2f3a58375c2eb59883b717"
+      "size": 13435,
+      "sha256": "0edd161ba9507468a2ae442d8834f8ef0d5d664beed8a94c303ee7145aee0fa5"
     },
     {
       "path": "docs/reference-manual/v5/images/linked-sql-describe.png",
       "type": "file",
       "mode": 420,
-      "size": 114391,
-      "sha256": "ff6166218c8acfe65502b930ff8290527b15ef5258a9d4fe0b5e390f8317f2ba"
+      "size": 103945,
+      "sha256": "df0bc0fe3f5bf87d74f14b76b65edff94695b58e7f784528d9f26b5015bef3d9"
     },
     {
       "path": "docs/reference-manual/v5/images/linked-sql-editor.png",
       "type": "file",
       "mode": 420,
-      "size": 103366,
-      "sha256": "8da8d86e884903cd6c7ff89d97b595cb4117bcb33273a87c1932e368f9ea802c"
+      "size": 100282,
+      "sha256": "94a2e7b14e8772846b9278cf0c819df62006ee3808d20a4d210bbe3161412976"
     },
     {
       "path": "docs/reference-manual/v5/images/statement-view-dark.png",
@@ -13023,6 +13023,13 @@
       "sha256": "481497c2389b9fa1b673dc3adb821016222cf31351656c92ee1b2d0d5e2a32af"
     },
     {
+      "path": "docs/superpowers/plans/2026-12-16-linked-sql-dialog.md",
+      "type": "file",
+      "mode": 420,
+      "size": 24295,
+      "sha256": "73fe1be78772df29fad173537bce180afcfaeeb00b88a68dc397052600103311"
+    },
+    {
       "path": "docs/superpowers/specs/2026-10-08-workspace-connection-design.md",
       "type": "file",
       "mode": 420,
@@ -13142,6 +13149,13 @@
       "sha256": "385ca240cf350ce77efb77fed3e883736305fead7c4faa1f2f34af8d48fc56df"
     },
     {
+      "path": "docs/superpowers/specs/2026-12-16-linked-sql-dialog-design.md",
+      "type": "file",
+      "mode": 420,
+      "size": 10150,
+      "sha256": "95081c5c520b76fa47d3dda6aaeaaa3b764acf0847e93d687fecd6b8bb818351"
+    },
+    {
       "path": "docs/test-environment.md",
       "type": "file",
       "mode": 420,
@@ -13222,8 +13236,8 @@
       "path": "docs/user-guide.md",
       "type": "file",
       "mode": 420,
-      "size": 3912,
-      "sha256": "0d164b4e69ec9dc96d84643bfe40393ee83bce63a1fe74c55757ca68d67441ad"
+      "size": 4149,
+      "sha256": "d3e28285ab6f2b2f21e21345f7ac27aebd957d0306abd30a6a361db4be870c89"
     },
     {
       "path": "docs/vscode-layout.md",
@@ -13334,8 +13348,8 @@
       "path": "e2e/fixtures/linked-sql.ts",
       "type": "file",
       "mode": 420,
-      "size": 10601,
-      "sha256": "a616d792724a215178c1415d503c187c9b69db89a8d0a71cf735a2e68bb23596"
+      "size": 12719,
+      "sha256": "25f3101de05939aaf1b150c6dac8987b453e381dbb0014edfa6f1310ccee3b66"
     },
     {
       "path": "e2e/fixtures/matched-executors.ts",
@@ -13614,8 +13628,8 @@
       "path": "e2e/linked-sql.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 14015,
-      "sha256": "16a61dc242434c2938002f62084bb634178820e52fbc8c54a4ec8f1bf674b231"
+      "size": 16509,
+      "sha256": "afbf7649db76532f6b304322d9112e59f437188e4df05cb5be17d179aeabbbd3"
     },
     {
       "path": "e2e/markdown.spec.ts",
@@ -13803,8 +13817,8 @@
       "path": "e2e/sector-heatmap.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 8781,
-      "sha256": "37ad5e5a98b59f338650ae67b362dcc3c72d3c6c3c99e9023270edac9f6dd511"
+      "size": 8902,
+      "sha256": "de00e2d68730ebb870ee30bf823fd69595c311f58756076f277e087cf974f7fe"
     },
     {
       "path": "e2e/settings-addins.spec.ts",
@@ -13992,8 +14006,8 @@
       "path": "examples/README.md",
       "type": "file",
       "mode": 420,
-      "size": 5142,
-      "sha256": "75f7e0a424fc37c6b3ada935cb3f3527e1d81e63c001beddb8db672b0adccc71"
+      "size": 5206,
+      "sha256": "da1cfb69e08c2a5568f6aef2e90e587f09376aaa797c97b5a02331ef41d835eb"
     },
     {
       "path": "examples/sector-heatmap.png",
@@ -14027,8 +14041,8 @@
       "path": "package.json",
       "type": "file",
       "mode": 420,
-      "size": 5730,
-      "sha256": "a7b34f1926796d830eeb50a0f2c2084cd8ea85b27159157176eff2f38fec6516"
+      "size": 6020,
+      "sha256": "b839c42cae036557e9ac188ed9b1ab4579171cac2848d4d6b971e2f54b7bf87d"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -14076,8 +14090,8 @@
       "path": "pnpm-lock.yaml",
       "type": "file",
       "mode": 420,
-      "size": 314140,
-      "sha256": "15798412dcf0aba94bbc1eb2195df85e60db26d2fee54038f9af6767c0b306ff"
+      "size": 319047,
+      "sha256": "0013468d6a143a385d535415fba611e976af4495c7f30085817add9d270ba639"
     },
     {
       "path": "public/apple-touch-icon.png",
@@ -14519,6 +14533,13 @@
       "mode": 420,
       "size": 4002,
       "sha256": "e591b35f382a86d44eceb79c44afb53c41f09abd703d85cd55215d51b424ea1c"
+    },
+    {
+      "path": "scripts/linked-sql-dependencies.test.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 4667,
+      "sha256": "12efa336756b3d9cb62e3b7007f1b1a522f3b3dc2753c4ab292f4252579014fa"
     },
     {
       "path": "scripts/matched-executors-driver-utils.mjs",
@@ -15246,7 +15267,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "aba9a47738e7bd660ae15ab586e135b6367a6754291d9e96102a76ec19debb20"
+      "sha256": "607a55606f8aeb9f9f34da2b40eb7d528cfe6ea5efb753960ef8c8e8b846e67a"
     },
     {
       "path": "source_bundle.py",
@@ -15637,22 +15658,22 @@
       "path": "src/components/LinkedSqlParameters.css",
       "type": "file",
       "mode": 420,
-      "size": 2402,
-      "sha256": "1ce3868f3d28e6d32d3a0f221c5e49e492a458823e5835533314de0f009446a0"
+      "size": 7600,
+      "sha256": "0dd418668c811ed6b8e8f6b0e12c8dd978013ee45ed428925e13dda517cc81a0"
     },
     {
       "path": "src/components/LinkedSqlParameters.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 12695,
-      "sha256": "523fde87b6b1c49fff15f4d61b5f078ec31d91fc7951ad08939592483eaf641b"
+      "size": 25236,
+      "sha256": "b21d7631ef4a4c3dcfc0c931e144b9da500fd6837c549a07079d7810b2bbaf73"
     },
     {
       "path": "src/components/LinkedSqlParameters.tsx",
       "type": "file",
       "mode": 420,
-      "size": 18710,
-      "sha256": "467bb8f53b271fad96ddf9bf2735d4a10c9a20ace7c6ad4187250d7aba548a05"
+      "size": 25734,
+      "sha256": "8e250972a8f5376b2448106950626356affa2cb8bc530d19a621718d095718c1"
     },
     {
       "path": "src/components/LinkedWidgetDialog.test.tsx",
@@ -15802,6 +15823,34 @@
       "sha256": "e038ebbe34da5c410aaea23c64bbe1128160dd030bf3fd9eb2262a8df9d608eb"
     },
     {
+      "path": "src/components/SqlCodeEditor.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 5707,
+      "sha256": "1928c2743e1fc2c6f8a83159852fc97ea63b20e3d2fb4e04e19f56ff4fe8ac7a"
+    },
+    {
+      "path": "src/components/SqlCodeEditor.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 8067,
+      "sha256": "9a31ebad34aae5cca4d9d33e5380272883c4d9a34c2b16dae259729f5d8a3e90"
+    },
+    {
+      "path": "src/components/SqlField.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 4206,
+      "sha256": "02ee58e738d7ba2fd41fa95d1dbd68ba6b69a3e2db54de2d423051b27bc9b3c0"
+    },
+    {
+      "path": "src/components/SqlField.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 3171,
+      "sha256": "13bd15f02a29f75519956809369c752c44308a472169f135962d2b5787f75440"
+    },
+    {
       "path": "src/components/TabBar.test.tsx",
       "type": "file",
       "mode": 420,
@@ -15847,8 +15896,8 @@
       "path": "src/components/WidgetCard.linked.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 12727,
-      "sha256": "e775069800cc17a1947d6e7ca6a1c086cbd0820afe179b380e74896f20ce51b9"
+      "size": 13309,
+      "sha256": "ea80f79aa094e92a96fa87c06c0367dc3d780562ab90597264cdd21d9bfd22d4"
     },
     {
       "path": "src/components/WidgetCard.paramFlow.test.tsx",
@@ -15868,8 +15917,8 @@
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 118613,
-      "sha256": "76f66abe64ada301597e8360d4bba49b09546e25726222c1b85e6febd0f0db50"
+      "size": 118628,
+      "sha256": "ce54964c5b5b6be7502af23c950a5b89938b3cfb97607e9ad8318b2b4cf5f723"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -17569,8 +17618,8 @@
       "path": "src/help/guide/linked-sql.md",
       "type": "file",
       "mode": 420,
-      "size": 6263,
-      "sha256": "6db4d0404ae93690e761fcdb260a71c12752a827fb72cc3e68dbbe0510baef78"
+      "size": 6661,
+      "sha256": "446571b783bf4c42df339498c9a36c9dd9fc85679dba13c62fafa32e13081548"
     },
     {
       "path": "src/help/guide/linked-widgets.md",
@@ -17688,8 +17737,8 @@
       "path": "src/help/guide/yfinance-sector-returns.md",
       "type": "file",
       "mode": 420,
-      "size": 2943,
-      "sha256": "fa9012f18ec071c3ae4e940cd738ddbf3b6ae8e950ca03b326aae733ea4b7643"
+      "size": 2991,
+      "sha256": "b2680c7439eacf58961de8dcf0bc4dc102cb20b2df5f45a1bab80726ad21c243"
     },
     {
       "path": "src/help/guide.test.ts",
@@ -17926,29 +17975,29 @@
       "path": "src/help/shots/linked-sql-describe-dark.png",
       "type": "file",
       "mode": 420,
-      "size": 116064,
-      "sha256": "321cd65328b3da37a9255673d693e822000d9215749aa027aa829b80504bbe2a"
+      "size": 103945,
+      "sha256": "df0bc0fe3f5bf87d74f14b76b65edff94695b58e7f784528d9f26b5015bef3d9"
     },
     {
       "path": "src/help/shots/linked-sql-describe-light.png",
       "type": "file",
       "mode": 420,
-      "size": 114391,
-      "sha256": "ff6166218c8acfe65502b930ff8290527b15ef5258a9d4fe0b5e390f8317f2ba"
+      "size": 104367,
+      "sha256": "f09584cc8759f7b53009c41104aaa397e7317841fdd5db079446ed292db8e516"
     },
     {
       "path": "src/help/shots/linked-sql-editor-dark.png",
       "type": "file",
       "mode": 420,
-      "size": 104978,
-      "sha256": "f367e5319f486506ca34b8172989b5636963b77c610e96f4f4560ba5ef9acec9"
+      "size": 100282,
+      "sha256": "94a2e7b14e8772846b9278cf0c819df62006ee3808d20a4d210bbe3161412976"
     },
     {
       "path": "src/help/shots/linked-sql-editor-light.png",
       "type": "file",
       "mode": 420,
-      "size": 103366,
-      "sha256": "8da8d86e884903cd6c7ff89d97b595cb4117bcb33273a87c1932e368f9ea802c"
+      "size": 100508,
+      "sha256": "2087d8e459ebdc31b8089cac68172bbf2fea0b7b3331ec0c6de1302cddc86ca8"
     },
     {
       "path": "src/help/shots/period-datetime-dark.png",
@@ -18290,8 +18339,8 @@
       "path": "src/help/topics/linked-sql.md",
       "type": "file",
       "mode": 420,
-      "size": 4295,
-      "sha256": "ecbb2cbc567259a3d2a6b36345904f18b42389df3cda6a597abd3f43e9569b7a"
+      "size": 4591,
+      "sha256": "f6c676f28ef7d9a603880d93570a5e6beafc2177a88aaf3d27b33e057892f015"
     },
     {
       "path": "src/help/topics/linked-widgets.md",
@@ -18374,8 +18423,8 @@
       "path": "src/help/topics/yfinance-sector-returns.md",
       "type": "file",
       "mode": 420,
-      "size": 1142,
-      "sha256": "c37708f4c0aeb6190153d9e3b5499619832b9df0cb2b11864a6771ccaa65ded8"
+      "size": 1182,
+      "sha256": "ad4ebea20481b3aab3392b8751951aca4888c7f7e5973fe3a02ee946cf645d75"
     },
     {
       "path": "src/help/windowMenu.test.ts",
@@ -19713,6 +19762,34 @@
       "mode": 420,
       "size": 4996,
       "sha256": "7ade383abf0518db913063de2cf87cd3719ecd41fef8fc1d0f035bb0dcc3ef85"
+    },
+    {
+      "path": "src/lib/linkedSql/editorDialect.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 723,
+      "sha256": "95f011220827f31e71d221efc8cdf8bb663446bd00d64a7b8918d72108e247f0"
+    },
+    {
+      "path": "src/lib/linkedSql/editorDialect.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 978,
+      "sha256": "279da46b44c68d907537d86574c6d8c5eaea0b8a6b4b54497f6685697bd8e6aa"
+    },
+    {
+      "path": "src/lib/linkedSql/editorLanguage.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 3014,
+      "sha256": "525183934ec79725adcf392675a85193df808edbd392da6bdc02e9f360ba2d26"
+    },
+    {
+      "path": "src/lib/linkedSql/editorLanguage.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 3040,
+      "sha256": "f5326a156a915d33249e569fb167a675f4b26092097cb05bb8bd8b77b645489e"
     },
     {
       "path": "src/lib/linkedSql/executor.test.ts",
