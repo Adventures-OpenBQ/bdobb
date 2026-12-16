@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { presentationSettings } from "./pivotPresentation/portable";
 import { decodeSql, encodeSql, validateSqlGraph } from "./linkedSql/persistence";
 import { decodeV3CardExtension, encodeV3CardExtension, unwrapExtension } from "./appsExtensionsV3";
 import { EXTRA_FIELDS, extras } from "./appsExtensionsV4";
@@ -31,6 +32,13 @@ function parseBindings(value: unknown): ParamBinding[] {
 
 /** BDOBB's own card state from a widget record's extensions.bdobb: title, minimized, table, bindings, and a non-chart view. */
 function applyNative(card: DashboardCard, widget: Rec): void {
+  const presentation = isRecord(widget.extensions) ? widget.extensions.bdobbPresentation : undefined;
+  if (presentation !== undefined) {
+    const record = rec(presentation, "presentation state");
+    if (record.schemaVersion !== 1 || Object.keys(record).length !== 2 || !Object.hasOwn(record, "settings"))
+      fail("Invalid presentation state.");
+    card.pivotPresentation = presentationSettings(record.settings, "$.widgets[].extensions.bdobbPresentation");
+  }
   const ext = isRecord(widget.extensions) && isRecord(widget.extensions.bdobb) ? widget.extensions.bdobb : undefined;
   if (ext === undefined) return;
   const { bindings, ...rest } = ext;
@@ -165,6 +173,7 @@ function mergeParams(original: Rec, mapped: Record<string, string>, current: Rec
 /** The card's BDOBB-only state for extensions.bdobb, or undefined when there is none. A chart view travels as storage.chartView instead. */
 function nativeOf(card: DashboardCard): Rec | undefined {
   const clean = { ...card };
+  delete clean.pivotPresentation;
   for (const field of EXTRA_FIELDS) delete clean[field];
   delete clean.linkedSource;
   delete clean.linkedSql;
@@ -206,6 +215,10 @@ function cardRecord(card: DashboardCard, tabKey: string, used: Set<unknown>): { 
     ? { ...ws.widget, id, ...("innerTab" in ws.widget ? { innerTab: tabKey } : {}), storage }
     : { id, widgetId: card.widgetId, name: card.title ?? card.widgetId, innerTab: tabKey, storage, params: [] };
   withNative(widget, nativeOf(card));
+  withNative(widget, card.pivotPresentation === undefined ? undefined : {
+    schemaVersion: 1,
+    settings: presentationSettings(card.pivotPresentation, "$.card.pivotPresentation"),
+  }, "bdobbPresentation");
   const layout = { ...(ws?.layout ?? {}), i: id, x: card.layout.x, y: card.layout.y, w: card.layout.w, h: card.layout.h };
   return { widget, layout };
 }
