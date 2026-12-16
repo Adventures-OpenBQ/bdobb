@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "1bde3a7727d4f1faa3279aa0a9d5055414b0e220",
-  "sourceId": "f8c9395d40c7fd0aee2d61f691b998dfabc4f32f5589bf58249372326878815a",
+  "baseCommit": "bffbd7147eb5236920bc1767eca2cfeb9b7231b3",
+  "sourceId": "2755b8b47abfa5ea8934552a5c563a32a1d5eea1689fd9a3ac6b4705a552864b",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15246,7 +15246,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "d83a62748569e8eaf790a877317f462d438438656c6ec3dece3cd72340e527ad"
+      "sha256": "36275d2335350b84135fc8471e7bf4c4e86e0bcda045b9e3be22841239753ad9"
     },
     {
       "path": "source_bundle.py",
@@ -20236,8 +20236,8 @@
       "path": "src/lib/plugins/chartingPlugins.conformance.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 5256,
-      "sha256": "02cfd14ace731eb8bc68593ffb023d1b8be50dc91edf8729e869060987e7149d"
+      "size": 5607,
+      "sha256": "f8dbdece6ccf646df96084ac0c217207ac8136f6827c1a42697614725f00a80c"
     },
     {
       "path": "src/lib/plugins/commands.test.ts",
