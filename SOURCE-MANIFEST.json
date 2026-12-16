@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
-  "baseCommit": "0b66cf370da9f7e5759b30a3e3abe12e57130e12",
-  "sourceId": "a14e111909e702505a4d30ba7f21ea4ca941a1e37ae9c65dd52b4516c1e73a54",
+  "baseCommit": "766392bd0048d07d2f3c9ec559e1cf2c2bab1fe7",
+  "sourceId": "5aecaf21c19abf05d273cb97eaae1cd33774014638013705cd0dbf25b9adecfc",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -22721,8 +22721,8 @@
       "path": "e2e/pivot-group-inspection.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 14713,
-      "sha256": "76410837d43de3f3e46262b29bc9b2d791a537eaf4e3f14e3fab6000441f64e9"
+      "size": 15184,
+      "sha256": "5c53af6992958f7fc68c08462a76cc5aa7748695f6038b0da732bc39c1da5445"
     },
     {
       "path": "e2e/pivot-page-cascade.spec.ts",
@@ -22917,8 +22917,8 @@
       "path": "e2e/sector-heatmap.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 8781,
-      "sha256": "37ad5e5a98b59f338650ae67b362dcc3c72d3c6c3c99e9023270edac9f6dd511"
+      "size": 8807,
+      "sha256": "8472512b30910e441183acb0faff568bf7ce0729ca0044dc23787e12b5f2fef5"
     },
     {
       "path": "e2e/see-through.spec.ts",
@@ -23771,8 +23771,8 @@
       "path": "scripts/pivot-qualification/child-process.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 10322,
-      "sha256": "5524ed7c8581f9e07587e724edae75a12fa33183b407bf08a3d57f4fc723464f"
+      "size": 10933,
+      "sha256": "6cd24c6f64478d2024e30344be5213f6be04628a7e38f583da2629929b3530cb"
     },
     {
       "path": "scripts/pivot-qualification/performance-common.mjs",
@@ -23806,8 +23806,8 @@
       "path": "scripts/pivot-qualification/performance.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 33525,
-      "sha256": "4503ab25424de882f8983f0620b7739e2a59261013237c388996e3b2779c2cb3"
+      "size": 35104,
+      "sha256": "54704637c678495422e746b30a4cb6a1d5592614abdf04ccb9d3e3d15299736d"
     },
     {
       "path": "scripts/pivot-qualification/process-tree.mjs",
@@ -24521,7 +24521,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "7e2cbc96c1435380bfb6f7ce2f399493dd8269da490c030ceabe1252b67b29fb"
+      "sha256": "7553ff6ca9887932b619824104249eb7f07138e1e3e70533d569dd76656a2180"
     },
     {
       "path": "source_bundle.py",
@@ -25171,15 +25171,15 @@
       "path": "src/components/WidgetCard.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 277606,
-      "sha256": "64216409a92b19f87c49ac4e889405f03fa9c62597613b2db4dae1f7f75bc1b8"
+      "size": 278171,
+      "sha256": "34fa2e470a6c9e36e353c544f08cec430385c88b9e72bd3b5f9307eec1881952"
     },
     {
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 138887,
-      "sha256": "7a887ffd8712f066af42a25963e8fbc76ec6b14fb0d0438b45749bddbc65026b"
+      "size": 138943,
+      "sha256": "61a1dc44ff73273270d3298c6859bcecb18e338bb04f4c8ea78f5723c5ced38d"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
