@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "f1b1772b1ff4e6dce487b0771242a5161f6d2d17",
-  "sourceId": "f558bc555211329b9514166e9593d89290ba74bef26faaed1be64fe4318a7a4a",
+  "baseCommit": "677f3b1b25eb112f7829e1e7ce3271f203a01636",
+  "sourceId": "47bebc119f0b0b9ae2b0d535aefa0a64891f3fd3cf3d35dba5d2cf0a06cca498",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24821,15 +24821,15 @@
       "path": "libre-bdobb/repairs/yahoo-ipo/install.py",
       "type": "file",
       "mode": 420,
-      "size": 1103,
-      "sha256": "63a96299d7be94fe3e4a79b522b59744fbb0162d74147f568eaf17b9e6b6314b"
+      "size": 2125,
+      "sha256": "ec7a7c9add400044dede134b550a7d0b10907ea25d8a3100644df4b1d4be9ff7"
     },
     {
       "path": "libre-bdobb/repairs/yahoo-ipo/test_ipo.py",
       "type": "file",
       "mode": 420,
-      "size": 1511,
-      "sha256": "3fdfdf541963a4252ff37025d80b94ba1cc73c1a1443417fa610e4e0671ce255"
+      "size": 3006,
+      "sha256": "dad87cd784b03dd42abbf32a2db420189ae3d862d6cf8fbae8a98fdead5510cc"
     },
     {
       "path": "libre-bdobb/repairs/yahoo-splits/install.py",
@@ -26376,7 +26376,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "293e108ea2438abdfd2aa01bad85d880b4dcb1817439d1e38d44694961b7f027"
+      "sha256": "b1f976bc70f4fe6d85969cee13e80d8f77f0f2b3e9fbb6e9be4ce47710ae8c85"
     },
     {
       "path": "source_bundle.py",
