@@ -373,6 +373,25 @@ class CatalogContractTest(unittest.TestCase):
         self.assertNotIn("transpose", state(dict(item, view="chart")))
         self.assertNotIn("transpose", state(dict(item, widgetId="other")))
 
+    def test_holdings_keep_exact_shares_and_values(self):
+        for kind in ("institutional", "mutual_fund"):
+            key = f"yfinance_ownership_{kind}_yfinance_obb"
+            path = f"/api/v1/yfinance/ownership/{kind}"
+            amounts = [dict(field=f, cellDataType="number", formatterFn=None)
+                       for f in ("shares", "value")]
+            other = [dict(field="percent_held", formatterFn="normalizedPercent"),
+                     dict(field="shares", cellDataType="text"),
+                     dict(field="value", cellDataType="number", formatterFn="currency")]
+
+            def columns(widget_id=key, endpoint=path):
+                cols = [c.copy() for c in amounts + other]
+                widgets = {widget_id: dict(endpoint=endpoint, data=dict(table=dict(columnsDefs=cols)))}
+                return catalog.data_widgets(widgets, set())[widget_id]["data"]["table"]["columnsDefs"]
+
+            self.assertEqual(columns(), [dict(c, formatterFn="none") for c in amounts] + other)
+            self.assertEqual(columns(endpoint="/other"), amounts + other)
+            self.assertEqual(columns(widget_id="other"), amounts + other)
+
     def test_deribit_book_preserves_price_digits_only(self):
         key = "deribit_market_book_summary_deribit_obb"
         path = "/api/v1/deribit/market/book_summary"

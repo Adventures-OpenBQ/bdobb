@@ -295,6 +295,14 @@ def data_widgets(widgets, manual_widgets):
             if column.get("field") == "amount" and column.get("cellDataType") == "number":
                 # Match the Libre card's four-place per-share amounts after stock splits.
                 column.setdefault("decimalPlaces", 4)
+    for kind in ("institutional", "mutual_fund"):
+        holdings = widgets.get(f"yfinance_ownership_{kind}_yfinance_obb", {})
+        if holdings.get("endpoint") != f"/api/v1/yfinance/ownership/{kind}":
+            continue
+        for column in holdings.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if (column.get("field") in ("shares", "value") and column.get("cellDataType") == "number"
+                    and column.get("formatterFn") is None):
+                column["formatterFn"] = "none"
     book = widgets.get("deribit_market_book_summary_deribit_obb", {})
     if book.get("endpoint") == "/api/v1/deribit/market/book_summary":
         # Option premiums can be much smaller than a hundredth of a coin.
