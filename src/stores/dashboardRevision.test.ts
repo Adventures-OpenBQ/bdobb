@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { statementStyle } from "../lib/pivotPresentation/policy";
 import type { Dashboard } from "../lib/types";
 import type { TableModelV1 } from "../lib/tableModel/types";
 import { __resetJsonStoreForTests } from "../lib/jsonStore";
@@ -52,6 +53,7 @@ const MUTATING = [
   "applyCardParams",
   "setCardMinimized",
   "patchCardField",
+  "patchPresentation",
   "clearManagedSource",
   "setDashboardExchange",
   "dropUngroupable",
@@ -152,6 +154,7 @@ const STEPS: Record<(typeof MUTATING)[number], Step> = {
   applyCardParams: { run: () => store().applyCardParams("c1", { cardParams: { symbol: "NVDA" }, groupEdits: [] }) },
   setCardMinimized: { run: () => store().setCardMinimized("c1", true) },
   clearManagedSource: { setup: () => store().patchCardField('c1', 'managedSource', {sourceId:'source',kind:'upload',version:1}), run: () => store().clearManagedSource('c1',store().dashboards.find(d=>d.id==='d1')!.tabs[0].cards[0].backendId,'source') },
+  patchPresentation: { run: () => store().patchPresentation("c1", { pivotPresentation: { pivot: statementStyle } }) },
   patchCardField: { run: () => store().patchCardField("c1", "title", "Prices") },
   setDashboardExchange: { run: () => store().setDashboardExchange("d1", "XLON") },
   dropUngroupable: { setup: () => store().createGroup("c1", "symbol", "ticker", "AAPL"), run: () => store().dropUngroupable("c1", ["symbol"]) },
@@ -216,6 +219,7 @@ const SCOPED: Record<string, Step> = {
   applyCardParams: { run: () => store().applyCardParams("c1", { cardParams: { symbol: "NVDA" }, groupEdits: [] }) },
   setCardMinimized: { run: () => store().setCardMinimized("c1", true) },
   clearManagedSource: { setup: () => store().patchCardField('c1', 'managedSource', {sourceId:'source',kind:'upload',version:1}), run: () => store().clearManagedSource('c1',store().dashboards.find(d=>d.id==='d1')!.tabs[0].cards[0].backendId,'source') },
+  patchPresentation: { run: () => store().patchPresentation("c1", { pivotPresentation: { pivot: statementStyle } }) },
   patchCardField: { run: () => store().patchCardField("c1", "title", "Prices") },
 };
 

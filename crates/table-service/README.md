@@ -201,6 +201,15 @@ Definitions and operations use shared pivot-wire/core validation. Exact counts
 are admitted only with safe integer revision/count limits; source completeness
 remains the acquired evidence, not an assertion of upstream completeness.
 
+Sessions advertising `headingReads: true` accept `headingsOnly: true` on a
+`rows` command for bulk expansion. Send `groupOffsets` alongside `request`,
+with one zero-based sibling position per ID in `request.groupPath`. The
+positions come from the same published result. Each position must resolve
+to the corresponding ID. The same revision, result and page limits apply.
+The response includes row IDs, group paths, counts and empty value maps.
+It omits selection state, cell errors and formatting. Read ordinary pages
+to display cells. Clients use ordinary reads when the capability is absent.
+
 Apply requires strictly increasing **both** model and output revisions, with
 nondecreasing input revision. Refresh adds `refresh:{inputRevision:N}`, where N
 is newer than the published input, and the core request revision.input must be

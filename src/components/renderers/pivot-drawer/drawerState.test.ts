@@ -13,7 +13,7 @@ describe('drawerReducer', () => {
     expect(s).toEqual({ open: true, active, returnFocus: null });
   });
   it('exports the fixed section order and closed initial state', () => {
-    expect(DRAWER_SECTIONS).toEqual(['arrange', 'categories', 'measures', 'pages', 'formulas', 'checklists', 'resultFilters', 'inspect', 'statement']);
+    expect(DRAWER_SECTIONS).toEqual(['arrange', 'presentation', 'categories', 'measures', 'pages', 'formulas', 'checklists', 'resultFilters', 'inspect', 'statement']);
     expect(INITIAL_DRAWER_STATE).toEqual({ open: false, active: 'arrange', returnFocus: null });
   });
   it.each(DRAWER_SECTIONS)('select opens %s and Escape returns through Arrange', section => {

@@ -733,6 +733,14 @@
  .pivot-drawer[data-short] .pivot-drawer-head {position:static}
 }
 
+.pivot-presentation { display: grid; gap: 10px; padding: 8px; font-size: var(--font-size-12); }
+.pivot-presentation :is(div, label) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pivot-presentation :is(select, button) { color: var(--text); background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; }
+.pivot-presentation :disabled { opacity: .55; }
+@media (pointer: coarse) {
+  .pivot-presentation :is(select, button, label) { min-height: 44px; }
+}
+
 @media(pointer:coarse){.pivot-drawer[data-short] .pivot-formula-member-pager{flex-wrap:nowrap}.pivot-drawer[data-short] .pivot-formula-member-pager button{flex:1;min-width:0;padding-inline:4px;font-size:11px}}
 
 /* Statement authoring uses the same panel and form tokens as report settings. */

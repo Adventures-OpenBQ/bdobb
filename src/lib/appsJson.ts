@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { exportPresentation, preparePresentation, type PresentationOverlay } from "./pivotPresentation/portable";
 import { isLinkedMetricCard } from "./builtins";
 import { hasSql, validateSqlGraph } from "./linkedSql/persistence";
 import { exportV5, needsV5, prepareV5, type V5AppExtension } from "./appsExtensionsV5";
@@ -73,7 +74,7 @@ export type AppGroup = {
 };
 
 export type App = {
-  extensions?: { bdobb: V3AppExtension | V4AppExtension | V5AppExtension };
+  extensions?: { bdobb: V3AppExtension | V4AppExtension | V5AppExtension; bdobbPresentation?: PresentationOverlay };
   name: string;
   description: string;
   img: string;
@@ -460,7 +461,7 @@ export function exportCompatibleApp(dashboard: Dashboard): ExtensionResult<App> 
   const baseExport = (base: Dashboard) => needsV4(base) ? exportV4(base, exportCompatibleV3) : exportCompatibleV3(base);
   try {
     validateSqlGraph(dashboard.tabs.flatMap(t => t.cards));
-    return needsV5(dashboard) ? exportV5(dashboard, baseExport) : baseExport(dashboard);
+    return exportPresentation(dashboard, clean => needsV5(clean) ? exportV5(clean, baseExport) : baseExport(clean));
   } catch (err) {
     if (err instanceof AppExtensionError) return { ok: false, issue: err.issue };
     throw err;
@@ -885,7 +886,7 @@ function importPivotView(card: DashboardCard, pivot: Record<string, unknown>, pa
 }
 
 export function importApps(json: unknown, registry: WidgetDef[]): ImportResult {
-  const prepared = prepareV5(json);
+  const prepared = preparePresentation(json, prepareV5);
   const result = prepared.restore(importAppsBase(prepared.plain, registry));
   for (const dashboard of result.dashboards) validateSqlGraph(dashboard.tabs.flatMap(t => t.cards), registry);
   return result;

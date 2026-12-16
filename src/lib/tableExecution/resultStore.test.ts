@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { compileAnalyticalModel } from '../tableModel/calculate';
-import { it, expect } from 'vitest';
+import { it, expect, vi } from 'vitest';
 import { toggleGroupSelection } from '../widgetData/tableOutput';
 import { calculateView } from './engine';
 import { createResultStore } from './resultStore';
@@ -165,4 +165,33 @@ it('incoming producer formula columns remain raw inputs while local source outpu
  const analytical={schemaVersion:1 as const,params:{promotePage:true,filters:[]},enabled:true,categories:[],measures:[],formulas:[{id:'local',name:'Local',scope:'source' as const,expression:'[Upstream ratio]+1',ast:{kind:'binary' as const,operator:'+' as const,left:{kind:'reference' as const,target:'field' as const,id:'incoming'},right:{kind:'literal' as const,value:1}}}],layout:{rows:[],columns:[], values: []},checklists:[],resultFilters:[],subtotals:{grandTotal:true,groups:false}};
  const store=createResultStore(calculateView(source,{table:{},search:'',analytical},{kind:'none'}),revision);const ready=store.ready('r',revision);
  expect(ready.inspection.inputColumns).toEqual(source.columns);expect(ready.columns.map(c=>c.id)).toContain('local');expect(compileAnalyticalModel(analytical,{columns:ready.inspection.inputColumns}).graph.diagnostics).toEqual([]);expect(store.inspect('i',revision,{collection:'definitions',definitionId:'local',offset:0,limit:1}).rows[0]).toMatchObject({sourceFilterKind:'number'});
+});
+
+it('bounds group visits across a complete nested expansion in the worker store', () => {
+  const dataset = {...input, rows:Array.from({length:200}, (_,i) => ({
+    id:String(i), values:{...input.rows[0].values, region:'Region'+i}
+  }))};
+  const view = calculateView(dataset,definition,{kind:'none'});
+  const paths = view.groups.map(g => g.path);
+  expect(paths).toHaveLength(200);
+  let visits = 0;
+  for (const group of view.groups) {
+    const id = group.id;
+    Object.defineProperty(group,'id',{get:()=>{visits++;return id;}});
+  }
+  // Preserve the instrumented getters across the store's defensive copy.
+  const clone = vi.spyOn(globalThis, 'structuredClone').mockReturnValueOnce(view);
+  const store = (() => {
+    try { return createResultStore(view, revision); }
+    finally { clone.mockRestore(); }
+  })();
+  visits = 0;
+  for (const groupPath of paths) {
+    const page = store.rows('nested',revision,{groupPath,offset:0,limit:100},true);
+    expect(page.groups).toHaveLength(1);
+    expect(page.selection).toBeUndefined();
+    expect(page.rows[0].values).toEqual({});
+  }
+  expect(visits).toBeGreaterThan(0);
+  expect(visits).toBeLessThan(2000);
 });

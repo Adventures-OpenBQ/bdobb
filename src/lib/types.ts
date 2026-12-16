@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { Presentation } from "./pivotPresentation/card";
 export type AuthLocation = "header" | "query" | "cookie";
 
 import type { CalendarBinding, Policy } from "./calendars/contracts";
@@ -671,6 +672,7 @@ export type DashboardCard = {
    */
   paramsOpen?: boolean;
   calendar?: CalendarCardState;
+  pivotPresentation?: Presentation;
   statement?: { collapsed?: string[] };
   /** A plugin-drawn card's own settings and module state, saved with the card. */
   plugin?: { config?: Record<string, unknown>; state?: unknown };

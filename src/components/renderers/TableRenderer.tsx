@@ -44,10 +44,14 @@ import {
   type TableColumn,
 } from "../../lib/tableColumns";
 import { pivotFoldWarnings } from "../../lib/pivotKeys";
-import { EMPTY_PIVOT, isPivoting, toggleExpanded } from "../../lib/pivotConfig";
+import { GroupToggle, PivotCell, PivotRow } from "./PivotRows";
+import type { Role, Style } from "../../lib/pivotPresentation/policy";
+import { plainPivot, SavedPresentation } from "./pivot-drawer/PresentationPanel";
+import { activeLists, EMPTY_PIVOT, setExpanded, isPivoting, toggleExpanded } from "../../lib/pivotConfig";
 import {
   KEY_SEP,
   LABEL_FIELD,
+  expandablePaths,
   pivotTable,
   type FieldKind,
   type PivotResult,
@@ -174,12 +178,15 @@ function pinItems(side: PinSide | undefined, onPin: (next: PinSide | null) => vo
  * TableRenderer takes exactly these and forwards them unchanged.
  */
 export type ExecutionSlot = {
+  role?: Role;
   rowId?: string;
   groupPath: string[];
   offset: number;
   group?: { path: string[]; childCount: number; open: boolean };
 };
 export type ExecutionTableView = {
+  foldAll?: (closed: boolean) => void | Promise<void>;
+  grouped?: boolean;
   columns: (TableColumn & { groupPath?: string[]; source?: string })[];
   count: number;
   rowIds: string[];
@@ -192,6 +199,7 @@ export type ExecutionTableView = {
   rowFormats?: ReadonlyMap<string, Record<string, CellFormat>>;
   totalsEmpty?: boolean;
   totalLabel?: string;
+  statement?: boolean;
   showTotals?: boolean;
   /** Rows the table received, for the filter row's "N of M rows"; absent when the count is not of source rows. */
   sourceCount?: number;
@@ -205,6 +213,10 @@ export type ExecutionTableView = {
 };
 
 type TableViewProps = {
+  onToggleFold?: (pivot: PivotConfig, path: string) => void;
+  onSaveFolds?: (pivot: PivotConfig, paths: string[], closed: boolean) => Promise<void>;
+  onPresentation?: (style?: Style) => Promise<void>;
+  presentation?: Style;
   /**
    * How a date filter's expression (T-1bd, FQ-4 ...) is resolved: the card's
    * exchange and calendar. Absent: the default exchange's bundled calendar.
@@ -534,6 +546,7 @@ function TableView({
   rows,
   pivotPreset,
   pivotOpen = false,
+  onPresentation,
   onPivotOpen,
   ...view
 }: TableViewProps & { rows: Row[] }) {
@@ -556,8 +569,10 @@ function TableView({
     [columns, rows],
   );
 
+  const folds = useRef<((closed: boolean) => Promise<void> | void) | null>(null);
   const table = pivoting ? (
     <PivotedTable
+      folds={folds}
       rows={rows}
       columns={columns}
       kinds={kinds}
@@ -572,11 +587,20 @@ function TableView({
   // Exactly today's DOM when there is nothing to show above the table.
   if (!pivotOpen && !pivoting) return table;
   const foldWarnings = pivotFoldWarnings(config);
+  const { grouping, split } = activeLists(config, known);
   return (
     <div className="table-with-pivot">
       {foldWarnings.map((warning) => <p key={warning} role="alert" className="pivot-note">{warning}</p>)}
       {pivotOpen ? (
         <PivotPanel
+          presentation={onPresentation && <details>
+            <summary>Presentation</summary>
+            <SavedPresentation value={view.presentation ?? plainPivot} plain={plainPivot}
+              onReset={view.presentation && (() => onPresentation())}
+              grouped={pivoting && grouping.length > 0} locked={false}
+              expandable={pivoting && grouping.length > (split.length ? 1 : 0)}
+              onChange={onPresentation} onFoldAll={closed => folds.current?.(closed)}/>
+          </details>}
           columns={columns}
           order={orderFields(columns, tableState.columnOrder)}
           hidden={hiddenFields(columns, tableState.hidden)}
@@ -597,6 +621,7 @@ function TableView({
 }
 
 function PivotedTable({
+  folds,
   rows,
   columns,
   kinds,
@@ -606,6 +631,7 @@ function PivotedTable({
   ...view
 }: TableViewProps &
   TableStateProps & {
+    folds: React.MutableRefObject<((closed:boolean) => Promise<void> | void) | null>;
     rows: Row[];
     columns: TableColumn[];
     kinds: ReadonlyMap<string, FieldKind>;
@@ -622,9 +648,11 @@ function PivotedTable({
 
   // The engine's columns do not depend on the sort, so the first run's are the
   // columns this pivot has; the sort is then filtered against exactly those.
+  const effectiveConfig = useMemo(() => view.presentation?.collapsible === false
+    ? {...config, expanded:true as const} : config, [config, view.presentation?.collapsible]);
   const draft = useMemo(
-    () => pivotTable({ rows: survivors, columns, kinds, order, config, sorting: allSorting }),
-    [survivors, columns, kinds, order, config, allSorting],
+    () => pivotTable({ rows: survivors, columns, kinds, order, config:effectiveConfig, sorting: allSorting }),
+    [survivors, columns, kinds, order, effectiveConfig, allSorting],
   );
   const draftIds = useMemo(
     () => (draft?.ok ? new Set(draft.columns.map((c) => c.field)) : null),
@@ -635,10 +663,22 @@ function PivotedTable({
     () =>
       sorting === allSorting
         ? draft
-        : pivotTable({ rows: survivors, columns, kinds, order, config, sorting }),
-    [draft, sorting, allSorting, survivors, columns, kinds, order, config],
+        : pivotTable({ rows: survivors, columns, kinds, order, config:effectiveConfig, sorting }),
+    [draft, sorting, allSorting, survivors, columns, kinds, order, effectiveConfig],
   );
-  const onToggle = useCallback((path: string) => patch(toggleExpanded(config, path)), [config, patch]);
+  const { onSaveFolds, onToggleFold } = view;
+  useLayoutEffect(() => {
+    if (!result?.ok) return;
+    folds.current = closed => {
+      const paths = expandablePaths({ rows: survivors, columns, kinds, config });
+      return onSaveFolds ? onSaveFolds(config, paths, closed) : patch(setExpanded(config, paths, closed));
+    };
+    return () => { folds.current = null; };
+  }, [folds, result, survivors, columns, kinds, config, patch, onSaveFolds]);
+  const onToggle = useCallback((path: string) => {
+    if (onToggleFold) onToggleFold(config, path);
+    else patch(toggleExpanded(config, path));
+  }, [config, patch, onToggleFold]);
 
   // null cannot happen — TableView only mounts this while isPivoting — but the
   // type says it can, and the ordinary table is the honest answer if it did.
@@ -697,38 +737,26 @@ function nestDefs(
  * (when it has something to unfold), the label, and the count of source rows
  * beneath it; an incomplete calendar period shows "2 of 3" instead.
  */
-function ExecutionGroupLabel({ group, label, onToggle }: {
+function ExecutionGroupLabel({ group, label, onToggle, presentation }: {
+  presentation?: Style;
   group: NonNullable<ExecutionSlot["group"]>;
   label: unknown;
   onToggle?: (path: string[]) => void;
 }) {
-  return <span className="pivot-label" style={{ paddingLeft: (group.path.length - 1) * 16 }}>
-    <button type="button" className="pivot-fold" aria-expanded={group.open}
-      aria-label={`${group.open ? "Collapse" : "Expand"} ${String(label ?? "")}`}
-      onClick={() => onToggle?.(group.path)}>{group.open ? "▾" : "▸"}</button>
+  return <span className="pivot-label" style={{ paddingLeft: presentation ? undefined : (group.path.length - 1) * 16 }}>
+    <GroupToggle open={group.open} label={String(label ?? "")} disabled={presentation?.collapsible === false}
+      onToggle={() => onToggle?.(group.path)} />
     {String(label ?? "")}
   </span>;
 }
 
-function PivotLabelCell({ meta, onToggle }: { meta: PivotRowMeta; onToggle: (path: string) => void }) {
+function PivotLabelCell({ meta, onToggle, presentation }: { presentation?: Style; meta: PivotRowMeta; onToggle: (path: string) => void }) {
   if (meta.kind === "leaf") return null;
   const incomplete = meta.kind === "group" ? meta.incomplete : undefined;
   return (
-    <span className="pivot-label" style={{ paddingLeft: meta.depth * 16 }}>
-      {meta.kind === "group" && meta.expandable ? (
-        <button
-          type="button"
-          className="pivot-fold"
-          aria-expanded={meta.open}
-          aria-label={`${meta.open ? "Collapse" : "Expand"} ${meta.label}`}
-          onClick={(e) => {
-            // One ancestor away from a row and a header that both take clicks.
-            e.stopPropagation();
-            onToggle(meta.path);
-          }}
-        >
-          {meta.open ? "▾" : "▸"}
-        </button>
+    <span className="pivot-label" style={{ paddingLeft: presentation ? undefined : meta.depth * 16 }}>
+      {presentation?.collapsible === false ? null : meta.kind === "group" && meta.expandable ? (
+        <GroupToggle open={meta.open} label={meta.label} onToggle={() => onToggle(meta.path)} />
       ) : (
         <span className="pivot-fold-spacer" />
       )}
@@ -750,6 +778,7 @@ function VirtualTable({
   autosizeKey,
   rowIdColumn,
   pivot,
+  presentation,
   dateContext,
   execution, executionHidden, renderFooter, executionIdentity, onExecutionOutside,
 }: Omit<TableViewProps, "state" | "onStateChange" | "pivotPreset" | "pivotOpen" | "onPivotOpen"> &
@@ -1345,7 +1374,7 @@ function VirtualTable({
       </div> : null}
       {/* As wide as its columns (bdobb#10): widths are exact, a wide table
           scrolls in .table-scroll, a narrow one leaves space on the right. */}
-      <table className="widget-table sized" ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? SELECTION_GUTTER_WIDTH : 0) }}>
+      <table className={execution?.statement ? "widget-table sized statement-model" : "widget-table sized"} ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? SELECTION_GUTTER_WIDTH : 0) }}>
         {/* Fixed layout takes widths from the first row, which in a pivoted
             table is the group header row; the columns carry the leaf widths. */}
         <colgroup>
@@ -1588,6 +1617,9 @@ function VirtualTable({
             // Manual sorting: table-core keeps the engine's order, and row.index
             // is the position in `rows`, i.e. in the engine's parallel `meta`.
             const rowMeta = pivotResult?.meta[row.index];
+            const sectionGroup = execution?.statement && slot?.group?.path.length === 1 ? slot.group : undefined;
+            const role = slot?.role ?? (slot?.group || rowMeta?.kind === "group" ? "group" : rowMeta?.kind === "total" ? "grand" : "detail");
+            const depth = rowMeta?.depth ?? slot?.groupPath.length ?? 0;
             // row.index is the DATA index, which is what the showCellChange
             // effect keys by; item.index is the position after sort/filter.
             const original = row.original as Row;
@@ -1595,17 +1627,23 @@ function VirtualTable({
               ? String(Object.hasOwn(original, rowIdColumn) ? original[rowIdColumn] : undefined)
               : String(row.index);
             return (
-              <tr
+              <PivotRow meta={{ role, depth }} styleConfig={presentation}
                 key={row.id}
                 data-index={item.index}
                 data-row-id={row.id}
                 ref={virtualizer.measureElement}
-                className={rowMeta && rowMeta.kind !== "leaf" ? "pivot-group-row" : undefined}
+                className={sectionGroup ? "statement-section" : rowMeta && rowMeta.kind !== "leaf" ? "pivot-group-row" : undefined}
               >
                 {/* Named by position: a row id can be a content hash (the row's cells as JSON), which a
                     screen reader would read out. Tests that need one row use the tr's data-row-id. */}
                 {execution?.selection ? <td className="selection-cell pin-left" style={{ width: SELECTION_GUTTER_WIDTH, left: 0 }}>{row.getCanSelect() ? <SelectionCheckbox label={`Select row ${item.index + 1}`} checked={row.getIsSelected()} indeterminate={selectionRows.get(row.id)?.indeterminate ?? false} disabled={execution.selectionPending} onChange={row.getToggleSelectedHandler()} /> : null}</td> : null}
-                {row.getVisibleCells().map((cell) => {
+                {sectionGroup && execution ? (
+                  <PivotCell roleKind={role} colSpan={columnCount - (execution.selection ? 1 : 0)}>
+                    <GroupToggle section="template" open={sectionGroup.open} label={String(row.getValue(LABEL_FIELD) ?? "")}
+                      disabled={presentation?.collapsible === false} left={(execution.selection ? totalGutterWidth : 0) + 8}
+                      onToggle={() => execution.toggle(sectionGroup.path)} />
+                  </PivotCell>
+                ) : row.getVisibleCells().map((cell) => {
                   const column = byField.get(cell.column.id);
                   const side = cell.column.getIsPinned();
                   const errors = execution?.rowErrors?.get(row.id);
@@ -1618,11 +1656,14 @@ function VirtualTable({
                   // button's onClick closure below -- no non-null assertion,
                   // of which this codebase has none in product code.
                   const click = column?.cellClick;
-                  const classes = [side ? `pin-${side}` : null, execution && side === "left" && cell.column.id === columnPinning.left?.at(-1) ? "pin-left-last" : null, error ? "cell-error" : visual.className ?? null].filter(
+                  const alignRight = presentation && cell.column.id !== LABEL_FIELD &&
+                    (execution?.statement || column?.cellDataType === "number");
+                  const classes = [alignRight ? "align-right" : null, execution?.statement && cell.column.id === LABEL_FIELD ? "statement-label" : null, side ? `pin-${side}` : null, execution && side === "left" && cell.column.id === columnPinning.left?.at(-1) ? "pin-left-last" : null, error ? "cell-error" : visual.className ?? null].filter(
                     (c): c is string => c !== null,
                   );
                   return (
-                    <td
+                    <PivotCell roleKind={role}
+                      data-pivot-label={cell.column.id === LABEL_FIELD || undefined}
                       key={cell.id}
                       data-field={cell.column.id}
                       data-flash={cellFlash}
@@ -1635,7 +1676,7 @@ function VirtualTable({
                       }}
                     >
                       {error ? <ErrorCell error={error} /> : slot?.group && cell.column.id === LABEL_FIELD ? (
-                        <ExecutionGroupLabel group={slot.group} label={cell.getValue()} onToggle={execution?.toggle} />
+                        <ExecutionGroupLabel presentation={presentation} group={slot.group} label={cell.getValue()} onToggle={execution?.toggle} />
                       ) : click && onCellClick && (!rowMeta || rowMeta.kind === "leaf") ? (
                         <button
                           type="button"
@@ -1655,15 +1696,15 @@ function VirtualTable({
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </button>
                       ) : rowMeta && pivot && cell.column.id === LABEL_FIELD ? (
-                        <PivotLabelCell meta={rowMeta} onToggle={pivot.onToggle} />
+                        <PivotLabelCell presentation={presentation} meta={rowMeta} onToggle={pivot.onToggle} />
                       ) : (
                         flexRender(cell.column.columnDef.cell, cell.getContext())
                       )}
-                    </td>
+                    </PivotCell>
                   );
                 })}
                 {actionsCell("td")}
-              </tr>
+              </PivotRow>
             );
           })}
           {spacerBottom > 0 ? (
@@ -1776,7 +1817,7 @@ function VirtualTable({
     <div className="table-execution-layout" hidden={executionHidden} tabIndex={-1} data-dashboard={executionIdentity?.dashboardId} data-pivot-table={executionIdentity?.widgetId} onClick={event=>{const target=event.target as HTMLElement;if(!target.closest('button,input,select,textarea,a,[role="menu"],[role="dialog"],th,.table-filter-row,.table-selection-controls'))onExecutionOutside?.();}}>{tableContent}
     {!renderFooter && <>{selectionControls}{more && indicator}</>}
     {offscreenColumns > 0 && <div className="table-overflow-cue" aria-hidden="true" />}
-    {execution.showTotals !== false ? <div className="table-total-footer">
+    {execution.showTotals !== false ? <div className="table-total-footer" data-bold={presentation?.bold}>
       <div className="table-total-context" title={execution.totalLabel}>{execution.totalLabel && execution.totalLabel.length > 160 ? `${execution.totalLabel.slice(0,160)}…` : execution.totalLabel ?? 'Grand total · Surviving groups'}</div>
       <div className="table-total-scroll" ref={totalScrollRef}><table className="widget-table" style={{ width: leafHeaders.reduce((n,{column})=>n+(totalWidths[column.id]??column.getSize()),execution.selection?(totalGutterWidth):0) }}>
         <TotalRows columns={leafHeaders.map(({column}) => ({id:column.id,label:byField.get(column.id)?.header??column.id,pin:column.getIsPinned(),style:{width:totalWidths[column.id]??column.getSize(),minWidth:totalWidths[column.id]??column.getSize(),maxWidth:totalWidths[column.id]??column.getSize(),...pinStyle(column)}}))}

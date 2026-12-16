@@ -28,11 +28,19 @@ import { decideImportConflicts } from "./dialogs/ImportConflictDialog";
 export async function decideAppsImport(
   text: string,
   bytes: number,
+  sourceBackendId?: string,
 ): Promise<{ refusal: string } | "cancelled" | (AppliedImport & Pick<AppsImportReady, "issues">)> {
+  const { widgets } = useWidgetRegistryStore.getState();
+  // The importer uses the first definition of each widget ID. Prefer the
+  // selected source while preserving the fallback order for mixed apps.
+  const registry = sourceBackendId === undefined ? widgets : [
+    ...widgets.filter((w) => w.backendId === sourceBackendId),
+    ...widgets.filter((w) => w.backendId !== sourceBackendId),
+  ];
   const plan = planAppsImport(
     text,
     bytes,
-    useWidgetRegistryStore.getState().widgets,
+    registry,
     useDashboardStore.getState().dashboards,
   );
   if (!plan.ok) return { refusal: plan.refusal };
