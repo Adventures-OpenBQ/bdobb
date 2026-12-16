@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "8be904277eec592934ab266ff0d534a4fe54e030",
-  "sourceId": "fec0e826904b0fc3954d0337ad8b09b918008b28315c088a42e0f962b29d77df",
+  "baseCommit": "21c2161b036ab45bacdd640f9f73c0d0a87a118f",
+  "sourceId": "dbfaf3e6578cf71325ab1911d7bdb19c82a93e2d9a0611f6e9859f416e9779d5",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -25459,7 +25459,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "24a79c48933728ac990ff98e9e4d0edb6ca2479e4e7ae355c8ffbca1850b6750"
+      "sha256": "67aee9c6a40b39b8e903e8358c86c8c31f20d05f98ee4257bccbcefb599c9efa"
     },
     {
       "path": "source_bundle.py",
@@ -26179,15 +26179,15 @@
       "path": "src/components/WidgetCard.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 305614,
-      "sha256": "985bd019be832486584663cb13117dfa86c1b007c55f069a4654194478a49205"
+      "size": 306280,
+      "sha256": "0de1d92fb783d51c6512ff4be1a7e6c2be82b837671746206f7617e829d27ad7"
     },
     {
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 138761,
-      "sha256": "de508bb03831fc2eda0208383911cd0347f6c0f47137dfe596a78081914e2ca9"
+      "size": 138789,
+      "sha256": "cb69a4237c10bc0bc4922f181f61cf06860ff36157024602628c61e17b9e498a"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -27621,8 +27621,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 90252,
-      "sha256": "52f478960178e74d2720533665adef1b30595b7b28dae5fede99b1bf28e72bbb"
+      "size": 90671,
+      "sha256": "6b863d0a78812a71fedb4d7cd1cf3c9b87d9333763754612c989efce57434a30"
     },
     {
       "path": "src/components/renderers/YouTubeRenderer.closePersistence.test.tsx",
