@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "1d4ccb96ec70648553915a9913192fa569cca243",
-  "sourceId": "138756234f26d6e703a8cef9630489e40f45f803961f821301896e14dd03b9d0",
+  "baseCommit": "f1b1772b1ff4e6dce487b0771242a5161f6d2d17",
+  "sourceId": "f558bc555211329b9514166e9593d89290ba74bef26faaed1be64fe4318a7a4a",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24065,8 +24065,8 @@
       "path": "libre-bdobb/Dockerfile",
       "type": "file",
       "mode": 420,
-      "size": 5111,
-      "sha256": "2a66e48f53fbb80bbbcc9945884efe02ae0826003442b4bf63c14f320850172f"
+      "size": 5129,
+      "sha256": "0e65e2683c93eef39aa587bfae0d1229c5dd20530492171be94b9ccd7006bc7c"
     },
     {
       "path": "libre-bdobb/NOTICE",
@@ -24163,8 +24163,8 @@
       "path": "libre-bdobb/guard/guard.py",
       "type": "file",
       "mode": 420,
-      "size": 35409,
-      "sha256": "3fd65cf137775ad6e5b8fd744ac9cad0519e068ac4c042ee32d1635987b68ba4"
+      "size": 36566,
+      "sha256": "e942730565781ecf5a5090d4c0dfbe10571fa111362d62fbf3f869a2a4022d51"
     },
     {
       "path": "libre-bdobb/guard/health.py",
@@ -24265,11 +24265,25 @@
       "sha256": "1273e7549f605c356937602470dec65eec304ff5f59441ed55908042f844f6fb"
     },
     {
+      "path": "libre-bdobb/guard/test_upcoming.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3114,
+      "sha256": "0bfce326e27922383a641d89f275ce5ec4c2df74809befb939efd508caf09b03"
+    },
+    {
       "path": "libre-bdobb/guard/test_watchlist.py",
       "type": "file",
       "mode": 420,
       "size": 8011,
       "sha256": "5b3a0440e4f715432e425ca7c17f144afbd4604b775b27716c4760c30f37c8ed"
+    },
+    {
+      "path": "libre-bdobb/guard/upcoming.py",
+      "type": "file",
+      "mode": 420,
+      "size": 2291,
+      "sha256": "badd241b79bb6c464b43027287d63e3890ff05c3d786e85e2e023a28896810d9"
     },
     {
       "path": "libre-bdobb/guard/watchlist.py",
@@ -26362,7 +26376,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "0974faedba92e4c4856180d1c7605a417d91cf3c2daa3ba77a60320374506730"
+      "sha256": "293e108ea2438abdfd2aa01bad85d880b4dcb1817439d1e38d44694961b7f027"
     },
     {
       "path": "source_bundle.py",
