@@ -1049,3 +1049,18 @@ describe("WidgetLibrary", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 });
+
+it('starts the SQL library entry without a source or saved query', async () => {
+  vi.stubGlobal('Worker', class {});
+  try {
+    useWidgetRegistryStore.getState().seedBuiltins();
+    const close = vi.fn();
+    render(<WidgetLibrary target={TARGET} onClose={close}/>);
+    fireEvent.click(screen.getByRole('button', {name:'Add Linked SQL table'}));
+    await waitFor(() => expect(close).toHaveBeenCalled());
+    const added = useDashboardStore.getState().dashboards[0].tabs[0].cards[0];
+    expect(added).toMatchObject({widgetId:'linked_table',paramsOpen:true});
+    expect(added.linkedSource).toBeUndefined();
+    expect(added.linkedSql).toBeUndefined();
+  } finally { vi.unstubAllGlobals(); }
+});

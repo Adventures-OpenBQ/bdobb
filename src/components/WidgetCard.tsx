@@ -6,6 +6,7 @@ import { calendarOf } from "../lib/calendar";
 import { CalendarRenderer } from "./renderers/CalendarRenderer";
 import type { CalendarCardState } from "../lib/types";
 import { PivotParamRow } from './PivotParamRow';
+import { TableFooterActions } from "./renderers/pivot-drawer/TableFooterActions";
 import { PivotToggle } from "./renderers/pivot-drawer/PivotToggle";
 import { PivotIcon } from "./PivotIcon";
 
@@ -21,7 +22,7 @@ import { useStatementRows } from "../hooks/useStatementRows";
 import { useWidgetData } from "../hooks/useWidgetData";
 import { useCardRequest } from "../hooks/useCardRequest";
 import { UNRESOLVED_BACKEND_ID } from "../lib/appsJson";
-import { BUILTIN_BACKEND_ID, SSRM_TYPES, fetchesData, isTableType } from "../lib/builtins";
+import { BUILTIN_BACKEND_ID, SSRM_TYPES, fetchesData, isLinkedMetricCard, isSqlTable, isTableType } from "../lib/builtins";
 import { isCardAgentOffLimits, keyMaintBackendIds } from "../lib/providerKeys";
 import { availableViews } from "../lib/cardViews";
 import { rowsOf } from "../lib/chartShapes";
@@ -43,6 +44,7 @@ import { effectiveParams, splitParamEdit, type ParamEdit } from "../lib/paramGro
 import { parseFyEndMonth } from "../lib/periods";
 import { relativeTime } from "../lib/relativeTime";
 import { FISCAL_AS_REPORTED } from "../lib/statementFiscal";
+import { isRecord } from "../lib/isRecord";
 import { hiddenFields, orderFields, tableColumns, tableRows } from "../lib/tableColumns";
 import { NOTHING_TO_TRANSPOSE, transposeRows } from "../lib/transpose";
 import type { DashboardCard, NewsCardState, PinEdge, WidgetDef } from "../lib/types";
@@ -69,6 +71,9 @@ import { ClockRenderer } from "./renderers/ClockRenderer";
 import { ErrorState } from "./renderers/ErrorState";
 import { HtmlRenderer } from "./renderers/HtmlRenderer";
 import { IframeRenderer } from "./renderers/IframeRenderer";
+import { LinkedSqlParameters, assertCurrentExport } from './LinkedSqlParameters';
+import { LinkedKpiRenderer } from './renderers/LinkedKpiRenderer';
+import { sqlAvailable } from '../lib/linkedSql/executor';
 import { LinkedWidgetDialog } from "./LinkedWidgetDialog";
 import { canUseLinkedSource } from "../lib/widgetData/sources";
 import { tableExecutionStore } from "../stores/tableExecutionStore";
@@ -217,6 +222,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const deletePresetAction = useDashboardStore((s) => s.deletePreset);
   const deletePreset = (name: string) => deletePresetAction(dashboardId, name);
   const setCardMinimized = useDashboardStore((s) => s.setCardMinimized);
+  const patchPresentation = useDashboardStore((s) => s.patchPresentation);
   const patchCardField = useDashboardStore((s) => s.patchCardField);
   const refreshEpoch = useDashboardStore((s) => s.refreshEpoch);
   const setMaximized = useDashboardStore((s) => s.setMaximized);
@@ -493,7 +499,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const hasVideoParameters = !readOnly && widget?.type === "youtube";
   const portWatch = useMemo(() => imfPortWatchMap(widget?.id, data), [widget?.id, data]);
   const hasPluginSettings = !!resolvePluginType(widget?.type)?.widget.settings;
-  const hasParameters = hasControls || hasChartParameters || hasVideoParameters || hasPluginSettings;
+  const hasParameters = (isSqlTable(card) && !readOnly && !!dashboard) || hasControls || hasChartParameters || hasVideoParameters || hasPluginSettings;
   // Does the ◷ do anything on this card? Yes when the hook has a request to
   // repeat (fetchesData), or when the renderer takes `refreshKey` and does
   // its own reload. Otherwise -- a framed page, a note, the clock, the keys
@@ -501,7 +507,21 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // tooltip said "Not fetched yet" forever, so it is not drawn (v5.5.1, user
   // ruling 2026-09-30). A run-button card's ▶ always runs, so it stays.
   // Drawn while the widget is still resolving, as before.
-  const refreshable = !!card.linkedSource || widget === undefined || fetchesData(widget) || SELF_REFRESHING_TYPES.has(widget.type);
+  const sqlTable = isSqlTable(card);
+  const sqlPath = useDashboardStore(state => {
+    if (sqlTable || !card.linkedSource) return sqlTable;
+    const cards = state.dashboards.find(d => d.id === dashboardId)?.tabs.flatMap(t => t.cards);
+    const seen = new Set<string>();
+    let current: DashboardCard | undefined = card;
+    while (current?.linkedSource && !seen.has(current.id)) {
+      seen.add(current.id);
+      const id: string = current.linkedSource.sourceWidgetId;
+      current = cards?.find(c => c.id === id);
+    }
+    return !!current && isSqlTable(current);
+  });
+  const linkedMetric = isLinkedMetricCard(card);
+  const refreshable = !!card.linkedSql || !!card.linkedSource || widget === undefined || fetchesData(widget) || SELF_REFRESHING_TYPES.has(widget.type);
   const view = card.view;
   const rendersChromeGrab = widget?.type === "youtube" && data === PIP_GRAB_MARKER &&
     (view !== "raw" && view !== "chart") && !["error", "incomplete", "unresolved"].includes(status);
@@ -534,7 +554,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
    * losing its JSON item to a view it never shows. ViewToggle still displays
    * the stray value (disabled) so the user can clear it.
    */
-  const isStatement = view === "statement" && (isTableType(widget?.type) || widget?.type === "local_table" || !!card.linkedSource || isManagedTable(card));
+  const isStatement = !linkedMetric && view === "statement" && (isTableType(widget?.type) || widget?.type === "local_table" || !!card.linkedSql || !!card.linkedSource || isManagedTable(card));
   const [statementSnapshot, setStatementSnapshot] = useState<StatementSnapshot>();
   const statementDefinition = useMemo(() => card.tableDefinition ?? (card.table ? { table: card.table, search: "" } : undefined), [card.tableDefinition, card.table]);
   const statementCollapsed = useMemo(() => new Set(card.statement?.collapsed ?? []), [card.statement?.collapsed]);
@@ -550,7 +570,13 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const backendSource = isBackendTable(card);
   const backendTable = backendSource && agOk;
   // Memoised: the table's date filters start from these rows, recomputed per payload.
-  const backendRows = useMemo(() => (backendTable ? tableRows(data, tableSpec) ?? undefined : undefined), [backendTable, data, tableSpec]);
+  const backendRows = useMemo(() => {
+    if (!backendTable) return;
+    // The worker receives the original snapshot, including its SQL receipt.
+    // Table controls and filter bounds operate on the rows inside it.
+    const payload = isRecord(data) && Object.hasOwn(data, "completeness") && Array.isArray(data.rows) ? data.rows : data;
+    return tableRows(payload, tableSpec) ?? undefined;
+  }, [backendTable, data, tableSpec]);
   const workerTable = isWorkerTableProducer(card) && agOk && (!backendTable || fitsTableWorker(data));
   const backendPivot =
     isTableType(widget?.type) && agOk && !isTransposed && (view === undefined || view === "table") && !card.linkedSource && !workerTable;
@@ -574,7 +600,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   }, [dashboardId, backendSource, agOk, card.id, data, status, failed, error, ag, fiscalRows.finishLabels]);
 
   const managedTable = isManagedTable(card);
-  const modes: ViewMode[] = useMemo(() => availableViews(widget ? { ...widget, table: tableSpec } : widget, data, { linkedSource: card.linkedSource }), [widget, data, tableSpec, card.linkedSource]);
+  const modes: ViewMode[] = useMemo(() => availableViews(widget ? { ...widget, table: tableSpec } : widget, data, card), [widget, data, tableSpec, card]);
 
   // No export surface at all for the built-in and document cards: fetchesData
   // is already the "this card has a fetched payload" predicate (it is false
@@ -594,6 +620,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   // The manifest's `exportable: false` takes Export ▸ away and nothing else:
   // Rename, Maximize and Columns stay, as hasMenu does not read canExport.
   const canExport =
+    (!sqlPath || (executionView.active && !executionView.stale && ['ready','empty'].includes(executionView.status) &&
+      (!isStatement || statementSnapshot?.revision === executionView.active))) &&
     (isStatement || workerExport || (widget !== undefined && fetchesData(widget) && widget.type !== "pdf")) &&
     widget?.exportable !== false;
   // The markdown note has a ⋯ menu without an Export section: its two items
@@ -660,12 +688,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       view !== "raw" &&
       view !== "chart" &&
       !isTransposed && !isStatement &&
-      tableRows(data, tableSpec) !== null) ||
+      (backendTable ? backendRows !== undefined : tableRows(data, tableSpec) !== null)) ||
     // A local-file card's rows live inside its renderer, not in `data`: it
     // fetches nothing. The ⌕ toggle is the only thing this gate reaches for
     // such a card -- the Columns and Reset items below sit inside the ⋯ menu,
     // which no built-in card has (see canExport).
-    ((isManagedTable(card) || widget?.type === "local_table" || (card.linkedSource && !card.linkedChart)) && !isTransposed && !isStatement);
+    ((isManagedTable(card) || widget?.type === "local_table" || card.linkedSql || (card.linkedSource && !card.linkedChart && !linkedMetric)) && !isTransposed && !isStatement);
 
   /**
    * The same column list the renderer builds, from the same pure function.
@@ -980,6 +1008,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     try {
       await work();
     } catch (err) {
+      // File errors can include the destination path, title and query-derived data.
+      if (sqlPath && verb === "Export") {
+        setExportNotice("Export failed. Check the table and destination, then try again.");
+        await logError("SQL_EXPORT_FAILED");
+        return;
+      }
       const message = err instanceof Error ? err.message : String(err);
       setExportNotice(`${verb} failed: ${message}`);
       await logError(`${log} failed: ${message}`);
@@ -1008,8 +1042,11 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // added -- not a string this app wrote. Clamped for the log only; the
     // notice and the filename are not line-structured records.
     await menuAction("Export", `widget ${clampLogName(name)} export`, async () => {
-      const view = workerExport ? tableExecutionStore.readView(dashboard!.id, card.id) : undefined;
+      const view = workerExport || sqlPath ? tableExecutionStore.readView(dashboard!.id, card.id) : undefined;
       const executor = workerExport ? tableExecutionStore.readExecutor(dashboard!.id, card.id) : undefined;
+      const sqlExecutor = sqlPath ? tableExecutionStore.readExecutor(dashboardId, card.id) : undefined;
+      if (sqlPath && (view?.active !== executionView.active || (isStatement && statementSnapshot?.revision !== view?.active)))
+        throw Error('Table changed during export');
       if (workerExport && (!executor || !view?.active || !["ready", "empty"].includes(view.status))) throw new Error("the table is not ready");
       // `query`, not `params`: the filename names the QUESTION the payload
       // answers, and a form's fields are not part of it. They would also
@@ -1028,17 +1065,16 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       const table = executor && view?.active
         ? { ...(await collectPresentedExport(executor, view.active, new AbortController().signal)), labels: undefined }
         : { rows: exportRows ?? [], columns: exportColumns, dates: undefined, labels: exportLabels };
+      const guard = sqlPath ? () => assertCurrentExport(dashboardId, card.id, view?.active, sqlExecutor) : undefined;
+      guard?.();
       if (kind === "json") {
-        // JSON follows the view too, same as CSV/Excel (spec D5): the
-        // transposed rows when the transposed view is showing, the raw
-        // payload otherwise. toJsonRows, not toJson, for the reason toCsv
-        // takes an explicit list -- a transposed row's own keys put an
-        // integer-like header ("2024") ahead of `Field`.
-        await saveTextFile(fileName, EXPORT_LABELS[kind], workerExport || isTransposed || isStatement ? toJsonRows(table.rows, table.columns) : toJson(data), kind);
+        await saveTextFile(fileName, EXPORT_LABELS[kind], workerExport || isTransposed || isStatement ? toJsonRows(table.rows, table.columns) : toJson(data), kind, guard);
       } else if (kind === "csv") {
-        await saveTextFile(fileName, EXPORT_LABELS[kind], toCsv(table.rows, table.columns, table.labels), kind);
+        await saveTextFile(fileName, EXPORT_LABELS[kind], toCsv(table.rows, table.columns, table.labels), kind, guard);
       } else {
-        await saveBinaryFile(fileName, EXPORT_LABELS[kind], await toXlsx(table.rows, table.columns, table.dates, table.labels), kind);
+        const bytes = await toXlsx(table.rows, table.columns, table.dates, table.labels);
+        guard?.();
+        await saveBinaryFile(fileName, EXPORT_LABELS[kind], bytes, kind, guard);
       }
     });
   }
@@ -1062,12 +1098,15 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
       });
       // null is the user cancelling. Not a failure, and nothing to write.
       if (path === null) return;
+      if (sqlPath) assertCurrentExport(dashboardId, card.id, view.active, executor);
       const source = await collectSourceExport(executor, view.active, new AbortController().signal);
-      await writeFile(path, await toPivotXlsx({
+      const bytes = await toPivotXlsx({
         ...source, model,
         filtered: (view.definition.table.columnFilters?.length ?? 0) > 0 || view.definition.search !== "",
         warnings: view.ready?.modelWarnings?.map((w) => w.message),
-      }));
+      });
+      if (sqlPath) assertCurrentExport(dashboardId, card.id, view.active, executor);
+      await writeFile(path, bytes);
     });
   }
 
@@ -1138,27 +1177,42 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [widget, declaresRange, groups, groupsDisabled, fiscalYearEnd]);
 
-  async function createLinked(presentation: 'table' | 'chart') {
+  async function createLinked(presentation: 'table' | 'chart' | 'sql' | 'metric') {
+    const state = useDashboardStore.getState();
     const owner = dashboard;
     const tabId = useDashboardStore.getState().activeTabIds[dashboardId] ?? dashboard?.tabs[0]?.id ?? null;
     if (!owner || !tabId) return;
     setExportOpen(false);
-    try { await useDashboardStore.getState().addLinkedCard({ dashboardId: owner.id, tabId, sourceWidgetId: card.id, presentation }); }
-    catch (error) { setExportNotice('Could not save the linked widget. Try again.'); await logError(`failed to create linked widget: ${error}`); }
+    try {
+      if (presentation === 'sql') {
+        if (!await state.addSqlCard(owner.id, tabId, card.id)) setExportNotice('Source unavailable. Refresh the table.');
+        return;
+      }
+      await state.addLinkedCard({ dashboardId: owner.id, tabId, sourceWidgetId: card.id, presentation });
+    }
+    catch { setExportNotice('Could not save the linked widget. Try again.'); await logError('LINKED_CARD_CREATE_FAILED'); }
   }
 
   function body() {
-    if (isStatement && dashboard) return <StatementWorkerView
+    if (sqlTable && !card.linkedSql) return <p className="empty-state">{viewer ? 'SQL table disabled.' : 'Choose sources and apply a query in Parameters.'}</p>;
+    if (sqlPath && isStatement && !executionView.active) return <p className="empty-state">{executionView.error ?? 'Statement unavailable.'}</p>;
+    const staleSql = sqlTable && executionView.stale &&
+      <p role="status">Stale SQL result{executionView.sqlCompletedAt && " · "+new Date(executionView.sqlCompletedAt).toLocaleString()} · refresh the sources or review Parameters.</p>;
+    if (isStatement && dashboard) return <>{staleSql}<StatementWorkerView
       dashboardId={dashboard.id} widgetId={card.id} owned={workerTable}
       data={data} spec={tableSpec} definition={statementDefinition} selection={card.tableSelection}
       sourceLoading={status === "loading"} sourceError={status === "error"}
+      presentation={card.pivotPresentation?.statement} readOnly={viewer}
       collapsed={statementCollapsed} onSnapshot={setStatementSnapshot}
       onToggle={section => {
-        const folded = currentCard()?.statement?.collapsed ?? [];
-        const collapsed = folded.includes(section) ? folded.filter(name => name !== section) : [...folded, section];
-        void patchCardField(card.id, "statement", collapsed.length ? { collapsed } : null).catch(() => setExportNotice("Could not save Statement sections."));
-      }} />;
-    if (card.linkedSource && dashboard) return <LinkedCardBody dashboardId={dashboard.id} card={card} refreshKey={attempt} filterRow={filterRowOpen} onStateChange={(patch) => void saveTable(patch)} chooseSource={() => setChooseSource(true)} viewer={readOnly} controlsHost={paramsOpen && !readOnly ? paramsHost : null} />;
+        void patchPresentation(card.id, { toggleSection: section }).catch(() => setExportNotice("Could not save Statement sections."));
+      }} /></>;
+    if (sqlTable && dashboard) return <>
+      {staleSql}
+      <LocalTableRenderer executionIdentity={{ dashboardId, widgetId: card.id }} file="" label={card.title ?? card.widgetId}
+        refreshKey={attempt} state={card.table} onStateChange={patch => void saveTable(patch)} filterRow={filterRowOpen}/>
+    </>;
+    if ((card.linkedSource || linkedMetric) && dashboard) return <LinkedCardBody sqlPath={sqlPath} dashboardId={dashboard.id} card={card} refreshKey={attempt} filterRow={filterRowOpen} onStateChange={(patch) => void saveTable(patch)} chooseSource={() => setChooseSource(true)} viewer={readOnly} controlsHost={paramsOpen && !readOnly ? paramsHost : null} />;
 
     if (status === "unresolved" && widget && WAITS_FOR_WIDGET.has(widget.type)) {
       return <p className="empty-state">Waiting for widget…</p>;
@@ -1521,6 +1575,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             filterRow={filterRowOpen}
             autosizeKey={autosizeKey}
             dateContext={dateContext}
+            presentation={card.pivotPresentation?.pivot}
+            onToggleFold={(pivot, togglePivot) => {
+              void patchPresentation(card.id, {pivot, togglePivot}).catch(() => setExportNotice("Could not save Pivot sections."));
+            }}
+            onSaveFolds={viewer ? undefined : (pivot, foldPivot, closed) => patchPresentation(card.id, {pivot, foldPivot, closed})}
+            onPresentation={viewer ? undefined : pivot => patchPresentation(card.id, pivot ? {pivotPresentation:{pivot}} : {resetPivot:true})}
             pivotOpen={pivotPanelOpen}
             onPivotOpen={locked ? undefined : () => setPivotPanelOpen(true)}
           />
@@ -1670,6 +1730,22 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   }, [titleStrip]);
   const videoTitleControls = !minimized && !hideTitleParams && widget?.type === "youtube" && widget.id === "live_tv";
 
+  const filterButton = showsTable ? (
+    <button
+      type="button"
+      className="card-action"
+      aria-label="Filter rows"
+      aria-pressed={filterRowOpen}
+      onClick={() => setFilterRowOpen((v) => !v)}
+    >
+      <FilterIcon />
+    </button>
+  ) : null;
+  const footerActions = dashboard && !locked && !isTransposed && !isStatement && !linkedMetric &&
+    (!managedTable || card.managedSource) && (workerTable || (!!card.linkedSource && !card.linkedChart))
+    ? { filter: filterButton, pivot: !managedTable && <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> }
+    : null;
+
   const menu = exportRect ? (
 
                   <MenuPanel
@@ -1767,7 +1843,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                         </button>
                         {copySubOpen ? (
                           <div role="group" className="card-submenu">
-                            {dashboards.flatMap((d) =>
+                            {dashboards.filter(d => !sqlTable || d.id === dashboardId).flatMap((d) =>
                               d.tabs.map((t) => (
                                 <button
                                   key={t.id}
@@ -1824,6 +1900,9 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                     {!readOnly && !inDocks && workerTable ? <>
                       <button type="button" role="menuitem" onClick={() => void createLinked('chart')}>Create linked chart</button>
                       <button type="button" role="menuitem" onClick={() => void createLinked('table')}>Create linked table</button>
+                      {sqlAvailable() && <button type="button" role="menuitem" disabled={isManagedTable(card)}
+                        onClick={() => void createLinked('sql')}>Create linked SQL table</button>}
+                      {sqlTable && card.linkedSql && <button type="button" role="menuitem" onClick={() => void createLinked('metric')}>Create linked metric</button>}
                     </> : null}
                     {!readOnly && card.linkedSource ? <button type="button" role="menuitem" onClick={() => { setExportOpen(false); setChooseSource(true); }}>Choose source</button> : null}
                     {canShare ? (
@@ -2016,6 +2095,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     <article
       className={railChrome ? "widget-card card-rail" : "widget-card"}
       data-card-id={card.id}
+      data-compact-rows={card.compactRows || undefined}
       data-parameter-layout={parameterLayout}
       data-minimized={minimized || undefined}
       // The only feedback a manual Refresh gives once the body stops
@@ -2165,27 +2245,21 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           ) : null}
           <div className="card-controls-icons">
             {widget?.type === "picture_in_picture" ? <PictureInPictureMute params={card.params} /> : null}
+            {dashboard && !readOnly && isStatement ? <PivotToggle presentation dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {widget && DOCUMENT_TYPES.has(widget.type) ? null : (
               <ViewToggle
                 modes={modes}
                 current={view}
                 onSelect={(v) =>
                   // Caught like commitTitle's write: the save can reject.
-                  void patchCardField(card.id, "view", v ?? null).catch(logFail("save the view"))
+                  void patchPresentation(card.id, { view: v ?? undefined }).catch(err => {
+                    setExportNotice("Could not save the view.");
+                    void logFail("save the view")(err);
+                  })
                 }
               />
             )}
-            {showsTable ? (
-              <button
-                type="button"
-                className="card-action"
-                aria-label="Filter rows"
-                aria-pressed={filterRowOpen}
-                onClick={() => setFilterRowOpen((v) => !v)}
-              >
-                <FilterIcon />
-              </button>
-            ) : null}
+            {!footerActions ? filterButton : null}
             {hasMenu ? (
               <>
                 <button
@@ -2201,7 +2275,6 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
                 {menu}
               </>
             ) : null}
-            {dashboard && !locked && !isTransposed && !isStatement && (workerTable || (!!card.linkedSource && !card.linkedChart)) ? <PivotToggle dashboardId={dashboard.id} widgetId={card.id}/> : null}
             {backendPivot && !locked ? (
               <button
                 type="button"
@@ -2252,7 +2325,12 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
             .card-params-panel). A child of <header>, after .card-controls,
             on a line of its own under the bar (the header wraps). Docked,
             not floating, since v5.5.1 -- see paramsOpen. */}
-        {paramsOpen && !minimized && (hasControls && controlProps || hasChartParameters || hasVideoParameters || hasPluginSettings) ? (
+        {sqlTable && !readOnly && dashboard ? (
+          <div className="card-params-panel card-linked-params" role="region" aria-label="Parameters"
+            hidden={!paramsOpen || minimized} ref={setParamsHost}>
+            <LinkedSqlParameters dashboardId={dashboard.id} cardId={card.id} viewer={readOnly}/>
+          </div>
+        ) : paramsOpen && !minimized && (hasControls && controlProps || hasChartParameters || hasVideoParameters || hasPluginSettings) ? (
           <div className="card-params-panel" role="region" aria-label="Parameters" ref={setParamsHost}>
             {hasControls && controlProps ? <>
             <ParamControls
@@ -2359,7 +2437,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
         // asking for a different renderer than the one that failed.
         <div className="card-body">
           <ErrorBoundary label={cardLabel} resetKey={view}>
-            {body()}
+            <TableFooterActions.Provider value={footerActions ?? {}}>{body()}</TableFooterActions.Provider>
           </ErrorBoundary>
         </div>
       ) : (
@@ -2402,7 +2480,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
           )}
           <div className="card-render">
             <ErrorBoundary label={cardLabel} resetKey={view}>
-              {body()}
+              <TableFooterActions.Provider value={footerActions ?? {}}>{body()}</TableFooterActions.Provider>
             </ErrorBoundary>
           </div>
         </div>
@@ -2434,8 +2512,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
 }
 
 /** Linked presentations share the dashboard runtime status and source repair action. */
-function LinkedCardBody({ dashboardId, card, refreshKey, filterRow, onStateChange, chooseSource, viewer, controlsHost }: {
-  dashboardId: string; card: DashboardCard; refreshKey: number; filterRow: boolean;
+function LinkedCardBody({ sqlPath, dashboardId, card, refreshKey, filterRow, onStateChange, chooseSource, viewer, controlsHost }: {
+  sqlPath: boolean; dashboardId: string; card: DashboardCard; refreshKey: number; filterRow: boolean;
   onStateChange: (patch: TableStatePatch) => void; chooseSource: () => void; viewer: boolean; controlsHost: HTMLElement | null;
 }) {
   const view = useSyncExternalStore(tableExecutionStore.subscribe, () => tableExecutionStore.readView(dashboardId, card.id));
@@ -2452,13 +2530,19 @@ function LinkedCardBody({ dashboardId, card, refreshKey, filterRow, onStateChang
   }, [dashboard, card, widgets]);
   // Recoverable model/worker failures retain the mounted presentation and its
   // completed result. Missing, cyclic, foreign and legacy source ancestry does not.
-  const unavailable = view.status === 'unavailable' || !dashboard || !card.linkedSource
+  // V5 charts keep their last plot on recoverable failures. A revoked SQL
+  // result has no active revision and must also lose that private plot.
+  const unavailable = (sqlPath && !view.active && view.status === 'blocked') || view.status === 'unavailable' || !dashboard || !card.linkedSource
     || !canUseLinkedSource(dashboard, card.id, card.linkedSource.sourceWidgetId);
+  const sourceId = card.linkedSource?.sourceWidgetId;
+  const metric = isLinkedMetricCard(card);
   const content = <>
     {!viewer && !card.linkedChart ? <button type="button" onClick={chooseSource}>Choose source</button> : null}
     {!unavailable && view.stale ? <p role="status">Showing completed data (stale).</p> : null}
     {!unavailable && card.linkedChart && view.error ? <p role="alert">{view.error}</p> : null}
     {unavailable ? <div><p className="empty-state">Source unavailable</p><p role="status">{view.error}</p></div>
+      : metric && sourceId ? <LinkedKpiRenderer view={view} executor={tableExecutionStore.readExecutor(dashboardId,sourceId)}
+          sourceCurrent={tableExecutionStore.sourceMatches(dashboardId,card.id,dashboard.tabs.flatMap(tab => tab.cards)) && dashboard.tabs.some(tab => tab.cards.some(parent => parent.id === sourceId && isSqlTable(parent) && !!parent.linkedSql))}/>
       : card.linkedChart ? <LinkedChartRenderer dashboardId={dashboardId} card={card} refreshKey={refreshKey} viewer={viewer} controlsHost={controlsHost} hints={hints || undefined} onSettingsChange={settings => useDashboardStore.getState().commitLinkedChartSettings(dashboardId, card.id, settings)} />
       : <LocalTableRenderer executionIdentity={{ dashboardId, widgetId: card.id }} file="" label={card.title ?? card.widgetId} refreshKey={refreshKey} state={card.table} onStateChange={onStateChange} filterRow={filterRow} />}
   </>;

@@ -202,3 +202,81 @@ it('refuses visibly and registers nothing when the source backend has no XLON ca
  expect(await screen.findByRole('alert')).toHaveTextContent('XLON calendar not loaded');
  expect(boundParams()).toEqual([]);
 });
+
+function liveGroups(grouping=['region']) {
+ return {card:{...card,table:{pivot:{enabled:true,grouping,split:[],aggregationFns:{amount:'sum' as const}}}},
+  widget:{...widget,ssrm:{grouping:true,aggregations:['sum' as const]}},backend,dashboardId:'d',params:{},refreshKey:0};
+}
+const clickLive=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+
+it('expands nested LIVE groups inline with server aggregates, opaque paths and independent paging',async()=>{
+ let failDrill=false;
+ http.mockImplementation(async(_url,init)=>{
+  const q=JSON.parse(init.body),[region,team]=q.groupKeys;
+  if(!q.rowGroupCols.length)return Response.json({rowData:[{region:'A/B',team:'One',amount:1}],rowCount:1});
+  if(!region)return Response.json({rowData:[{region:'A/B',amount:900},{region:'C',amount:800}],rowCount:2});
+  if(failDrill)
+   return Response.json({detail:'Try later'},{status:503});
+  if(!team)return Response.json({rowData:[{team:'One',amount:region==='C'?310:410}],rowCount:1});
+  return Response.json({rowData:[{region,team,amount:region==='C'?37:q.startRow?23:13}],rowCount:region==='C'?1:-1});
+ });
+ render(<SsrmTableRenderer {...liveGroups(['region','team'])} readonly/>);
+ await screen.findByText('900');
+ clickLive('Expand all');
+ await screen.findByText('13');await screen.findByText('37');
+ for(const value of ['900','800','310','410'])expect(screen.getByText(value)).toBeVisible();
+ expect(screen.getByText(/Total unknown/)).toBeVisible();
+ clickLive('Next page for A/B › One');
+ await screen.findByText('23');
+ expect(screen.getByText('37')).toBeVisible();
+ expect(JSON.parse(http.mock.calls.at(-1)![1].body)).toMatchObject({groupKeys:['A/B','One'],startRow:100,endRow:200});
+ failDrill=true;clickLive('Open group C');
+ await screen.findByRole('alert');
+ expect(screen.getByText('23')).toBeVisible();
+ clickLive('Collapse all');
+ expect(screen.queryByText('23')).toBeNull();
+ expect(screen.queryByText('37')).toBeNull();
+ expect(screen.getByRole('button',{name:'Open group A/B'})).toBeEnabled();
+});
+
+it('keeps LIVE expansion across root pages, isolates errors, retries and clears on reopen',async()=>{
+ let fail=true;
+ http.mockImplementation(async(_url,init)=>{
+  const q=JSON.parse(init.body),region=q.groupKeys[0];
+  if(!region)return Response.json({rowData:[{region:q.startRow?'B':'A',amount:21}],rowCount:101});
+  if(region==='B'&&fail)return Response.json({detail:'Try later'},{status:503});
+  return Response.json({rowData:[{region,amount:region==='B'?29:19}],rowCount:1,warnings:['Limited results']});
+ });
+ render(<SsrmTableRenderer {...liveGroups()}/>);
+ await screen.findByText('21'); clickLive('Expand all');
+ await screen.findByText('19');
+ expect(screen.getByText('Limited results')).toBeVisible();
+ clickLive('Next page');
+ await screen.findByRole('alert');
+ expect(screen.getByText('B')).toBeVisible();
+ expect(screen.queryByText('19')).toBeNull();
+ fail=false;clickLive('Retry B');await screen.findByText('29');
+ clickLive('Reopen table');
+ await screen.findByText('A');
+ expect(screen.queryByText('19')).toBeNull();
+ expect(screen.getByRole('button',{name:'Expand all'})).toBeEnabled();
+});
+
+it('bounds concurrent LIVE branch reads and drops late replies on collapse',async()=>{
+ const releases:Array<()=>void>=[];
+ http.mockImplementation(async(_url,init)=>{
+  const q=JSON.parse(init.body);
+  if(!q.groupKeys.length)return Response.json({rowData:Array.from({length:12},(_,i)=>({region:'R'+i,amount:100+i})),rowCount:12});
+  return new Promise<Response>(resolve=>releases.push(()=>resolve(Response.json({rowData:[{region:q.groupKeys[0],amount:999}],rowCount:1}))));
+ });
+ render(<SsrmTableRenderer {...liveGroups()}/>);
+ await screen.findByText('R0');clickLive('Expand all');
+ await waitFor(()=>expect(releases.length).toBeGreaterThan(0));
+ expect(releases.length).toBeLessThanOrEqual(4);
+ const requested=releases.length;
+ clickLive('Collapse all');
+ await act(async()=>{releases.forEach(resolve=>resolve());});
+ expect(releases).toHaveLength(requested);
+ expect(screen.queryByText('999')).toBeNull();
+ expect(screen.getByText('R0')).toBeVisible();
+});

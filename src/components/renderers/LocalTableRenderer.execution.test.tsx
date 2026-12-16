@@ -16,11 +16,12 @@ import type { Dashboard } from '../../lib/types';
 import type { TableModelV1 } from '../../lib/tableModel/types';
 import type { ExecutionRequest } from '../../lib/tableExecution/types';
 vi.mock('../../lib/localFiles', () => ({ readLocalFile: vi.fn(async () => new TextEncoder().encode('region,revenue,date\nA,10,2026-01-01\nA,20,2026-01-02\nB,90,2026-01-03\n')) }));
-vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, 8) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
+let viewportRows = 8;
+vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, viewportRows) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
 const realCommitTableDefinition = useDashboardStore.getState().commitTableDefinition;
 describe.each(['typescript','rust'] as const)('%s provider',engine=>{
 beforeEach(()=>{useDashboardStore.setState({commitTableDefinition:realCommitTableDefinition});vi.stubEnv('DEV',true);vi.stubEnv('VITE_TABLE_ENGINE',engine);});
-afterEach(()=>vi.unstubAllEnvs());
+afterEach(()=>{viewportRows = 8; vi.unstubAllEnvs();});
 afterEach(() => { cleanup(); clearDrawerDashboard('execution'); tableExecutionStore.disposeDashboard('execution'); vi.unstubAllGlobals(); });
 it('file pivot edits keep source schema and bounded expanded children use stable paths', async () => {
   vi.stubGlobal('Worker', Boundary);
@@ -57,10 +58,60 @@ it('file pivot edits keep source schema and bounded expanded children use stable
   await act(async () => { await tableExecutionStore.settled('execution'); });
 });
 
+it('expands cached groups from one presentation change without reapplying the model', async () => {
+ rendererModelFixture();
+ const {container} = render(<RuntimeRenderer executionIdentity={{dashboardId:'execution',widgetId:'w'}} file="data.csv" label="Data" refreshKey={0}/>);
+ await screen.findByRole('button',{name:'Expand A'});
+ const executor = tableExecutionStore.readExecutor('execution','w')!;
+ const rows = vi.spyOn(executor,'rows'), apply = vi.spyOn(executor,'applyModel');
+ const {statementStyle} = await import('../../lib/pivotPresentation/policy');
+ const dashboards = structuredClone(useDashboardStore.getState().dashboards);
+ dashboards[0].tabs[0].cards[0].pivotPresentation = {pivot:{...statementStyle,collapsible:false}};
+ act(()=>useDashboardStore.setState({dashboards}));
+ await waitFor(()=>expect(container.querySelectorAll('tbody tr')).toHaveLength(5));
+ await waitFor(()=>expect(container.querySelector('tbody')).toHaveTextContent('10'));
+ expect(rows.mock.calls.map(call=>call[1].limit)).toEqual([100,100]);
+ expect(apply).not.toHaveBeenCalled();
+});
+it('reopens a parent with its nested expansion intact', async () => {
+ vi.stubGlobal('Worker', Boundary);
+ const table = {pivot:{enabled:true, grouping:['region','date'], split:[], aggregationFns:{revenue:'sum' as const}}};
+ const dashboard = {id:'execution',name:'Execution',tabs:[{id:'t',name:'T',cards:[{id:'w',widgetId:'local_table',backendId:'builtin',params:{file:'data.csv'},table,layout:{x:0,y:0,w:1,h:1}}]}]} as Dashboard;
+ useDashboardStore.setState({dashboards:[dashboard],viewer:false});
+ tableExecutionStore.syncDashboard(dashboard);
+ const {container} = render(<RuntimeRenderer executionIdentity={{dashboardId:'execution',widgetId:'w'}} file="data.csv" label="Data" refreshKey={0}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Expand A'}));
+ await waitFor(()=>expect(container.querySelectorAll('tbody .pivot-fold')).toHaveLength(4));
+ fireEvent.click(container.querySelectorAll('tbody .pivot-fold')[1]);
+ await waitFor(()=>expect(container.querySelectorAll('tbody tr')).toHaveLength(5));
+ fireEvent.click(screen.getByRole('button',{name:'Collapse A'}));
+ expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+ expect(container.querySelector('tbody')).toHaveTextContent('30');
+ fireEvent.click(screen.getByRole('button',{name:'Expand A'}));
+ expect(container.querySelectorAll('tbody tr')).toHaveLength(5);
+ expect(container.querySelectorAll('tbody .pivot-fold')[1]).toHaveAttribute('aria-expanded','true');
+});
+it('keeps all thirteen child blocks and their root visible together', async () => {
+ viewportRows = 26;
+ const {readLocalFile} = await import('../../lib/localFiles');
+ vi.mocked(readLocalFile).mockResolvedValueOnce(new TextEncoder().encode('region,revenue,date\n'+Array.from({length:13},(_,i)=>'Group'+i+','+(100+i)+',2026-01-01').join('\n')));
+ rendererModelFixture();
+ const {container} = render(<RuntimeRenderer executionIdentity={{dashboardId:'execution',widgetId:'w'}} file="data.csv" label="Data" refreshKey={0}/>);
+ await screen.findByRole('button',{name:'Expand Group0'});
+ const rows = vi.spyOn(tableExecutionStore.readExecutor('execution','w')!,'rows');
+ const {statementStyle} = await import('../../lib/pivotPresentation/policy');
+ const dashboards = structuredClone(useDashboardStore.getState().dashboards);
+ dashboards[0].tabs[0].cards[0].pivotPresentation = {pivot:{...statementStyle,collapsible:false}};
+ act(()=>useDashboardStore.setState({dashboards}));
+ await waitFor(()=>expect(container.querySelectorAll('tbody tr')).toHaveLength(26));
+ await waitFor(()=>expect(Array.from(container.querySelectorAll('tbody tr')).every(tr=>/1[01]\d/.test(tr.textContent??''))).toBe(true));
+ expect(rows).toHaveBeenCalledTimes(13);
+});
 it('zero matching file rows retain filter controls and Clear restores the worker result', async () => {
   vi.stubGlobal('Worker', Boundary);
   const table = { pivot: { enabled: true, grouping: ['region'], split: [], aggregationFns: { revenue: 'mean' as const, date: 'last' as const } } };
   const dashboard = { id: 'execution', name: 'Execution', tabs: [{ id: 't', name: 'T', cards: [{ id: 'w', widgetId: 'local_table', backendId: 'builtin', params: { file: 'data.csv' }, table, layout: { x: 0, y: 0, w: 1, h: 1 } }] }] } as Dashboard;
+
   useDashboardStore.setState({ dashboards: [dashboard], viewer: false });
   tableExecutionStore.syncDashboard(dashboard);
   const { container } = render(<LocalTableRenderer executionIdentity={{ dashboardId: 'execution', widgetId: 'w' }} file="data.csv" label="Data" refreshKey={0} state={table} filterRow />);
@@ -704,3 +755,11 @@ it('footer says the report model is off, not Pivot, while ordinary grouping is o
  await waitFor(()=>expect(second.container.querySelector('.pivot-footer-summary')).toHaveTextContent('Pivot off'));
  await act(async()=>{await tableExecutionStore.settled('execution');});
 });
+
+function rendererModelFixture() {
+ vi.stubGlobal('Worker', Boundary);
+ const analytical: TableModelV1 = { schemaVersion: 1, enabled: true, params: { promotePage: false, filters: [] }, categories: [{ id: 'cat', name: 'Region', sourceFieldId: 'region', transform: 'native' }], measures: [{ id: 'sum', sourceFieldId: 'revenue', aggregation: 'sum' }], formulas: [], layout: { rows: ['cat'], columns: [], values: ['sum'] }, checklists: [], resultFilters: [], subtotals: { grandTotal: true, groups: false } };
+ const dashboard: Dashboard = { id: 'execution', name: 'Execution', tabs: [{ id: 't', name: 'T', cards: [{ id: 'w', widgetId: 'local_table', backendId: 'builtin', params: { file: 'data.csv' }, tableDefinition: { table: {}, search: '', analytical }, layout: { x: 0, y: 0, w: 1, h: 1 } }] }] };
+ useDashboardStore.setState({ dashboards: [dashboard], viewer: false }); tableExecutionStore.syncDashboard(dashboard);
+ return analytical;
+}
