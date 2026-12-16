@@ -102,3 +102,20 @@ function groupNamespace(id: string): string | undefined {
       && typeof value[1] === 'string' && typeof value[2] === 'string' ? value[1] : undefined;
   } catch { return undefined; }
 }
+
+/** Expand only surviving branches. An excluded ancestor covers its entire subtree. */
+export function selectedPartitions(view: CalculatedView): Set<string> {
+  const selection = view.selection;
+  const selected = new Set<string>();
+  if (selection.kind === 'none') return selected;
+  const all = selection.kind === 'allMatching';
+  const ids = new Set(all ? selection.excludedIds : selection.ids);
+  const visit = (id: string, children: LogicalGroup[], inherited: boolean) => {
+    const active = all ? inherited && !ids.has(id) : inherited || ids.has(id);
+    if (children.length) children.forEach(child => visit(child.id, child.children, active));
+    else if (active) selected.add(id);
+  };
+  if (view.groups.length) view.groups.forEach(group => visit(group.id, group.children, all));
+  else view.selectionEligibleRows.forEach(row => visit(row.id, [], all));
+  return selected;
+}

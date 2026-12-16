@@ -203,8 +203,8 @@ function overlay(entry: unknown, path: string, tabs: Record<string, unknown>, or
  * be read (unknown field, bad pin, bad News state, a foreign or duplicate
  * slot) is skipped for that card alone. `restore` reports what was skipped.
  */
-export function prepareV8(input: unknown): { plain: unknown; restore: (result: ImportResult) => ImportResult } {
-  if (!Array.isArray(input)) return prepareV5(input);
+export function prepareV8(input: unknown, prepareBase: typeof prepareV5 = prepareV5): { plain: unknown; restore: (result: ImportResult) => ImportResult } {
+  if (!Array.isArray(input)) return prepareBase(input);
   const pending: Array<{ app: number; tabOrder: string[]; cards: Overlay[]; docks?: V8Docks }> = [];
   const skips: Array<{ app: number; all: boolean; cards: number; docks?: true }> = [];
   const unwrapped = input.map((raw, app) => {
@@ -240,7 +240,7 @@ export function prepareV8(input: unknown): { plain: unknown; restore: (result: I
     pending.push({ app, tabOrder: order as string[], cards, ...(docks ? { docks } : {}) });
     return plain;
   });
-  const base = prepareV5(unwrapped);
+  const base = prepareBase(unwrapped);
   return { plain: base.plain, restore: result => {
     const restored = base.restore(result);
     for (const batch of pending) for (const { tab, index, ...state } of batch.cards) {

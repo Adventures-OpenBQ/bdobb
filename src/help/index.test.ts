@@ -75,6 +75,8 @@ describe("the help topic index", () => {
       "charts",
       "calendar-view",
       "linked-widgets",
+      "linked-sql",
+      "yfinance-sector-returns",
       "documents-pdf-and-files",
       "built-in-widgets",
       "news",

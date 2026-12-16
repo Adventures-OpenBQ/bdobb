@@ -25,6 +25,8 @@ pub struct StatementIntent {
     pub overrides: StatementOverrides,
     pub period_kind: PeriodKind,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout: Option<StatementLayout>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub page: Option<MemberConstraint>,
     pub checklists: Vec<MemberConstraint>,
     pub result_filters: Vec<ResultFilter>,
@@ -53,11 +55,25 @@ pub struct StatementLine {
     pub required: bool,
     pub policy: LinePolicy,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub emphasis: Option<LineEmphasis>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub formula: Option<Formula>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LineEmphasis {
+    Subtotal,
+    Total,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StatementLayout {
+    LinesByPeriod,
+    LinesByCompany,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -116,7 +132,11 @@ pub struct StatementOverrides {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub section_order: Option<Vec<String>>,
     pub line_order: BTreeMap<String, Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_line_section")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_line_section"
+    )]
     pub line_section: Option<BTreeMap<String, String>>,
     pub hidden_ids: Vec<String>,
     pub formulas: Vec<Formula>,
@@ -124,7 +144,9 @@ pub struct StatementOverrides {
 
 // Omission is optional; an explicitly supplied placement must be a string map,
 // matching the TypeScript intent validator rather than accepting JSON null.
-fn deserialize_line_section<'de, D>(deserializer: D) -> Result<Option<BTreeMap<String, String>>, D::Error>
+fn deserialize_line_section<'de, D>(
+    deserializer: D,
+) -> Result<Option<BTreeMap<String, String>>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {

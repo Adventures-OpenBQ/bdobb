@@ -5,6 +5,12 @@ import { describe, expect, it } from "vitest";
 import { abbreviation, cellFormat, currFormat, decimalPlacesExample, formatCell, isIsoDate, isValidCurrency } from "./format";
 
 describe("formatCell", () => {
+  it("renders DuckDB BIGINT years and full-width integers without losing digits", () => {
+    expect(formatCell(2026n, "Year", 2, "en-US")).toBe("2026");
+    expect(formatCell(-9223372036854775808n, "balance", 2)).toBe("-9223372036854775808");
+    expect(formatCell(18446744073709551615n, "id", 2)).toBe("18446744073709551615");
+  });
+
   it("renders null and undefined as an em dash", () => {
     expect(formatCell(null, "close", 2, "en-US")).toBe("—");
     expect(formatCell(undefined, "close", 2, "en-US")).toBe("—");

@@ -7,6 +7,7 @@ import { useTableResult, TABLE_BLOCK_SIZE, TABLE_CACHE_BLOCKS } from './useTable
 import { createTableExecutionStore } from '../stores/tableExecutionStore';
 import { createWorkerExecutor } from '../lib/tableExecution/workerClient';
 import { Boundary } from '../test/tableWorkerBoundary';
+import { holdings, sqlCard } from '../lib/linkedSql/fixtures';
 import { input } from '../lib/tableExecution/fixtures';
 import { ExecutionProtocolError } from '../lib/tableExecution/validation';
 import type { Dashboard } from '../lib/types';
@@ -43,6 +44,7 @@ it('lateExpandedBlockCannotAttachToNewSchema', async () => {
   await act(async () => { store.updateDefinition('d', 'w', { table: { hidden: ['team'] }, search: '' }, { kind: 'none' }); await store.settled('d'); });
   await waitFor(() => expect(hook.result.current.view.ready?.columns.some(c => c.id === 'team')).toBe(false));
   await act(async () => release());
+  expect(hook.result.current.hierarchy?.pages).toEqual(new Set(['[[],0]']));
   expect(hook.result.current.blocks).toHaveLength(1);
 });
 it('selectAllDoesNotEnumerateCachedRows', async () => {
@@ -284,4 +286,126 @@ it('clears delivered row caches when privileged activation is evicted', async ()
   expect(hook.result.current.totals).toBeUndefined();
   expect(hook.result.current.view.active).toBeUndefined();
 });
+});
+
+it.each([false, true])('does not redisplay private rows or errors after SQL review (batched=%s)', async batched => {
+  const source = { ...sqlCard, id: 'lots', widgetId: 'local_table', linkedSql: undefined, params: { file: 'lots.csv' } };
+  const query = { version: 1 as const, sources: [{ alias: 'items', sourceWidgetId: source.id }], sql: 'SELECT * FROM items' };
+  const target = { ...sqlCard, linkedSql: query };
+  let hold = false, release: (() => void) | undefined;
+  const store = createTableExecutionStore({
+    executor: id => {
+      const executor = createWorkerExecutor(id, () => new Boundary() as unknown as Worker);
+      if (id === target.id && hold) {
+        const rows = executor.rows.bind(executor);
+        executor.rows = async (...args) => {
+          await new Promise<void>(resolve => { release = resolve; });
+          return rows(...args);
+        };
+      }
+      return executor;
+    },
+    sqlExecutor: { async run() { return structuredClone(holdings); } },
+    source: () => ({ acquire: async () => ({ kind: 'dataset', dataset: structuredClone(holdings) }) }),
+  });
+  store.acquireDashboard({ id: 'd', name: 'D', tabs: [{ id: 't', name: 'T', cards: [source, target] }] });
+  await store.settled('d');
+  const approve = async () => {
+    store.grantSql('d', target.id, query);
+    store.ensureTable('d', target.id);
+    await store.settled('d');
+  };
+  await approve();
+  const hook = renderHook(() => useTableResult('d', target.id, store));
+  try {
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    const previous = hook.result.current.blocks[0];
+    store.readExecutor('d', target.id)!.rows = async () => { throw Error('transport failure'); };
+    act(() => hook.result.current.requestRows({ groupPath: [], offset: 2, limit: 1 }));
+    await waitFor(() => expect(hook.result.current.view.error).toBe('Could not load table rows'));
+    hold = true;
+    if (!batched) {
+      act(() => store.revokeSql('d', target.id));
+      expect(hook.result.current.blocks).toEqual([]);
+      expect(hook.result.current.totals).toBeUndefined();
+    }
+    await act(async () => {
+      if (batched) store.revokeSql('d', target.id);
+      await approve();
+    });
+    await waitFor(() => expect(release).toBeDefined());
+    expect(hook.result.current.blocks).toEqual([]);
+    expect(hook.result.current.totals).toBeUndefined();
+    expect(hook.result.current.view.ready).toBeUndefined();
+    expect(hook.result.current.view.error).toBeUndefined();
+    await act(async () => release!());
+    await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+    expect(hook.result.current.blocks[0]).not.toBe(previous);
+    expect(hook.result.current.totals?.revision).toEqual(store.readView('d', target.id).active);
+  } finally {
+    hook.unmount();
+    store.disposeDashboard('d');
+  }
+});
+
+it('pins visible pages beyond the background budget and releases them on viewport change', async () => {
+  const dataset = {...input, rows:Array.from({length:3000},(_,i)=>({id:String(i),values:{revenue:i}}))};
+  const store = await setup(dataset);
+  const hook = renderHook(()=>useTableResult('d','w',store));
+  await waitFor(()=>expect(hook.result.current.blocks).toHaveLength(1));
+  const rows = vi.spyOn(store.readExecutor('d','w')!, 'rows');
+  const pages = Array.from({length:14},(_,i)=>({groupPath:[],offset:i*100,limit:100}));
+  act(()=>hook.result.current.requestVisible(pages));
+  await waitFor(()=>expect(hook.result.current.blocks).toHaveLength(14));
+  act(()=>hook.result.current.requestVisible(pages));
+  expect(rows).toHaveBeenCalledTimes(13);
+  act(()=>hook.result.current.requestVisible([]));
+  expect(hook.result.current.blocks).toHaveLength(TABLE_CACHE_BLOCKS);
+  hook.unmount(); store.disposeDashboard('d');
+});
+
+it('discovers offscreen group paths without populating the row cache and drops a superseded scan', async () => {
+  const dataset = {...input, rows:Array.from({length:105}, (_,i) => ({
+    id:String(i), values:{...input.rows[0].values, region:'Region'+i}
+  }))};
+  const store = await setup(dataset);
+  const definition = {table:{pivot:{enabled:true,grouping:['region'],split:[]}},search:''};
+  store.updateDefinition('d','w',definition,{kind:'none'});
+  await store.settled('d');
+  const hook = renderHook(()=>useTableResult('d','w',store));
+  await waitFor(()=>expect(hook.result.current.hierarchy?.groups.size).toBe(100));
+  const executor = store.readExecutor('d','w')!;
+  const rows = executor.rows.bind(executor);
+  let release!: () => void;
+  let pending!: AbortSignal;
+  executor.rows = async (...args) => {
+    const block = await rows(...args);
+    if (args[1].offset === 100) {
+      pending = args[2];
+      await new Promise<void>(resolve=>{release=resolve;});
+    }
+    return block;
+  };
+  const scan = hook.result.current.discover(1);
+  await waitFor(()=>expect(release).toBeDefined());
+  const search = async (search:string) => act(async () => {
+    store.updateDefinition('d','w',{...definition,search},{kind:'none'});
+    await store.settled('d');
+  });
+  await search('Region104');
+  expect(pending.aborted).toBe(true);
+  release();
+  expect(await scan).toBeUndefined();
+  await waitFor(()=>expect(hook.result.current.hierarchy?.groups.size).toBe(1));
+  executor.rows = rows;
+  await search('');
+  await waitFor(()=>expect(hook.result.current.hierarchy?.groups.size).toBe(100));
+  await act(async () => {
+    const paths = await hook.result.current.discover(1);
+    expect(new Set(paths).size).toBe(105);
+  });
+  expect(hook.result.current.hierarchy?.groups.size).toBe(105);
+  expect(hook.result.current.blocks).toHaveLength(1);
+  hook.unmount();
+  store.disposeDashboard('d');
 });

@@ -96,9 +96,9 @@ export function statementRows(served: Row[], spec?: TableSpec, isError?: (row: n
   // ponytail: fixed acronym list (#24); extend it when another line reads wrong.
   const label = (field: string) => declared.get(field) ?? titleCase(field.replace(/_/g, " ")).replace(/\b(Ebitda|Ebit|Eps)\b/g, (w) => w.toUpperCase());
 
-  const emphasis = EMPHASIS[statement === "cash" ? "cashflow" : statement];
   const present = new Set(items);
   const listed = new Set<string>();
+  const emphasis = EMPHASIS[statement === "cash" ? "cashflow" : statement];
   const sections: StatementSection[] = [];
   for (const [name, list] of Object.entries(TAXONOMY[statement])) {
     const own = list.filter((f) => present.has(f));

@@ -1,5 +1,11 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
+import { markDeletedSources } from "../lib/linkedSql/persistence";
+import { setExpanded, toggleExpanded } from "../lib/pivotConfig";
+import { changeFolds } from "../lib/pivotPresentation/policy";
+import type { PivotConfig } from "../lib/types";
+import { editCard } from "../lib/pivotPresentation/card";
+import { revokeAll as revokeSql } from "../lib/linkedSql/trust";
 import { validatePivotGroupPlan, type PivotGroupPlan } from '../lib/pivotGroupChange';
 import type { PivotGroupProofContext } from '../lib/tableExecution/pivotGroupProof';
 import { reservedPivotName } from '../lib/paramGroups';
@@ -56,6 +62,7 @@ import { pluginWriteFits } from "../lib/plugins/limits";
 import { useWidgetRegistryStore } from "./widgetRegistryStore";
 
 export type TableCommitGuard = {
+  linkedSql?: DashboardCard['linkedSql'];
   expected: Pick<DashboardCard, 'table' | 'tableDefinition' | 'tableSelection'>;
   isCurrent: () => boolean;
   beforePublish: () => void;
@@ -260,6 +267,7 @@ type DashboardState = {
     title?: string,
     managedSource?: DashboardCard["managedSource"],
   ) => Promise<string | null>;
+  addSqlCard: (dashboardId: string, tabId: string, sourceWidgetId?: string) => Promise<string | null>;
   addLinkedCard: (input: { dashboardId: string; tabId: string; sourceWidgetId: string; presentation: LinkedPresentation }) => Promise<string | null>;
   commitLinkedMetricSettings: (dashboardId: string, cardId: string, settings: LinkedKpiOptions, guard: () => boolean) => Promise<boolean>;
   commitLinkedChartSettings: (dashboardId: string, cardId: string, settings: LinkedChartSettings, guard?: () => boolean) => Promise<boolean>;
@@ -313,6 +321,10 @@ type DashboardState = {
    */
   /** Clear only the deleted source, checked inside the serialized dashboard write. */
   clearManagedSource: (cardId: string, backendId: string, sourceId: string) => Promise<void>;
+  patchPresentation: (cardId: string, patch: Parameters<typeof editCard>[1] | { toggleSection: string }
+    | { foldSections: string[]; closed: boolean }
+    | { togglePivot: string; pivot: PivotConfig }
+    | { foldPivot: string[]; pivot: PivotConfig; closed: boolean }) => Promise<void>;
   patchCardField: <K extends CardField>(
     cardId: string,
     field: K,
@@ -509,6 +521,11 @@ function nextRevision(next: Dashboard, prev: Dashboard): Dashboard {
   if (isDocks(prev)) return { ...next, revision: Math.max(Date.now(), (prev.revision ?? 0) + 1) };
   return { ...next, revision: (prev.revision ?? 0) + 1 };
 }
+
+// Only the newly created object can seed a private draft. Reopening a
+// workspace or reusing a card ID cannot restore an abandoned binding.
+const sqlPrebindings = new WeakMap<DashboardCard, string>();
+export const sqlPrebinding = (card: DashboardCard) => sqlPrebindings.get(card);
 
 export const useDashboardStore = create<DashboardState>((set, get) => {
   // Serialize only destructive lifecycle operations and explicit durable commits.
@@ -776,6 +793,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       // `hidden` AND the reserved id: a docks.json written without the flag
       // must not appear in the rail while also being the docks.
       const dashboards = loaded.filter((d) => !d.hidden && !isDocks(d));
+      revokeSql();
       // loadDashboards() already returns dashboards sorted alphabetically by
       // name, which is exactly the fallback this needs for any dashboard not
       // named in `order`: an unlisted dashboard ranks past every listed one,
@@ -824,6 +842,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       // App already renders an empty state for an activeId that is gone, and
       // inventing a different dashboard to show would be worse than nothing.
       if (!fresh) {
+        revokeSql(id);
         const activeTabIds = { ...get().activeTabIds };
         delete activeTabIds[id];
         set({ dashboards: dashboards.filter((d) => d.id !== id), activeTabIds });
@@ -969,6 +988,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       // behind the synced one, so publishing the synced copy would leave memory
       // reverted and disk ahead. The next sync reconciles it.
       const fresh = upserts.filter((u) => get().dashboards.find((d) => d.id === u.id) === before.get(u.id));
+      for (const d of fresh) revokeSql(d.id);
       const byId = new Map(fresh.map((d) => [d.id, d]));
       const { dashboards, activeId } = get();
       const active = activeId === null ? undefined : byId.get(activeId);
@@ -1165,6 +1185,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       if (!target) return;
       // The server shell stays (template, type, its index): this is still the same server item.
       const updated = await saveEdit({ ...imported, id, name: target.name, extensions: target.extensions }, target);
+      revokeSql(id);
       // The old tab and card ids are gone, so the active dashboard reopens on
       // its new first tab and nothing stays maximized.
       const { dashboards, activeId } = get();
@@ -1184,6 +1205,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       removing.add(id);
       try {
         await deleteDashboardFile(id);
+        revokeSql(id);
       } catch (err) {
         removing.delete(id);
         throw err;
@@ -1239,13 +1261,17 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         const target = get().dashboards.find(d => d.id === dashboardId);
         const tab = target?.tabs.find(t => t.id === tabId);
         if (!target || !tab || removing.has(target.id)) return;
-        const saved = await saveEdit({ ...target, tabs: target.tabs.filter(t => t.id !== tabId) }, target);
+        const withoutTab = (d: Dashboard) => markDeletedSources(
+          { ...d, tabs: d.tabs.filter(t => t.id !== tabId) },
+          new Set(d.tabs.find(t => t.id === tabId)?.cards.map(c => c.id)),
+        );
+        const saved = await saveEdit(withoutTab(target), target);
         // Keep unrelated optimistic edits, and account for every card removed
         // from this tab, including changes published during the durable write.
         const latest = get().dashboards.find(d => d.id === dashboardId);
         const discarded = [...tab.cards, ...(latest?.tabs.find(t => t.id === tabId)?.cards ?? [])];
         set(state => {
-          const dashboards = state.dashboards.map(d => d.id === dashboardId ? keepRevision({ ...d, tabs: d.tabs.filter(t => t.id !== tabId) }, saved) : d);
+          const dashboards = state.dashboards.map(d => d.id === dashboardId ? keepRevision(withoutTab(d), saved) : d);
           const activeTabId = state.activeId === dashboardId && state.activeTabId === tabId
             ? dashboards.find(d => d.id === dashboardId)?.tabs[0]?.id ?? null : state.activeTabId;
           const owner = dashboards.find(d => d.id === dashboardId);
@@ -1280,6 +1306,26 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         };
       });
     },
+
+    addSqlCard: async (dashboardId, tabId, sourceWidgetId) => lifecycle(async () => {
+      if (refuse('addSqlCard')) return null;
+      const dashboard = get().dashboards.find(d => d.id === dashboardId);
+      const tab = dashboard?.tabs.find(t => t.id === tabId);
+      const id = crypto.randomUUID();
+      if (!dashboard || !tab || removing.has(dashboardId) ||
+          (sourceWidgetId && !canUseLinkedSource(dashboard, id, sourceWidgetId))) return null;
+      const card: DashboardCard = {
+        id, widgetId: LINKED_TABLE_ID, backendId: BUILTIN_BACKEND_ID, params: {},
+        title: 'Linked SQL table', paramsOpen: true,
+        layout: { x: 0, y: nextY(tab.cards), w: 30, h: 20 },
+        tableDefinition: { table: {}, search: '' }, tableSelection: { kind: 'none' },
+      };
+      const commit = (d: Dashboard): Dashboard => ({ ...d, tabs: d.tabs.map(t => t.id === tabId ? { ...t, cards: [...t.cards, card] } : t) });
+      const saved = await saveEdit(commit(dashboard), dashboard);
+      if (sourceWidgetId) sqlPrebindings.set(card, sourceWidgetId);
+      set(state => ({ dashboards: state.dashboards.map(d => d.id === dashboardId ? keepRevision(commit(d), saved) : d) }));
+      return id;
+    }),
 
     addLinkedCard: async ({ dashboardId, tabId, sourceWidgetId, presentation }) => lifecycle(async () => {
       if (refuse("addLinkedCard")) return null;
@@ -1410,6 +1456,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       // free spot inside the band's rows, as an add from the library.
       const edge = isDocks(targetDashboard) ? PIN_EDGES.find((e) => e === tabId) : undefined;
       if (isDocks(targetDashboard) && edge === undefined) return null;
+      if ((found.card.linkedSql || isLinkedMetricCard(found.card)) && found.dashboard.id !== dashboardId) return null;
       let newId: string | null = null;
       const updated = await mutateDashboard(dashboardId, (d) => ({
         ...d,
@@ -1450,6 +1497,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         if (card) await deleteDiscardedFiles([structuredClone(card)]);
         return;
       }
+      const withoutCard = (d: Dashboard) => markDeletedSources(updateCardInDashboard(d, cardId, () => null), new Set([cardId]));
       return lifecycle(async () => {
         if (refuse("removeCard")) return;
         const dashboard = get().dashboards.find(d => d.id === dashboardId);
@@ -1458,11 +1506,11 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
         if (!dashboard || !tab || index < 0) return;
         const card = structuredClone(tab.cards[index]);
         // Unlike unrelated optimistic edits, removal must be durable before Undo appears.
-        const updated = updateCardInDashboard(dashboard, cardId, () => null);
+        const updated = withoutCard(dashboard);
         const saved = await saveEdit(updated, dashboard);
         const previous = get().pendingCardRemoval;
         set(state => ({
-          dashboards: state.dashboards.map(d => d.id === dashboard.id ? keepRevision(updateCardInDashboard(d, cardId, () => null), saved) : d),
+          dashboards: state.dashboards.map(d => d.id === dashboard.id ? keepRevision(withoutCard(d), saved) : d),
           pendingCardRemoval: state.dashboards.some(d => d.id === dashboard.id && d.tabs.some(t => t.id === tab.id))
             ? { dashboardId: dashboard.id, tabId: tab.id, index, card } : null,
           maximizedCardId: state.maximizedCardId === cardId ? null : state.maximizedCardId,
@@ -1517,7 +1565,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       if (!dashboard || removing.has(dashboardId) || !card) return false;
       if (guard && (!guard.isCurrent() || (['table', 'tableDefinition', 'tableSelection'] as const).some(key => JSON.stringify(card[key]) !== JSON.stringify(guard.expected[key])))) return false;
       const model = structuredClone(definition), chosen = structuredClone(selection);
-      const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => ({ ...c, table: model.table, tableDefinition: model, tableSelection: chosen }));
+      const linkedSql = structuredClone(guard?.linkedSql);
+      const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => ({ ...c, ...(linkedSql && { linkedSql }), table: model.table, tableDefinition: model, tableSelection: chosen }));
       const saved = await saveEdit(commit(dashboard), dashboard);
       if (guard && !guard.isCurrent()) {
         // A refresh/deletion can invalidate work while the serialized write is
@@ -1660,7 +1709,49 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       }));
     },
 
+    patchPresentation: async (cardId, patch) => {
+      const id = ownerOfCard(get(), cardId)?.id;
+      if (!id) return;
+      const captured = structuredClone(patch);
+      const commit = (d: Dashboard) => updateCardInDashboard(d, cardId, c => {
+        // Resolve relative edits only after preceding saves have published.
+        if ("foldPivot" in captured || "togglePivot" in captured) {
+          const current = c.table?.pivot ?? captured.pivot;
+          const change = "togglePivot" in captured
+            ? toggleExpanded(current, captured.togglePivot)
+            : setExpanded(current, captured.foldPivot, captured.closed);
+          const table = { ...c.table, ...change };
+          return { ...c, table, ...(c.tableDefinition && {tableDefinition: {...c.tableDefinition, table}}) };
+        }
+        if (!("toggleSection" in captured || "foldSections" in captured)) return editCard(c, captured);
+        const folded = new Set(c.statement?.collapsed);
+        const collapsed = [...("toggleSection" in captured
+          ? changeFolds(folded, [captured.toggleSection], !folded.has(captured.toggleSection))
+          : changeFolds(folded, captured.foldSections, captured.closed))];
+        return editCard(c, { statement: collapsed.length ? { collapsed } : undefined });
+      });
+      // V8 docks keep their own card views; use the existing docks-aware
+      // optimistic write path rather than looking only in ordinary dashboards.
+      if (id === DOCKS_ID) return mutateDashboard(id, commit).then(() => undefined);
+      // View changes in a viewer remain local to that window.
+      if (get().viewer) {
+        await mutateDashboard(id, commit);
+        return;
+      }
+      return lifecycle(async () => {
+        const dashboard = get().dashboards.find(d => d.id === id);
+        if (!dashboard || removing.has(id) || get().viewer || ownerOfCard(get(), cardId)?.id !== id) return;
+        const apply = (d: Dashboard) => pinResolvedBackends(commit(d), useWidgetRegistryStore.getState().widgets);
+        const saved = await saveEdit(apply(dashboard), dashboard);
+        // Preserve unrelated optimistic changes made during the write.
+        const publish = (d: Dashboard) => d === dashboard ? saved : keepRevision(apply(d), saved);
+        set(state => ({ dashboards: state.dashboards.map(d => d.id === id ? publish(d) : d) }));
+      });
+    },
+
     patchCardField: async (cardId, field, value) => {
+      if (field === "view" || field === "statement")
+        return get().patchPresentation(cardId, { [field]: value ?? undefined });
       if (field === "plugin" && value !== null && !pluginWriteFits(value as CardFieldPatch["plugin"]))
         throw new RangeError("The plugin's settings or state are too large to save with the card.");
       await mutateOwnerOfCard(cardId, (d) =>

@@ -103,6 +103,7 @@ function provenance(v: unknown): void {
 }
 function table(v: unknown): void {
   const t = obj(v);
+  optional(t, "configurationName", text);
   for (const key of ["columnOrder", "hidden"]) optional(t, key, fieldNames);
   optional(t, "sorting", x => array(x, x => { const s = obj(x); text(s.id); bool(s.desc); }));
   optional(t, "columnFilters", x => array(x, x => { const f = obj(x); text(f.id); if (!Object.hasOwn(f, "value")) fail("Missing filter value"); }));
@@ -230,6 +231,7 @@ export function validateExecutionRequest(raw: unknown): ExecutionRequest {
     }
     case "registerInput": dataset(v.input); count(v.inputRevision); if (v.inputRevision !== obj(v.revision).input) fail("Input revision mismatch"); break;
     case "importFile": str(v.name); if (!(ArrayBuffer.isView(v.bytes) && Object.prototype.toString.call(v.bytes) === "[object Uint8Array]")) fail("Expected file bytes"); count(v.inputRevision); if (v.inputRevision !== obj(v.revision).input) fail("Input revision mismatch"); optional(v, "yearEnds", yearEnds); break;
+    case "sqlSnapshot": str(v.transferId); revisionValue(v.revision); break;
     case "nextSubset": str(v.transferId); count(v.sequence); break;
     case "applyModel": {
       validateTableModel(v.definition, v.selection); validateRuntimeParams(v.runtimeParams, v.definition as import('./types').TableDefinition); optional(v, "reconcileMissing", bool); optional(v, "previousSelectionNamespace", str); optional(v, "provenAbsentIds", strings); break;
@@ -243,7 +245,17 @@ export function validateExecutionRequest(raw: unknown): ExecutionRequest {
       strings(v.visibleIds); if ((v.visibleIds as string[]).length > 1200) fail('Selection visible IDs must be bounded');
       const a = obj(v.action); choice(a.kind, ['summary', 'all', 'clear', 'toggle']); if (a.kind === 'toggle') str(a.rowId); break;
     }
-    case "rows": { const r = obj(v.request); strings(r.groupPath); count(r.offset); count(r.limit); break; }
+    case "rows": {
+      const r = obj(v.request);
+      strings(r.groupPath); count(r.offset); count(r.limit);
+      optional(v, "headingsOnly", bool);
+      if (v.groupOffsets !== undefined) {
+        array(v.groupOffsets, count);
+        if (!v.headingsOnly || (v.groupOffsets as number[]).length !== (r.groupPath as string[]).length)
+          fail("Invalid heading offsets");
+      }
+      break;
+    }
     case "facets": str(v.categoryId); break;
     case "chartData": fieldNames(v.fields); break;
     case "presented": str(v.transferId); optional(v, "ignoreSelection", bool); optional(v, "source", bool); break;
@@ -286,13 +298,31 @@ export function validateExecutionResponse(raw: unknown, expected: Revision, requ
           if (seen.has(g.rowId) || !(v.rows as Obj[]).some(row => row.id === g.rowId) || path.length !== parent.length + 1 || path.at(-1) !== g.rowId || parent.some((id, i) => path[i] !== id)) fail("Invalid group delivery path");
           seen.add(g.rowId);
         });
+        if (v.summaryOffsets !== undefined) {
+          const groups = v.groups as Obj[];
+          if (!Array.isArray(v.summaryOffsets) || v.summaryOffsets.length !== groups.length || parent.length) fail("Invalid summary groups");
+          v.summaryOffsets.forEach((offsets, index) => {
+            let previous = -1;
+            array(offsets, offset => {
+              count(offset);
+              if (offset <= previous || offset >= (groups[index].childCount as number)) fail("Invalid summary offset");
+              previous = offset;
+            });
+          });
+        }
         break;
       }
       case "viewReady": optional(v, "selection", selection); optional(v, "selectionNamespace", str); columns(v.columns); optional(v, "chartColumns", columns); count(v.topLevelCount); { const inspection = obj(v.inspection); columns(inspection.inputColumns); record(inspection.inputPeriodicity, x => choice(x, ["daily", "weekly", "monthly", "quarterly", "annual", "irregular"])); definition(inspection.definition); cloneRecord(inspection.aggregations); optional(inspection,"paramMatches",validateParamMatches); optional(inspection, "counts", x => { const c=obj(x); for(const k of ["definitions","warnings","periodBounds"]) count(c[k]); }); } break;
       case "facets": str(v.categoryId); scoped(v); break;
       case "inspect": inspectionPage(v); break;
       case "totals": scoped(v); break;
-      case "subset": str(v.transferId); count(v.sequence); if (v.sequence === 0 || v.columns !== undefined) columns(v.columns); if (v.provenance !== undefined) provenance(v.provenance); if (v.freshness !== undefined) { const f = obj(v.freshness); choice(f.availability, ["available", "unavailable", "loading", "updating", "blocked", "error"]); bool(f.stale); optional(f, "lastSuccessAt", finite); optional(f, "error", text); optional(f, "diagnostics", x => array(x, text)); } dataRows(v.rows); if (typeof v.final !== "boolean") fail("Invalid final flag"); break;
+      case "subset":
+        if (v.masks !== undefined || v.inputCount !== undefined) {
+          count(v.inputCount);
+          if (!Array.isArray(v.masks) || !Array.isArray(v.rows) || v.rows.length !== v.masks.length) fail('Invalid SQL mask count');
+          for (const mask of v.masks) if (mask !== 0 && mask !== 1 && mask !== 3) fail('Invalid SQL mask');
+        }
+        str(v.transferId); count(v.sequence); if (v.sequence === 0 || v.columns !== undefined) columns(v.columns); if (v.provenance !== undefined) provenance(v.provenance); if (v.freshness !== undefined) { const f = obj(v.freshness); choice(f.availability, ["available", "unavailable", "loading", "updating", "blocked", "error"]); bool(f.stale); optional(f, "lastSuccessAt", finite); optional(f, "error", text); optional(f, "diagnostics", x => array(x, text)); } dataRows(v.rows); if (typeof v.final !== "boolean") fail("Invalid final flag"); break;
       case "chartData": dataset(v); break;
       case "error": { const e = obj(v.error); if (!["INVALID_REQUEST", "INVALID_RESPONSE", "UNBOUND_ANALYTICAL", "REVISION_MISMATCH", "MISSING_FIELD", "RESOURCE_LIMIT"].includes(String(e.code)) || typeof e.message !== "string") fail("Invalid error descriptor"); break; }
       case "inputSchema": columns(v.columns); if (Object.keys(v).some(k => !["kind", "requestId", "revision", "completeness", "diagnostics", "columns"].includes(k))) fail("Unexpected input schema field"); break;

@@ -119,6 +119,7 @@ impl Session {
             limits,
             input,
             view,
+            snapshot_bytes,
             transfers,
             batch_rows: _,
             disposed: _,
@@ -126,8 +127,10 @@ impl Session {
         size_of::<Self>()
             .saturating_add(locale.heap_bytes())
             .saturating_add(limits.heap_bytes())
-            .saturating_add(input.heap_bytes())
-            .saturating_add(view.heap_bytes())
+            .saturating_add(
+                *snapshot_bytes
+                    .get_or_init(|| input.heap_bytes().saturating_add(view.heap_bytes())),
+            )
             .saturating_add(transfers.heap_bytes())
     }
     /// Reserve complete old publication plus source/model copies, all row/scope/width
@@ -319,6 +322,32 @@ impl Session {
         }
         Ok(())
     }
+}
+
+/// Reserve only fields copied to a heading page. A wide measure or cell error
+/// must never force the client to load a smaller page of group identities.
+pub(super) fn bounded_headings<'a>(
+    rows: impl Iterator<Item = &'a DatasetRow>,
+    groups: impl Iterator<Item = &'a LogicalGroup>,
+    path: &[String],
+) -> (usize, Vec<&'a DatasetRow>) {
+    let refs = rows.collect::<Vec<_>>();
+    let size = refs.iter().fold(
+        path.iter().fold(size_of::<RowBlock>(), |n, id| {
+            n.saturating_add(estimated(id))
+        }),
+        |n, row| {
+            n.saturating_add(size_of::<DatasetRow>())
+                .saturating_add(row.id.heap_bytes())
+                .saturating_add(row.group_path.heap_bytes())
+        },
+    );
+    let size = groups.fold(size, |n, group| {
+        n.saturating_add(size_of::<GroupSummary>())
+            .saturating_add(group.rows[0].id.heap_bytes())
+            .saturating_add(group.path.heap_bytes())
+    });
+    (size.saturating_mul(4), refs)
 }
 
 pub(super) fn bounded_rows<'a>(

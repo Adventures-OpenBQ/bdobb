@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createTableExecutionStore } from '../../stores/tableExecutionStore';
 import { createWorkerExecutor } from '../../lib/tableExecution/workerClient';
@@ -1199,12 +1199,12 @@ it('picking Surface with no fields chosen takes them from the source chartDataTy
     const store = await setup(); const commit = vi.fn(async (_: unknown) => true);
     const hints = [{ field: 'region', chartDataType: 'category' as const }, { field: 'revenue', chartDataType: 'series' as const }, { field: 'gone', chartDataType: 'series' as const }, { field: 'note', chartDataType: 'excluded' as const }];
     render(<LinkedChartRenderer {...withSettings(store, { category: undefined, measures: [] }, commit)} hints={hints}/>);
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Revenue' })).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByLabelText('Category')).getByRole('option', { name: 'Revenue' })).toBeTruthy());
     fireEvent.change(screen.getByLabelText('Chart type'), { target: { value: 'surface' } });
     await waitFor(() => expect(commit).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'surface', category: 'region', measures: ['revenue'] })));
     cleanup(); commit.mockClear();
     render(<LinkedChartRenderer {...withSettings(store, { measures: [] }, commit)} hints={hints}/>);
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Revenue' })).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByLabelText('Category')).getByRole('option', { name: 'Revenue' })).toBeTruthy());
     fireEvent.change(screen.getByLabelText('Chart type'), { target: { value: 'surface' } });
     await waitFor(() => expect(commit).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'surface', category: settings.category, measures: [] })));
     cleanup(); store.disposeDashboard('d');

@@ -198,6 +198,23 @@ fn omitted_optional_response_evidence_stays_omitted() {
 }
 
 #[test]
+fn heading_offsets_require_an_explicit_heading_read() {
+    let mut q = envelope(json!({
+        "kind":"rows","request":{"groupPath":["b"],"offset":0,"limit":20},
+        "headingsOnly":true,"groupOffsets":[1]
+    }));
+    assert!(matches!(
+        decode_request(&q.to_string()).unwrap().operation,
+        Operation::Headings(_, Some(offsets)) if offsets == [1]
+    ));
+    q["request"]["headingsOnly"] = json!(false);
+    assert!(decode_request(&q.to_string()).is_err());
+    q["request"]["headingsOnly"] = json!(true);
+    q["request"]["groupOffsets"] = json!([-1]);
+    assert!(decode_request(&q.to_string()).is_err());
+}
+
+#[test]
 fn invalid_protocol_and_unknown_envelope_command_and_nested_fields_fail() {
     let valid = envelope(json!({"kind":"rows","request":{"groupPath":[],"offset":0,"limit":20}}));
     assert!(matches!(
@@ -312,6 +329,8 @@ fn response_wrapper_preserves_exact_legacy_bytes() {
         WireValue::String("\0\t\r😀".into()),
     );
     let batch = SubsetBatch {
+        masks: None,
+        input_count: None,
         transfer_id: "export\"\\😀".into(),
         sequence: u64::MAX,
         final_batch: true,
