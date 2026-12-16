@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
-  "scope": "Current application/build/tool lock inventories, including optional, development and target-specific registry records. Nested vendored Tao standalone development lock separately disclosed below; no claim of its independent source closure.",
+  "scope": "Historical shared source-pack inventory retained from the preceding V7 installer refresh. This is not current full shared-archive closure. Current exact public npm additions are separately listed in LINKED-SQL-DEPENDENCIES.json; all Cargo lock hashes and registry inventories below describe this V7 tree, including its retained vendored native libraries.",
   "sharedPackManifest": "a1b2ab0d108e6dbb704425177cdbe8a9f91e7d0745f5aa4b37a2ffe902a628b0",
   "additionalPackManifests": [
     "8ee464578a28d424dd26b32fa02adcc99c003752b7c9e3e9a3a12d9a1d332b9c",
     "1121714ec7b0c0b0e2cedcb3f2b53cc9332959d0010babb899a616466f18d20d",
     "0bd7aebfa5387bd11e05bd91c8919209be94f193aee632d3dada910fd0a346a9"
   ],
-  "allRegistryPackagesPresent": true,
+  "allRegistryPackagesPresent": false,
   "cargoLocks": [
     {
       "path": "crates/pivot-core/Cargo.lock",
@@ -768,8 +768,8 @@
     }
   ],
   "pnpmLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
-  "pnpmRecordedCoverage": "v8-2026-12-11-News-batching-runtime",
-  "sourceCheckpoint": "b0a6c9506a94651574c0a2ae0336903ad30edb7f",
+  "pnpmRecordedCoverage": "v7-2026-12-08-promoted-runtime",
+  "sourceCheckpoint": "13966f21d6f662562c52d91e19365cd4e7070e24",
   "pnpmRegistryPackages": [
     "npm:@adobe/css-tools@4.5.0",
     "npm:@asamuzakjp/css-color@3.2.0",
@@ -2086,5 +2086,7 @@
       ]
     }
   ],
-  "historicalNativeTLSCoverage": "NATIVE-TLS-DEPENDENCY-COVERAGE.json is retained historical evidence; this current primary coverage and referenced distribution packs govern this build."
+  "historicalNativeTLSCoverage": "NATIVE-TLS-DEPENDENCY-COVERAGE.json is retained historical evidence; this current primary coverage and referenced distribution packs govern this build.",
+  "currentPnpmLockSha256": "8c067f29eb1dd839b3717d38e1e48cba4af1510fdb8178503495105f9264561f",
+  "additionalPublicDistributionInventory": "LINKED-SQL-DEPENDENCIES.json"
 }
