@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "0111729ccefd548eb421e8903e4ae27dc32d828c",
-  "sourceId": "729f6d088d86a524d5f2600a7ce090205edc518cd7885613bf32f8a3deefcde9",
+  "baseCommit": "9b87f348547f12b019683152110dba9dc0954050",
+  "sourceId": "64d92aa92888b7101a7d0814dc3a0476a905de6f2e2f9090e11d7a8f3107390c",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -24065,8 +24065,8 @@
       "path": "libre-bdobb/Dockerfile",
       "type": "file",
       "mode": 420,
-      "size": 5129,
-      "sha256": "0e65e2683c93eef39aa587bfae0d1229c5dd20530492171be94b9ccd7006bc7c"
+      "size": 5179,
+      "sha256": "91260a131b14aa3e46822f3ca5918d4a90b29e41f3992d386851f0edec517292"
     },
     {
       "path": "libre-bdobb/NOTICE",
@@ -24508,6 +24508,20 @@
       "mode": 420,
       "size": 194,
       "sha256": "a4e5388dc713618e10e4d821fc4cd5024ebd20d251778d0739dc645a63bf72f4"
+    },
+    {
+      "path": "libre-bdobb/repairs/nasdaq-ipo/install.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1898,
+      "sha256": "185bcc8a5360b002a1dbd96e489bbc679787dc3fd6af1ce79938152efa3158fa"
+    },
+    {
+      "path": "libre-bdobb/repairs/nasdaq-ipo/test_nasdaq_ipo.py",
+      "type": "file",
+      "mode": 420,
+      "size": 2399,
+      "sha256": "75db7aa09a4c8add26130d714c1ba99bf169febc4662674e73732bf979b466d7"
     },
     {
       "path": "libre-bdobb/repairs/ny-mct/NOTICE",
@@ -26376,7 +26390,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "eb7a908f15c3dbe0b3117a1670f30e518a7318c22bf01c7cc344342ce951e408"
+      "sha256": "c1d5a1d210ed7223ae47c401705f9caee0e4645eb321f953ce42efd1b1d22120"
     },
     {
       "path": "source_bundle.py",
