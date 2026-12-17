@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
-  "baseCommit": "f28593f52b7519fff07e337b020c037af71f65ac",
-  "sourceId": "822e388d32a2252dae5feb159131ae324659b81e53977418b0e1ff9104ba6547",
+  "baseCommit": "e7b90cefaf4fb978619258dc460006de5efb3b2e",
+  "sourceId": "66b5f08757e9404ccecddfe08efaa62a271abb88febc23b21d5ee02d52473034",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -22000,8 +22000,8 @@
       "path": "e2e/card.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 8341,
-      "sha256": "6ebf5e8378713c3d991156893a41acd1ab0f04bdc8c24a15eea3522b97a83b71"
+      "size": 9318,
+      "sha256": "2f8d48a2bcd0c79224380c907bad13a30313ea6269c23dff9728a7bb5d02c726"
     },
     {
       "path": "e2e/category-layout.spec.ts",
@@ -24535,7 +24535,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "885092c62c57819c3a0927c3fadac4a4f0845c9958bc113f725dae4cb554703b"
+      "sha256": "062a7afc7954b8e842849005fe4683610bfcc7907e82903497fde8e23358791c"
     },
     {
       "path": "source_bundle.py",
@@ -25213,15 +25213,15 @@
       "path": "src/components/WidgetCard.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 278171,
-      "sha256": "34fa2e470a6c9e36e353c544f08cec430385c88b9e72bd3b5f9307eec1881952"
+      "size": 280047,
+      "sha256": "54a3f46144b986882dd39e7497125c122f35bbb0e7570c04f9d88c78db5dea86"
     },
     {
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 138958,
-      "sha256": "e97d167d21dc18ed909dbaf8c7cb3da958fef515fd0e464faea28abc0412e073"
+      "size": 140105,
+      "sha256": "dbab04f3b93209aff2bad90478127d53e2d43b81dd77df519e77d1d177553f51"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -26550,8 +26550,8 @@
       "path": "src/components/renderers/TableRenderer.frame.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 6690,
-      "sha256": "cf1a7df8aad1af1b011a875e6c7066e25f5f28a8e6a92d723670b94f96194b0c"
+      "size": 6800,
+      "sha256": "1d34a1c43174dae5cd3623af418cf63d009f31d3e2705987855ef87b3da4c57b"
     },
     {
       "path": "src/components/renderers/TableRenderer.selection.test.tsx",
@@ -26571,8 +26571,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 91679,
-      "sha256": "acb2618f46ecb08e6195782aeb93fae27d9a7e11bb895d9c12fa116e0c322c37"
+      "size": 91685,
+      "sha256": "830b6de99115c40b7271fcc8d5c422bbe6275e197f3d93bb766496130104faff"
     },
     {
       "path": "src/components/renderers/YouTubeRenderer.closePersistence.test.tsx",
