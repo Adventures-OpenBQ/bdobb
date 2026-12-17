@@ -23,7 +23,7 @@
 **Spec:**
 
 - `docs/superpowers/specs/2026-12-16-linked-sql-dialog-design.md`.
-- The visual reference is `/home/user/workspace/sql-redesign/`. It contains:
+- The visual reference is the redesign package, shared outside the repository. It contains:
   - `DESIGN-NOTES.md` and `CODEMIRROR.md`;
   - `css/LinkedSqlParameters.css`, which becomes the component CSS;
   - `prototype/index.html` and `prototype/codemirror-editor.src.js`;

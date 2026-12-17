@@ -2,7 +2,7 @@
 
 PR #208 adds local SQL joins between dashboard cards. Its editor is an inline form in card Parameters, with an **Expand editor** button that opens a bare full-screen `<dialog class="sql-dialog">`. It does not look or behave like the other BDOBB dialogs: there is no header, close button or footer. Trust actions are mixed in with run actions, and errors are unstyled. The owner wants it to match the dialogs built on `DialogShell` (Workspaces, Edit backend, Settings), with CodeMirror 6 as the SQL editor, before #208 merges.
 
-The approved visual reference is the redesign package at `/home/user/workspace/sql-redesign/`:
+The approved visual reference is the redesign package, shared outside the repository:
 
 - `DESIGN-NOTES.md`
 - `CODEMIRROR.md`
