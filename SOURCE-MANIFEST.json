@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "d06eb9d19d3c31b80291558696651bd972da5471",
-  "sourceId": "c47ab03872ed3f3a619cb1946a25db00515a80846b84080b24594ccccf5c9b22",
+  "baseCommit": "57c452aa23ae99f010ca4c107ce11b0fe0f207a2",
+  "sourceId": "46b96f9c6cb2f18f56109ac3ab00b0dfdd4cc479627bde2ca8f326b2425ca632",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -13236,8 +13236,8 @@
       "path": "docs/user-guide.md",
       "type": "file",
       "mode": 420,
-      "size": 4149,
-      "sha256": "d3e28285ab6f2b2f21e21345f7ac27aebd957d0306abd30a6a361db4be870c89"
+      "size": 4189,
+      "sha256": "e3dd4f64c1dc1eb146ce7c4a5a50a8a8b0d929a837b890b06f0452aae834c173"
     },
     {
       "path": "docs/vscode-layout.md",
@@ -15267,7 +15267,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "56c5f5cd56131ec743ed08a655294a6bde5a78bdb322a1530248f674c0b37af4"
+      "sha256": "19e7ea2bc8857eacc97f7081766d26ca79228e5fb770568724cf9c84e8535152"
     },
     {
       "path": "source_bundle.py",
@@ -17513,8 +17513,8 @@
       "path": "src/help/guide/card-parameters.md",
       "type": "file",
       "mode": 420,
-      "size": 44168,
-      "sha256": "c485d4dfd60b1f15907545e082420c4886c926e3c8d5e5351b8745585aeaa497"
+      "size": 44215,
+      "sha256": "3f655486ddd876ce154f4d26a37f14999c39429485ec05451b96e38dda0e243a"
     },
     {
       "path": "src/help/guide/charts.md",
@@ -17625,8 +17625,8 @@
       "path": "src/help/guide/linked-widgets.md",
       "type": "file",
       "mode": 420,
-      "size": 11009,
-      "sha256": "e444624d48925b1d986cd9934763636f5b14472b11cde78264ba9d1157df67e3"
+      "size": 11036,
+      "sha256": "c39a1f089f883608f05e08253458794afe4560a4bffccf369cb6d5735a0e8764"
     },
     {
       "path": "src/help/guide/openbq-docker-stack.md",
@@ -18262,8 +18262,8 @@
       "path": "src/help/topics/card-parameters.md",
       "type": "file",
       "mode": 420,
-      "size": 24518,
-      "sha256": "4ffeef99258385f91ba6dcde7303e320e67cff59898622306273fc0b4616c3d2"
+      "size": 24565,
+      "sha256": "8a559eefa27008188d147f00ea3b9d0a4f6be40b75214edde1d5da27b7ffade3"
     },
     {
       "path": "src/help/topics/charts.md",
@@ -18346,8 +18346,8 @@
       "path": "src/help/topics/linked-widgets.md",
       "type": "file",
       "mode": 420,
-      "size": 7726,
-      "sha256": "91354b0dc120de7bd55d11f494af30017129e04a99aa3f5f230b114502fc22a5"
+      "size": 7760,
+      "sha256": "170cc027669ef977632b7b7a14710d6f66c613ee89b3cbbf1ddd030b981c0670"
     },
     {
       "path": "src/help/topics/provider-keys.md",
