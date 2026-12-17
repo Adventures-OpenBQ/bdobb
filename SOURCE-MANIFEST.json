@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "376f6c466cadce325ee1b6143c12fc910e7f933c",
-  "sourceId": "8fdcb90e8ba282f7ef9710372b5d5c989932ac6501e70902412eb09c68311eef",
+  "baseCommit": "8e0d3a25e29f3d27c0d0cf5f214637a0abc946a2",
+  "sourceId": "c75331bc08530a2373f8195e7d412b3e12d3b0a8a8d976409cf55f5c28e747e2",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -13026,8 +13026,8 @@
       "path": "docs/superpowers/plans/2026-12-16-linked-sql-dialog.md",
       "type": "file",
       "mode": 420,
-      "size": 24295,
-      "sha256": "73fe1be78772df29fad173537bce180afcfaeeb00b88a68dc397052600103311"
+      "size": 24310,
+      "sha256": "2646f13849780c32c52dc0d0590928ca258d7419ba5e460bd6e64116fa765c46"
     },
     {
       "path": "docs/superpowers/specs/2026-10-08-workspace-connection-design.md",
@@ -13152,8 +13152,8 @@
       "path": "docs/superpowers/specs/2026-12-16-linked-sql-dialog-design.md",
       "type": "file",
       "mode": 420,
-      "size": 10150,
-      "sha256": "95081c5c520b76fa47d3dda6aaeaaa3b764acf0847e93d687fecd6b8bb818351"
+      "size": 10141,
+      "sha256": "357b00eca257203bda759a1c83d456543f05b787ed5e2d40f6928bc7c0d98cce"
     },
     {
       "path": "docs/test-environment.md",
@@ -15267,7 +15267,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "c89404bbbff8908a99e9f336c7d4d837e5dd09f29b14f32fe7be7e044f8bb0d0"
+      "sha256": "e2a8ddc6974a0eaa86a88ca5f431c32222643bbcc92c9718ee0064e632428f4d"
     },
     {
       "path": "source_bundle.py",
