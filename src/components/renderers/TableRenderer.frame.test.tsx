@@ -40,8 +40,9 @@ it('keeps the selection gutter stable when a transformed card rounds its measure
     return { width, height: 28, left: 0, right: width, top: 0, bottom: 28, x: 0, y: 0, toJSON: () => ({}) };
   });
   try {
-    const { container } = render(<TableRenderer data={[{ revenue: 90 }]} execution={view(['revenue'])} state={{ pinned: { revenue: 'left' } }} />);
+    const { container } = render(<TableRenderer data={[{ revenue: 90 }]} execution={view(['revenue'])} state={{ pinned: { revenue: 'left' }, widths: { revenue: 180 } }} />);
     expect(container.querySelector('table.sized col')).toHaveStyle({ width: '32px' });
+    expect(container.querySelector('table.sized')).toHaveStyle({ width: '212px' });
     for (const section of ['thead', 'tbody', 'tfoot']) {
       expect(container.querySelector(`${section} [data-field="revenue"]`)).toHaveStyle({ left: '31.875px' });
     }
