@@ -26,8 +26,8 @@ The [dashboard file](../docs/examples/v5.0.0-yfinance-sector-returns.apps.json) 
    one row per symbol and trading date, headed `symbol,date,adjusted_close`.
    Use ISO dates, unformatted numeric prices, and include the preceding December if available.
 2. In a supported browser or on macOS, drop the CSV on the dashboard.
-   From the table menu choose **Create linked SQL table**. Change the source
-   alias to `prices`, replace the default SQL with [the query](sector-heatmap.sql),
+   From the table menu choose **Create linked SQL table**. On the new card open
+   **Parameters** and choose **Edit SQL…**. Change the source alias to `prices`, replace the default SQL with [the query](sector-heatmap.sql),
    review the source and choose **Enable locally**. Click **Check SQL** without
    adding a `DESCRIBE` prefix. Under **DESCRIBE result**, look for 14 columns
    in order, **Year**, **Sector**, then **Jan** to **Dec**. Check that the
