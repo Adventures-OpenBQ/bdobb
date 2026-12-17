@@ -170,7 +170,14 @@ try {
   const total = sqlPage.locator(".widget-card").filter({ hasText: "SQL total" });
   const show = total.getByRole("button", { name: "Show parameters" });
   if (await show.isVisible()) await show.click();
-  await total.getByText("Enable locally", { exact: true }).click({ timeout: 5000 });
+  // The SQL and its Local review strip live in the Edit SQL… dialog.
+  await total.getByRole("button", { name: "Edit SQL…", exact: true }).click({ timeout: 5000 });
+  const sqlDialog = sqlPage.getByRole("dialog", { name: "Linked SQL table" });
+  const review = sqlDialog.getByRole("region", { name: "Local review" });
+  await review.getByRole("button", { name: "Enable locally", exact: true }).click({ timeout: 10000 });
+  await review.getByText("Enabled locally").waitFor({ timeout: 5000 });
+  await sqlDialog.getByRole("button", { name: "Close", exact: true }).click();
+  await sqlDialog.waitFor({ state: "hidden" });
   await total.getByRole("button", { name: "Hide parameters" }).click();
   try {
     await total.getByRole("cell", { name: "78", exact: true }).waitFor({ timeout: 12000 });
