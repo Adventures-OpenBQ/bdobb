@@ -1,6 +1,6 @@
 # yfinance sector returns
 
-Open **Apps → yfinance sector returns** on an updated V5 yfinance backend. Wait for **Daily prices**. On **Sector returns SQL**, review **Parameters** and choose **Enable locally**.
+Open **Apps → yfinance sector returns** on an updated V5 yfinance backend. Wait for **Daily prices**. On **Sector returns SQL**, open **Parameters**, choose **Edit SQL…**, review the query and choose **Enable locally**.
 
 The compact layout fits the heatmap and all 12 months of the pivot in a 1280 × 720 window at 100% zoom. The price and SQL cards sit below them.
 
