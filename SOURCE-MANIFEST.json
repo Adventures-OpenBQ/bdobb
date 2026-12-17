@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v7.0.0",
-  "baseCommit": "8eed9584e9c3964d7809d494e45a3871372e75da",
-  "sourceId": "c18166dbfb4ec06898531c8b5606f2fc1a525e17f34b7802f63b314d7d798178",
+  "baseCommit": "75005699ba280b5a45fcaf61bddc630493c9911b",
+  "sourceId": "c3c9c504b211f4ef77686bedf77fd613dc332a8e6ce5c56a3bbf3dd4b2262b2f",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -48,8 +48,8 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 10552,
-      "sha256": "a89d062007143539f7b4abd471c65b93db0e25356d0bc49b764e290510e88909"
+      "size": 10551,
+      "sha256": "f0783f8d671b77d14e639fe4ede31b01f0fb6bc4914c3a58fc6e1feaad4342b5"
     },
     {
       "path": ".github/workflows/pivot-qualification.yml",
@@ -19694,6 +19694,13 @@
       "sha256": "084c0892c607abbdf84884bc84241286420b282c6809c2ea874a887d13f8c057"
     },
     {
+      "path": "e2e/helpers/pivotIdleContrast.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 855,
+      "sha256": "84f58104508b3707f4364d9bb8c7792e29ebcc6b97d6fe6414f5ee574c8dfd0a"
+    },
+    {
       "path": "e2e/iframe.spec.ts",
       "type": "file",
       "mode": 420,
@@ -19788,8 +19795,8 @@
       "path": "e2e/pivot-drawer.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 26527,
-      "sha256": "95e3c349902857f56ee9f72275db5cf94e91fb7285ecd864731c790510ea155a"
+      "size": 26396,
+      "sha256": "9cdba494fe22626f142fd7e6e441b49ab7b0c464c44ce12ccb7a803812ab10a8"
     },
     {
       "path": "e2e/pivot-group-durable.spec.ts",
@@ -21553,7 +21560,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "e28b75901e4a294e4d0a428e16027bb86c344a9b48fbc4ccfb54d458d2915269"
+      "sha256": "f9699c9aa6a5604f0ac32b498155bd84139e5b46da1ada1f2590f0898d710103"
     },
     {
       "path": "source_bundle.py",
@@ -30829,6 +30836,13 @@
       "mode": 420,
       "size": 1424,
       "sha256": "3ae1d1dc7f7f548983ec54d6f2cfb6daa603441ff73be7afc62e1069feebb361"
+    },
+    {
+      "path": "src/test/pivotIdleContrast.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1464,
+      "sha256": "8b7fdfb73f65a30a5edee82b0a0b76061812ce95cc442264d74b768ad1cf14c6"
     },
     {
       "path": "src/test/secDashboardFixture.test.ts",
