@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { exportPresentation, preparePresentation, type PresentationOverlay } from "./pivotPresentation/portable";
-import { exportTemporalApp, prepareTemporalApps, type TemporalAppOverlay } from "./temporal/portable";
-import { exportV5, needsV5, type V5AppExtension } from "./appsExtensionsV5";
+import { exportTemporalApp, prepareTemporalApps, type TemporalAppOverlay } from './temporal/portable';
+import { isLinkedMetricCard } from "./builtins";
+import { hasSql, validateSqlGraph } from "./linkedSql/persistence";
+import { exportV5, needsV5, prepareV5, type V5AppExtension } from "./appsExtensionsV5";
 import { exportV4, needsV4 } from "./appsExtensionsV4";
 import { exportV8, needsV8, prepareV8, type V8AppExtension, type V8Skipped } from "./appsExtensionsV8";
 import type { V4AppExtension } from "./appsExtensionsV4";
@@ -421,6 +423,7 @@ export function toParams(value: unknown): Record<string, string> {
 }
 
 export function exportApp(dashboard: Dashboard): App {
+  if (hasSql(dashboard) || dashboard.tabs.some(t => t.cards.some(c => c.linkedSource && isLinkedMetricCard(c)))) extensionError("$.tabs", "Linked SQL requires BDOBB Workspace.", "UNSUPPORTED_EXTENSION");
   // Membership travels by NAME on the layout entry, so two groups sharing a
   // name inside one app would be ambiguous on the way back in.
   const usedNames = new Set<string>();
@@ -500,8 +503,8 @@ export function exportApp(dashboard: Dashboard): App {
 export function exportCompatibleApp(dashboard: Dashboard): ExtensionResult<App> {
   const baseExport = (base: Dashboard) => needsV4(base) ? exportV4(base, exportCompatibleV3) : exportCompatibleV3(base);
   const v5Export = (base: Dashboard) => needsV5(base) ? exportV5(base, baseExport) : baseExport(base);
-  // v8 wraps whatever the older profiles wrote; they never see a v8 field (R1).
   try {
+    validateSqlGraph(dashboard.tabs.flatMap(t => t.cards));
     // These hints already have a standard-layout projection. Do not relax any legacy codec.
     const projected = { ...dashboard, tabs: dashboard.tabs.map(tab => ({ ...tab, cards: tab.cards.map(card => {
       if (card.rowChart === undefined) return card;
@@ -626,7 +629,7 @@ export function dedupe(name: string, taken: Set<string>): string {
   return candidate;
 }
 
-function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
+export function importAppsBase(json: unknown, registry: WidgetDef[]): ImportResult {
   if (!isAppsShape(json)) throw new Error("not an apps.json file");
   // One lookup table instead of a registry scan per card. The FIRST widget
   // serving an id wins, as registry.find did: two backends can serve the same
@@ -995,6 +998,10 @@ function importPivotView(card: DashboardCard, pivot: Record<string, unknown>, pa
 }
 
 export function importApps(json: unknown, registry: WidgetDef[]): ImportResult {
-  const prepared = preparePresentation(json, clean => prepareTemporalApps(clean, prepareV8));
-  return prepared.restore(importAppsBase(prepared.plain, registry));
+  // Restore both positional overlays before V8 extracts/reorders docks.
+  const prepared = prepareV8(json, value => prepareTemporalApps(value, clean => preparePresentation(clean, prepareV5)));
+  const result = prepared.restore(importAppsBase(prepared.plain, registry));
+  for (const dashboard of result.dashboards) validateSqlGraph(dashboard.tabs.flatMap(t => t.cards), registry);
+  if (result.docks) validateSqlGraph(result.docks.tabs.flatMap(t => t.cards), registry);
+  return result;
 }

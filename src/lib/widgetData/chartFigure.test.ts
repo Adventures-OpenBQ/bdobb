@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, it } from 'vitest';
-import { buildLinkedFigure, measureName, expiryColumns, isPivoted, reportValues } from './chartFigure';
+import { chartPages, buildLinkedFigure, measureName, expiryColumns, isPivoted, reportValues } from './chartFigure';
 import type { WidgetDataset, LinkedChartSettings } from './types';
 const settings: LinkedChartSettings = { type: 'column', category: 'label', measures: ['a', 'b'], display: 'grouped' };
 const dataset: WidgetDataset = { rows: [{ id: 'r1', values: { label: 'Same', a: 10, b: null }, groupPath: [{ field: 'region', value: 'US' }] }, { id: 'r2', values: { label: 'Same', a: 20, b: 30 } }], columns: [{ id: 'label', label: 'Label', dtype: 'text' }, { id: 'a', label: 'Revenue', dtype: 'number', aggregation: 'sum' }, { id: 'b', label: 'Cost', dtype: 'number' }], resultRevision: 1, outputRevision: 1, provenance: { sourceWidgetId: 'source' }, completeness: { kind: 'complete', warnings: [] }, freshness: { availability: 'available', stale: false } };
@@ -459,4 +459,64 @@ it('uses a present empty raw key as a category for ordinary and surface axes but
     expect(surface.data[0]).toMatchObject({ type: 'surface', x: [101, 301], z: [[10, 30], [20, 60]] });
     expect(buildLinkedFigure(d, { ...settings, category: undefined }, 'dark').ok).toBe(false);
     expect(buildLinkedFigure({ ...d, columns: d.columns.filter(c => c.id !== '') }, { ...settings, category: '' }, 'dark').ok).toBe(false);
+});
+
+it('maps monthly percentage points across columns, preserving zero, missing cells and row order', () => {
+    const monthly = { ...dataset, columns: [{ id: 'year', label: 'Year' }, { id: 'jan', label: 'Jan' }, { id: 'feb', label: 'Feb' }],
+        rows: [{id: 'one', values: {year: 2025, jan: 1.25, feb: -4}}, {id: 'two', values: {year: 2026, jan: 0, feb: null}}] };
+    const f = figure({ ...settings, type: 'heatmap', category: 'year', measures: ['feb','jan'], heatmapPercent: true }, monthly);
+    expect(f.data).toHaveLength(1);
+    expect(f.data[0]).toMatchObject({ type: 'heatmap', z: [[1.25,-4],[0,null]], coloraxis: 'coloraxis', hoverongaps: false,
+        text: [['1.25%', '-4.00%'],['0.00%', '']], texttemplate: '%{text}', hovertext: [[expect.stringContaining('2025'), expect.stringContaining('Feb')], [expect.stringContaining('0.00%'), '']] });
+    expect(f.layout.coloraxis).toMatchObject({cmin: -4, cmax: 4, cmid: 0});
+    expect(f.layout.xaxis).toMatchObject({ticktext: ['Jan','Feb']});
+    expect(f.layout.yaxis).toMatchObject({ticktext: ['2025','2026'], autorange: 'reversed', title: {text: 'Year'}});
+});
+it('shares the heatmap range across pivot groups and preserves sparse combinations', () => {
+    const f = figure({type:'heatmap', display:'grouped', measures:[], height:'iv'}, report);
+    expect(f.layout.coloraxis).toMatchObject({cmin: -0.32, cmax: 0.32});
+    expect(f.layout.xaxis).toMatchObject({ticktext: D});
+    expect(f.layout.yaxis).toMatchObject({ticktext: ['AAA — 90','AAA — 100','AAA — 110','BBB — 45','BBB — 50','BBB — 55']});
+    expect(f.data[0]).toMatchObject({z: report.rows.map(r => D.map(d => r.values[cell(d,'iv')]))});
+});
+it('keeps an all-zero heatmap visible and never infers percent for raw numbers', () => {
+    const f = figure({...settings, type:'heatmap', measures:['a']}, {...dataset, rows:[{id:'x', values:{label:'<A>', a:0}}]});
+    expect(f.layout.coloraxis).toMatchObject({cmin:-1, cmax:1});
+    expect(f.data[0]).toMatchObject({text:[['0']]});
+    expect(f.layout.yaxis).toMatchObject({ticktext:['&lt;A&gt;']});
+});
+
+it('charts only lossless SQL integers for heatmaps and ordinary series', () => {
+    const input = (a: bigint, sqlInteger: 'int64' | 'uint64'): WidgetDataset => ({ ...dataset,
+        columns: dataset.columns.map(c => c.id === 'a' ? { ...c, aggregation: undefined, sqlInteger } : c),
+        rows: [{ id: 'r1', values: { label: 'x', a } }] });
+    const one = { ...settings, measures: ['a'] };
+    expect(figure(one, input(10n, 'int64')).data[0]).toMatchObject({y: [10]});
+    expect(figure({ ...one, type: 'heatmap' }, input(-2n, 'int64')).data[0]).toMatchObject({z: [[-2]]});
+    expect(figure(one, input(0n, 'uint64')).data[0]).toMatchObject({y: [0]});
+    expect(buildLinkedFigure(input(-1n, 'uint64'), one, 'dark').ok).toBe(false);
+    expect(buildLinkedFigure(input(9007199254740992n, 'int64'), one, 'dark').ok).toBe(false);
+});
+
+it('groups pages by typed pivot identity and keeps source order within naturally sorted members', () => {
+    const rows = ['FY10', 'FY2', null, 'FY2', '', 2025, 2025n, '2025', 2024].map((label, i) => ({id:String(i), values:{label}}));
+    const pages = chartPages({...dataset, rows}, 'label');
+    expect(pages.label).toBe('Label');
+    expect(pages.members.map(m => m.label)).toEqual(['(Blank)', '2024', '2025 (bigint)', '2025 (number)', '2025 (string)', 'FY2', 'FY10']);
+    expect(pages.members.map(m => m.rows.map(r => r.id))).toEqual([['2','4'],['8'],['6'],['5'],['7'],['1','3'],['0']]);
+    expect(pages.members[3].key).toBe('["number",2025]');
+    expect(pages.members.map(member => member.value)).toEqual([null, 2024, 2025n, 2025, "2025", "FY2", "FY10"]);
+    expect(rows[0].id).toBe('0');
+});
+
+it('uses the selected measures across all pages for color without drawing other pages', () => {
+    const full = {...dataset, rows: [...dataset.rows, {id:'other', values:{a:-40, b:5000}}]};
+    const result = buildLinkedFigure(dataset, {...settings, type:'heatmap', measures:['a']}, 'light', 2, full);
+    expect(result).toMatchObject({ok:true, figure:{layout:{coloraxis:{cmin:-40,cmax:40}}, data:[{z:[[10],[20]]}]}});
+});
+
+it('keeps the pivot heatmap scale independent of the current page and ignores subtotal rows', () => {
+    const full = {...report, rows:[...report.rows, {id:'total', values:{[cell(D[0],'iv')]:10}}]};
+    const result = buildLinkedFigure({...report, rows:report.rows.slice(0,1)}, {type:'heatmap', display:'grouped', measures:[], height:'iv'}, 'light', 2, full);
+    expect(result).toMatchObject({ok:true, figure:{layout:{coloraxis:{cmin:-0.32,cmax:0.32}}}});
 });

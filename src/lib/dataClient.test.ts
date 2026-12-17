@@ -131,6 +131,29 @@ describe("buildWidgetUrl", () => {
     expect(url.searchParams.get("quarter")).toBe("2026-Q4");
   });
 
+  it.each([["x_short_volume", "daily"], ["x_darkpool_ats", "weekly_ats"]])("uses the FINRA endpoint's declared parameters for %s", (id, mode) => {
+    const finra = widget({ id, type: "chart", endpoint: "/x/short_volume" });
+    expect(new URL(buildWidgetUrl(backend, finra, { symbol: "AAPL", mode, theme: "dark" })).search)
+      .toBe(`?symbol=AAPL&mode=${mode}`);
+    expect(new URL(buildWidgetUrl(backend, { ...finra, type: "plotly" }, {})).searchParams.has("theme")).toBe(false);
+    expect(new URL(buildWidgetUrl(backend, { ...finra, params: [{ paramName: "theme", type: "text" }] }, {})).searchParams.get("theme")).toBe("dark");
+  });
+
+  it("uses the live settings preview for a backend-rendered plugin chart", () => {
+    const store = useSettingsStore.getState();
+    store.beginDraft();
+    try {
+      store.stageDraft({ theme: "light" });
+      expect(new URL(buildWidgetUrl(backend, widget({ type: "plotly" }), {})).searchParams.get("theme")).toBe("light");
+    } finally {
+      store.discardDraft();
+    }
+  });
+
+  it("sends the resolved theme to a Plotly plugin figure endpoint", () => {
+    expect(new URL(buildWidgetUrl(backend, widget({ type: "plotly" }), {})).searchParams.get("theme")).toBe("dark");
+  });
+
   it("appends theme=dark for chart widgets", () => {
     const url = new URL(buildWidgetUrl(backend, widget({ type: "chart" }), {}));
     expect(url.searchParams.get("theme")).toBe("dark");
@@ -329,7 +352,9 @@ describe("fetchWidgetData over real HTTP", () => {
   it("POSTs a widget declared POST, with an empty JSON body and the params in the query", async () => {
     server = await startMockServer({ "/equity/price": { results: [{ close: 2 }] } });
     const b = { ...backend, baseUrl: server.url };
-    expect(await fetchWidgetData(b, widget({ dataKey: "results", method: "POST" }), { symbol: "AAPL" })).toEqual([{ close: 2 }]);
+    const identified=vi.fn();
+    expect(await fetchWidgetData(b, widget({ dataKey: "results", method: "POST" }), { symbol: "AAPL" },undefined,undefined,undefined,undefined,identified)).toEqual([{ close: 2 }]);
+    expect(identified).toHaveBeenCalledWith(expect.stringContaining('symbol=AAPL'),expect.any(Object),{method:'POST',body:'{}'});
     const sent = server.requests.at(-1)!;
     expect(sent.method).toBe("POST");
     expect(JSON.parse(sent.body)).toEqual({});

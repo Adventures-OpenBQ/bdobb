@@ -39,7 +39,7 @@ it('renders worker body and total diagnostics with warning text and full accessi
 });
 it('counts measured offscreen visible leaves and removes the cue at the right boundary',()=>{
  const measure=vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockImplementation(function(this:HTMLElement){const field=this.getAttribute('data-field');const left=field==='revenue'?100:field==='margin'?200:0;const width=100;return {width,height:28,left,right:left+width,top:0,bottom:28,x:left,y:0,toJSON:()=>({})};});
- try{const {container,rerender}=render(<TableRenderer data={[{revenue:90}]} execution={{...view(['revenue','margin']),selection:undefined}}/>);const scroll=container.querySelector('.table-scroll')!;Object.defineProperties(scroll,{clientWidth:{value:150},scrollWidth:{value:300}});fireEvent.scroll(scroll);expect(scroll).toHaveAttribute('data-overflow-right');expect(screen.getByRole('button',{name:'+2 columns →'})).toBeVisible();rerender(<TableRenderer data={[{revenue:90}]} execution={{...view(['revenue']),selection:undefined}}/>);expect(screen.getByRole('button',{name:'+1 column →'})).toBeVisible();Object.defineProperty(scroll,'scrollLeft',{value:150,writable:true});fireEvent.scroll(scroll);expect(scroll).not.toHaveAttribute('data-overflow-right');expect(screen.queryByRole('button',{name:/columns? →/})).toBeNull();}finally{measure.mockRestore();}
+ try{const {container,rerender}=render(<TableRenderer data={[{revenue:90}]} execution={{...view(['revenue','margin']),selection:undefined}}/>);const scroll=container.querySelector('.table-scroll')!;Object.defineProperties(scroll,{clientWidth:{value:150},scrollWidth:{value:300}});fireEvent.scroll(scroll);expect(scroll).toHaveAttribute('data-overflow-right');expect(screen.getByRole('button',{name:'+2 columns'})).toBeVisible();rerender(<TableRenderer data={[{revenue:90}]} execution={{...view(['revenue']),selection:undefined}}/>);expect(screen.getByRole('button',{name:'+1 column'})).toBeVisible();Object.defineProperty(scroll,'scrollLeft',{value:150,writable:true});fireEvent.scroll(scroll);expect(scroll).not.toHaveAttribute('data-overflow-right');expect(screen.queryByRole('button',{name:/columns?/})).toBeNull();}finally{measure.mockRestore();}
 });
 it('sums measured pinned widths after the gutter exactly once and retains ordinary explicit pins',()=>{
  const measure=vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockImplementation(function(this:HTMLElement){const width=this.hasAttribute('data-selection-gutter')?41:this.getAttribute('data-field')===LABEL_FIELD?133:89;return {width,height:28,left:0,right:width,top:0,bottom:28,x:0,y:0,toJSON:()=>({})};});
@@ -59,4 +59,21 @@ it('does not feed subpixel selection-gutter measurements back into the measured 
     expect(container.querySelector('.sized col')).toHaveStyle({ width: '32px' });
     expect(container.querySelector('thead [data-field="'+LABEL_FIELD+'"]')).toHaveStyle({ left: '31.984375px' });
   } finally { measure.mockRestore(); }
+});
+
+it('keeps the selection gutter stable when a transformed card rounds its measured width down', () => {
+  const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const col = this.closest('table')?.querySelector('col');
+    const width = this.hasAttribute('data-selection-gutter') && col ? parseFloat(col.style.width) - 0.125 : 80;
+    return { width, height: 28, left: 0, right: width, top: 0, bottom: 28, x: 0, y: 0, toJSON: () => ({}) };
+  });
+  try {
+    const { container } = render(<TableRenderer data={[{ revenue: 90 }]} execution={view(['revenue'])} state={{ pinned: { revenue: 'left' } }} />);
+    expect(container.querySelector('table.sized col')).toHaveStyle({ width: '32px' });
+    for (const section of ['thead', 'tbody', 'tfoot']) {
+      expect(container.querySelector(`${section} [data-field="revenue"]`)).toHaveStyle({ left: '31.875px' });
+    }
+  } finally {
+    measure.mockRestore();
+  }
 });

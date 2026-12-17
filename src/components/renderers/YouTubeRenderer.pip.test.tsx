@@ -103,17 +103,18 @@ it('honors the playback preferences on the direct fallback when the local wrappe
 });
 
 it('preserves the requested focus when the store echoes its saved setting before the save promise resolves',async()=>{
- let finishSave:()=>void=()=>{};let saved=false;
+ let finish!:()=>void;
+ const pending=new Promise<void>(resolve=>{finish=resolve;});
  function WithStoreEcho(){
   const [settings,setSettings]=useState<{display:'inline'|'pip';autoplay:boolean;muted:boolean}>({display:'inline',autoplay:false,muted:false});
-  return <YouTubeRenderer data={URL} cardId="tv-store-echo" settings={settings} onSettingsChange={async next=>{setSettings(next);await new Promise<void>(resolve=>{finishSave=resolve;});saved=true;}}/>;
+  return <YouTubeRenderer data={URL} cardId="tv-store-echo" settings={settings} onSettingsChange={async next=>{setSettings(next);await pending;}}/>;
  }
  render(<WithStoreEcho/>);await screen.findByTitle('YouTube video');
  await userEvent.click(screen.getByRole('button',{name:'Picture in Picture'}));
  await waitFor(()=>expect(calls.open).toHaveBeenCalledWith('tv-store-echo','uYyhswnZkSw',{display:'pip',autoplay:false,muted:false},true));
- expect(saved).toBe(false);
- await act(async()=>finishSave());
- expect(saved).toBe(true);
+ expect(screen.getByRole('button',{name:'Return video to card'})).toBeDisabled();
+ await act(async()=>finish());
+ await waitFor(()=>expect(screen.getByRole('button',{name:'Return video to card'})).toBeEnabled());
 });
 it('reports the selected source as unavailable when its channel is off-air',()=>{
  render(<YouTubeRenderer data="" cardId="off-air"/>);

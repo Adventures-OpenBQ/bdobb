@@ -95,6 +95,8 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
         ],
         "chartData" => &["fields"],
         "presented" => &["transferId", "ignoreSelection", "source"],
+        #[cfg(target_arch = "wasm32")]
+        "sqlSnapshot" => &["transferId"],
         "nextSubset" => &["transferId", "sequence"],
         "cancel" => &["targetRequestId"],
         "inputSchema" | "totals" | "dispose" => &[],
@@ -207,6 +209,10 @@ fn request(v: &Fields<'_>) -> Result<CoreRequest, String> {
         "presented" => Operation::Presented {
             transfer_id: get(v, "transferId")?,
             ignore_selection: optional(v, "ignoreSelection")?.unwrap_or(false),
+        },
+        #[cfg(target_arch = "wasm32")]
+        "sqlSnapshot" => Operation::SqlSnapshot {
+            transfer_id: get(v, "transferId")?,
         },
         "nextSubset" => Operation::NextSubset {
             transfer_id: get(v, "transferId")?,

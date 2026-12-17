@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { localPresentation } from "./pivotPresentation/card";
+import { validateSqlGraph } from "./linkedSql/persistence";
 import { persistedCard } from "./widgetData/persistence";
 import { isLinkedMetricCard } from "./builtins";
 import { decodeLinkedKpiOptions } from "./widgetData/kpi/settings";
@@ -139,6 +140,7 @@ function isStoredColumnFilter(filter: unknown): boolean {
 
 function isStoredTable(value: unknown): boolean {
   return isRecord(value)
+    && (value.configurationName === undefined || isString(value.configurationName))
     && optionalArrayOf(value.columnOrder, isString)
     && optionalArrayOf(value.hidden, isString)
     && optionalArrayOf(value.sorting, (sort) =>
@@ -163,10 +165,14 @@ function isStoredDashboard(value: unknown): value is StoredDashboard {
   if (!isRecord(value) || !isString(value.id) || !isString(value.name)) return false;
   if (!optionalArrayOf(value.groups, isStoredGroup)) return false;
   if ("tabs" in value) {
-    return arrayOf(value.tabs, (tab) =>
-      isRecord(tab) && isString(tab.id) && isString(tab.name) && arrayOf(tab.cards, isStoredCard));
-  }
-  return arrayOf(value.cards, isStoredCard);
+    if (!arrayOf(value.tabs, (tab) =>
+      isRecord(tab) && isString(tab.id) && isString(tab.name) && arrayOf(tab.cards, isStoredCard))) return false;
+  } else if (!arrayOf(value.cards, isStoredCard)) return false;
+  const stored = value as StoredDashboard;
+  try {
+    validateSqlGraph("tabs" in stored ? stored.tabs.flatMap(t => t.cards) : stored.cards, undefined, true);
+    return true;
+  } catch { return false; }
 }
 
 /**
@@ -195,10 +201,10 @@ function withGroupType(groups: StoredGroup[] | undefined): ParamGroup[] | undefi
  */
 function withBindings(card: StoredCard, groups: ParamGroup[]): DashboardCard {
   const { groupIds, linkedMetric, ...rest } = card;
+  // A plugin part over its cap, or a config that is not an object, is dropped: the store would have refused it.
   const presentation = localPresentation(rest.pivotPresentation);
   if (presentation) rest.pivotPresentation = presentation;
   else delete rest.pivotPresentation;
-  // A plugin part over its cap, or a config that is not an object, is dropped: the store would have refused it.
   if (rest.plugin !== undefined) {
     const plugin = isRecord(rest.plugin) ? { ...rest.plugin } : {};
     if (!isRecord(plugin.config) || !pluginWriteFits({ config: plugin.config })) delete plugin.config;
@@ -221,7 +227,6 @@ function withBindings(card: StoredCard, groups: ParamGroup[]): DashboardCard {
 }
 
 function withDefaults(stored: StoredDashboard): Dashboard {
-  const seeThrough = readDockSeeThrough(stored.dockSeeThrough);
   // Every field is named explicitly rather than spread, which is why a new
   // one has to be added here too: without this line groupsDisabled would be
   // written correctly and then silently dropped on the very next read.
@@ -231,6 +236,15 @@ function withDefaults(stored: StoredDashboard): Dashboard {
     "tabs" in stored
       ? stored.tabs.map((t) => ({ ...t, cards: cards(t.cards) }))
       : [{ id: crypto.randomUUID(), name: "Main", cards: cards(stored.cards) }];
+  const seeThrough = readDockSeeThrough(stored.dockSeeThrough);
+  // Older local files retain the original ID for repair after a parent is deleted.
+  // Mark only the specific missing edge. Portable imports validate independently.
+  const ids = new Set(tabs.flatMap(tab => tab.cards.map(card => card.id)));
+  for (const tab of tabs) for (const card of tab.cards) {
+    const link = card.linkedSource;
+    if (link && !ids.has(link.sourceWidgetId))
+      card.linkedSource = { ...link, localMissingId: link.sourceWidgetId };
+  }
   return {
     id: stored.id,
     name: stored.name,
@@ -321,6 +335,7 @@ export async function saveDashboard(dashboard: Dashboard): Promise<void> {
 /** A dashboard as its file holds it, including query binding intent (never receipts or rows).
  * Malformed/future binding values survive reads and exports for non-destructive repair. */
 export function storedDashboard(dashboard: Dashboard): Dashboard {
+  validateSqlGraph(dashboard.tabs.flatMap(t => t.cards), undefined, true);
   return { ...dashboard, tabs: dashboard.tabs.map(t => ({ ...t, cards: t.cards.map(persistedCard) })) };
 }
 

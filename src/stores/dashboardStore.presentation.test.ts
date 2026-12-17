@@ -11,7 +11,7 @@ vi.mock("../lib/dashboardsFile", async () => {
 import { editCard } from "../lib/pivotPresentation/card";
 import { statementStyle } from "../lib/pivotPresentation/policy";
 import type { DashboardCard } from "../lib/types";
-import { saveDashboard } from "../lib/dashboardsFile";
+import { DOCKS_ID, saveDashboard } from "../lib/dashboardsFile";
 import { widget } from "../test/fixtures";
 import { useDashboardStore } from "./dashboardStore";
 
@@ -131,4 +131,17 @@ it("clears only the Pivot override on explicit reset", () => {
   expect(editCard(card, {resetPivot:true})).not.toHaveProperty("pivotPresentation");
   const both = editCard(card, {pivotPresentation:{statement:statementStyle}});
   expect(editCard(both, {resetPivot:true}).pivotPresentation).toEqual({statement:statementStyle});
+});
+
+it("persists presentation view edits in the V8 docks and keeps them after reload", async () => {
+  const store = useDashboardStore.getState;
+  await store().load();
+  const id = (await store().addCardTo(DOCKS_ID, "top", widget()))!;
+  expect(id).toBeTruthy();
+  await store().patchPresentation(id, { view: "statement", pivotPresentation: { statement: statementStyle } });
+  const saved = () => store().docks.tabs.flatMap(t => t.cards).find(c => c.id === id);
+  expect(saved()).toMatchObject({ view: "statement", pivotPresentation: { statement: statementStyle } });
+  expect(store().dashboards.flatMap(d => d.tabs.flatMap(t => t.cards)).some(c => c.id === id)).toBe(false);
+  await store().load();
+  expect(saved()).toMatchObject({ view: "statement", pivotPresentation: { statement: statementStyle } });
 });

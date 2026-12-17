@@ -5,7 +5,7 @@ import { datasetFromBytes } from '../../localTableData';
 import { statementReporters } from '../../statementFiscal';
 import { validateExecutionRequest, ExecutionProtocolError } from '../validation';
 import type {ExecutionRequest,ExecutionResponse,Revision} from '../types';
-import {loadRustRuntime,RustRuntimeFailure,type RustRuntime} from './runtime';
+import {loadExperimentalRuntime,loadRustRuntime,RustRuntimeFailure,type RustRuntime} from './runtime';
 import {assertUnicodeScalarGraph,assertUnicodeScalar,PIVOT_PROTOCOL_VERSION} from './wireCodec';
 export type RustWorkerMessage=ExecutionResponse|{kind:'rustReady';protocolVersion:number}|{kind:'rustFailed';message:string};
 /** Read only own data fields; no cloning, getters or full descriptor arrays. */
@@ -96,8 +96,28 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  try{
   if(self.name.length>4096)throw new Error('Oversized Rust worker configuration');
   const config=self.name?JSON.parse(self.name):{};
-  if(!config||typeof config!=='object'||Array.isArray(config)||Object.keys(config).some(key=>key!=='pivotLimits'))throw new Error('Invalid Rust worker configuration');
-  const handle=createRustWorkerHandler(response=>self.postMessage(response),loadRustRuntime,undefined,config.pivotLimits);
-  self.onmessage=event=>{void handle(event.data);};
+  if(!config||typeof config!=='object'||Array.isArray(config)||Object.keys(config).some(key=>key!=='pivotLimits'&&key!=='experiment'))throw new Error('Invalid Rust worker configuration');
+  const experiment=config.experiment;
+  if(experiment!==undefined && (!experiment || typeof experiment!=='object' || Array.isArray(experiment) ||
+    Object.entries(experiment).some(([key,value])=>!['cacheModule','packed','reuseWorker'].includes(key)||typeof value!=='boolean')))
+    throw new Error('Invalid experiment configuration');
+  function start(compiled?:WebAssembly.Module) {
+    const open=()=>createRustWorkerHandler(response=>self.postMessage(response),
+      ()=>loadExperimentalRuntime(compiled,experiment?.packed),undefined,config.pivotLimits);
+    let handle=open();
+    self.onmessage=event=>{
+      if(experiment?.reuseWorker && event.data?.kind==='renewSession'){
+        // Renewal is sent only after all reads and exports have settled. The
+        // old handle closes synchronously and the new one sends its own ready.
+        void handle({kind:'dispose',requestId:'renew',revision:{widgetId:'renew',input:0,model:0,output:0}});
+        handle=open();
+      }else void handle(event.data);
+    };
+  }
+  if(experiment?.cacheModule)self.onmessage=event=>{
+    if(event.data?.kind!=='initModule')throw new Error('Expected module initialization');
+    start(event.data.module);
+  };
+  else start();
  }catch(error){self.postMessage({kind:'rustFailed',message:error instanceof Error?error.message:'Invalid Rust worker configuration'});}
 }

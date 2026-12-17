@@ -90,6 +90,7 @@ const SERVED = {
   // image bakes that file in and serves it at its own /apps.json (openbq-docker
   // v10's live-grid/app/main.py reads it; the opt-in `live` profile).
   "v10.0.0-live-grid": { also: "live-grid/apps.json" },
+  "v5.0.0-yfinance-sector-returns": true,
   // OpenBB Workspace's CFTC, BLS and IMF dashboards on openbq-docker's widget ids.
   "v3.1.0-openbb-workspace": true,
   // OpenBB Workspace's Analysis Dashboard on the openbq-eodhd extension's ids

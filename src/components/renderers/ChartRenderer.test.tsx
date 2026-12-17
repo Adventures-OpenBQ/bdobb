@@ -260,6 +260,21 @@ describe("ChartRenderer", () => {
     expect(observer.disconnected).toBe(true);
   });
 
+  it("keeps FINRA data and axes through a switch to its light presentation", async () => {
+    const figure = { data: [{ type: "scatter", name: "Close", line: { color: "#c3c2b7" }, x: ["2026-12-11"], y: [30] }],
+      layout: { font: { color: "#898781" }, yaxis2: { domain: [0.46, 1], gridcolor: "#2c2c2a" },
+        annotations: [{ text: "FINRA", bgcolor: "rgba(26,26,25,0.75)" }] } };
+    render(<ChartRenderer data={figure} libreFinra />);
+    expect(renderPlot.mock.calls.at(-1)![1]).toMatchObject(figure);
+    act(() => useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, theme: "light" } }));
+    await waitFor(() => expect(renderPlot.mock.calls.at(-1)![1]).toMatchObject({
+      data: [{ ...figure.data[0], line: { color: "#374151" } }],
+      layout: { font: { color: "#525c69" }, yaxis2: { domain: [0.46, 1], gridcolor: "#d7dce3" },
+        annotations: [{ text: "FINRA", bgcolor: "rgba(255,255,255,0.85)" }] },
+    }));
+    expect(figure.layout.font.color).toBe("#898781");
+  });
+
   it("draws with the light palette when the theme setting is light", () => {
     useSettingsStore.setState({
       settings: { ...useSettingsStore.getState().settings, theme: "light" },

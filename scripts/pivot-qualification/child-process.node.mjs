@@ -23,7 +23,10 @@ test('cold completed sample survives a warm exception with actual stage',async()
 test('cold completed sample survives a warm timeout and remains journaled',async()=>{
  const {result,journal}=await fixture(`${cold}emit({type:'phase',temperature:'warm',stage:'filterReselection'});setInterval(()=>{},1000);`,500);
  assert.equal(result.observations.length,1);assert.equal(result.temperature,'warm');assert.equal(result.failureStage,'filterReselection');assert.equal(result.outcome,'timeout');assert.match(journal,/verified-cold/);
- const report=childObservations(result,'candidate',1);assert.equal(report.length,2);assert.equal(report[1].temperature,'warm');assert.equal(report[1].outcome,'timeout');assert.equal(report[1].status,'not-run');
+ const report=childObservations(result,'candidate',1);
+ assert.deepEqual(report.map(o=>o.outcome),result.observer.status==='incomplete'?[undefined,'timeout','observer-incomplete']:[undefined,'timeout']);
+ assert.equal(report[1].temperature,'warm');assert.equal(report[1].outcome,'timeout');assert.equal(report[1].status,'not-run');
+ if(result.observer.status==='incomplete'){assert.equal(report[2].status,'not-run');assert.equal(report[2].failureStage,'observer');assert.deepEqual(report[2].observer,result.observer);}
 });
 test('successful cold and warm are retained after explicit completion',async()=>{
  const {result}=await fixture(`${cold}emit({type:'observation',observation:{temperature:'warm',status:'passed'}});emit({type:'done'});`);
@@ -90,6 +93,7 @@ test('one slow sampler is cancelled at terminal work without stale polls or fals
 
 test('genuine work deadline still terminates a hung child while journal IO is slow',async()=>{
  const r=await observerControl('work-timeout');assert.equal(r.result.outcome,'timeout');assert.equal(r.result.observations.length,1);assert.ok(r.result.process.exitElapsedMs<1500,'Work deadline was extended by observer IO');assert.ok(r.beats>=10);assert.match(r.spool,/"type":"observation"/);
+ assert.equal(r.result.observer.status,'incomplete');assert.deepEqual(r.observations.map(o=>o.outcome),[undefined,'timeout','observer-incomplete']);assert.equal(r.observations[1].status,'not-run');assert.equal(r.observations[2].status,'not-run');assert.equal(r.observations[2].failureStage,'observer');
 });
 
 test('process tree uses unique descendants and rejects conflicts, absent root stays unknown',async()=>{

@@ -309,7 +309,6 @@ it('retains a typed source receipt attested by the server when opening a session
  session.result.dispose();
 });
 });
-
 it.each([true,false])('negotiates heading-only discovery across bounded managed pages (support %s)',async supported=>{
  const {tableExecutorAdapter}=await import('../rust/providerContract');
  const http=server({...capabilities,...(supported?{headingReads:true}:{})});

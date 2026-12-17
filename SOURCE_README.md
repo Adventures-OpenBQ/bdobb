@@ -1,21 +1,21 @@
-# Corresponding source for main (main source and browser-readiness refresh, 2026-12-12)
+# Corresponding source for main — combined weekly table and presentation carry
 
 Repository: Adventures-OpenBQ/bdobb
-Source checkpoint: 7a790bab6fbf3a44b51d5036880c23e256cfdae4
+Table implementation baseline: 2675c6f1b9d00a6e3a6ae3b98c080c1d4707aee1
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
-This source-only refresh preserves public main’s qualified backend pin
-10facfb7766997fe2d6f8c1d9c4a081a5c665824 and adds staged replacement-source
-and graph readiness checks to the live-return browser regression. Production
-TypeScript, Rust and dependency locks remain unchanged from public main6e9d6de3.
-No new installer is represented by the E2E-only correction.
+This edition combines the V4/V5 packed pivot, linked SQL, sector example, compact
+footer and Statement/Pivot presentation work with the V10 Libre financial,
+FINRA and effective-theme handling. Main's TemporalDB, Arts Charts, News,
+Rita/MCP and existing native features are preserved. The worker startup browser
+test waits for the actual worker; the identical heading-budget Rust test is
+retained once. Historical source offers keep their original build scopes.
 
-This edition retains the paired Art’s Charts gateway/browser twenty-symbol and
-clock-bar grammar, corrected plugin parameter/stream ordering, and the verified
-News seed/reconnect ordering correction.
-Source-offer assembly changes metadata only from the checkpoint above; runtime,
-lockfiles, native source and packaged chart implementations retain that checkpoint’s
-exact bytes. The app’s Help → Source Code links to this edition.
+The paired backend commit is recorded in package.json and the vendored policy
+records. Final source-offer assembly changes only its two generated metadata
+files. Help → Source Code embeds this edition's exact source URL.
+
+The current edition also reserves the full 44-point member controls in short touch cards, including their borders. The sector example test covers delayed real matrix-row delivery. These maintenance changes are included in this source archive.
 
 ## Verify the source
 
@@ -43,13 +43,13 @@ against their SHA-256 hashes and the current lockfile integrities:
   SHA-256: `8e78effe912288aad416aeeef6864fa5d5b3e392a236e2c4f04b125fa900e31a`
   URL: https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-refresh-0bd7aebfa538/dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz
 
-DEPENDENCY-COVERAGE.json binds the current root pnpm lock and application/build/tool
-Cargo locks, including their development, optional and platform-specific records.
-The vendored Tao tree's standalone Cargo.lock is retained unchanged and listed
-separately; it is not the application's selected root native resolution and its
-independent development closure is not claimed. Local/path packages are in this
-source tree. Earlier NATIVE-TLS coverage is historical; the primary current
-coverage above includes the currently selected TLS crates.
+DEPENDENCY-COVERAGE.json retains historical shared-pack inventories and binds
+current Cargo locks. LINKED-SQL-DEPENDENCIES.json supplies the nineteen additional
+official npm distributions bound to the current root lock. Verify each HTTPS
+archive's SHA-512 integrity and SHA-256 before extraction. Existing package
+records are unchanged; complete current shared-archive closure is not claimed.
+The vendored Tao standalone development lock is separately disclosed; local/path
+packages remain in this source tree.
 
 Original package notices, licenses and full published distributions remain intact.
 The preserved distributions are not a populated pnpm store or a claim of an
@@ -96,3 +96,4 @@ counts partial and error tiles separately, and the standalone native build and
 release cleanup are supervised. Lockfiles and dependency records are
 unchanged; only this file, the source offer, the manifest and the coverage
 checkpoint are refreshed.
+

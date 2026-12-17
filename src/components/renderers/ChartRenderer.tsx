@@ -7,6 +7,7 @@ import type { ResolveContext } from '../../lib/dateExpressions';
 import { useResolvedFilters, useFilteredRows } from '../../hooks/useTableFilters';
 import { tableColumns } from '../../lib/tableColumns';
 import { filterKindFor } from '../../lib/tableFiltering';
+import { lightFinraFigure } from "../../lib/libreFinra";
 import { isPlotlyFigure, rowFigure, rowsOf, type PlotlyFigure } from "../../lib/chartShapes";
 import type { ColumnSpec } from "../../lib/types";
 import { rowRecipeFigure, type RowChartSpec } from "../../lib/rowChart";
@@ -18,18 +19,17 @@ import { prepareMeshView, type MeshCameraMemory } from "../../lib/meshCamera";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useResolvedTheme } from "../../hooks/useResolvedTheme";
 
-// A native openbb-charting figure is drawn exactly as it arrives, whatever
-// colours it already carries -- re-theming a provider's own figure is out of
-// scope. Only a figure this app builds itself, from raw rows, takes the
-// current theme.
+// Providers generally theme their own figures. The strict Libre FINRA views
+// supply one palette for both modes, so adapt their light presentation locally.
 function figureFor(
   data: unknown,
   theme: "dark" | "light",
   columns?: ColumnSpec[],
   chartType?: string,
   rowChart?: RowChartSpec,
+  libreFinra?: boolean,
 ): PlotlyFigure | null {
-  if (isPlotlyFigure(data)) return data;
+  if (isPlotlyFigure(data)) return libreFinra && theme === "light" ? lightFinraFigure(data) : data;
   const rows = rowsOf(data);
   if (rows === null) return null;
   return rowChart ? rowRecipeFigure(rows, columns, rowChart, theme) : rowFigure(rows, columns, chartType, theme);
@@ -147,6 +147,7 @@ export type ChartRendererProps = {
   chartType?: string;
   /** An explicit saved source recipe; foreign figures and unmarked rows keep their existing paths. */
   rowChart?: RowChartSpec;
+  libreFinra?: boolean;
   tableFilters?: ColumnFiltersState;
   dateContext?: ResolveContext;
 };
@@ -173,6 +174,7 @@ function ChartCanvas({
   columns,
   chartType,
   rowChart,
+  libreFinra,
   scrollHeight,
   touchScroll = false,
   inspectSankeyOnTouch = false,
@@ -193,8 +195,8 @@ function ChartCanvas({
   const localCamera = useRef<MeshCameraMemory["current"]>(null);
   const resolvedTheme = useResolvedTheme();
   const figure = useMemo(
-    () => figureFor(data, resolvedTheme, columns, chartType, rowChart),
-    [data, resolvedTheme, columns, chartType, rowChart],
+    () => figureFor(data, resolvedTheme, columns, chartType, rowChart, libreFinra),
+    [data, resolvedTheme, columns, chartType, rowChart, libreFinra],
   );
   const unregisteredType = useMemo(
     () => (figure ? unregisteredTraceType(figure) : null),

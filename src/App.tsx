@@ -348,7 +348,7 @@ export default function App() {
       // call; Keep both still makes a plain dashboard named as the importer
       // names it ("Macro (2)").
       const text = JSON.stringify([servedTemporalApp(app, backendId)]);
-      const decided = await decideAppsImport(text, text.length);
+      const decided = await decideAppsImport(text, text.length, backendId);
       // Cancel import and Skip write nothing, so the dialog stays up for
       // another pick and nothing below runs.
       if (decided === "cancelled") return;

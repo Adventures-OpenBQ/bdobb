@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { changeBackendScope } from "../lib/linkedSql/trust";
 import { create } from "zustand";
 import { loadBackends, saveBackends } from "../lib/backendsFile";
 import { clearCalendarBundles } from "../lib/calendars/bundles";
@@ -217,4 +218,27 @@ export const useBackendsStore = create<BackendsState>((set, get) => {
         void get().refresh([id]).catch(() => {});
       }),
   };
+});
+
+
+// Compare the effective connection after persistence succeeds, including
+// startup credentials and reloads. Never serialize an address or credential
+// to make an identity key.
+function sameConnection(a: BackendConfig, b: BackendConfig) {
+  const endpoint = (value: string) => {
+    try { return new URL(value).href.replace(/\/+$/, ""); }
+    catch { return value.replace(/\/+$/, ""); }
+  };
+  if (endpoint(a.baseUrl) !== endpoint(b.baseUrl)) return false;
+  if (!a.headerName || !a.headerValue) return !b.headerName || !b.headerValue;
+  if (!b.headerName || a.authLocation !== b.authLocation || a.headerValue !== b.headerValue) return false;
+  return a.authLocation === "header" ? a.headerName.toLowerCase() === b.headerName.toLowerCase() : a.headerName === b.headerName;
+}
+
+useBackendsStore.subscribe((current, previous) => {
+  if (current.backends === previous.backends) return;
+  for (const before of previous.backends) {
+    const after = current.backends.find(b => b.id === before.id);
+    if (!after || !sameConnection(before, after)) changeBackendScope(before.id);
+  }
 });

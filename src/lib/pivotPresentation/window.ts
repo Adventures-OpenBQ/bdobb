@@ -4,6 +4,8 @@
 import { executionKey as key, type Style } from "./policy";
 import type { RowBlock, RowRequest } from "../tableExecution/types";
 import type { StatementIntent } from "../statementModel/types";
+import { EMPHASIS } from "../statementModel/vocabulary";
+import { statementOwnedIds } from "../statementModel/types";
 export type GroupIndex = { path: string[]; offset: number; childCount: number; summaries: number[] };
 type Span = { start: number; groupPath: string[]; offset: number };
 
@@ -47,10 +49,20 @@ export function projectWindow(groups: readonly GroupIndex[], top: number, closed
   }};
 }
 
+// V5 templates are immutable. Resolve their known totals without changing saved definitions.
 export function lineRoles(raw: unknown) {
   const intent = raw as StatementIntent | undefined;
-  return new Map(intent?.kind === "statement" ? intent.template.lines.flatMap(line =>
-    line.emphasis ? [[line.id, line.emphasis] as const] : []) : []);
+  const roles = new Map<string, "subtotal" | "total">();
+  if (intent?.kind !== "statement") return roles;
+  const template = intent.template;
+  const prefix = statementOwnedIds(template).line("");
+  const fields = Object.hasOwn(EMPHASIS, template.id) ? EMPHASIS[template.id as keyof typeof EMPHASIS] : undefined;
+  for (const line of template.lines) {
+    const field = line.id.slice(prefix.length);
+    const role = line.emphasis ?? (fields && line.id.startsWith(prefix) && Object.hasOwn(fields, field) ? fields[field] : undefined);
+    if (role) roles.set(line.id, role);
+  }
+  return roles;
 }
 type Roles = ReturnType<typeof lineRoles>;
 type IndexedGroup = GroupIndex & { summariesKnown: boolean };

@@ -65,6 +65,7 @@ const files = [
     "v9.0.0-calendars.apps.json",
     "v9.0.0-openbb-workspace-analysis.apps.json",
     "v10-live-price-views.apps.json",
+    "v5.0.0-yfinance-sector-returns.apps.json",
     "v5-financial-demo/apps.json",
   ];
 

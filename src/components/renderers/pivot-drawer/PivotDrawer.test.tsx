@@ -99,7 +99,6 @@ it('focuses the final tab after first-open geometry replaces provisional orienta
  view.rerender(<PivotDrawer dashboardId="shell-test" widgetId="card" sections={sections} layout={measured}/>);
  expect(screen.getByRole('tab',{name:'arrange'})).toHaveFocus();
 });
-
 it('opens Presentation alone and returns focus to the same trigger on Escape',()=>{
  render(<><button className="pivot-toggle" data-dashboard="shell-test" data-widget="card">Presentation</button>
    <PivotDrawer dashboardId="shell-test" widgetId="card" sections={sections.filter(s=>s.id==='presentation')} layout={split}/></>);

@@ -67,7 +67,7 @@ export function StatementWorkerView({ dashboardId, widgetId, owned, data, spec, 
       }
       const snapshot = await loadStatementSnapshot(executor, revision, controller.signal, spec);
       if (controller.signal.aborted || version !== generation.current) return;
-      setError(undefined); setCompleted({ owner, snapshot }); setTransferring(false); publish.current?.(snapshot);
+      setError(undefined); setCompleted({ owner, snapshot }); setTransferring(false); publish.current?.(owned ? { ...snapshot, revision } : snapshot);
     })().catch(() => {
       if (!controller.signal.aborted && version === generation.current) { setError('Could not load Statement rows.'); setTransferring(false); }
     });

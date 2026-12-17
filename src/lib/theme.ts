@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useSettingsStore } from "../stores/settingsStore";
+import { selectEffective, useSettingsStore } from "../stores/settingsStore";
 import type { Settings } from "./types";
 
 /**
@@ -49,6 +49,6 @@ export function systemTheme(): "dark" | "light" {
  * anything having had to re-render.
  */
 export function resolvedTheme(): "dark" | "light" {
-  const theme: Settings["theme"] = useSettingsStore.getState().settings.theme;
+  const theme: Settings["theme"] = selectEffective(useSettingsStore.getState()).theme;
   return theme === "system" ? systemTheme() : theme;
 }

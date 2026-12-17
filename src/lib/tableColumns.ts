@@ -67,6 +67,7 @@ export type RangeBarSpec = {
  */
 export type TableColumn = {
   hint?: AggregationHint;
+  signed?: boolean;
   /** Opaque later-renderer metadata preserved/stripped by the maintained engine. */
   editable?: boolean;
   /** `renderFn: "logo"`: the column's own value is an image URL, and the cell is the image. */
@@ -271,6 +272,7 @@ function declared(column: ColumnSpec, spec: TableSpec): TableColumn {
   return {
     field: column.field,
     groupPath: column.groupPath,
+    ...(column.signed ? { signed: true } : {}),
     header: `${column.prefix ?? ""}${column.headerName ?? column.field}${column.suffix ?? ""}`,
     tooltip: column.headerTooltip,
     cellDataType: column.cellDataType,

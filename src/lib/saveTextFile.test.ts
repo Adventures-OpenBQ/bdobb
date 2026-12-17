@@ -4,8 +4,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const save = vi.fn();
-const writeTextFile = vi.fn();
 const writeFile = vi.fn();
+const writeTextFile = vi.fn();
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: (...a: unknown[]) => save(...a) }));
 vi.mock("@tauri-apps/plugin-fs", () => ({
   writeTextFile: (...a: unknown[]) => writeTextFile(...a),
@@ -158,4 +158,15 @@ test("downloads binary plugin exports in browser mode", async () => {
   expect(anchor.download).toBe("plugin-export.csv");
   expect(anchor.href).toBe("blob:plugin-export");
   expect(click).toHaveBeenCalledOnce();
+});
+
+test("revoked access while choosing an export path blocks both text and workbook writes", async () => {
+  let allowed = true;
+  const guard = () => { if (!allowed) throw Error("Access revoked"); };
+  save.mockImplementation(async () => { allowed = false; return "/qa/out"; });
+  await expect(saveTextFile("qa.csv", "CSV", "example", "csv", guard)).rejects.toThrow("Access revoked");
+  allowed = true;
+  await expect(saveBinaryFile("qa.xlsx", "Excel", new Uint8Array([1]), "xlsx", guard)).rejects.toThrow("Access revoked");
+  expect(writeTextFile).not.toHaveBeenCalled();
+  expect(writeFile).not.toHaveBeenCalled();
 });

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve,sep,dirname } from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { closeOwnedProcesses } from './test-owned-process.mjs';
 const runner = resolve('scripts/test-runner.mjs');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 const cleanEnv=()=>{const env={...process.env};for(const key of ['BDOBB_TEST_CONTEXT','BDOBB_TEST_RUN_ID','BDOBB_TEST_EVIDENCE_DIR','CARGO_TARGET_DIR','CARGO_BUILD_TARGET_DIR','CARGO_BUILD_BUILD_DIR'])delete env[key];return env;};
@@ -50,7 +51,7 @@ test('refuses reuse of an evidence directory before launching anything',t=>{
 });
 
 // These are real filesystem controls, not mocks of the removal operations.
-import { symlinkSync,chmodSync } from 'node:fs';
+import { symlinkSync,chmodSync,linkSync } from 'node:fs';
 import { closeStorage,nativeIdentity,freeBytes,nativeBusy,compilerBusy } from './test-storage.mjs';
 function contextFixture(t) {
   const f=fixture(t);mkdirSync(f.evidence);
@@ -165,7 +166,7 @@ test('package test entrypoints supervise their commands and forward appended arg
  for(const name of ['pivot:test','table-ingest:test']) {
   if(!scripts[name])continue;
   const f=fixture(t), bin=join(f.root,'bin'), mods=join(f.root,'node_modules/vitest');mkdirSync(bin);mkdirSync(mods,{recursive:true});mkdirSync(join(f.root,'scripts'));
-  for(const file of ['test-runner.mjs','test-storage.mjs'])writeFileSync(join(f.root,'scripts',file),readFileSync(join('scripts',file)));
+  for(const file of ['test-runner.mjs','test-storage.mjs','test-owned-process.mjs'])writeFileSync(join(f.root,'scripts',file),readFileSync(join('scripts',file)));
   const observation=join(f.root,'observations.jsonl');
   const stub=`import{appendFileSync}from'node:fs';appendFileSync(${JSON.stringify(observation)},JSON.stringify({context:process.env.BDOBB_TEST_CONTEXT,args:process.argv.slice(2)})+'\\n');`;
   for(const cmd of ['cargo','vitest']){const file=join(bin,cmd);writeFileSync(file,'#!'+process.execPath+'\n'+stub);chmodSync(file,0o700);}
@@ -224,4 +225,44 @@ test('the running tool executable is busy and unavailable observations fail clos
  const f=fixture(t),source=dirname(process.execPath);assert.equal(nativeBusy(source),true,'The actual running tool executable must be detected');
  const alias=source.toUpperCase();if(existsSync(alias))assert.equal(nativeBusy(alias),true,'A filesystem alias identifies the same live executable');
  try{assert.equal(nativeBusy(f.root),false,'An empty owned source has no live executable');}catch(error){if(!error.nativeProcessVisibility)throw error;assertVisibilityHold(t,error.nativeProcessVisibility);}
+});
+
+for (const sig of ['SIGTERM','SIGINT']) test(`registered detached fixture groups close on ${sig}`,{skip:process.platform==='win32'},async t=>{
+ const f=fixture(t),pidFile=join(f.evidence,'detached.pid'),ready=join(f.evidence,'detached.ready');let childPid;
+ f.stop=()=>{if(!childPid)return;try{const args=spawnSync('ps',['-p',String(childPid),'-o','args='],{encoding:'utf8'}).stdout;if(args.includes(f.root)&&args.includes('bdobb-owned-detached-control'))process.kill(-childPid,'SIGKILL');}catch{/* Already closed. */}};
+ const module=new URL('../scripts/test-owned-process.mjs',import.meta.url).href;
+ const code=`import{registerOwnedProcess}from${JSON.stringify(module)};import{writeFileSync}from'node:fs';registerOwnedProcess();writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},100);`;
+ writeFileSync(f.child,`import{spawn}from'node:child_process';import{existsSync,writeFileSync}from'node:fs';const p=spawn(process.execPath,['--input-type=module','-e',${JSON.stringify(code)},'bdobb-owned-detached-control',${JSON.stringify(f.root)}],{detached:true,stdio:'ignore'});p.unref();while(!existsSync(${JSON.stringify(pidFile)}))await new Promise(r=>setTimeout(r,10));writeFileSync(${JSON.stringify(ready)},'ready');setInterval(()=>{},100);`);
+ const p=spawn(process.execPath,[runner,'--evidence',f.evidence,'--',process.execPath,f.child],{stdio:'ignore',env:cleanEnv()});
+ const deadline=Date.now()+10000;while(!existsSync(ready)){assert.ok(Date.now()<deadline,'Detached fixture registered');await new Promise(r=>setTimeout(r,20));}
+ childPid=Number(readFileSync(pidFile,'utf8'));const ended=new Promise(r=>p.once('exit',r));p.kill(sig);const codeResult=await ended;assert.equal(codeResult,sig==='SIGTERM'?143:130);
+ const state=spawnSync('ps',['-p',String(childPid),'-o','stat='],{encoding:'utf8'}).stdout.trim();assert.ok(!state||state.startsWith('Z'),'Detached registered fixture must not survive its test runner');
+ const receipt=JSON.parse(readFileSync(join(f.evidence,'STORAGE-CLOSEOUT.json')));assert.equal(receipt.status,'VERIFIED');assert.equal(existsSync(receipt.scratch_root),false);
+});
+
+for(const change of ['nonce','identity','self'])test(`detached registration ${change} mismatch never signals its recorded group`,{skip:process.platform==='win32'},async t=>{
+ const f=fixture(t);mkdirSync(f.evidence);const context={run_id:'owned-test',nonce:'owned-nonce',pid:process.pid,evidence:f.evidence};
+ const child=spawn(process.execPath,['-e','setInterval(()=>{},100)','bdobb-owned-registration-negative',f.root],{detached:true,stdio:'ignore'});
+ f.stop=async()=>{if(child.exitCode===null){const ended=new Promise(r=>child.once('close',r));child.kill('SIGKILL');await ended;}};
+ const record={run_id:context.run_id,nonce:change==='nonce'?'wrong':context.nonce,pid:change==='self'?process.pid:child.pid,pgid:child.pid,uid:process.getuid(),started:'invalid',command:'invalid'};
+ writeFileSync(join(f.evidence,'posix-owned-processes.jsonl'),JSON.stringify(record)+'\n');let signals=0;
+ await assert.rejects(()=>closeOwnedProcesses(context,async()=>{signals++;}),change==='identity'?/identity changed/:/ownership mismatch/);assert.equal(signals,0);assert.equal(child.exitCode,null,'No unverified process is stopped');
+});
+
+test('a fixture refuses to start after its owned run begins closing',{skip:process.platform==='win32'},t=>{
+ const f=fixture(t);mkdirSync(f.evidence);const context={run_id:'late-fixture',nonce:'owned-late-nonce',pid:process.pid,evidence:f.evidence};const owner=join(f.root,'owner.json');writeFileSync(owner,JSON.stringify(context));writeFileSync(join(f.evidence,'POSIX-CLOSING.json'),JSON.stringify(context));
+ const module=new URL('../scripts/test-owned-process.mjs',import.meta.url).href,started=join(f.evidence,'service-started');
+ const code=`import{registerOwnedProcess}from${JSON.stringify(module)};import{writeFileSync}from'node:fs';registerOwnedProcess();writeFileSync(${JSON.stringify(started)},'started');`;
+ const r=spawnSync(process.execPath,['--input-type=module','-e',code],{encoding:'utf8',env:{...cleanEnv(),BDOBB_TEST_CONTEXT:owner,BDOBB_TEST_RUN_ID:context.run_id,BDOBB_TEST_EVIDENCE_DIR:f.evidence}});assert.notEqual(r.status,0);assert.match(r.stderr,/fixture startup refused/);assert.equal(existsSync(started),false);
+});
+
+for(const kind of ['dangling','symlink','hardlink'])test(`managed registration preserves outside ${kind} targets`,{skip:process.platform==='win32'},t=>{
+ const f=fixture(t);mkdirSync(f.evidence);const context={run_id:'link-preservation',nonce:'owned-link-nonce',pid:process.pid,evidence:f.evidence};const owner=join(f.root,'owner.json');writeFileSync(owner,JSON.stringify(context));
+ const outside=join(f.root,'outside-qualified-sentinel'),file=join(f.evidence,'posix-owned-processes.jsonl');
+ if(kind!=='dangling')writeFileSync(outside,'qualified sentinel');
+ if(kind==='hardlink')linkSync(outside,file);else symlinkSync(outside,file);
+ const module=new URL('../scripts/test-owned-process.mjs',import.meta.url).href;const code=`import{registerOwnedProcess}from${JSON.stringify(module)};registerOwnedProcess();`;
+ const r=spawnSync(process.execPath,['--input-type=module','-e',code],{detached:true,encoding:'utf8',env:{...cleanEnv(),BDOBB_TEST_CONTEXT:owner,BDOBB_TEST_RUN_ID:context.run_id,BDOBB_TEST_EVIDENCE_DIR:f.evidence}});
+ assert.notEqual(r.status,0,'An alias must be refused before registration writes');
+ if(kind==='dangling')assert.equal(existsSync(outside),false,'Outside destination must not be created');else assert.equal(readFileSync(outside,'utf8'),'qualified sentinel');
 });

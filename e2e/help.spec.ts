@@ -98,3 +98,38 @@ test("Help menu items open exactly their destinations", async ({ page }) => {
     "https://artcashin.canny.io/bdobb",
   ]);
 });
+
+for (const name of ["Quick Help", "Reference Manual"]) {
+  test(name + " finds the linked SQL walkthrough and its DESCRIBE screenshot", async ({ page }, info) => {
+    await seedApp(page);
+    await openRail(page);
+    await page.getByRole("button", { name: "Help" }).click();
+    await page.getByRole("menuitem", { name: new RegExp(name, "i") }).click();
+    const dialog = page.getByRole("dialog", { name });
+    await dialog.getByLabel("Search help").fill("DESCRIBE");
+    const topic = dialog.getByRole("navigation").getByRole("button", { name: /^Linked SQL and DESCRIBE/i });
+    await expect(topic).toBeVisible({timeout:3000});
+    await topic.click();
+    await expect(dialog.getByRole("heading", { level: 1, name: "Linked SQL and DESCRIBE" })).toBeVisible();
+    await expect(dialog.getByText("Check SQL", {exact:true}).first()).toBeVisible();
+    const image = dialog.getByRole("img", {name:/DESCRIBE result/});
+    await expect.poll(() => image.evaluate((img:HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await dialog.screenshot({path:info.outputPath("help.png")});
+  });
+}
+
+for (const name of ["Quick Help", "Reference Manual"]) {
+  test(name + " shows the synchronized yfinance example", async ({ page }) => {
+    await seedApp(page);
+    await openRail(page);
+    await page.getByRole("button", { name: "Help" }).click();
+    await page.getByRole("menuitem", { name: new RegExp(name, "i") }).click();
+    const dialog = page.getByRole("dialog", { name });
+    await dialog.getByLabel("Search help").fill("yfinance");
+    await dialog.getByRole("navigation").getByRole("button", { name: /^yfinance sector returns/i }).click();
+    await expect(dialog.getByRole("heading", { level: 1, name: "yfinance sector returns" })).toBeVisible();
+    await expect(dialog.getByText("Report year", { exact: true }).first()).toBeVisible();
+    const image = dialog.getByRole("img", { name: /Synchronized heatmap/ });
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  });
+}

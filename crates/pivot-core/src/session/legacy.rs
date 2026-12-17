@@ -25,7 +25,7 @@ pub(crate) fn kind(
         },
     )
 }
-fn identity(path: &str, signature: &str) -> String {
+pub(super) fn identity(path: &str, signature: &str) -> String {
     serde_json::to_string(&("group", signature, path)).unwrap()
 }
 fn member(key: &str, field: &str, bucket: Option<Bucket>) -> GroupMember {
