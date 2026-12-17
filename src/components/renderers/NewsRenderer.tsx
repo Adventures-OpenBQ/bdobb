@@ -364,9 +364,11 @@ export function NewsRenderer({
             if (horizontal) {
               // A card: favicon · time · ▶ on the top line, the headline
               // beneath. The source rides on the tooltip, and stands in for
-              // the icon on the top line when the publisher has none.
+              // the icon on the top line when the publisher has none. The icon
+              // is drawn again, large and faint, behind the card as a watermark.
               return (
                 <li key={row.article.id} className={hit ? "news-card news-hit" : "news-card"} title={sourceOf(row)} {...onRow}>
+                  {icon === null ? null : <img className="news-card-mark" alt="" aria-hidden="true" src={icon} />}
                   <span className="news-card-head">
                     {icon === null ? <span className="news-source">{sourceOf(row)}</span> : iconEl}
                     {timeEl}

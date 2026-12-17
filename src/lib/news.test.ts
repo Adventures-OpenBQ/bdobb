@@ -13,6 +13,7 @@ import {
   moveTab,
   parseArticle,
   parseFeedRecords,
+  parseFeedUpdate,
   rowTime,
   seedUrl,
   splitKeywords,
@@ -106,6 +107,14 @@ describe("frames", () => {
     expect(parseFeedRecords({ feeds: [{ id: "7", url: "x" }] })).toBeNull();
     expect(parseFeedRecords(article())).toBeNull();
     expect(parseFeedRecords({ feeds: "no" })).toBeNull();
+  });
+
+  it("parseFeedUpdate reads the one record of a feed update, null for any other frame", () => {
+    const feed = { id: 7, url: "https://a.example/feed", title: "A", favicon: "data:image/png;base64,AA==" };
+    expect(parseFeedUpdate({ feed_id: 7, feed })).toEqual(feed);
+    expect(parseFeedUpdate({ feed_id: 7, feed: { id: "7", url: "x" } })).toBeNull();
+    expect(parseFeedUpdate({ feeds: [feed] })).toBeNull();
+    expect(parseFeedUpdate(article())).toBeNull();
   });
 });
 
