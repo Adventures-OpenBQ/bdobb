@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
-  "baseCommit": "f2397217c6d0212de53a9311b1a717764fe2c8e7",
-  "sourceId": "5c4ccf284e7f6dbbde22fb0cfbfdbdd0f060623228c0094d79bec613f318d7ea",
+  "baseCommit": "a3394e152a67183d8e1803d901e379577171d770",
+  "sourceId": "2ea321f6afbf5e5bef9191b9689db33e3803abfaff949620a5de1a0b1af3f7ee",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -22648,6 +22648,13 @@
       "sha256": "7035c03277b8d9e4b1f2750bc862336c6011b64d0472c0a8cd45f3ea98030c58"
     },
     {
+      "path": "e2e/news-feed-push.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5277,
+      "sha256": "a598ee761571de074f9d8772dd3252209f2a2258a157f62fd1537360bad84fe6"
+    },
+    {
       "path": "e2e/news.spec.ts",
       "type": "file",
       "mode": 420,
@@ -23142,7 +23149,7 @@
       "type": "file",
       "mode": 420,
       "size": 6412,
-      "sha256": "d11c9b7bf71b077b1c9b2b787f6c9774a46e4a8bb5fafdddfcf19d8694a613be"
+      "sha256": "5eb41059f108572b2d407b29d66fbeabf1f57bfa6ed923c5453905addef528cb"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -24521,7 +24528,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "adb623849badd51757b39554916e2fb8ad431d205fc15f3bad116edc9342ae58"
+      "sha256": "0bfe8d900c328efe90a580b2927e053f99a6a664d27fbc8ed7f98ad8ac09da42"
     },
     {
       "path": "source_bundle.py",
@@ -28566,8 +28573,8 @@
       "path": "src/hooks/useNewsWire.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 23073,
-      "sha256": "a2e7a681f0d595956f1b1bad8bc7f642a7288d8f0ab141f3985df5c4ccfef9a2"
+      "size": 25243,
+      "sha256": "bc0594696a049f5077af84bf2c7320c22183c9fc8f3b9c8410462f967cd180c8"
     },
     {
       "path": "src/hooks/useNewsWire.tickets.test.tsx",
@@ -28580,8 +28587,8 @@
       "path": "src/hooks/useNewsWire.ts",
       "type": "file",
       "mode": 420,
-      "size": 12510,
-      "sha256": "6ded967cc063936fc5772f22869e3faefbbe63a8b3eb737c39ce918ce776a10e"
+      "size": 12731,
+      "sha256": "fcf68fee08e8388e30d5c0143a8ba47cd389cab7b333ab33c85b931f397a445b"
     },
     {
       "path": "src/hooks/useParamOptions.test.tsx",
@@ -36806,7 +36813,7 @@
       "type": "file",
       "mode": 420,
       "size": 267,
-      "sha256": "d403cf1059f183d5a71caf2cec1db88ca4b4d294a4ef40aa64a68f5776554333"
+      "sha256": "8fee31278518a4fdb4be26514d5131c0a14c8abe6e00bd9e9e220391fa51a24c"
     },
     {
       "path": "web/refdemo-pin.test.mjs",
