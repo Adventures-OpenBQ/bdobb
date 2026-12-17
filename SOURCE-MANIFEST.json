@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "3ea6552f232747cc6744e433688ddfb06184697a",
-  "sourceId": "04f428ca443c724381b5c134374fbde512c5629b6aa39e26008693e41ee68af9",
+  "baseCommit": "1d5d7fb9583b83eb586ad211940420b6d664e05a",
+  "sourceId": "267bb718d5f6aea6740b6fa2ed88adb1d2fc27ae64d2b080981d5433419cbd4a",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23806,8 +23806,8 @@
       "path": "e2e/return-summary.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 17823,
-      "sha256": "9a5d0bfdc5bc242cb9b1d7440d3f5ab3b2ed908a25dfaa5bea29ec8d690ba071"
+      "size": 18892,
+      "sha256": "bf4e33d03422ba9b6566291ec3075040c37e190e4c33a5ace29674d99dd2238a"
     },
     {
       "path": "e2e/risk-exposure.spec.ts",
@@ -26390,7 +26390,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "e091b11a870ad546b3fdb0ae83607b5d36d37bff783834f1e0c616cebfaf6077"
+      "sha256": "8a4e86b25279145fbd6ac5327048ea16600f9768f9753fa6cf593b7d35098100"
     },
     {
       "path": "source_bundle.py",
