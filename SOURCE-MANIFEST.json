@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v3.0.0",
-  "baseCommit": "1786314c1fa874c8f34d86a039a41bee04bc61c3",
-  "sourceId": "c3dffa7acf47bf39f9219ad9c09f4cc49c45a68249d023580e262bc0f50ac788",
+  "baseCommit": "ce881ac901f046df5a123a2521ec8f9fb50c3d1d",
+  "sourceId": "a9e6ef6e1253669b613860f68ce15634e3d21f02d90291dcf12c9056bf6e0c27",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -5228,8 +5228,8 @@
       "path": "e2e/card.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 8341,
-      "sha256": "6ebf5e8378713c3d991156893a41acd1ab0f04bdc8c24a15eea3522b97a83b71"
+      "size": 9377,
+      "sha256": "b513ee7b6c5647d69ecdf7423b8ef17cc382769bf59ebae795bfa2c29e307970"
     },
     {
       "path": "e2e/column-resize.spec.ts",
@@ -5971,7 +5971,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "f7092f2f8214568c104ac86557c9e8bc6afbbf996f6af752329628fe56cdf399"
+      "sha256": "6806a3131dcad4b698be849008988a1fb8c610d81f79859060613797cbf75a85"
     },
     {
       "path": "source_bundle.py",
@@ -6369,15 +6369,15 @@
       "path": "src/components/WidgetCard.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 177984,
-      "sha256": "83e83604507b3d2c57978aa3990f51dcc134bd45e2d40fbf54c151fa9b040968"
+      "size": 179860,
+      "sha256": "ff30be92bd09e71acfe10a4c9510bbda2c01093a252a5dc305eeefc7fd79ef07"
     },
     {
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 81131,
-      "sha256": "50ecfcdf133d5952d4defefab86b5a352a7c07970df06f56685f50efcdbf3a0f"
+      "size": 82286,
+      "sha256": "fad24f8ec5e8ae0e49322d8ad20ebe9494f326ab513a3d516590277531ae784e"
     },
     {
       "path": "src/components/WidgetFormPanel.tsx",
