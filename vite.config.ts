@@ -187,6 +187,10 @@ export default defineConfig(({ mode }) => ({
   },
   resolve: {
     alias: {
+      // The package exports only the Node target under /blocking. Use its
+      // browser build in the dedicated SQL worker, keeping Node for policy tests.
+      ...(!process.env.VITEST && { "@duckdb/duckdb-wasm/blocking": join(
+        dirname(createRequire(import.meta.url).resolve("@duckdb/duckdb-wasm")), "duckdb-browser-blocking.mjs"), }),
       // plotly.js/src/registry.js requires this stylesheet inside a branch
       // guarded by `basePlotModule.name === 'map'`, a trace family this
       // partial bundle (src/lib/plotly.ts) never registers. Rollup still
@@ -200,9 +204,8 @@ export default defineConfig(({ mode }) => ({
   },
   // The module table worker lazily loads the file parser as a separate chunk.
   worker: { format: "es" },
-  // The ETF and market-map workers import these CommonJS geometry helpers.
-  // Discover them before the first chart request to avoid reloading the page.
-  optimizeDeps: { include: ["plotly.js/src/lib/angles.js", "plotly.js/src/traces/treemap/partition.js"] },
+  // Prebundle SQL and V9 chart geometry helpers before the first request.
+  optimizeDeps: { include: ["plotly.js/src/lib/angles.js", "plotly.js/src/traces/treemap/partition.js", "apache-arrow", "@duckdb/duckdb-wasm/blocking"] },
   build: { target: "es2022", sourcemap: true },
   test: {
     globals: true,

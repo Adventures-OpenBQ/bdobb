@@ -19,7 +19,8 @@ export function beginSubset(transferId: string, upstream: Revision): PendingInpu
   return { transferId, upstream: structuredClone(upstream), sequence: 0, final: false, committed: false };
 }
 export function appendSubset(input: PendingInput, batch: SubsetBatch): void {
-  validateExecutionResponse(batch, input.upstream, input.requestId ?? batch.requestId);
+  if (validateExecutionResponse(batch, input.upstream, input.requestId ?? batch.requestId).kind !== 'subset')
+    throw new Error('Invalid subset response');
   if (input.final || input.committed || batch.transferId !== input.transferId || batch.sequence !== input.sequence)
     throw new Error('Invalid subset sequence or transfer');
   if (input.sequence === 0) {
@@ -27,7 +28,7 @@ export function appendSubset(input: PendingInput, batch: SubsetBatch): void {
       throw new Error('Missing subset metadata');
     input.requestId = batch.requestId;
     input.data = structuredClone({ columns: batch.columns, rows: [], resultRevision: input.upstream.model, outputRevision: input.upstream.output,
-      provenance: { ...batch.provenance, lineage: [...(batch.provenance.lineage ?? []), { widgetId: input.upstream.widgetId, resultRevision: input.upstream.model, outputRevision: input.upstream.output }] }, completeness: batch.completeness, freshness: batch.freshness, diagnostics: batch.diagnostics, modelWarnings: batch.modelWarnings, modelWarningCount: batch.modelWarningCount });
+      provenance: batch.masks ? batch.provenance : { ...batch.provenance, lineage: [...(batch.provenance.lineage ?? []), { widgetId: input.upstream.widgetId, resultRevision: input.upstream.model, outputRevision: input.upstream.output }] }, completeness: batch.completeness, freshness: batch.freshness, diagnostics: batch.diagnostics, modelWarnings: batch.modelWarnings, modelWarningCount: batch.modelWarningCount });
   }
   input.data!.rows.push(...structuredClone(batch.rows));
   input.sequence++;

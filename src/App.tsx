@@ -298,7 +298,7 @@ export default function App() {
       // call; Keep both still makes a plain dashboard named as the importer
       // names it ("Macro (2)").
       const text = JSON.stringify([app]);
-      const decided = await decideAppsImport(text, text.length);
+      const decided = await decideAppsImport(text, text.length, backendId);
       // Cancel import and Skip write nothing, so the dialog stays up for
       // another pick and nothing below runs.
       if (decided === "cancelled") return;
@@ -751,11 +751,6 @@ export default function App() {
           <ErrorBoundary label="the apps dialog" onDismiss={() => setAppsOpen(false)}>
             <AppsDialog
               onClose={() => setAppsOpen(false)}
-              // The backendId the dialog hands over is now used for exactly
-              // one thing: MCP-server provenance (see openApp). A card still
-              // resolves against the whole registry rather than against the
-              // backend the app came from, and a dashboard itself still keeps
-              // no provenance at all -- per the design's D3.
               onOpen={(app, backendId) => void openApp(app, backendId)}
               error={appsError ?? undefined}
             />

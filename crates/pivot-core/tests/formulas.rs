@@ -1070,10 +1070,7 @@ fn ln_and_sqrt_match_the_typescript_engine() {
         call(FormulaFunction::Ln, n(std::f64::consts::E)),
         CellResult::Value(n(1.))
     );
-    assert_eq!(
-        call(FormulaFunction::Sqrt, n(4.)),
-        CellResult::Value(n(2.))
-    );
+    assert_eq!(call(FormulaFunction::Sqrt, n(4.)), CellResult::Value(n(2.)));
     assert_eq!(code(&call(FormulaFunction::Ln, n(0.))), "nonfinite");
     assert_eq!(code(&call(FormulaFunction::Sqrt, n(-1.))), "nonfinite");
     assert_eq!(

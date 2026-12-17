@@ -99,6 +99,39 @@ PY_REVIEWED
 review_status=$?
 if [ "$review_status" -ne 0 ]; then exit 2; fi
 
+# Retained runner logs are local evidence, never shipping source. Exempt only
+# the root directory when this checkout's Git ignore rules exclude it and the
+# index contains no entries there. Links and tracked evidence fail closed.
+# Nested directories with the same name remain scanned below.
+test_evidence="$(python3 - <<'PY_EVIDENCE'
+import os, stat, subprocess, sys
+from pathlib import Path
+path = Path(".test-runs")
+if not os.path.lexists(path):
+    sys.exit(0)
+if not stat.S_ISDIR(path.lstat().st_mode):
+    print("scrub-check: FAILED — test-run evidence is not a physical directory", file=sys.stderr)
+    sys.exit(2)
+top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True)
+if top.returncode != 0 or Path(os.fsdecode(top.stdout).strip()).resolve() != Path.cwd():
+    sys.exit(0)
+tracked = subprocess.run(["git", "ls-files", "-z", "--", ".test-runs"], capture_output=True)
+if tracked.returncode != 0:
+    print("scrub-check: FAILED — test-run evidence index check failed", file=sys.stderr)
+    sys.exit(2)
+if tracked.stdout:
+    print("scrub-check: FAILED — tracked test-run evidence", file=sys.stderr)
+    sys.exit(2)
+ignored = subprocess.run(["git", "check-ignore", "--quiet", "--no-index", ".test-runs/"], capture_output=True)
+if ignored.returncode not in (0, 1):
+    print("scrub-check: FAILED — test-run evidence ignore check failed", file=sys.stderr)
+    sys.exit(2)
+if ignored.returncode == 0:
+    print("ignored-untracked-root")
+PY_EVIDENCE
+)"
+if [ $? -ne 0 ]; then exit 2; fi
+
 # One pass, not one per pattern: the patterns are joined into a single ERE
 # alternation so the tree is walked once instead of seven-plus times. The
 # matching lines stay in memory for line-scoped checks; output contains only
@@ -157,6 +190,9 @@ fi
 matches=""
 if [ -n "$scan" ]; then
   matches="$(printf '%s\n' "$scan" | grep -v 'scrub-allow' | grep -v '^\./src-tauri/gen/' | grep -v '^\./docs/specs/' | grep -vE '^\./(security/(README\.md|test_gate\.py|gate\.py)|scripts/test_public_release\.py):' || true)"
+fi
+if [ "$test_evidence" = "ignored-untracked-root" ] && [ -n "$matches" ]; then
+  matches="$(printf '%s\n' "$matches" | grep -v '^\./\.test-runs/' || true)"
 fi
 
 # The canonical-source pin exempts built-in fixture matches only. Operator

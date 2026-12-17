@@ -3,6 +3,7 @@
 
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { statementStyle } from '../../lib/pivotPresentation/policy';
 import { TableRenderer } from './TableRenderer';
 import type { ExecutionTableView } from './TableRenderer';
 vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, 5) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
@@ -106,4 +107,33 @@ it('statement section headings span all value columns and fold from the full row
  expect(screen.getByText('2K')).toBeInTheDocument();
  rerender(<TableRenderer data={[{[LABEL_FIELD]:'Income'},{[LABEL_FIELD]:'Revenue',fy24:1000,fy25:2000}]} execution={{...execution,statement:false}}/>);
  expect(container.querySelector('tr.statement-section')).toBeNull();
+});
+
+it('styles template summaries without indenting values or dropping formats and errors', async () => {
+  const { LABEL_FIELD } = await import('../../lib/pivotTable');
+  const execution: ExecutionTableView = {
+    statement: true, count: 2, rowIds: ['income', 'margin'],
+    columns: [LABEL_FIELD, 'rate', 'bad'].map(field => ({
+      field, header: field, cellDataType: 'text', renderFn: [], colorRules: [], hiddenByDefault: false,
+    })),
+    slot: i => i
+      ? { rowId: 'margin', groupPath: ['income'], offset: 0, role: 'subtotal' }
+      : { rowId: 'income', groupPath: [], offset: 0, group: { path: ['income'], childCount: 1, open: true } },
+    requestRange: vi.fn(), toggle: vi.fn(), showTotals: false, totals: {},
+    rowFormats: new Map([['margin', { rate: { formatterFn: 'normalizedPercent' } }]]),
+    rowErrors: new Map([['margin', { bad: { code: 'scope', message: 'Incompatible contexts' } }]]),
+  };
+  const { container } = render(<TableRenderer execution={execution}
+    presentation={{ ...statementStyle, collapsible: false, bold: false, lines: 'none' }}
+    data={[{ [LABEL_FIELD]: 'Income' }, { [LABEL_FIELD]: 'Margin', rate: 0.4, bad: 42 }]} />);
+  expect(container.querySelector('.pivot-fold')).toBeNull();
+  const row = screen.getByText('Margin').closest('tr');
+  expect(row).toHaveAttribute('data-role', 'subtotal');
+  expect(row).toHaveAttribute('data-depth', '1');
+  expect(row).toHaveAttribute('data-lines', 'none');
+  expect(row).toHaveAttribute('data-bold', 'false');
+  expect(row?.querySelector('[data-pivot-label]')).toHaveTextContent('Margin');
+  expect(screen.getByText("40 %")).toHaveClass('align-right');
+  expect(screen.getByLabelText('Error: Incompatible contexts')).toBeVisible();
+  expect(screen.queryByText('42')).toBeNull();
 });

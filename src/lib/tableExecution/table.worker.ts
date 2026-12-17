@@ -12,6 +12,7 @@ import {prefixSortDiagnostics} from './analyticalSortReuse';
 import {sortReuseDefinition} from './sortReusePolicy';
 import { calculateView } from './engine';
 import { createResultStore, type ResultStore } from './resultStore';
+import { snapshotBatches } from '../linkedSql/transfer';
 import { sourceBatches } from './sourceExport';
 import { ExecutionProtocolError, validateExecutionRequest } from './validation';
 import type { ExecutionRequest, ExecutionResponse, ResultContext, SubsetBatch } from './types';
@@ -113,13 +114,21 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
               break;
             }
             case 'selection': send(store.selection(request.requestId, request.revision, request.action, request.visibleIds)); break;
-            case 'rows': send(store.rows(request.requestId, request.revision, request.request)); break;
+            case 'rows': send(store.rows(request.requestId, request.revision, request.request, request.headingsOnly)); break;
             case 'facets': send(store.facets(request.requestId, request.revision, request.categoryId)); break;
             case 'inspect': send(store.inspect(request.requestId, request.revision, request)); break;
             case 'totals': send(store.totals(request.requestId, request.revision)); break;
             case 'chartData': send(store.chartData(request.requestId, request.revision, request.fields)); break;
+            case 'sqlSnapshot': {
+              if (!input || input.completeness.kind !== 'complete') throw new ExecutionProtocolError('INVALID_REQUEST', 'Complete SQL input required');
+              if (!store.membership || transfers.size >= 32 || transfers.has(request.transferId)) throw new ExecutionProtocolError('INVALID_REQUEST', 'Snapshot unavailable');
+              const flags = store.membership(request.requestId, request.revision, input);
+              const iterator = snapshotBatches(input, flags, envelope(), request.transferId);
+              transfers.set(request.transferId, { request, iterator, sequence: 0 });
+              emitNext(request.transferId, 0); break;
+            }
             case 'presented':
-              if (transfers.size >= 32) throw new ExecutionProtocolError('INVALID_REQUEST', 'Too many transfers');
+              if (transfers.size >= 32 || transfers.has(request.transferId)) throw new ExecutionProtocolError('INVALID_REQUEST', 'Too many transfers');
               transfers.set(request.transferId, { request, iterator: (request.source ? sourceBatches(input!, store.ready(request.requestId, request.revision).inspection.definition, envelope(), request.transferId) : store.presented(request.requestId, request.revision, request.transferId, undefined, request.ignoreSelection))[Symbol.iterator](), sequence: 0 });
               emitNext(request.transferId, 0); break;
           }

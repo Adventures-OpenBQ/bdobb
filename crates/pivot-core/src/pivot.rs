@@ -107,7 +107,7 @@ pub const MAX_PIVOT_COLUMNS: usize = 500;
 fn read<'a>(row: &'a ValueRecord, field: &str) -> &'a WireValue {
     row.get(field).unwrap_or(&WireValue::Missing)
 }
-pub(crate) fn scalar_number(x: f64) -> WireValue {
+pub fn scalar_number(x: f64) -> WireValue {
     WireValue::F64(if x.is_nan() {
         WireNumber::Special(SpecialNumber::Nan)
     } else if x == f64::INFINITY {

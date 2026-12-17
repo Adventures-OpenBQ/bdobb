@@ -61,6 +61,8 @@ pub enum Operation {
         visible_ids: Vec<String>,
     },
     Rows(RowRequest),
+    /// Optional sibling positions accelerate lookup. Each must match its path ID.
+    Headings(RowRequest, Option<Vec<u64>>),
     Facets {
         category_id: String,
     },
@@ -72,6 +74,10 @@ pub enum Operation {
     Presented {
         transfer_id: String,
         ignore_selection: bool,
+    },
+    /// Original rows plus aligned detail membership, only exposed on local Wasm.
+    SqlSnapshot {
+        transfer_id: String,
     },
     /// The input rows as received, with per-row model values, for the Excel pivot export.
     Source {

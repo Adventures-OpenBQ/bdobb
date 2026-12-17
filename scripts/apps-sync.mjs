@@ -80,6 +80,7 @@ const SERVED = {
   // ustreasury_auction_results widget; openbq-docker v9 serves all six card ids
   // (V9-P4, checked against claude/openbq-docker-v9 12aea38). Needs EODHD_API_KEY.
   "v9.0.0-calendars": true,
+  "v5.0.0-yfinance-sector-returns": true,
   // OpenBB Workspace's CFTC, BLS and IMF dashboards on openbq-docker's widget ids.
   "v3.1.0-openbb-workspace": true,
   // OpenBB Workspace's Analysis Dashboard on the openbq-eodhd extension's ids

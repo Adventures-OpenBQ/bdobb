@@ -8,14 +8,19 @@ import wasmUrl from './generated/pivot_wasm_bg.wasm?url';
 import type { ExecutionRequest, ExecutionResponse, LocalWorkerExecutor } from '../types';
 import { PIVOT_PROTOCOL_VERSION, assertProtocolVersion, assertUnicodeScalarGraph, type WireValue } from './wireCodec';
 import { LocaleOrderBridge } from './orderingBridge';
-import { encodeRequest, decodeResponse, presentationShape, type PresentationShape } from './protocol';
-export type WasmModule = {protocol_version():number; open_session(options:unknown):number; dispatch(handle:number,request:string):string; close_session(handle:number):void};
+import { packRows } from './packed';
+import { encodeTransport, decodeResponse, presentationShape, type PresentationShape } from './protocol';
+export type WasmModule = {register_packed?(handle:number,header:string,bytes:Uint8Array):string;protocol_version():number; open_session(options:unknown):number; dispatch(handle:number,request:string):string; close_session(handle:number):void};
 export type RustSessionOptions = {protocolVersion:number;locale:string;limits?:ResourceLimits;batchRows?:number};
 export type RustRuntime = {open_session(options:RustSessionOptions):number;dispatch(handle:number,request:ExecutionRequest):ExecutionResponse|undefined;close_session(handle:number):void};
-export async function loadRustRuntime(loader:()=>Promise<WasmModule> = async()=>{
+async function loadModule(compiled?: WebAssembly.Module) {
   const module=await import('./generated/pivot_wasm');
-  await module.default({module_or_path:wasmUrl});return module as unknown as WasmModule;
-}):Promise<RustRuntime> {
+  await module.default({module_or_path:compiled??wasmUrl});return module as unknown as WasmModule;
+}
+export function loadExperimentalRuntime(compiled?:WebAssembly.Module,packed=false){
+  return loadRustRuntime(()=>loadModule(compiled),packed);
+}
+export async function loadRustRuntime(loader:()=>Promise<WasmModule> = loadModule,packed=false):Promise<RustRuntime> {
   const module=await loader();assertProtocolVersion(module.protocol_version());
   if(['open_session','dispatch','close_session'].some(key=>typeof module[key as keyof WasmModule]!=='function'))throw new Error('Malformed Rust module exports');
   const sessions=new Map<number,{locale:string;shape:PresentationShape;limits:ResourceLimits;sourceBytes:number;modelBytes:number;bridge:LocaleOrderBridge}>();
@@ -54,19 +59,37 @@ export async function loadRustRuntime(loader:()=>Promise<WasmModule> = async()=>
         if(request.kind==='registerInput'){resourceCheck(session.limits.maxRows,request.input.rows.length,'Input row budget exceeded');if(inputLimit(session.limits)!==undefined)resourceCheck(inputLimit(session.limits),estimatedHostBytes(request.input,inputLimit(session.limits)),'Input conversion reservation unavailable or exceeded');}
         if(session.limits.maxStateBytes!==undefined&&request.kind!=='dispose'&&request.kind!=='cancel')resourceCheck(session.limits.maxStateBytes===undefined?undefined:Math.floor(session.limits.maxStateBytes/2),session.sourceBytes+session.modelBytes+session.bridge.cacheBytes+estimatedHostBytes(request)*4,'Host conversion state budget exceeded');
       } catch(error){if(error instanceof ExecutionProtocolError)return resourceResponse({requestId:request.requestId,revision:request.revision},error.message);throw error;}
-      const encoded=encodeRequest(request,session.locale,handle);
+      const allowPacked=packed && module.register_packed && !Object.keys(session.limits).length;
+      const {header:encoded,bytes}=encodeTransport(request,session.locale,handle,allowPacked?packRows:undefined);
       if(request.kind==='registerInput'){try{resourceCheck(inputLimit(session.limits),new TextEncoder().encode(encoded).byteLength,'Encoded input budget exceeded');}catch(error){return resourceResponse({requestId:request.requestId,revision:request.revision},(error as Error).message);}}
 
-      try {const response=decodeResponse(module.dispatch(handle,encoded),request,handle,session.shape);if(request.kind==='applyModel'&&response?.kind==='viewReady'){session.shape=presentationShape(request.definition);session.modelBytes=session.limits.maxStateBytes===undefined?0:estimatedHostBytes(request.definition);}if(request.kind==='registerInput'&&response?.kind==='registered'){session.shape='raw';session.sourceBytes=session.limits.maxStateBytes===undefined?0:estimatedHostBytes(request.input);session.modelBytes=0;}return response;}
-      catch(error){throw new RustRuntimeFailure('Rust dispatch failed', {cause:error});}
+      try {const response=decodeResponse(bytes?module.register_packed!(handle,encoded,bytes):module.dispatch(handle,encoded),request,handle,session.shape);if(request.kind==='applyModel'&&response?.kind==='viewReady'){session.shape=presentationShape(request.definition);session.modelBytes=session.limits.maxStateBytes===undefined?0:estimatedHostBytes(request.definition);}if(request.kind==='registerInput'&&response?.kind==='registered'){session.shape='raw';session.sourceBytes=session.limits.maxStateBytes===undefined?0:estimatedHostBytes(request.input);session.modelBytes=0;}return response;}
+      catch(error){
+        if(bytes && error==='Expanded column keys exceed budget')return resourceResponse({requestId:request.requestId,revision:request.revision},error);
+        throw new RustRuntimeFailure('Rust dispatch failed', {cause:error});
+      }
     },
     close_session(handle){sessions.delete(handle);module.close_session(handle);}
   };
 }
 export class RustRuntimeFailure extends Error { constructor(message:string,options?:ErrorOptions){super(message,options);this.name='RustRuntimeFailure';} }
-export function createRustExecutor(widgetId:string,factory?:()=>Worker,limits?:ResourceLimits):LocalWorkerExecutor {
+export type RustExperiment = { packed?: boolean; reuseWorker?: boolean; cacheModule?: boolean };
+let compilation: Promise<WebAssembly.Module> | undefined;
+function startExperimental(worker:Worker) {
+  compilation ??= fetch(wasmUrl).then(response=>{
+    if(!response.ok)throw new Error('WASM unavailable');
+    return WebAssembly.compileStreaming(response);
+  });
+  const task=compilation;
+  void task.then(module=>worker.postMessage({kind:'initModule',module})).catch(()=>{
+    if(compilation===task)compilation=undefined;
+    worker.postMessage({kind:'initModule'});
+  });
+}
+export function createRustExecutor(widgetId:string,factory?:()=>Worker,limits?:ResourceLimits,experiment?:RustExperiment):LocalWorkerExecutor {
   validateResourceLimits(limits);
   if(factory&&limits!==undefined)throw new Error('Custom Rust worker factories must configure their own resource limits');
-  const configuration=JSON.stringify({pivotLimits:limits});
-  return createWorkerExecutor(widgetId,factory??(()=>new Worker(new URL('./rust.worker.ts',import.meta.url),/* @vite-ignore */ {type:'module',name:configuration})),{readyKind:'rustReady',failureKind:'rustFailed',protocolVersion:PIVOT_PROTOCOL_VERSION});
+  if(experiment&&factory)throw new Error('Experimental workers require the built-in factory');
+  const configuration=JSON.stringify({pivotLimits:limits,experiment});
+  return createWorkerExecutor(widgetId,factory??(()=>new Worker(new URL('./rust.worker.ts',import.meta.url),/* @vite-ignore */ {type:'module',name:configuration})),{renew:experiment?.reuseWorker,initialize:experiment?.cacheModule?startExperimental:undefined,readyKind:'rustReady',failureKind:'rustFailed',protocolVersion:PIVOT_PROTOCOL_VERSION});
 }

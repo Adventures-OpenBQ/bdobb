@@ -142,13 +142,21 @@ export function isOpen(config: PivotConfig, path: string): boolean {
 }
 
 export function toggleExpanded(config: PivotConfig, path: string): PivotPatch {
+  return setExpanded(config, [path], isOpen(config, path));
+}
+
+export function setExpanded(config: PivotConfig, paths: readonly string[], closed: boolean): PivotPatch {
   const legacyExpanded = config.keyEncoding === "typed-v1"
     ? config.legacyExpanded
     : config.expanded && config.expanded !== true ? { ...config.expanded, ...config.legacyExpanded } : config.legacyExpanded;
   const current = config.keyEncoding === "typed-v1" && config.expanded !== true ? config.expanded : undefined;
-  const expanded = withEntry(current, path, isOpen(config, path) ? false : null);
+  const expanded = { ...current };
+  for (const path of paths) {
+    if (closed) expanded[path] = false;
+    else delete expanded[path];
+  }
   const next: PivotConfig = { ...config, keyEncoding: "typed-v1", legacyExpanded };
-  if (expanded) next.expanded = expanded;
+  if (Object.keys(expanded).length) next.expanded = expanded;
   else delete next.expanded;
   return { pivot: next };
 }

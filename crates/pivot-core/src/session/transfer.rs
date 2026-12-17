@@ -20,7 +20,14 @@ impl Session {
         if t.sequence != sequence {
             return Err(problem("INVALID_REQUEST", "Unknown transfer or sequence"));
         }
-        let count = if let Some((_, rows)) = &t.source {
+        let snapshot = if t.masks.is_some() {
+            Some(self.input(&q.revision)?)
+        } else {
+            None
+        };
+        let count = if let Some(input) = snapshot {
+            input.rows.len()
+        } else if let Some((_, rows)) = &t.source {
             rows.len()
         } else if t.ignore_selection {
             v.eligible.len()
@@ -28,7 +35,9 @@ impl Session {
             selection::presented(v, &v.selection).count()
         };
         let presented_rows = || -> Box<dyn Iterator<Item = &DatasetRow>> {
-            if let Some((_, rows)) = &t.source {
+            if let Some(input) = snapshot {
+                Box::new(input.rows.iter())
+            } else if let Some((_, rows)) = &t.source {
                 Box::new(rows.iter())
             } else if t.ignore_selection {
                 Box::new(v.eligible.iter())
@@ -36,7 +45,10 @@ impl Session {
                 selection::presented(v, &v.selection)
             }
         };
-        let columns = t.source.as_ref().map_or(&v.columns, |(columns, _)| columns);
+        let columns = t.source.as_ref().map_or(
+            snapshot.map_or(&v.columns, |input| &input.columns),
+            |(columns, _)| columns,
+        );
         let start = t.offset;
         let end = start.saturating_add(self.batch_rows as usize).min(count);
         let fields = columns.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
@@ -49,7 +61,11 @@ impl Session {
                 "Export transient state budget exceeded",
             )?;
         }
-        let batch_rows = project(rows, &fields);
+        let batch_rows = if snapshot.is_some() {
+            rows.into_iter().cloned().collect()
+        } else {
+            project(rows, &fields)
+        };
         if let Some(max) = self.limits.export_bytes {
             if resources::wire_size(&batch_rows) > max {
                 return Err(problem("RESOURCE_LIMIT", "Export batch budget exceeded"));
@@ -57,7 +73,7 @@ impl Session {
         }
         let provenance = if sequence == 0 {
             let source = self.input(&q.revision)?;
-            if t.source.is_some() {
+            if t.source.is_some() || snapshot.is_some() {
                 // Native PivotTable source exports retain the input's evidence unchanged.
                 Some(source.provenance.clone())
             } else {
@@ -65,7 +81,9 @@ impl Session {
                 let mut provenance = v.provenance.clone();
                 provenance.project_price_omissions(&source.rows, presented_rows(), &v.columns);
                 provenance.project_financial_evidence(presented_rows(), &v.columns);
-                provenance.mark_chart_filtered(!t.ignore_selection && !matches!(v.selection, SelectionSpec::None));
+                provenance.mark_chart_filtered(
+                    !t.ignore_selection && !matches!(v.selection, SelectionSpec::None),
+                );
                 provenance.project_chart_sources(presented_rows, &v.columns);
                 provenance.presentation = Some(PresentationProvenance {
                     scope: PresentedScope::Presented,
@@ -79,6 +97,8 @@ impl Session {
         };
         let final_batch = end >= count;
         let batch = SubsetBatch {
+            masks: t.masks.as_ref().map(|m| m[start..end].to_vec()),
+            input_count: snapshot.map(|_| count as u64),
             transfer_id: id.into(),
             sequence,
             rows: batch_rows,

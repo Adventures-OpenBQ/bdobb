@@ -1,12 +1,10 @@
-# Corresponding source for v9 (stream batching installer refresh, 2026-12-11)
+# Corresponding source for V9 combined table, SQL and presentation updates
 
 Repository: Adventures-OpenBQ/bdobb
-Runtime source commit: 233ad0fcb147cd7c47d536fa994b11fcd1f0d0f1
+Runtime implementation snapshot: 3bc11a7ccdef7e360afc436c1bed48e5444e5e8c
 Application license: AGPL-3.0-only, with retained third-party and earlier Apache grants.
 
-This refresh changes only five source-offer/dependency metadata files. Runtime,
-lockfiles, native source and packaged chart implementations retain the promoted
-commit's exact bytes. The app's Help → Source Code links to this edition.
+This complete edition carries the V4/V5 table footer, linked SQL, sector heatmap and Statement/Pivot presentation updates while retaining V9 financial/chart evidence, IMF/PortWatch, rich KPI and chart recipes, alongside News, pinned cards, video and Rita/MCP support, iOS content-before-picker exports, safe areas and touch gestures. Validated Workspace presentation sync is included. Build from the complete source archive identified by Help → Source Code. Historical archives identify their own earlier builds.
 
 ## Verify the source
 
@@ -34,13 +32,16 @@ against their SHA-256 hashes and the current lockfile integrities:
   SHA-256: `8e78effe912288aad416aeeef6864fa5d5b3e392a236e2c4f04b125fa900e31a`
   URL: https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-refresh-0bd7aebfa538/dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz
 
-DEPENDENCY-COVERAGE.json binds the current root pnpm lock and application/build/tool
-Cargo locks, including their development, optional and platform-specific records.
-The vendored Tao tree's standalone Cargo.lock is retained unchanged and listed
-separately; it is not the application's selected root native resolution and its
-independent development closure is not claimed. Local/path packages are in this
-source tree. Earlier NATIVE-TLS coverage is historical; the primary current
-coverage above includes the currently selected TLS crates.
+DEPENDENCY-COVERAGE.json retains the preceding shared-pack inventory and its
+Cargo lock hashes. Its earlier pnpm inventory and shared-archive closure flag do
+not establish complete current coverage. LINKED-SQL-DEPENDENCIES.json binds the
+nineteen additional registry distributions, including DuckDB-Wasm and Apache
+Arrow, to this edition's exact root lock. Obtain each compressed distribution
+from its listed HTTPS URL and verify its SHA-512 lock integrity and SHA-256
+before extraction. Existing package records are unchanged; cliui@9.0.1 was
+removed from the lock inventory. No complete shared archive for the new
+nineteen packages is claimed. The nested vendored Tao development lock retains
+its separate historical disclosure. Local/path packages are in this source tree.
 
 Original package notices, licenses and full published distributions remain intact.
 The preserved distributions are not a populated pnpm store or a claim of an
