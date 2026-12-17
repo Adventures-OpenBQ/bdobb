@@ -104,6 +104,8 @@ jobs:
         run: python3 -B -m unittest discover -s libre-bdobb/guard -p 'test_*.py' -v
       - name: Check source-bound Treasury date repair
         run: python3 -B -m unittest discover -s libre-bdobb/repairs/treasury-auction-dates -p 'test_*.py' -v
+      - name: Check exact-source provider installer contracts
+        run: python3 -B -m unittest discover -s libre-bdobb/repairs/installer-contracts -p 'test_*.py' -v
 
   # SOURCE-MANIFEST.json lists every source file by hash, so any source change
   # leaves it stale until `python3 -B refresh-source.py` rebinds it. The

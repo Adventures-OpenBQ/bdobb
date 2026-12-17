@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "scope": "Real source-bound installer and refusal controls only; does not import provider models, query providers or assert model semantics.",
+  "preimage_container_image": "sha256:d7e77e3d0af736bd4848709804d5d5a309bc4faa8854acb4599d32df33ca367a",
+  "yield_expected_postimage_image": "sha256:6c227670975d008650e85451b833796a1ed1f7e1b3a55cc5f06e23ed6ab6ebe0",
+  "installers": [
+    {
+      "module": "yahoo-splits/install.py",
+      "files": [
+        {
+          "path": "openbb_yfinance/models/calendar_splits.py",
+          "fixture": "splits.py",
+          "before": "db68252a0306225342ddb52b2127c3bc129e9492ec086d7cb91020b83c07aed5",
+          "after": "df35823a6e0d5e294c7e9b0e1b761f0ef0a28cb1484a58c708ff4ccb31d7ba71"
+        }
+      ]
+    },
+    {
+      "module": "yahoo-ipo/install.py",
+      "files": [
+        {
+          "path": "openbb_yfinance/models/calendar_ipo.py",
+          "fixture": "ipo.py",
+          "before": "e62854e3981754dd68966d15f02b9f523b0fb2555bf99d4578806056b0ad60bb",
+          "after": "8e0a2b17d46e8fd754e4062210807a00909f15e21f372dcfa3fbbaff8d01f91d"
+        }
+      ]
+    },
+    {
+      "module": "nasdaq-ipo/install.py",
+      "files": [
+        {
+          "path": "openbb_nasdaq/models/calendar_ipo.py",
+          "fixture": "nasdaq-ipo.py",
+          "before": "b4ea625e34f7bce97e2820e1342005c4e44e5b46844a2a0c1b67ab14e3a0cca6",
+          "after": "46203bf374ddbdffed7eb9ea48bb7f763843f1bc0906570ddaf1c7f4228d0c91"
+        }
+      ]
+    },
+    {
+      "module": "yahoo-yield/install.py",
+      "files": [
+        {
+          "path": "openbb_yfinance/models/key_metrics.py",
+          "fixture": "key_metrics.py",
+          "before": "85594ff2e0e24daa60c88c3d1110f135f5288f2ec2aa7ae93e48915e1d5d625d",
+          "after": "cff20ac9b8241bc2a66c7c7f258b9f3f2881099c065c2329c6e7d19bfb6f0f6d"
+        },
+        {
+          "path": "openbb_yfinance/models/equity_profile.py",
+          "fixture": "equity_profile.py",
+          "before": "868b452408e9ba5661ae2637e31c4ff968aa35f3dfa0e249ff46d9ab9f4c6175",
+          "after": "2214278953f4daf15d1c3a6d7a379f5b3cf1071d751815e509c60c301b9c6da8"
+        }
+      ]
+    },
+    {
+      "module": "yahoo-yield/apply_views.py",
+      "files": [
+        {
+          "path": "comps.py",
+          "fixture": "comps.py",
+          "before": "0a36b6a66785690316f6a243a99566c1ebd3fdf1f90184408d17d54df5527b19",
+          "after": "6ee8b466a287014b9bb76c9bfb56bbabcfedfdbcd8aa02582067fc69dadc3427"
+        },
+        {
+          "path": "lookup.py",
+          "fixture": "lookup.py",
+          "before": "e6c4dd4516df2b8d20418a316a32517f0825b6ce361bee520373e854e270567f",
+          "after": "9f7f2456a3ed97305559fc37242f86bad74b6d6c6c2f7829e79d269c6b8cb2dd"
+        }
+      ]
+    }
+  ]
+}

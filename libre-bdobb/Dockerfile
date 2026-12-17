@@ -37,6 +37,7 @@ RUN --mount=type=secret,id=extra_ca,required=false,uid=10001 \
     --mount=type=bind,source=filter_user_agent_records.py,target=/tmp/filter_user_agent_records.py,readonly \
     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; \
     python scripts/launcher.py install \
+    && PYTHONDONTWRITEBYTECODE=1 .venv-v5/bin/python -c 'from markdown_it import MarkdownIt; assert "<table>" in MarkdownIt("commonmark", {"html": False}).enable("table").render("| Code | Label |\n| --- | --- |\n| A | Example |")' \
     && .venv-v5/bin/python /tmp/remove_tornado_test_key.py \
     && .venv-v5/bin/python /tmp/filter_user_agent_records.py \
     && mkdir -p local ~libre/.openbb_platform
