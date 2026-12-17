@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "b6870ecb2ca8f0d8b015a929356d74ddf1e4dfe9",
-  "sourceId": "86df8236589238c6e90c7f1717e0728de6f02f70ee11d9b5a30e0aa6a56eee89",
+  "baseCommit": "efa5edb40b884d04b8edacdbecf04343cd886aec",
+  "sourceId": "9d9aa404c716ec444af606134c4f30ed9a72aa9890ae6356c443f5f91a0bc410",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23313,6 +23313,13 @@
       "sha256": "084c0892c607abbdf84884bc84241286420b282c6809c2ea874a887d13f8c057"
     },
     {
+      "path": "e2e/helpers/pivotIdleContrast.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 855,
+      "sha256": "84f58104508b3707f4364d9bb8c7792e29ebcc6b97d6fe6414f5ee574c8dfd0a"
+    },
+    {
       "path": "e2e/iframe.spec.ts",
       "type": "file",
       "mode": 420,
@@ -23554,8 +23561,8 @@
       "path": "e2e/pivot-drawer.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 26527,
-      "sha256": "95e3c349902857f56ee9f72275db5cf94e91fb7285ecd864731c790510ea155a"
+      "size": 26396,
+      "sha256": "9cdba494fe22626f142fd7e6e441b49ab7b0c464c44ce12ccb7a803812ab10a8"
     },
     {
       "path": "e2e/pivot-group-durable.spec.ts",
@@ -25599,7 +25606,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "67b990f08cef339d127864d3cc921ccdb046a765f2de359832756b400d3306bb"
+      "sha256": "1c1e524ce7dadd907a25ce3b88dc53c9dcec2308ced637a5ac2cd3d2c7dbf90c"
     },
     {
       "path": "source_bundle.py",
@@ -37836,6 +37843,13 @@
       "mode": 420,
       "size": 1424,
       "sha256": "3ae1d1dc7f7f548983ec54d6f2cfb6daa603441ff73be7afc62e1069feebb361"
+    },
+    {
+      "path": "src/test/pivotIdleContrast.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1464,
+      "sha256": "8b7fdfb73f65a30a5edee82b0a0b76061812ce95cc442264d74b768ad1cf14c6"
     },
     {
       "path": "src/test/secDashboardFixture.test.ts",
