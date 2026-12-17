@@ -17,12 +17,15 @@ export const screeningPaths = [prefix + 'screener', prefix + 'fundamental/divide
 export const screeningPayload = (path: string) => JSON.parse(readFileSync(directory + path, 'utf8'));
 
 export async function importScreening(page: Page, manifest = screeningExample,
-  overrides = new Map<string, unknown>()) {
+  overrides = new Map<string, unknown>(), beforeDataReply?: (path: string) => Promise<void>) {
   const acquisitions: URL[] = [];
-  await page.route(origin + '/**', route => {
+  await page.route(origin + '/**', async route => {
     const url = new URL(route.request().url());
     const path = screeningPaths.find(path => path === url.pathname);
-    if (path) acquisitions.push(url);
+    if (path) {
+      acquisitions.push(url);
+      await beforeDataReply?.(path);
+    }
     const widgets = url.pathname === '/widgets.json';
     return route.fulfill({
       contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },

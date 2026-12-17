@@ -272,9 +272,20 @@ test('applies a new price date and fiscal period, then exports settings and reac
   const changedIncome = screeningPayload(incomePath);
   changedIncome.results[1].net_income = 18;
   const reopened = await context.newPage();
-  const { acquisitions } = await importScreening(reopened, saved, new Map([
-    [screenPath, changedScreen], [dividendPath, changedDividends], [incomePath, changedIncome],
-  ]));
+  let deliverScreen!: () => void;
+  const pendingScreen = new Promise<void>(resolve => { deliverScreen = resolve; });
+  let acquisitions: URL[] = [];
+  try {
+    ({ acquisitions } = await importScreening(reopened, saved, new Map([
+      [screenPath, changedScreen], [dividendPath, changedDividends], [incomePath, changedIncome],
+    ]), path => path === screenPath ? pendingScreen : Promise.resolve()));
+    await expect(card(reopened, bubble)).toContainText(/Loading source/);
+    await expect(markers(plot(reopened, bubble))).toHaveCount(0);
+  } finally { deliverScreen(); }
+  // Import completion does not imply that a freshly acquired source has arrived.
+  // Keep the draw assertions below at their normal budget after data is available.
+  await expect(card(reopened, bubble)).toContainText(
+    '7 delivered rows, 7 presented, 3 selected-date, 3 usable', { timeout: 30_000 });
   await expect(markers(plot(reopened, bubble))).toHaveCount(3);
   await expect(markers(plot(reopened, dividends))).toHaveCount(4);
   await expect(nodes(plot(reopened, income))).toHaveCount(11);
