@@ -331,6 +331,20 @@ class CatalogContractTest(unittest.TestCase):
         self.assertNotIn("transpose", state(dict(item, view="chart")))
         self.assertNotIn("transpose", state(dict(item, widgetId="other")))
 
+    def test_quote_uses_field_rows_only_on_the_single_company_card(self):
+        item = dict(CARD, uid="price-peers-3", widgetId="equity_price_quote_yfinance_obb", params={})
+        layouts = catalog.Layouts({"dashboards": []})
+
+        def state(card, dashboard="d:eq-company"):
+            return layouts._card(dashboard, "price-peers", card)["state"]
+
+        self.assertEqual(state(item)["extensions"]["bdobb"].get("view"), "transposed")
+        self.assertTrue(state(item)["transpose"])
+        for card in (dict(item, view="table"), dict(item, view="chart"),
+                     dict(item, params={"symbol": "AAPL,MSFT"}), dict(item, uid="price-peers-2")):
+            self.assertNotIn("transpose", state(card))
+        self.assertNotIn("transpose", state(item, dashboard="d:credit"))
+
     def test_key_metrics_transposes_only_the_original_single_company_card(self):
         item = dict(CARD, uid="price-peers-2", widgetId="equity_fundamental_metrics_yfinance_obb", params={})
         layouts = catalog.Layouts({"dashboards": []})
