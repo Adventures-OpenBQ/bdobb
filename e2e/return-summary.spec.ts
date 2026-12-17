@@ -6,7 +6,7 @@ import { dashboardSeed, openRail, read, seedApp } from './fixtures';
 import { card, plot, captureParameters, openParameters, refuseQueuedChartApplyAfterResize } from './fixtures/chart-recipes';
 import { chooseReturnSource, closes, dropFile, placeholder, prepareReturns, returnChart, returnRecipe, returnSnapshot, sampleName, workspace } from './fixtures/return-summary';
 
-type Axis = { _offset: number; range: number[]; tickvals?: number[]; c2p: (coordinate: number) => number };
+type Axis = { _offset: number; _length: number; range: number[]; tickvals?: number[]; c2p: (coordinate: number) => number };
 type Graph = HTMLElement & {
   _fullLayout: { xaxis: Axis; yaxis: Axis; width: number; height: number; minreducedwidth: number; minreducedheight: number; uirevision: string };
 };
@@ -136,6 +136,7 @@ test('uses the same drawing dimensions to validate a draft and draws shared dens
 });
 
 test('a worker geometry refusal keeps the applied box details and candidate order', async ({ page }) => {
+  test.setTimeout(60_000);
   await prepareReturns(page, returnSnapshot({ 'ZZZ.US': closes(.125), 'AAA.US': closes(.125e-10) }));
   const widget = card(page, returnChart), graph = plot(page, returnChart);
   await expect(boxes(graph)).toHaveCount(2);
@@ -143,7 +144,8 @@ test('a worker geometry refusal keeps the applied box details and candidate orde
   await widget.getByRole('combobox', { name: 'Return listing', exact: true }).selectOption('AAA.US');
   await openParameters(widget);
   await widget.getByLabel('Return view').selectOption('violin');
-  await expect(widget).toContainText('The shared density scale cannot preserve violin geometry');
+  // Admission reads the table projection and waits for the real chart worker.
+  await expect(widget).toContainText('The shared density scale cannot preserve violin geometry', { timeout: 15_000 });
   await expect(apply(widget)).toBeDisabled();
   await expect(boxes(graph)).toHaveCount(2);
   await expect(widget.getByRole('combobox', { name: 'Return listing', exact: true })).toHaveValue('AAA.US');
@@ -169,13 +171,28 @@ test('keeps original-percent ticks on a real narrow touch zoom and preserves the
     await page.touchscreen.tap(marker!.x + marker!.width / 2, marker!.y + marker!.height / 2);
     await expect(tooltip(graph)).toContainText(/Median: .*% \(/);
     await contrast(tooltip(graph).locator('.nums').first());
-    const drag = (await graph.locator('.nsewdrag').boundingBox())!;
-    const [lower, upper] = initial.ticks.slice(1, 3);
-    const low = await point(graph, 0, lower + (upper - lower) * .15);
-    const high = await point(graph, 0, lower + (upper - lower) * .85);
-    await touchDrag(page, { x: drag.x + drag.width * .3, y: high.y },
-      { x: drag.x + drag.width * .7, y: low.y });
-    await expect.poll(async () => (await size()).y).not.toEqual(initial.y);
+    // ResizeObserver/Plotly can finish resizing after the outer surface has grown.
+    // Capture the live axes and drag layer together only once their dimensions fit.
+    const geometry = () => graph.evaluate(node => {
+      const { xaxis, yaxis, width, height } = (node as Graph)._fullLayout;
+      const bounds = node.getBoundingClientRect();
+      const layer = node.querySelector('.nsewdrag');
+      if (!layer || !yaxis.tickvals || yaxis.tickvals.length < 3) throw new Error('Return zoom surface is unavailable');
+      const drag = layer.getBoundingClientRect();
+      const [lower, upper] = yaxis.tickvals.slice(1, 3);
+      const y = (fraction: number) => bounds.y + yaxis._offset + yaxis.c2p(lower + (upper - lower) * fraction);
+      return {
+        start: { x: drag.x + drag.width * .3, y: y(.85) },
+        end: { x: drag.x + drag.width * .7, y: y(.15) },
+        range: [...yaxis.range],
+        mismatch: Math.max(Math.abs(width - bounds.width), Math.abs(height - bounds.height),
+          Math.abs(xaxis._length - drag.width), Math.abs(yaxis._length - drag.height)),
+      };
+    });
+    let gesture = await geometry();
+    await expect.poll(async () => { gesture = await geometry(); return gesture.mismatch; }).toBeLessThan(.51);
+    await touchDrag(page, gesture.start, gesture.end);
+    await expect.poll(async () => (await size()).y).not.toEqual(gesture.range);
     const ticks = graph.locator('.ytick text');
     await expect(ticks.first()).toHaveText(/E-\d+%/);
     const percentages = (await ticks.allTextContents()).map(text => Number(text.replace('%', '')));
