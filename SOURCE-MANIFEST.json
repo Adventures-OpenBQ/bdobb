@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "af7c7dfcdba9c663ecafe3e7ebfe410554008412",
-  "sourceId": "bc44d71dbcd6e7aa89adac7d62eed69eee154c5d0e93415034dcbd8b3274df90",
+  "baseCommit": "56c6f0d331266e5f9f734d30cdd33d5a939eee6c",
+  "sourceId": "2dd3b39e7a8ecaa9954d83b36b0eaeaf2e9f6e3660742f1732a1afc721a75548",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23232,8 +23232,8 @@
       "path": "e2e/fixtures/screening-income.ts",
       "type": "file",
       "mode": 420,
-      "size": 3236,
-      "sha256": "d18d89c2865f054792317b6a37d3ab250e82c2083fccb5f245838c85c4d9822f"
+      "size": 3344,
+      "sha256": "3523c62e5d8df841008d977568bed6032eba930b4189ee05dfbe39600e13189c"
     },
     {
       "path": "e2e/fixtures/sec-statements/dashboard.ts",
@@ -23743,8 +23743,8 @@
       "path": "e2e/screening-income.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 26198,
-      "sha256": "7b76e1d86b3aa8f5f2b03c6989f4fa954d2e5f96ad5c309cb6b56e5d6193bd4f"
+      "size": 26902,
+      "sha256": "3fa28001ae5a696b47047f940fb07f552ae3a23016f5ca77425e38b10c6d74f9"
     },
     {
       "path": "e2e/sec-linked-persistence.spec.ts",
@@ -25599,7 +25599,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "c2132ce49f72636b6448631fbe6b2fccdf36bcc2445576a1906e979001bcf852"
+      "sha256": "b61cdf3d3a4cd888ccff702be4091e11bf5c683308d188f5b3696042d5235fdb"
     },
     {
       "path": "source_bundle.py",
