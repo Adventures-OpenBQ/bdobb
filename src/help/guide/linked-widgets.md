@@ -59,7 +59,7 @@ A Page or category filter promoted from a pivot can be linked to a dashboard par
 
 ## Linked SQL tables
 
-A linked SQL table can join multiple cards. Open **Parameters** on that table to see its SQL. Follow [[linked-sql|Linked SQL and DESCRIBE]] to check column names and types, preview actual values and apply a query.
+A linked SQL table can join multiple cards. Open **Parameters** on that table and choose **Edit SQL…** to see its SQL. Follow [[linked-sql|Linked SQL and DESCRIBE]] to check column names and types, preview actual values and apply a query.
 
 *Source: BDOBB v5.0.0 `src/components/LinkedSqlParameters.tsx`, `src/components/LinkedWidgetDialog.tsx`, `src/components/LinkedGroupInspector.tsx`, `src/components/WidgetCard.tsx`, `src/components/renderers/LinkedChartRenderer.tsx`, `src/lib/widgetData/sources.ts`, `src/lib/tableExecution/eligibility.ts` and `src/stores/dashboardStore.ts`.*
 *See also: [[tables|Tables]] · [[charts|Charts]] · [[widget-cards|Widget Cards]]*

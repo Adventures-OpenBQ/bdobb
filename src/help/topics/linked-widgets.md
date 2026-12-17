@@ -38,7 +38,7 @@ card, so one source can feed several differently arranged tables. See
 
 ## A linked SQL table
 
-Choose **Create linked SQL table** from a source table’s menu. On the new card, **Parameters** opens the SQL editor. See **Linked SQL and DESCRIBE** in Quick Help for the steps to check a query, preview rows and apply the result.
+Choose **Create linked SQL table** from a source table’s menu. On the new card, open **Parameters** and choose **Edit SQL…** to open the SQL editor. See **Linked SQL and DESCRIBE** in Quick Help for the steps to check a query, preview rows and apply the result.
 
 ## A linked chart
 

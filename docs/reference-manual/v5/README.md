@@ -27,15 +27,15 @@ Workspaces and saved layouts are local files, one each. Dashboard exports do not
 A linked SQL table runs a read-only DuckDB query over complete, authorized table snapshots on the same dashboard. The table body shows the last applied result. Ordinary linked tables, charts and metrics have no SQL editor of their own. For a chart or metric based on a query, open its source SQL table.
 
 - **New query** — On a table, choose **⋯ → Create linked SQL table**. It starts with `SELECT * FROM source.presented`. The library’s **Linked SQL table** starts without a binding.
-- **Existing query** — Choose **⋯ → Parameters** or the **Show parameters** chevron on the SQL table. The **SQL** box shows the saved statement or current draft. **Expand editor** opens a larger view. **Collapse** returns to the card. Only editors can open the SQL controls.
-- **Inputs** — Open the source tabs to load complete tables. Use **+ Add card** to choose additional inputs. Give each a unique alias. **Schema** shows counts and lets you insert quoted field names. If you rename an alias, also change references in your query.
+- **Existing query** — Choose **⋯ → Parameters** or the **Show parameters** chevron on the SQL table. The **Linked SQL** summary shows the review status, the source aliases and the first three lines of the saved query. **Edit SQL…** opens the dialog with the sources, the editor and the results. **Close** or Esc discards the draft. Only editors can open the SQL controls.
+- **Inputs** — Open the source tabs to load complete tables. Use **+ Add card** to choose additional inputs. Give each a unique alias. Select a source under **Sources** to see its counts and fields and to insert quoted field names. If you rename an alias, also change references in your query.
 
 ### Describe the result with Check SQL
 
-1. Enter a single read-only query. Leave off the `DESCRIBE` prefix. The editor checks supported syntax and aliases as you edit.
+1. Enter a single read-only query. Leave off the `DESCRIBE` prefix. The editor checks supported syntax and aliases as you edit. It suggests aliases, views and the fields of sources you have opened. Press Ctrl+Space for suggestions on every platform. Ctrl+Enter previews and Shift+Ctrl+Enter checks; on a Mac use ⌘ instead of Ctrl.
 2. Review the SQL and source bindings, including hidden input fields. Choose **Enable locally** if required. Editing the query or bindings requires approval again. Enabling an unchanged saved query can start it.
-3. Click **Check SQL**. The local worker loads authorized snapshots and asks DuckDB to describe the query. Scroll below the buttons to **DESCRIBE result**. Each row is one output column in query order, with its name and DuckDB type. This step does not compute result rows or replace the applied table.
-4. Compare the output with what your downstream cards need. **Schema** describes a source, while **Check SQL** describes your query, including aliases and calculations. If a name is ambiguous, qualify it with the table alias. Use `AS` for duplicate names. Correct a field or add a supported `CAST`, then enable and check again.
+3. Click **Check SQL**. The local worker loads authorized snapshots and asks DuckDB to describe the query. Read **DESCRIBE result** below the SQL box. Each row is one output column in query order, with its name and DuckDB type. This step does not compute result rows or replace the applied table.
+4. Compare the output with what your downstream cards need. A source's fields under **Sources** describe that source, while **Check SQL** describes your query, including aliases and calculations. If a name is ambiguous, qualify it with the table alias. Use `AS` for duplicate names. Correct a field or add a supported `CAST`, then enable and check again.
 
 For example, select lots in the holdings table. Bind the three source cards as `holdings`, `companies` and `prices`. This example assumes one company per symbol and one quote per symbol on the chosen date.
 
@@ -51,13 +51,13 @@ ORDER BY h.lot_id
 
 With the example data, the check reports six columns. The first three are text (`VARCHAR`). The last three, including the calculated `market_value`, are numeric (`DOUBLE`).
 
-![Expanded editor with three sources and six DESCRIBE output columns](images/linked-sql-describe.png)
+![Linked SQL dialog with three sources, the query and a DESCRIBE result of six output columns](images/linked-sql-describe.png)
 
 ### Preview, apply or discard
 
 **Preview** runs the query and shows up to 100 rows in place of the description. Check the values and join cardinality. A valid schema alone cannot catch a bad value in a cast, unexpected duplicate matches or a runtime limit. **Apply** runs the full query and saves the definition on success. **Revert** restores the last applied definition or the initial draft. **Revoke access** clears affected results.
 
-![Preview of three selected lots with market values of 20, 30 and 28](images/linked-sql-editor.png)
+![Linked SQL dialog previewing selected lots with market values of 20 and 30](images/linked-sql-editor.png)
 
 ### Choose the input rows
 
@@ -99,7 +99,7 @@ Run the [synthetic financial demo](https://github.com/Adventures-OpenBQ/bdobb/bl
 The compact layout fits the heatmap and all 12 months of the pivot in a 1280 × 720 window at 100% zoom. The price and SQL cards sit below them.
 
 1. Connect to an updated openbq-docker V5 API with yfinance. In the left rail, open **Apps → yfinance sector returns**. The **Daily prices** card requests daily adjusted closes for 11 sector ETFs from 2016 through 2025.
-2. Scroll down to **Sector returns SQL**. Open **Parameters** if needed. Check the `prices` source and the query, then choose **Enable locally**. **Check SQL** shows 14 columns under **DESCRIBE result**. Expect **Year**, **Sector** and **Jan** through **Dec**. Leave the saved query as it is.
+2. Scroll down to **Sector returns SQL**. Open **Parameters** if needed and choose **Edit SQL…**. Check the `prices` source and the query, then choose **Enable locally**. **Check SQL** shows 14 columns under **DESCRIBE result**. Expect **Year**, **Sector** and **Jan** through **Dec**. Leave the saved query as it is and choose **Close**.
 3. Return to the heatmap. Click a colored cell and scroll up once. The chart and **Monthly matrix (%)** should both change from 2025 to 2024. Try the year list, slider or left and right arrow keys. Choose 2025 to return.
 
 Both cards read the same SQL result. The **Report year** group shares one **Year** in edit mode. To change it from the pivot, open **Group → Edit shared value** and confirm a single available year. A viewer’s page choice stays local. If the cards disagree, check that both belong to **Report year** and that the group contains one year.

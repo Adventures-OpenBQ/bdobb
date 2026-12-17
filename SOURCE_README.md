@@ -35,16 +35,17 @@ Local/path packages are supplied by the application source archive.
 
 ### Linked SQL npm distributions
 
-Obtain the 19 additional npm tarballs listed in `LINKED-SQL-DEPENDENCIES.json`
+Obtain the 33 additional npm tarballs listed in `LINKED-SQL-DEPENDENCIES.json`
 directly from the registry URLs in that file. These include DuckDB-Wasm
-1.32.0, Apache Arrow 17.0.0 and their additional dependencies. Each downloaded
-tarball matched the SHA-512 integrity value in `pnpm-lock.yaml`. The inventory
-also records the SHA-256 and byte length of each compressed tarball. Verify
-the compressed bytes before extraction.
+1.32.0, Apache Arrow 17.0.0, the CodeMirror 6 SQL editor packages and their
+additional dependencies. Each downloaded tarball matched the SHA-512 integrity
+value in `pnpm-lock.yaml`. The inventory also records the SHA-256 and byte
+length of each compressed tarball. Verify the compressed bytes before
+extraction.
 
-The inventory compares the 1,043 package entries in this lockfile with the
+The inventory compares the 1,057 package entries in this lockfile with the
 1,024 at commit `40b40341ee1e027818cd7ecded0f4e3c063f2d97`. All original
-entries are unchanged. The inventory covers only the 19 additions. It does
+entries are unchanged. The inventory covers only the 33 additions. It does
 not supply a separate release archive or establish a reproducible build of
 the precompiled WebAssembly in the npm distribution.
 
