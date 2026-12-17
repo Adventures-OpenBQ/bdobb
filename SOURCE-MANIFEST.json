@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "1d5d7fb9583b83eb586ad211940420b6d664e05a",
-  "sourceId": "267bb718d5f6aea6740b6fa2ed88adb1d2fc27ae64d2b080981d5433419cbd4a",
+  "baseCommit": "36fc7f1aedf0fb3ed6137a60d2b41b98a85132b4",
+  "sourceId": "df4493fc5d861cd4d541db682054ef81bede47d94eeac439f6bd22825f1e3eff",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23897,8 +23897,8 @@
       "path": "e2e/sector-heatmap.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 11163,
-      "sha256": "56ff5c6efb519f420b57c190e05f0fea910adaa8585cb0857bd5778ee5e796f2"
+      "size": 11276,
+      "sha256": "e43acdd0b24e0f7914f367adbf6cbc33d51d5d522348beefe61d293463d64178"
     },
     {
       "path": "e2e/see-through.spec.ts",
@@ -26390,7 +26390,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "8a4e86b25279145fbd6ac5327048ea16600f9768f9753fa6cf593b7d35098100"
+      "sha256": "84270001c272c1aa88e275ebe2e85237214b0a2b5b20de16e55995b864c81aa5"
     },
     {
       "path": "source_bundle.py",
