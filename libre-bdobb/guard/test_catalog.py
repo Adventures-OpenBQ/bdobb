@@ -78,6 +78,24 @@ class CatalogTest(unittest.TestCase):
         con.close()
         return response, data
 
+    def test_yahoo_reported_eps_only(self):
+        wid = "equity_calendar_earnings_yfinance_obb"
+        nasdaq = "equity_calendar_earnings_nasdaq_obb"
+        route = "/api/v1/equity/calendar/earnings"
+        reported = {"field": "eps_previous", "headerName": "EPS Previous", "cellDataType": "number"}
+        consensus = {"field": "eps_consensus", "headerName": "EPS Consensus"}
+        widget = {"endpoint": route, "data": {"table": {"columnsDefs": [reported, consensus]}}}
+        self.docs["/widgets.json"] = {wid: widget, nasdaq: widget}
+        adapted = json.loads(self.get(0, "/widgets.json")[1])
+        self.assertEqual(adapted[nasdaq], widget)
+        self.assertEqual(adapted[wid]["data"]["table"]["columnsDefs"], [
+            {**reported, "headerName": "Reported EPS",
+             "headerTooltip": "Earnings per share reported for this earnings event."}, consensus])
+        for other in ({**widget, "endpoint": "/other"},
+                      {**widget, "data": {"table": {"columnsDefs": [{**reported, "headerName": "Custom"}]}}}):
+            self.docs["/widgets.json"] = {wid: other}
+            self.assertEqual(json.loads(self.get(0, "/widgets.json")[1])[wid], other)
+
     def test_yahoo_dividend_amount_precision_on_bdobb_catalog(self):
         wid = "equity_fundamental_dividends_yfinance_obb"
         route = "/api/v1/equity/fundamental/dividends"
@@ -96,6 +114,51 @@ class CatalogTest(unittest.TestCase):
         rows = [{"ex_dividend_date": "1990-11-16", "amount": 0.001071}]
         self.docs[query] = rows
         self.assertEqual(json.loads(self.get(0, query)[1]), rows)
+
+    def test_oecd_dataflow_disclosures_follow_selected_dataset(self):
+        wid = "oecd_get_dataflow_parameters_custom_obb"
+        route = "/api/v1/oecd/get_dataflow_parameters"
+        original = {"type": "markdown", "endpoint": route, "data": {"dataKey": "results"}}
+        self.docs["/widgets.json"] = {wid: original, "other": original}
+        widgets = json.loads(self.get(0, "/widgets.json")[1])
+        self.assertEqual(widgets["other"], original)
+        self.assertEqual(widgets[wid]["type"], "iframe")
+        endpoint = widgets[wid]["endpoint"]
+        for dataset in ("DF_PRICES_ALL", "DF_SECOND"):
+            self.docs[route + "?dataflow_id=" + dataset + "&output_format=json"] = {
+                "results": {"REF_AREA": [{"value": "ARG", "label": "Argentina & neighbours"}],
+                            "FREQ": [{"value": "Q", "label": "<Quarterly>"}]}}
+            reply, body = self.get(0, endpoint + "?dataflow_id=" + dataset + "&output_format=markdown")
+            self.assertEqual(reply.status, 200)
+            self.assertEqual(reply.headers.get_content_type(), "text/html")
+            page = body.decode()
+            self.assertEqual(page.count("<details>"), 2)
+            self.assertIn("<summary>REF_AREA (1 value)</summary>", page)
+            self.assertIn("<td>ARG</td><td>Argentina &amp; neighbours</td>", page)
+            self.assertIn("&lt;Quarterly&gt;", page)
+            self.assertNotIn("<details open", page)
+        self.assertEqual(self.get(0, endpoint + "?dataflow_id=UNKNOWN")[0].status, 404)
+
+    def test_oecd_table_detail_preserves_description_and_indicator_tree(self):
+        wid = "oecd_get_table_detail_custom_obb"
+        route = "/api/v1/oecd/get_table_detail"
+        self.docs["/widgets.json"] = {wid: {"type": "markdown", "endpoint": route}}
+        widget = json.loads(self.get(0, "/widgets.json")[1])[wid]
+        self.assertEqual(widget["type"], "iframe")
+        page = widget["endpoint"]
+        self.docs[route + "?table_id=SECOND"] = {"results": (
+            "# Table two\n\n<details>\n<summary>`CODE` (1 value)</summary>\n"
+            "| Code | Label | Description |\n|---|---|---|\n| A | Alpha | <img src=x> |\n</details>\n"
+            "## Indicators\n<details>\n<summary>Indicator tree</summary>\n- **ABC** — Alpha\n</details>")}
+        response, body = self.get(0, page + "?table_id=SECOND")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.headers.get_content_type(), "text/html")
+        for value in (b"<h1>Table two</h1>", b"<td>Alpha</td>", b"&lt;img src=x&gt;", b"<strong>ABC</strong>"):
+            self.assertIn(value, body)
+        self.assertEqual(body.count(b"<details>"), 2)
+        self.assertNotIn(b"<img", body)
+        self.assertEqual(self.get(0, page)[0].status, 400)
+        self.assertEqual(self.get(0, page + "?table_id=ABSENT")[0].status, 404)
 
     def test_unconfigured_original_quote_stays_on_eodhd_without_provider_request(self):
         wid = "equity_price_quote_cboe_obb"
@@ -256,6 +319,136 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(self.requested, [])
 
 class CatalogContractTest(unittest.TestCase):
+    def test_company_calendar_defaults_to_field_rows_on_import(self):
+        item = dict(CARD, widgetId="yfinance_company_calendar_yfinance_obb")
+        def state(card):
+            tab = dict(DASH["tabs"][0], items=[card])
+            layouts = catalog.Layouts({"dashboards": [dict(DASH, tabs=[tab])]})
+            return layouts.apps[0]["tabs"][tab["id"]]["layout"][0]["state"]
+        calendar = state(item)
+        self.assertTrue(calendar["transpose"])
+        self.assertEqual(calendar["extensions"]["bdobb"]["view"], "transposed")
+        self.assertNotIn("transpose", state(dict(item, view="chart")))
+        self.assertNotIn("transpose", state(dict(item, widgetId="other")))
+
+    def test_key_metrics_transposes_only_the_original_single_company_card(self):
+        item = dict(CARD, uid="price-peers-2", widgetId="equity_fundamental_metrics_yfinance_obb", params={})
+        layouts = catalog.Layouts({"dashboards": []})
+
+        def state(card, dashboard="d:eq-company", tab="price-peers"):
+            return layouts._card(dashboard, tab, card)["state"]
+
+        self.assertEqual(state(item)["extensions"]["bdobb"].get("view"), "transposed")
+        self.assertTrue(state(item)["transpose"])
+        for card in (dict(item, view="table"), dict(item, view="chart"),
+                     dict(item, params={"symbol": "AAPL,MSFT"}), dict(item, uid="comparison")):
+            self.assertNotIn("transpose", state(card))
+        self.assertNotIn("transpose", state(item, dashboard="d:credit"))
+
+    def test_market_status_field_rows_only_on_original_reference_card(self):
+        item = dict(CARD, uid="lookup-reference-4", widgetId="nasdaq_markets_status_nasdaq_obb", params={})
+        layouts = catalog.Layouts({"dashboards": []})
+
+        def state(card, dashboard="d:eq-screen", tab="lookup-reference"):
+            return layouts._card(dashboard, tab, card)["state"]
+
+        self.assertEqual(state(item)["extensions"]["bdobb"].get("view"), "transposed")
+        self.assertTrue(state(item)["transpose"])
+        for card in (dict(item, view="table"), dict(item, view="chart"),
+                     dict(item, uid="another"), dict(item, widgetId="other")):
+            self.assertNotIn("transpose", state(card))
+        self.assertNotIn("transpose", state(item, dashboard="d:custom"))
+        self.assertNotIn("transpose", state(item, tab="another"))
+
+    def test_etf_risk_field_rows_preserve_params_and_other_placements(self):
+        item = dict(CARD, manual=None, uid="etf-profile-5", widgetId="yfinance_funds_risk_yfinance_obb",
+                    params={"symbol": "SPY", "benchmark": "^GSPC", "risk_free_rate": "0"})
+        layouts = catalog.Layouts({"dashboards": []})
+
+        def state(card, dashboard="d:etfs", tab="etf-profile"):
+            return layouts._card(dashboard, tab, card)["state"]
+
+        self.assertEqual(state(item)["extensions"]["bdobb"].get("view"), "transposed")
+        self.assertTrue(state(item)["transpose"])
+        self.assertTrue(state(dict(item, params={}))["transpose"])
+        self.assertEqual(state(item)["params"], item["params"])
+        for card in (dict(item, view="table"), dict(item, view="chart"),
+                     dict(item, params={"symbol": "SPY,QQQ"}), dict(item, uid="comparison"),
+                     dict(item, widgetId="other")):
+            self.assertNotIn("transpose", state(card))
+        self.assertNotIn("transpose", state(item, dashboard="d:custom"))
+        self.assertNotIn("transpose", state(item, tab="mutual-funds"))
+
+    def test_analyst_consensus_defaults_to_field_rows_on_import(self):
+        item = dict(CARD, widgetId="equity_estimates_consensus_yfinance_obb")
+        def state(card):
+            tab = dict(DASH["tabs"][0], items=[card])
+            layouts = catalog.Layouts({"dashboards": [dict(DASH, tabs=[tab])]})
+            return layouts.apps[0]["tabs"][tab["id"]]["layout"][0]["state"]
+        consensus = state(item)
+        self.assertTrue(consensus["transpose"])
+        self.assertEqual(consensus["extensions"]["bdobb"]["view"], "transposed")
+        self.assertNotIn("transpose", state(dict(item, view="chart")))
+        self.assertNotIn("transpose", state(dict(item, widgetId="other")))
+
+    def test_nasdaq_calendar_preserves_subcent_amounts(self):
+        key = "equity_calendar_dividend_nasdaq_obb"
+        path = "/api/v1/equity/calendar/dividend"
+        amounts = [dict(field=f, cellDataType="number", formatterFn=None)
+                   for f in ("amount", "annualized_amount")]
+        other = [dict(field="amount", cellDataType="text"),
+                 dict(field="amount", cellDataType="number", decimalPlaces=12),
+                 dict(field="annualized_amount", cellDataType="number", formatterFn="currency"),
+                 dict(field="yield", cellDataType="number")]
+
+        def columns(widget_id=key, endpoint=path):
+            cols = [c.copy() for c in amounts + other]
+            widgets = {widget_id: dict(endpoint=endpoint, data=dict(table=dict(columnsDefs=cols)))}
+            return catalog.data_widgets(widgets, set())[widget_id]["data"]["table"]["columnsDefs"]
+
+        self.assertEqual(columns(), [dict(c, decimalPlaces=10) for c in amounts] + other)
+        self.assertEqual(columns(endpoint="/other"), amounts + other)
+        self.assertEqual(columns(widget_id="other"), amounts + other)
+
+    def test_holdings_keep_exact_shares_and_values(self):
+        for kind in ("institutional", "mutual_fund"):
+            key = f"yfinance_ownership_{kind}_yfinance_obb"
+            path = f"/api/v1/yfinance/ownership/{kind}"
+            amounts = [dict(field=f, cellDataType="number", formatterFn=None)
+                       for f in ("shares", "value")]
+            other = [dict(field="percent_held", formatterFn="normalizedPercent"),
+                     dict(field="shares", cellDataType="text"),
+                     dict(field="value", cellDataType="number", formatterFn="currency")]
+
+            def columns(widget_id=key, endpoint=path):
+                cols = [c.copy() for c in amounts + other]
+                widgets = {widget_id: dict(endpoint=endpoint, data=dict(table=dict(columnsDefs=cols)))}
+                return catalog.data_widgets(widgets, set())[widget_id]["data"]["table"]["columnsDefs"]
+
+            self.assertEqual(columns(), [dict(c, formatterFn="none") for c in amounts] + other)
+            self.assertEqual(columns(endpoint="/other"), amounts + other)
+            self.assertEqual(columns(widget_id="other"), amounts + other)
+
+    def test_deribit_book_preserves_price_digits_only(self):
+        key = "deribit_market_book_summary_deribit_obb"
+        path = "/api/v1/deribit/market/book_summary"
+        fields = ("last_price", "bid", "ask", "mid", "mark_price", "high", "low",
+                  "estimated_delivery_price", "underlying_price")
+        prices = [dict(field=field, cellDataType="number", formatterFn=None) for field in fields]
+        other = [dict(field="volume", cellDataType="number"),
+                 dict(field="change_percent", cellDataType="number", formatterFn="percent"),
+                 dict(field="last_price", cellDataType="text"),
+                 dict(field="bid", cellDataType="number", formatterFn="currency")]
+
+        def columns(widget_id=key, endpoint=path):
+            cols = [c.copy() for c in prices + other]
+            widgets = {widget_id: dict(endpoint=endpoint, data=dict(table=dict(columnsDefs=cols)))}
+            return catalog.data_widgets(widgets, set())[widget_id]["data"]["table"]["columnsDefs"]
+
+        self.assertEqual(columns(), [dict(c, formatterFn="none") for c in prices] + other)
+        self.assertEqual(columns(endpoint="/other"), prices + other)
+        self.assertEqual(columns(widget_id="other"), prices + other)
+
     def test_corrected_mct_column_replaces_cached_outer_band(self):
         key = "ny_core_trend_inflation_federal_reserve_obb"
         manifest = {key: {"endpoint": "/api/v1/federal_reserve/ny/core_trend_inflation", "data": {"table": {"columnsDefs": [
