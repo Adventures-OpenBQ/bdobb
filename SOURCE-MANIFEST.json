@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
-  "baseCommit": "13dc70ab12bf2e36ccc4ca08397e1c3a162fc430",
-  "sourceId": "c2a6ce77228c2bbb302c8a0c5c110af74331c36c8064f60ab5af7fafff7d1735",
+  "baseCommit": "f28593f52b7519fff07e337b020c037af71f65ac",
+  "sourceId": "822e388d32a2252dae5feb159131ae324659b81e53977418b0e1ff9104ba6547",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -48,8 +48,8 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 10552,
-      "sha256": "a89d062007143539f7b4abd471c65b93db0e25356d0bc49b764e290510e88909"
+      "size": 10551,
+      "sha256": "f0783f8d671b77d14e639fe4ede31b01f0fb6bc4914c3a58fc6e1feaad4342b5"
     },
     {
       "path": ".github/workflows/pivot-qualification.yml",
@@ -22434,8 +22434,8 @@
       "path": "e2e/fixtures/screening-income.ts",
       "type": "file",
       "mode": 420,
-      "size": 3236,
-      "sha256": "d18d89c2865f054792317b6a37d3ab250e82c2083fccb5f245838c85c4d9822f"
+      "size": 3344,
+      "sha256": "3523c62e5d8df841008d977568bed6032eba930b4189ee05dfbe39600e13189c"
     },
     {
       "path": "e2e/fixtures/sec-statements/dashboard.ts",
@@ -22903,8 +22903,8 @@
       "path": "e2e/screening-income.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 26198,
-      "sha256": "7b76e1d86b3aa8f5f2b03c6989f4fa954d2e5f96ad5c309cb6b56e5d6193bd4f"
+      "size": 26902,
+      "sha256": "3fa28001ae5a696b47047f940fb07f552ae3a23016f5ca77425e38b10c6d74f9"
     },
     {
       "path": "e2e/sec-linked-persistence.spec.ts",
@@ -24535,7 +24535,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "9d9d84337dea18637f4777663c899a27305838e23d96ba01c2b6d3447c481d05"
+      "sha256": "885092c62c57819c3a0927c3fadac4a4f0845c9958bc113f725dae4cb554703b"
     },
     {
       "path": "source_bundle.py",
