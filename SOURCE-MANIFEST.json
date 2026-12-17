@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v7.0.0",
-  "baseCommit": "75005699ba280b5a45fcaf61bddc630493c9911b",
-  "sourceId": "c3c9c504b211f4ef77686bedf77fd613dc332a8e6ce5c56a3bbf3dd4b2262b2f",
+  "baseCommit": "d9926fe8b2f9d77402b8294aeb786f4f3695aa43",
+  "sourceId": "7b291a42d774c09b810facbee6cab70e9972cb38aca094cc6aa4a5a28f1f073c",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -125,8 +125,8 @@
       "path": "DEPENDENCY-COVERAGE.json",
       "type": "file",
       "mode": 420,
-      "size": 72978,
-      "sha256": "70503983367dedb390e0b68f4a27c4cd156f85ccea9befe0b4f7a3364fc3c4f3"
+      "size": 73673,
+      "sha256": "0f0437d778e30f25d88fcae070ac49377c7624b251479ee5f5b16bc65fe4c384"
     },
     {
       "path": "DEPENDENCY-SOURCES.json",
@@ -3648,6 +3648,13 @@
       "mode": 420,
       "size": 555586,
       "sha256": "2ce4ddfe1b17290fa953cc2ed395bcde409dc96be7bfce67df5468e0cf5a09d0"
+    },
+    {
+      "path": "VITE-SECURITY-DEPENDENCY-COVERAGE.json",
+      "type": "file",
+      "mode": 420,
+      "size": 1772,
+      "sha256": "18073373dda78d5d3fa1cab1456b6582502d2a65b24332d6af35451ce197ee24"
     },
     {
       "path": "crates/pivot-core/Cargo.lock",
@@ -20194,8 +20201,8 @@
       "path": "package.json",
       "type": "file",
       "mode": 420,
-      "size": 6702,
-      "sha256": "2a82763ae5bfdf8482015d7ba5f0751beb8a301e89ff6e33a9ea7e4f0890834d"
+      "size": 6739,
+      "sha256": "a30daf792575e4f4b93e8564acc6cbb5e37c384f84d69c2f92fb36a9d31be0cc"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -20237,7 +20244,7 @@
       "type": "file",
       "mode": 420,
       "size": 300874,
-      "sha256": "698835eff94c3d401c999c5b5ea9e660865f1734f24c97c461b538b620305411"
+      "sha256": "e2974c9cba6195709dbf31ee01a8d1d62a3918d4104b4a2ebfccbc989f41a718"
     },
     {
       "path": "public/apple-touch-icon.png",
@@ -21297,6 +21304,13 @@
       "sha256": "63a978edb38336c1b0b8e863bcd43768a452e241c6f9f754f2654f2e5f84cc18"
     },
     {
+      "path": "scripts/third-party-notices.node.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 1831,
+      "sha256": "3dde0c204c08122a5be08239ea33ab529b8541f78d9784fef6a3d09cb32a6f26"
+    },
+    {
       "path": "scripts/update-source-offer.mjs",
       "type": "file",
       "mode": 420,
@@ -21560,7 +21574,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "f9699c9aa6a5604f0ac32b498155bd84139e5b46da1ada1f2590f0898d710103"
+      "sha256": "1cb766eafcb05170ea0d9c38c5bd9c58e3009848e1d2923b9a2dc1ed67774027"
     },
     {
       "path": "source_bundle.py",
