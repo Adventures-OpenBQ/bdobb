@@ -5,7 +5,7 @@ tags: [bdobb, help, interface, parameters, groups, forms, periods, dates, fiscal
 
 # Card Parameters
 
-On a linked SQL table, **Parameters** contains the query editor. See [[linked-sql|Linked SQL and DESCRIBE]] for **Check SQL**, output types and previewing rows.
+On a linked SQL table, **Parameters** shows a summary of the query, and **Edit SQL…** opens the query editor. See [[linked-sql|Linked SQL and DESCRIBE]] for **Check SQL**, output types and previewing rows.
 
 Most widgets take parameters — a symbol, date range or provider. Only row 0
 appears in the compact title strip, which scrolls horizontally when needed.
