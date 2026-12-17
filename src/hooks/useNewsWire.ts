@@ -12,6 +12,7 @@ import {
   mergeArticles,
   parseArticle,
   parseFeedRecords,
+  parseFeedUpdate,
   seedUrl,
   wireUrl,
   type NewsArticle,
@@ -202,6 +203,24 @@ export function useNewsWire({
     // widget sits on "connecting" forever instead of retrying.
     if (typeof frame === "object" && frame !== null && "feeds" in frame) {
       conn.fail();
+      return;
+    }
+    // The reply carries a new feed's record before the server has looked
+    // its favicon up; the finished record follows as a feed update.
+    const update = parseFeedUpdate(frame);
+    if (update !== null) {
+      const entry = subscribed.current.ids.get(update.id);
+      if (entry !== undefined) {
+        known.current.set(canonicalFeedUrl(update.url), update);
+        const next = new Map(subscribed.current.ids).set(update.id, { feed: entry.feed, record: update });
+        subscribed.current = { conn, ids: next };
+        setSubscription(next);
+        // Every icon is in: the pending reconnect-for-icons has nothing left to fetch.
+        if (iconTimer.current !== null && ![...next.values()].some((s) => s.record.favicon === null)) {
+          clearTimeout(iconTimer.current);
+          iconTimer.current = null;
+        }
+      }
       return;
     }
     const article = parseArticle(frame);

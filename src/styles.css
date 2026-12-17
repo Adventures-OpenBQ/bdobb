@@ -2845,7 +2845,9 @@ img.news-icon { background: #fff; border-radius: 3px; padding: 1px; box-sizing: 
 .news-strip { margin: 0; padding: 4px; list-style: none; flex: 1 1 auto; min-height: 0; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; cursor: grab; }
 .news-strip:active { cursor: grabbing; }
 .news-strip::-webkit-scrollbar { height: 10px; }
-.news-card { touch-action: manipulation; flex: 0 0 180px; display: flex; flex-direction: column; gap: 4px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: var(--font-size-12); min-height: 0; }
+.news-card { position: relative; isolation: isolate; touch-action: manipulation; flex: 0 0 180px; display: flex; flex-direction: column; gap: 4px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: var(--font-size-12); min-height: 0; }
+/* The publisher's icon again, large and faint behind the text (z-index -1 inside the card's own stacking context). */
+.news-card-mark { position: absolute; inset: 0; margin: auto; height: 80%; max-width: 80%; object-fit: contain; opacity: 0.25; z-index: -1; pointer-events: none; }
 .news-card:hover { background: var(--bg-panel); }
 .news-card:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 .news-card-head { display: flex; align-items: center; gap: 6px; font-size: var(--font-size-11); color: var(--text-muted); white-space: nowrap; }
