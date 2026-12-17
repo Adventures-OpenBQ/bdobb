@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "knip": "knip --no-progress",
     "test": "node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs",
-    "test:run": "node scripts/test-runner.mjs -- node --test scripts/test-runner.node.mjs && node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run",
+    "test:run": "node scripts/test-runner.mjs -- node --test scripts/test-runner.node.mjs scripts/third-party-notices.node.mjs && node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run",
     "test:workspace": "WORKSPACE_TEST=1 node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run src/test/integration/workspace-login.test.ts",
     "test:dashsync": "DASHSYNC_TEST=1 node scripts/test-runner.mjs -- node node_modules/@playwright/test/cli.js test e2e/dashboard-sync.spec.ts",
     "test:reference": "OPENBB_REFERENCE=1 node scripts/test-runner.mjs -- node node_modules/vitest/vitest.mjs run src/test/integration/reference-backend.test.ts",
@@ -98,7 +98,7 @@
     "knip": "6.45.1",
     "typescript": "^5.7.2",
     "typescript-eslint": "8.70.0",
-    "vite": "6.4.5",
+    "vite": "6.4.6",
     "vitest": "4.1.12"
   },
   "openbbDocker": "v3.0.1",
