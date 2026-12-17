@@ -1,50 +1,102 @@
 /* Copyright 2026 SecretoftheUniverse.com LLC. SPDX-License-Identifier: AGPL-3.0-only */
-.sql-editor {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .6rem;
-  padding: .4rem;
-  color: var(--text);
-  font-size: var(--font-size-base);
-  white-space: normal;
-}
-.sql-dialog {
-  width: 100dvw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  box-sizing: border-box;
-  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
-    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-  background: var(--bg);
-  border: 0;
-}
-.sql-dialog .sql-editor { max-width: 76rem; margin: auto; gap: 1rem; }
-.sql-source { display: grid; gap: .4rem; padding: .6rem; border: 1px solid var(--border); border-radius: 6px; }
-.sql-line { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0; }
-.sql-line .sql-expand { margin-left: auto; }
-.sql-editor :is(button, input, select) { min-height: 2rem; max-width: 100%; overflow-wrap: anywhere; }
-.sql-editor :is(textarea, input, select) {
-  box-sizing: border-box;
-  padding: .4rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg-panel);
-  color: inherit;
-}
-.sql-editor button:not(.bd-button) { background: var(--bg-panel); color: inherit; border: 1px solid var(--border); border-radius: 4px; }
-.sql-editor button:enabled:hover { border-color: var(--accent); cursor: pointer; }
-.sql-editor button:disabled { opacity: .55; }
-.sql-editor select { min-width: 0; flex: 1 1 16rem; }
-.sql-editor input { width: 9rem; }
-.sql-editor textarea { display: block; width: 100%; margin-top: .4rem; resize: vertical; font: inherit; font-family: ui-monospace, monospace; line-height: 1.5; }
-.sql-editor p, .sql-source > span { margin: 0; color: var(--text-muted); line-height: 1.45; }
-.sql-editor p[role="alert"] { color: var(--error); }
-.sql-results { overflow: auto; max-height: 45dvh; }
-.sql-results table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.sql-results :is(caption, th, td) { padding: .5rem; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
-.sql-results th { position: sticky; top: 0; background: var(--bg-panel); }
-@media (pointer: coarse) {
-  .sql-editor :is(button, select, input) { min-height: 44px; }
-}
+/*
+ * Linked SQL editor, redesigned onto BDOBB Dialog System v1 (src/styles/dialogs.css).
+ * Frame, header, footer, buttons, inputs, notices, chips, rail and rail cards all
+ * come from dialogs.css (.bd-dialog, .bd-ws-strip, .bd-ws-rail, .bd-ws-card,
+ * .bd-ws-chip, .bd-service, .bd-notice, .bd-status). Only SQL-specific rules live here.
+ */
+
+/* Frame: the workspace dialog's size and flush body, so the rail meets the edges. */
+.bd-dialog--sql { width: min(1120px, calc(100vw - 32px)); height: min(900px, calc(100dvh - 32px)); }
+.bd-dialog--sql .bd-body { padding: 0; display: flex; flex-direction: column; overflow: hidden; scrollbar-gutter: auto; }
+.bd-sql-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); flex: 1; min-height: 0; }
+.bd-sql-shell > .bd-ws-editor { display: flex; flex-direction: column; }
+.bd-sql-shell > .bd-ws-editor > * { flex: none; }
+
+/* Trust strip: review state on the left, its one action on the right. */
+.bd-sql-strip { justify-content: space-between; }
+.bd-sql-strip > .bd-ws-strip-text { flex: 1; }
+.bd-sql-strip .bd-button { min-height: 32px; padding: var(--bd-s1) var(--bd-s3); }
+
+/* Rail source card: alias, table, status line. */
+.bd-sql-alias { font-family: ui-monospace, monospace; font-size: var(--bd-sm); font-weight: 650; }
+.bd-ws-card .bd-status { white-space: normal; }
+.bd-ws-card[data-issue] { border-color: color-mix(in srgb, var(--bd-warning) 45%, transparent); }
+.bd-ws-card[data-issue] .bd-status { color: var(--bd-warning); }
+.bd-sql-rail-note { margin: auto 0 0; padding-top: var(--bd-s3); color: var(--text-muted); font-size: var(--bd-xs); line-height: 1.5; }
+.bd-sql-rail-note code { font-size: inherit; color: var(--text); }
+
+/* Selected source: binding row on top, insertable views and fields below. */
+.bd-sql-binding { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: var(--bd-s3); align-items: end; padding: var(--bd-s4) var(--bd-s5); }
+.bd-sql-binding .bd-field > label { color: var(--text-muted); font-size: var(--bd-xs); }
+.bd-sql-binding .bd-input { font-size: var(--bd-sm); }
+.bd-dialog .bd-sql-alias-input { font-family: ui-monospace, monospace; }
+.bd-sql-fields { display: grid; gap: var(--bd-s3); }
+.bd-sql-fields-head { display: flex; align-items: center; justify-content: space-between; gap: var(--bd-s3); }
+.bd-sql-fields-head h4 { font-size: var(--bd-sm); }
+.bd-sql-group { display: grid; gap: var(--bd-s2); }
+.bd-sql-group > span { color: var(--text-muted); font-size: var(--bd-xs); font-weight: 550; }
+.bd-sql-tokens { display: flex; flex-wrap: wrap; gap: var(--bd-s1) var(--bd-s2); }
+.bd-dialog .bd-sql-token { display: inline-flex; align-items: baseline; gap: var(--bd-s2); min-height: 28px; padding: 2px var(--bd-s2); background: var(--bd-field); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: ui-monospace, monospace; font-size: var(--bd-xs); cursor: pointer; }
+.bd-sql-token:hover { border-color: var(--accent); }
+.bd-sql-token small { color: var(--text-muted); font-family: var(--font-sans, inherit); font-size: inherit; }
+.bd-sql-token--hidden { border-style: dashed; color: var(--text-muted); }
+.bd-sql-token--view { color: var(--accent); }
+
+/* SQL box. */
+.bd-sql-label { display: flex; align-items: baseline; justify-content: space-between; gap: var(--bd-s3); }
+.bd-dialog .bd-sql-text { display: block; min-height: 200px; resize: vertical; font-family: ui-monospace, monospace; font-size: var(--bd-sm); line-height: 1.6; tab-size: 2; white-space: pre; }
+.bd-dialog .bd-sql-text[aria-invalid="true"] { border-color: var(--error); }
+
+/* Result: DESCRIBE or Preview, inside the dialog's own type scale. */
+.bd-sql-result { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.bd-sql-result-head { display: flex; align-items: center; justify-content: space-between; gap: var(--bd-s3); padding: var(--bd-s3) var(--bd-s4); background: var(--bd-nav); border-bottom: 1px solid var(--border); }
+.bd-sql-result-scroll { overflow: auto; max-height: 320px; }
+.bd-sql-table { width: 100%; border-collapse: collapse; font-size: var(--bd-sm); font-variant-numeric: tabular-nums; }
+.bd-sql-table :is(th, td) { padding: var(--bd-s2) var(--bd-s4); text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.bd-sql-table tr:last-child td { border-bottom: 0; }
+.bd-sql-table th { position: sticky; top: 0; background: var(--bg-panel); color: var(--text-muted); font-size: var(--bd-xs); font-weight: 600; }
+.bd-sql-table td.num { text-align: right; }
+.bd-sql-table th.num { text-align: right; }
+.bd-sql-table code { font-size: var(--bd-xs); color: var(--accent); }
+.bd-sql-empty { padding: var(--bd-s5) var(--bd-s4); color: var(--text-muted); font-size: var(--bd-sm); }
+.bd-sql-table caption { caption-side: top; padding: var(--bd-s2) var(--bd-s4); text-align: left; color: var(--text-muted); font-size: var(--bd-xs); }
+.bd-sql-result-head p { margin: 0; }
+/* The DESCRIBE caption repeats the panel heading: keep it for screen readers only. */
+.bd-sql-table caption.bd-sql-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
+
+/* Footer: busy state sits with the actions it describes. */
+.bd-sql-busy { color: var(--text-muted); font-size: var(--bd-xs); }
+
+/* Card Parameters: a compact summary replaces the inline editor. */
 .card-linked-params { min-width: 0; max-height: 42vh; overflow: auto; }
+.bd-sql-summary { display: grid; gap: var(--bd-s2); padding: var(--bd-s3); border: 1px solid var(--border); border-radius: var(--bd-control-radius); background: var(--bg-panel); font-size: var(--font-size-13); }
+.bd-sql-summary-top { display: flex; align-items: center; gap: var(--bd-s2); flex-wrap: wrap; }
+.bd-sql-summary-top strong { font-weight: 600; }
+.bd-sql-summary pre { margin: 0; padding: var(--bd-s2); overflow: hidden; white-space: pre; text-overflow: ellipsis; background: var(--bd-field); border: 1px solid var(--border); border-radius: 4px; color: var(--text-muted); font-size: var(--font-size-12); line-height: 1.6; }
+.bd-sql-summary .bd-actions { justify-content: flex-end; }
+
+@media (max-width: 760px) {
+  .bd-sql-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .bd-sql-shell > .bd-ws-rail { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .bd-sql-shell .bd-ws-rail-head, .bd-sql-rail-note { display: none; }
+  .bd-sql-shell .bd-ws-card, .bd-sql-shell .bd-ws-card-new { flex: none; width: 200px; }
+  .bd-sql-binding { grid-template-columns: minmax(0, 1fr); }
+  .bd-sql-binding > .bd-button--danger { justify-self: start; padding-left: 0; }
+}
+@media (pointer: coarse) {
+  .bd-sql-token { min-height: 44px; }
+  .bd-sql-strip .bd-button { min-height: 44px; }
+}
+/* A plain .bd-body does not grow on its own (only .bd-content does); keep the footer pinned. */
+.bd-dialog--sql > .bd-body { flex: 1; min-height: 0; }
+
+/* CodeMirror 6 host (optional, see CODEMIRROR.md). The editor's own theme lives in
+   SqlCodeEditor.tsx as EditorView.theme() and reads these same tokens. */
+.bd-sql-code .cm-editor { max-height: 420px; }
+.bd-sql-code .cm-scroller { overflow: auto; }
+.bd-sql-code[data-invalid] .cm-editor { border-color: var(--error); }
+.bd-sql-keys { margin: 0; color: var(--text-muted); font-size: var(--bd-xs); }
+
+/* The Editor portals its footer actions into this slot; it adds no box of its own. */
+.bd-sql-slot { display: contents; }
