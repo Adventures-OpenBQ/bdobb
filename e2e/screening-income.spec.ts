@@ -274,10 +274,11 @@ test('applies a new price date and fiscal period, then exports settings and reac
   const reopened = await context.newPage();
   let deliverScreen!: () => void;
   const pendingScreen = new Promise<void>(resolve => { deliverScreen = resolve; });
-  const { acquisitions } = await importScreening(reopened, saved, new Map([
-    [screenPath, changedScreen], [dividendPath, changedDividends], [incomePath, changedIncome],
-  ]), path => path === screenPath ? pendingScreen : Promise.resolve());
+  let acquisitions: URL[] = [];
   try {
+    ({ acquisitions } = await importScreening(reopened, saved, new Map([
+      [screenPath, changedScreen], [dividendPath, changedDividends], [incomePath, changedIncome],
+    ]), path => path === screenPath ? pendingScreen : Promise.resolve()));
     await expect(card(reopened, bubble)).toContainText(/Loading source/);
     await expect(markers(plot(reopened, bubble))).toHaveCount(0);
   } finally { deliverScreen(); }
