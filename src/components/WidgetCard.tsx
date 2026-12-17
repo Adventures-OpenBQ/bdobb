@@ -1207,7 +1207,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   }
 
   function body() {
-    if (sqlTable && !card.linkedSql) return <p className="empty-state">{viewer ? 'SQL table disabled.' : 'Choose sources and apply a query in Parameters.'}</p>;
+    if (sqlTable && !card.linkedSql) return <p className="empty-state">{viewer ? 'SQL table disabled.' : 'Choose sources and apply a query in Parameters → Edit SQL…'}</p>;
     if (sqlPath && isStatement && !executionView.active) return <p className="empty-state">{executionView.error ?? 'Statement unavailable.'}</p>;
     const staleSql = sqlTable && executionView.stale &&
       <p role="status">Stale SQL result{executionView.sqlCompletedAt && " · "+new Date(executionView.sqlCompletedAt).toLocaleString()} · refresh the sources or review Parameters.</p>;

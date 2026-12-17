@@ -1,8 +1,11 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { expect, test } from '@playwright/test';
-import { card, openParameters, dropFile, capture, exerciseValuation, exportLots, origin, preparePortfolio, runtimePath } from './fixtures/linked-sql';
+import { expect, test, type Locator } from '@playwright/test';
+import {
+  card, openParameters, openSqlEditor, fillSql, sqlText, closeSqlEditor, enableSql, revokeSql, dropFile, capture,
+  exerciseValuation, exportLots, origin, preparePortfolio, runtimePath,
+} from './fixtures/linked-sql';
 import { dashboardSeed, openRail, read, seedApp } from './fixtures';
 
 test('portfolioWorkflow', async ({ page }) => {
@@ -24,7 +27,7 @@ test('portfolioWorkflow', async ({ page }) => {
   const exportedLotIds = exported.map((row) => row.lot_id);
   await page.getByRole('tab', { name: 'Summary' }).click();
   const chain = card(page, 'Portfolio total');
-  await (await openParameters(chain)).getByText('Enable locally').click();
+  await enableSql(chain);
   await chain.getByRole('button', { name: 'Hide parameters' }).click();
   const sum = chain.getByRole('cell', { name: '20', exact: true });
   await expect(sum).toBeVisible();
@@ -44,7 +47,7 @@ test('portfolioWorkflow', async ({ page }) => {
   await expect(metric.getByRole('button', { name: /^(Filter rows|Pivot)$/ })).toHaveCount(0);
   await expect(sum).toBeVisible();
   await capture(page, 'summary');
-  await (await openParameters(chain)).getByText('Revoke access').click();
+  await revokeSql(chain);
   await expect(sum).toHaveCount(0);
   await expect(metric.locator('.metric-value')).toHaveCount(0);
   await expect(metric).toContainText(/unavailable|review required/i);
@@ -74,8 +77,7 @@ test('missing SQL asset leaves ordinary table and link usable', async ({ page })
     return route.abort();
   });
   await preparePortfolio(page);
-  const params = await openParameters(card(page, 'Valuation'));
-  await params.getByText('Enable locally').click();
+  await enableSql(card(page, 'Valuation'));
   await expect.poll(() => blocked).toBeGreaterThan(0);
   await expect(card(page, 'Valuation').getByRole('alert')).toContainText(/SQL|isolat/, { timeout: 15000 });
   await page.getByRole('tab', { name: 'Market' }).click();
@@ -88,7 +90,7 @@ test('missing SQL asset leaves ordinary table and link usable', async ({ page })
 
 test('workspace reimport requires review', async ({ page, context }) => {
   await preparePortfolio(page);
-  await (await openParameters(card(page, 'Valuation'))).getByText('Enable locally').click();
+  await enableSql(card(page, 'Valuation'));
   await expect(card(page, 'Valuation').getByRole('columnheader', { name: /market_value/ })).toBeVisible();
   await openRail(page);
   await page.locator('nav.left-rail').getByRole('button', { name: 'Main', exact: true }).click({
@@ -114,11 +116,12 @@ test('workspace reimport requires review', async ({ page, context }) => {
   const value = card(fresh, 'Valuation');
   await expect(card(fresh, 'lots')).toContainText('A1');
   await expect(value.getByRole('alert')).toContainText('review required');
-  const parameters = await openParameters(value);
-  await expect(parameters.getByText('Preview', { exact: true })).toBeDisabled();
-  await expect(parameters.getByLabel('SQL', { exact: true })).toHaveValue(/holdings.selected/);
+  const dialog = await openSqlEditor(value);
+  await expect(dialog.getByRole('button', { name: 'Preview', exact: true })).toBeDisabled();
+  expect(await sqlText(dialog)).toMatch(/holdings.selected/);
   await fresh.screenshot({ path: test.info().outputPath('import.png') });
-  await parameters.getByText('Enable locally').click();
+  await dialog.getByRole('button', { name: 'Enable locally', exact: true }).click();
+  await closeSqlEditor(dialog);
   await expect(value.getByRole('columnheader', { name: /market_value/ })).toBeVisible();
   await fresh.close();
 });
@@ -163,7 +166,7 @@ test('local snapshots reopen without providers and repeated refresh releases SQL
   const sum = total.getByRole('cell', { name: '78', exact: true });
   const enable = async () => {
     await expect(card(page, 'Local')).toContainText('20');
-    await (await openParameters(total)).getByText('Enable locally').click();
+    await enableSql(total);
     await total.getByRole('button', { name: 'Hide parameters' }).click();
     await expect(sum).toBeVisible();
   };
@@ -208,8 +211,7 @@ test('schema change blocks publication until the query is repaired', async ({ pa
   await preparePortfolio(page);
   const value = card(page, 'Valuation');
   await card(page, 'lots').getByRole('checkbox', { name: 'Select all rows' }).click();
-  const parameters = await openParameters(value);
-  await parameters.getByText('Enable locally').click();
+  await enableSql(value);
   // The docked Parameters panel can leave no viewport for virtual rows.
   await value.getByRole('button', { name: 'Hide parameters' }).click();
   await expect(value.getByRole('cell', { name: 'A1', exact: true })).toBeVisible();
@@ -237,14 +239,14 @@ test('schema change blocks publication until the query is repaired', async ({ pa
   await card(page, 'lots').getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(card(page, 'lots').getByRole('columnheader', { name: 'units' })).toBeVisible();
   await expect(value).toContainText(/SQL_QUERY|field names/);
-  await openParameters(value);
-  await parameters.getByText('Preview', { exact: true }).click();
-  await expect(parameters.getByRole('alert')).toContainText('Check field names');
+  const dialog = await openSqlEditor(value);
+  await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Check field names');
   expect(await publication()).toEqual({ ...before, stale: true });
-  const sql = parameters.getByLabel('SQL', { exact: true });
-  await sql.fill((await sql.inputValue()).replaceAll('h.quantity', 'h.units'));
-  await parameters.getByText('Enable locally').click();
-  await parameters.getByText('Apply', { exact: true }).click();
+  await fillSql(dialog, (await sqlText(dialog)).replaceAll('h.quantity', 'h.units'));
+  await dialog.getByRole('button', { name: 'Enable locally', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(dialog).toBeHidden();
   await value.getByRole('button', { name: 'Hide parameters' }).click();
   await expect(value.getByRole('row', { name: 'Select row 1 A1 A Tech 6 2026-12-15 10 60', exact: true }))
     .toBeVisible();
@@ -254,42 +256,105 @@ test('schema change blocks publication until the query is repaired', async ({ pa
   expect(repaired.sqlRevisions).not.toEqual(before.sqlRevisions);
 });
 
-test('an editor can reopen, check, preview and apply a linked query', async ({page}, info) => {
-  await preparePortfolio(page);
-  await card(page,'lots').getByRole('checkbox',{name:'Select all rows'}).click();
-  const table = card(page,'Valuation');
-  const params = await openParameters(table);
-  await params.getByText('Expand editor').click();
-  const dialog = page.getByRole('dialog',{name:'Linked SQL table'});
-  const sql = dialog.getByLabel('SQL',{exact:true});
-  const query = `SELECT h.lot_id, h.symbol, c.sector, h.quantity,
+const query = `SELECT h.lot_id, h.symbol, c.sector, h.quantity,
        p.close, h.quantity * p.close AS market_value
 FROM holdings.selected AS h
 LEFT JOIN companies AS c ON c.symbol = h.symbol
 LEFT JOIN prices.filtered AS p ON p.symbol = h.symbol
   AND p.trade_date = '2026-12-15'
 ORDER BY h.lot_id`;
-  await sql.fill(query.replace('p.close,','p.unknown,'));
-  await dialog.getByText('Enable locally').click();
-  await dialog.getByText('Check SQL').click();
+
+// Help screenshots in both themes, with no hover and no theme transition.
+const shoot = async (dialog: Locator, name: string) => {
+  await dialog.page().mouse.move(0, 0);
+  for (const theme of ['dark', 'light']) {
+    await dialog.page().evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await dialog.locator('.bd-dialog').screenshot({
+      path: test.info().outputPath(`${name}-${theme}.png`),
+      animations: 'disabled',
+    });
+  }
+  await dialog.page().evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+};
+
+test('an editor can reopen, check, preview and apply a linked query', async ({ page }) => {
+  await preparePortfolio(page);
+  await card(page, 'lots').getByRole('checkbox', { name: 'Select all rows' }).click();
+  const table = card(page, 'Valuation');
+  const dialog = await openSqlEditor(table);
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true });
+  await fillSql(dialog, query.replace('p.close,', 'p.unknown,'));
+  await button('Enable locally').click();
+  await button('Check SQL').click();
   await expect(dialog.getByRole('alert')).toContainText('Check field names');
-  await sql.fill(query);
-  await expect(dialog.getByText('Check SQL')).toBeDisabled();
-  await dialog.getByText('Enable locally').click();
-  await dialog.getByText('Check SQL').click();
+  await fillSql(dialog, query);
+  await expect(button('Check SQL')).toBeDisabled();
+  await button('Enable locally').click();
+  await button('Check SQL').click();
   await expect(dialog).toContainText('SQL check passed. Output columns: 6');
-  const description = dialog.getByRole('table',{name:'DESCRIBE result'});
-  await expect(description.getByRole('row',{name:'symbol VARCHAR'})).toBeVisible();
-  await expect(description.getByRole('row',{name:'market_value DOUBLE'})).toBeVisible();
-  await dialog.locator('.sql-editor').screenshot({path:info.outputPath('linked-sql-describe.png')});
-  await dialog.getByText('Preview',{exact:true}).click();
+  const description = dialog.getByRole('table', { name: 'DESCRIBE result' });
+  await expect(description.getByRole('row', { name: 'symbol VARCHAR' })).toBeVisible();
+  await expect(description.getByRole('row', { name: 'market_value DOUBLE' })).toBeVisible();
+  await shoot(dialog, 'linked-sql-describe');
+  await button('Preview').click();
   await expect(dialog).toContainText('Preview · 3 rows');
-  await expect(dialog.getByRole('cell',{name:'28',exact:true})).toBeVisible();
-  await dialog.locator('.sql-editor').screenshot({path:info.outputPath('linked-sql-editor.png')});
-  await dialog.getByText('Apply',{exact:true}).click();
+  await expect(dialog.getByRole('cell', { name: '28', exact: true })).toBeVisible();
+  await shoot(dialog, 'linked-sql-editor');
+  await button('Apply').click();
   await expect(dialog).toBeHidden();
-  await table.getByRole('button',{name:'Hide parameters'}).click();
-  await table.getByRole('button',{name:'Card menu'}).click();
-  await page.getByRole('menuitem',{name:'Parameters',exact:true}).click();
-  await expect(params.getByLabel('SQL',{exact:true})).toHaveValue(query);
+  const summary = (await openParameters(table)).getByRole('region', { name: 'Linked SQL', exact: true });
+  await expect(summary.locator('pre')).toHaveText(query.split('\n').slice(0, 3).join('\n') + '\n…');
+  await expect(summary).toContainText('Enabled locally');
+  const reopened = await openSqlEditor(table);
+  expect(await sqlText(reopened)).toBe(query);
+});
+
+test('Escape closes completion before the dialog', async ({ page }) => {
+  await preparePortfolio(page);
+  const dialog = await openSqlEditor(card(page, 'Valuation'));
+  await fillSql(dialog, 'SELECT * FROM ');
+  await page.keyboard.type('holdings.');
+  const list = page.locator('.cm-tooltip-autocomplete');
+  await expect(list).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('theme switch keeps the editor and its undo history', async ({ page }) => {
+  await preparePortfolio(page);
+  const dialog = await openSqlEditor(card(page, 'Valuation'));
+  const before = await sqlText(dialog);
+  const editor = dialog.locator('.cm-editor');
+  const background = () => editor.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await fillSql(dialog, 'SELECT 1 AS one');
+  expect(await sqlText(dialog)).toBe('SELECT 1 AS one');
+  const first = await background();
+  // Mark the view so a rebuilt editor would show up as a missing mark.
+  await editor.evaluate((el) => { el.dataset.probe = 'same'; });
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  });
+  await expect.poll(background).not.toBe(first);
+  await expect(dialog.locator('.cm-editor[data-probe="same"]')).toHaveCount(1);
+  await dialog.locator('.cm-content').click();
+  await page.keyboard.press('ControlOrMeta+Z');
+  await expect.poll(() => sqlText(dialog)).toBe(before);
+});
+
+test('CodeMirror loads only when the SQL dialog opens', async ({ page }) => {
+  const loaded: string[] = [];
+  page.on('request', (request) => {
+    if (/codemirror|SqlCodeEditor/i.test(new URL(request.url()).pathname)) loaded.push(request.url());
+  });
+  await preparePortfolio(page);
+  const panel = await openParameters(card(page, 'Valuation'));
+  await expect(panel.getByRole('region', { name: 'Linked SQL', exact: true })).toBeVisible();
+  expect(loaded).toEqual([]);
+  await panel.getByRole('button', { name: 'Edit SQL…', exact: true }).click();
+  await expect(page.locator('.cm-content[aria-label="SQL"]')).toBeVisible();
+  expect(loaded.length).toBeGreaterThan(0);
 });
