@@ -128,6 +128,9 @@ describe("NewsRenderer rows", () => {
     expect(Array.from(head.children).map((c) => c.className)).toEqual(["news-icon", "news-time", "news-video"]);
     expect(cards[0].querySelector(".news-card-title")).toHaveTextContent("Clip");
     expect(cards[0]).toHaveAttribute("title", "Bloomberg");
+    // The same icon again as the card's faint watermark; none when the publisher has no icon.
+    expect(cards[0].querySelector(".news-card-mark")).toHaveAttribute("src", head.querySelector(".news-icon")!.getAttribute("src"));
+    expect(cards[1].querySelector(".news-card-mark")).toBeNull();
     // A publisher with no icon shows its name on the top line instead.
     expect(cards[1].querySelector(".news-card-head .news-source")).toHaveTextContent("Notes");
     expect(cards[1].querySelector(".news-card-title")).toHaveTextContent("Note - Jane");
