@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "36fc7f1aedf0fb3ed6137a60d2b41b98a85132b4",
-  "sourceId": "df4493fc5d861cd4d541db682054ef81bede47d94eeac439f6bd22825f1e3eff",
+  "baseCommit": "8f7dafbd3a168eecca6aa0c5bdd5a5c3f6d4ead4",
+  "sourceId": "ee6bad90cd8d2e4aa1bc55fd572b21b7f1d08387ae143d16bfdea875acd1da69",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -48,8 +48,8 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 10445,
-      "sha256": "41b6f7f03cacbcbb04319c5287859ae7971e51eba8a9350c293c266e7d9ac6f5"
+      "size": 10749,
+      "sha256": "4f15d0b7f82f33517c9a2623e54fd233ef8fc3f77a10b4a54533b6afa6cd5ef5"
     },
     {
       "path": ".github/workflows/pivot-qualification.yml",
@@ -24170,8 +24170,8 @@
       "path": "libre-bdobb/Dockerfile",
       "type": "file",
       "mode": 420,
-      "size": 4879,
-      "sha256": "13c0852b13e923f5c9ac54ee100da4ffbcf9e16e0998c4c8738f5abbab74a437"
+      "size": 5412,
+      "sha256": "dc6681b9f932672a085aec5ab7e5fa671119754a31492afc86448aaa285de8ff"
     },
     {
       "path": "libre-bdobb/NOTICE",
@@ -24219,8 +24219,8 @@
       "path": "libre-bdobb/guard/catalog.py",
       "type": "file",
       "mode": 420,
-      "size": 18920,
-      "sha256": "afd1b4ae020b7a9d8513c8e2c451f02211a20d540a871da32f8d4b0fcaf8a859"
+      "size": 22509,
+      "sha256": "12717c18a4e3cf65b2f4c12b8cf63c856847546010e48486026b5615272d5b52"
     },
     {
       "path": "libre-bdobb/guard/cboe_table_metadata.py",
@@ -24240,8 +24240,8 @@
       "path": "libre-bdobb/guard/ecb_reference_rates.py",
       "type": "file",
       "mode": 420,
-      "size": 1235,
-      "sha256": "9b2091b25042cbbb36ba584195034cb2a534f8951acfb7548cc20cd01ded9b1c"
+      "size": 1623,
+      "sha256": "82a36debd54c7bf542236af3654a4d944475fbe36abe76cbce14868203d6dff3"
     },
     {
       "path": "libre-bdobb/guard/eodhd_quote.py",
@@ -24268,8 +24268,8 @@
       "path": "libre-bdobb/guard/guard.py",
       "type": "file",
       "mode": 420,
-      "size": 33879,
-      "sha256": "e5d43c9a3bc85595fe757e9f3adbad79036a9f6a470a2879f5e8b85607d12d79"
+      "size": 36566,
+      "sha256": "e942730565781ecf5a5090d4c0dfbe10571fa111362d62fbf3f869a2a4022d51"
     },
     {
       "path": "libre-bdobb/guard/health.py",
@@ -24286,11 +24286,18 @@
       "sha256": "f57844b684211e5685e042f9bab1f0a73457124cf5c9b82a5c9b769d4112670a"
     },
     {
+      "path": "libre-bdobb/guard/oecd_dimensions.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3318,
+      "sha256": "ac879e6ae5edf34922c4439adb224b943f227f8837d7a6ce512405b92d8e8136"
+    },
+    {
       "path": "libre-bdobb/guard/test_catalog.py",
       "type": "file",
       "mode": 420,
-      "size": 20724,
-      "sha256": "e55166ddc8e064d76168a32c6ed2dfec6248275c57fc306d73d2c7b4d21de7c4"
+      "size": 34501,
+      "sha256": "5d4ff0c307fb6759c0d939f2ea50e2eb2bc186cebeeeec29fabf4d70a5ad3335"
     },
     {
       "path": "libre-bdobb/guard/test_chart_recipes.py",
@@ -24298,6 +24305,13 @@
       "mode": 420,
       "size": 2745,
       "sha256": "8c9d237224acb9da1a05268a10c1144917592642f9496d664aa8c5d656279868"
+    },
+    {
+      "path": "libre-bdobb/guard/test_ecb_reference_rates.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1583,
+      "sha256": "8ebf9179b7fa44f0a49b7fc2060148a8cbba560d7cded93111f3c6aa1b88fb14"
     },
     {
       "path": "libre-bdobb/guard/test_eia_frame.py",
@@ -24356,18 +24370,32 @@
       "sha256": "1273e7549f605c356937602470dec65eec304ff5f59441ed55908042f844f6fb"
     },
     {
+      "path": "libre-bdobb/guard/test_upcoming.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3114,
+      "sha256": "0bfce326e27922383a641d89f275ce5ec4c2df74809befb939efd508caf09b03"
+    },
+    {
       "path": "libre-bdobb/guard/test_watchlist.py",
       "type": "file",
       "mode": 420,
-      "size": 2993,
-      "sha256": "38ae322fe3446ec989b5d51c3ffc9e1e11e238f3584fcdfa3238423fb973cfb1"
+      "size": 8011,
+      "sha256": "5b3a0440e4f715432e425ca7c17f144afbd4604b775b27716c4760c30f37c8ed"
+    },
+    {
+      "path": "libre-bdobb/guard/upcoming.py",
+      "type": "file",
+      "mode": 420,
+      "size": 2291,
+      "sha256": "badd241b79bb6c464b43027287d63e3890ff05c3d786e85e2e023a28896810d9"
     },
     {
       "path": "libre-bdobb/guard/watchlist.py",
       "type": "file",
       "mode": 420,
-      "size": 2256,
-      "sha256": "9cd65b04d6f5d2757a0655a11ce797da89884790189103b4dbd6248cde489f5b"
+      "size": 4353,
+      "sha256": "0897e48b093cb28201c3ace6cd7da77869faa7b7c6bf89d2020abfea17569f95"
     },
     {
       "path": "libre-bdobb/remove_tornado_test_key.py",
@@ -24585,6 +24613,97 @@
       "mode": 420,
       "size": 194,
       "sha256": "a4e5388dc713618e10e4d821fc4cd5024ebd20d251778d0739dc645a63bf72f4"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/Apache-2.0.txt",
+      "type": "file",
+      "mode": 420,
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/NOTICE",
+      "type": "file",
+      "mode": 420,
+      "size": 761,
+      "sha256": "c67a57086078cb9d8451e13eebce35bb44597123cf8122796b20a5ccbb9619f1"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/fixtures/comps.py",
+      "type": "file",
+      "mode": 420,
+      "size": 20078,
+      "sha256": "0a36b6a66785690316f6a243a99566c1ebd3fdf1f90184408d17d54df5527b19"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/fixtures/equity_profile.py",
+      "type": "file",
+      "mode": 420,
+      "size": 6540,
+      "sha256": "868b452408e9ba5661ae2637e31c4ff968aa35f3dfa0e249ff46d9ab9f4c6175"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/fixtures/ipo.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3957,
+      "sha256": "e62854e3981754dd68966d15f02b9f523b0fb2555bf99d4578806056b0ad60bb"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/fixtures/key_metrics.py",
+      "type": "file",
+      "mode": 420,
+      "size": 11391,
+      "sha256": "85594ff2e0e24daa60c88c3d1110f135f5288f2ec2aa7ae93e48915e1d5d625d"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/fixtures/lookup.py",
+      "type": "file",
+      "mode": 420,
+      "size": 20700,
+      "sha256": "e6c4dd4516df2b8d20418a316a32517f0825b6ce361bee520373e854e270567f"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/fixtures/nasdaq-ipo.py",
+      "type": "file",
+      "mode": 420,
+      "size": 6130,
+      "sha256": "b4ea625e34f7bce97e2820e1342005c4e44e5b46844a2a0c1b67ab14e3a0cca6"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/fixtures/splits.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3089,
+      "sha256": "db68252a0306225342ddb52b2127c3bc129e9492ec086d7cb91020b83c07aed5"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/manifest.json",
+      "type": "file",
+      "mode": 420,
+      "size": 2784,
+      "sha256": "2e38847f065f0637b62b0d7e1983bbc975d6cc59b9018c4a3c7c99c73466dbe0"
+    },
+    {
+      "path": "libre-bdobb/repairs/installer-contracts/test_installers.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3783,
+      "sha256": "2d0947207f19a46134ae122c418c9acfda6b12268e4e295074270cf14ce01611"
+    },
+    {
+      "path": "libre-bdobb/repairs/nasdaq-ipo/install.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1898,
+      "sha256": "185bcc8a5360b002a1dbd96e489bbc679787dc3fd6af1ce79938152efa3158fa"
+    },
+    {
+      "path": "libre-bdobb/repairs/nasdaq-ipo/test_nasdaq_ipo.py",
+      "type": "file",
+      "mode": 420,
+      "size": 2399,
+      "sha256": "75db7aa09a4c8add26130d714c1ba99bf169febc4662674e73732bf979b466d7"
     },
     {
       "path": "libre-bdobb/repairs/ny-mct/NOTICE",
@@ -24893,6 +25012,76 @@
       "mode": 420,
       "size": 721,
       "sha256": "a48736126bcf475f525c5de564ab93881065fa52ae9f45b8db7b31b95d074255"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-ipo/install.py",
+      "type": "file",
+      "mode": 420,
+      "size": 2125,
+      "sha256": "ec7a7c9add400044dede134b550a7d0b10907ea25d8a3100644df4b1d4be9ff7"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-ipo/test_ipo.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3006,
+      "sha256": "dad87cd784b03dd42abbf32a2db420189ae3d862d6cf8fbae8a98fdead5510cc"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-splits/install.py",
+      "type": "file",
+      "mode": 420,
+      "size": 2886,
+      "sha256": "7d1837ad596b15383f149ed9c2e027c32785f42737457ccfc9017764cec97854"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-splits/test_splits.py",
+      "type": "file",
+      "mode": 420,
+      "size": 3368,
+      "sha256": "969ac685b9c18fecd1f62fa79f6d034805cefc38d4220f8e403e5253560534c2"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/apply_views.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1249,
+      "sha256": "0ad7f824360627c155c9ae897146ade8581c8327e90dc13458f237b9c59a6392"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/install.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1795,
+      "sha256": "519c706fc7d8d5508535fb30b705c7f2d28edce6ae1949356ea704eab618c8a1"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/original.sha256",
+      "type": "file",
+      "mode": 420,
+      "size": 165,
+      "sha256": "b7f2691de03ef8ab22df918a93009d783921f4791fd6bb724412c28f96d44702"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/test_views.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1237,
+      "sha256": "8cb185957e3a4a8fe2800811396bb81e9c10e93bc285fd88db218dce263b6837"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/test_yield.py",
+      "type": "file",
+      "mode": 420,
+      "size": 1320,
+      "sha256": "e3815532f9494754e8c9561395c6c83522b738a755ab27ca6bff1f9c86120380"
+    },
+    {
+      "path": "libre-bdobb/repairs/yahoo-yield/views.sha256",
+      "type": "file",
+      "mode": 420,
+      "size": 151,
+      "sha256": "2033e33d84e1da174b4705f0a84829157c46a8f19ac122e38208949a4cb3ced7"
     },
     {
       "path": "libre-bdobb/test_tornado_packaging.py",
@@ -26390,7 +26579,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "84270001c272c1aa88e275ebe2e85237214b0a2b5b20de16e55995b864c81aa5"
+      "sha256": "3f8d9c8a67fe088aad2bb581e115a2203a6dd865721243ee3b0e68c36b9153f7"
     },
     {
       "path": "source_bundle.py",
