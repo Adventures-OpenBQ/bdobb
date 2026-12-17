@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "scope": "Historical shared source-pack inventory retained from the preceding V6 installer refresh. Its pnpm inventory is not a claim of current full shared-archive closure. Current linked SQL additions and exact public distribution hashes are separately listed in LINKED-SQL-DEPENDENCIES.json. Cargo lock bindings below remain separately verifiable.",
+  "scope": "Historical shared source-pack inventory retained from the preceding V6 installer refresh. Its pnpm inventory is not a claim of current full shared-archive closure. Current linked SQL additions and exact public distribution hashes are separately listed in LINKED-SQL-DEPENDENCIES.json. Cargo lock bindings below remain separately verifiable. Current root lock SHA and build-tool patch pointers below are current; all original pack/Cargo/package inventories retain their checkpoint scopes, and no new whole-current registry closure claim is made.",
   "sharedPackManifest": "a1b2ab0d108e6dbb704425177cdbe8a9f91e7d0745f5aa4b37a2ffe902a628b0",
   "additionalPackManifests": [
     "8ee464578a28d424dd26b32fa02adcc99c003752b7c9e3e9a3a12d9a1d332b9c",
@@ -1735,6 +1735,14 @@
   "uniqueDistributionsVerified": 1554,
   "excludedStandaloneVendorLocks": [],
   "historicalNativeTLSCoverage": "NATIVE-TLS-DEPENDENCY-COVERAGE.json is retained historical evidence; this current primary coverage and referenced distribution packs govern this build.",
-  "currentPnpmLockSha256": "8c067f29eb1dd839b3717d38e1e48cba4af1510fdb8178503495105f9264561f",
-  "additionalPublicDistributionInventory": "LINKED-SQL-DEPENDENCIES.json"
+  "currentPnpmLockSha256": "e2974c9cba6195709dbf31ee01a8d1d62a3918d4104b4a2ebfccbc989f41a718",
+  "additionalPublicDistributionInventory": "LINKED-SQL-DEPENDENCIES.json",
+  "priorCurrentPnpmLockSha256": "8c067f29eb1dd839b3717d38e1e48cba4af1510fdb8178503495105f9264561f",
+  "currentBuildToolPatchCoverage": "VITE-SECURITY-DEPENDENCY-COVERAGE.json",
+  "allRegistryPackagesPresentScope": "Historical original shared-pack checkpoint only; this flag does not assert complete current root-lock closure.",
+  "currentWholeRegistryClosureClaim": false,
+  "currentNpmSourceMetadata": [
+    "LINKED-SQL-DEPENDENCIES.json",
+    "VITE-SECURITY-DEPENDENCY-COVERAGE.json"
+  ]
 }
