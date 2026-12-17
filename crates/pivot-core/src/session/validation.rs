@@ -91,7 +91,12 @@ pub(super) fn request(q: &CoreRequest, locale: &str) -> Result<(), Diagnostic> {
                 }
             }
         }
-        Operation::Rows(r) => {
+        Operation::Rows(r) | Operation::Headings(r, _) => {
+            if let Operation::Headings(_, Some(offsets)) = &q.operation {
+                if offsets.len() != r.group_path.len() || offsets.iter().any(|n| *n > MAX_SAFE) {
+                    return Err(problem("INVALID_REQUEST", "Invalid group offsets"));
+                }
+            }
             ids(&r.group_path)?;
             if r.offset > MAX_SAFE {
                 return Err(problem(
@@ -103,7 +108,8 @@ pub(super) fn request(q: &CoreRequest, locale: &str) -> Result<(), Diagnostic> {
         // Chart selectors are raw column names, including the valid JSON key "".
         Operation::ChartData { .. } => {}
         Operation::Facets { category_id } => ids(std::slice::from_ref(category_id))?,
-        Operation::Presented { transfer_id, .. }
+        Operation::SqlSnapshot { transfer_id }
+        | Operation::Presented { transfer_id, .. }
         | Operation::Source { transfer_id }
         | Operation::NextSubset { transfer_id, .. } => ids(std::slice::from_ref(transfer_id))?,
         Operation::Cancel { target_request_id } => ids(std::slice::from_ref(target_request_id))?,

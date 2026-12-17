@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Linked SQL offline qualification</title>
+<script type="module">
+import { holdings, companies, prices, valuationDefinition } from '/src/lib/linkedSql/fixtures.ts'
+import { encodeSource } from '/src/lib/linkedSql/arrow.ts'
+
+window.job = (sql = valuationDefinition.sql) => ({
+  generation: 42, preview: false, definition: { ...valuationDefinition, sql },
+  inputs: new Map([holdings, prices, companies].map((input,i) => {
+    const { alias, sourceWidgetId: widgetId } = valuationDefinition.sources[i]
+    const mask = () => new Uint8Array(input.rows.length).fill(1)
+    return [alias, { input: structuredClone(input), revision: {widgetId,input:1,model:1,output:1},
+      flags: { filtered: mask(), selected: mask() } }]
+  }))
+})
+window.inputBytes = job => Array.from(job.inputs.values()).reduce((n,s) => n + encodeSource(s).base.length,0)
+window.run = async (job, signal = new AbortController().signal) =>
+  (await import('/src/lib/linkedSql/executor.ts')).createLocalExecutor().run(job,signal)
+</script>

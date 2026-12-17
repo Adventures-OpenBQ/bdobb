@@ -20,7 +20,10 @@ function SectionBodyFooter({body, foot, done}: {body: ReactNode; foot: ReactNode
  <div className="pivot-drawer-foot"><span ref={setTarget} className="pivot-drawer-editor-foot"/>{foot}<span className="pivot-drawer-foot-spacer"/><button type="button" className="pivot-drawer-done" onClick={done}>Done</button></div></DrawerFooterTarget>;
 }
 function DrawerShell({dashboardId,widgetId,sections,layout,splitPct}: {dashboardId:string;widgetId:string;sections:SectionSpec[];layout:{mode:'split'|'fill';cramped:boolean;orientation:'vertical'|'horizontal';short:boolean;bodyH?:number;initialized?:boolean};splitPct?:number}) {
- const state=useDrawer(dashboardId,widgetId); const prefix=useId(); const root=useRef<HTMLDivElement>(null); const strip=useRef<HTMLDivElement>(null);
+ const current=useDrawer(dashboardId,widgetId);
+ const hasArrange=sections.some(section=>section.id==='arrange');
+ const state=hasArrange || sections.some(section=>section.id===current.active)
+   ? current : {...current,active:sections[0].id}; const prefix=useId(); const root=useRef<HTMLDivElement>(null); const strip=useRef<HTMLDivElement>(null);
  const tabs=useRef(new Map<DrawerSection,HTMLButtonElement>());const visited=useRef(new Set<DrawerSection>());
  if(state.open)visited.current.add(state.active);
  const [overflow,setOverflow]=useState({start:false,end:false});
@@ -48,14 +51,14 @@ function DrawerShell({dashboardId,widgetId,sections,layout,splitPct}: {dashboard
   const target=candidates.find(e=>e.dataset.dashboard===dashboardId&&(state.returnFocus==='toolbar'?e.dataset.widget:e.dataset.pivotTable)===widgetId&&!e.hidden&&!e.closest('[hidden]'));
   const toolbar=Array.from(document.querySelectorAll<HTMLElement>('.pivot-toggle')).find(e=>e.dataset.dashboard===dashboardId&&e.dataset.widget===widgetId&&!e.hidden&&!e.closest('[hidden]'));
   (target??toolbar)?.focus();
- },[state,activeTab,dashboardId,widgetId,layout.initialized]);
+ },[state.open,state.returnFocus,activeTab,dashboardId,widgetId,layout.initialized]);
  // A bubble listener lets nested menus/popovers consume Escape first.
  useEffect(()=>{
   const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!event.defaultPrevented&&state.open&&root.current?.contains(event.target as Node)){
-   event.preventDefault();dispatchDrawer(dashboardId,widgetId,{kind:'escape'});
-   if(state.active!=='arrange')tabs.current.get('arrange')?.focus();
+   event.preventDefault();dispatchDrawer(dashboardId,widgetId,{kind:hasArrange?'escape':'close'});
+   if(hasArrange&&state.active!=='arrange')tabs.current.get('arrange')?.focus();
   }};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape);
- },[state,dashboardId,widgetId]);
+ },[state.open,state.active,dashboardId,widgetId,hasArrange]);
  const select=(id:DrawerSection,focus=false)=>{dispatchDrawer(dashboardId,widgetId,{kind:'select',section:id});if(focus)tabs.current.get(owner(id))?.focus();};
  const tab=(section:SectionSpec)=> <button type="button" role="tab" key={`tab:${section.id}`} data-section={section.id} id={`${prefix}-${section.id}-tab`} aria-controls={`${prefix}-${activeTab===section.id?state.active:section.id}-panel`} aria-selected={activeTab===section.id} tabIndex={activeTab===section.id?0:-1} aria-label={section.label} className="pivot-drawer-tab" ref={e=>{if(e)tabs.current.set(section.id,e);else tabs.current.delete(section.id);}} onClick={()=>{if(activeTab!==section.id)select(section.id);}} onKeyDown={e=>{
   const index=tabbed.findIndex(s=>s.id===section.id);let next=index;
@@ -69,7 +72,7 @@ function DrawerShell({dashboardId,widgetId,sections,layout,splitPct}: {dashboard
   return <div className="pivot-drawer-panel" key={`panel:${section.id}`} data-section={section.id} id={`${prefix}-${section.id}-panel`} role="tabpanel" aria-labelledby={`${prefix}-${owner(section.id)}-tab`} tabIndex={-1} hidden={state.active!==section.id}>
   <div className="pivot-drawer-head"><strong className="pivot-drawer-title">{title}</strong>
    {group.length>1?<span className="pivot-drawer-switch" role="group" aria-label={`${title} views`}>{group.map(g=><button type="button" key={g.id} aria-pressed={g.id===section.id} onClick={()=>select(g.id)}>{g.subLabel??g.label}</button>)}</span>:null}
-   <span className="pivot-drawer-hint">{section.hint}</span>{section.id!=='arrange'?<button type="button" onClick={()=>select('arrange',true)}>Back to Arrange</button>:null}<button type="button" aria-label="Close pivot drawer" onClick={()=>dispatchDrawer(dashboardId,widgetId,{kind:'close'})}>×</button></div>
+   <span className="pivot-drawer-hint">{section.hint}</span>{hasArrange&&section.id!=='arrange'?<button type="button" onClick={()=>select('arrange',true)}>Back to Arrange</button>:null}<button type="button" aria-label="Close pivot drawer" onClick={()=>dispatchDrawer(dashboardId,widgetId,{kind:'close'})}>×</button></div>
   <SectionBodyFooter body={visited.current.has(section.id)?section.render():null} foot={section.foot?.()} done={()=>dispatchDrawer(dashboardId,widgetId,{kind:'done'})}/>
  </div>;};
  return <div ref={root} className="pivot-drawer" style={layout.mode==='split'&&layout.bodyH!==undefined&&splitPct!==undefined?{height:layout.bodyH*splitPct}:undefined} hidden={!state.open} data-mode={layout.mode} data-orientation={layout.orientation} data-short={layout.short?'':undefined}>

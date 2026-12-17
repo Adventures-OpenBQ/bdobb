@@ -7,10 +7,10 @@ import {sendParams,type WireContext} from '../../params';
 import {createOpenbbSsrmProvider,type OpenbbSsrmConfig} from '../remote/openbbSsrm';
 import {createManagedTableRequest} from '../../dataClient';
 import {createManagedProvider,type RemoteProviderConfig} from '../remote/managedProvider';
-import {createRustExecutor} from './runtime';
+import {createRustExecutor,type RustExperiment} from './runtime';
 import {ProviderContractError,capabilityPreflight,localCapabilities} from './providerCapabilities';
 export type TableEngine='typescript'|'rust';
-export type TableProviderOptions={workerFactory?:()=>Worker};
+export type TableProviderOptions={workerFactory?:()=>Worker;rustExperiment?:RustExperiment};
 /** Rollout override is explicit and development-only; release defaults await device acceptance. */
 export function resolveTableEngine():TableEngine{
  const override=import.meta.env.DEV?import.meta.env.VITE_TABLE_ENGINE:undefined;
@@ -22,7 +22,7 @@ export function resolveTableEngine():TableEngine{
 export function createTableProvider(widgetId:string,engine:TableEngine,options:TableProviderOptions={}):LocalWorkerExecutor{
  if(engine!=='typescript'&&engine!=='rust')throw new ProviderContractError({code:'INVALID_REQUEST',message:'Invalid table engine'});
  // Both worker entry points capture the host locale; there is no locale option until a configurable transport exists.
- const executor=engine==='rust'?createRustExecutor(widgetId,options.workerFactory):createWorkerExecutor(widgetId,options.workerFactory);
+ const executor=engine==='rust'?createRustExecutor(widgetId,options.workerFactory,undefined,options.rustExperiment):createWorkerExecutor(widgetId,options.workerFactory);
  if(engine==='rust'){
   const capabilities=localCapabilities(),apply=executor.applyModel.bind(executor),preview=executor.previewDefinition?.bind(executor);
   executor.applyModel=async(...args)=>{capabilityPreflight(capabilities,args[0],args[1],args[7]);return apply(...args);};

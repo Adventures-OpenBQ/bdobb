@@ -36,13 +36,13 @@ export function tableExecutorAdapter(session:ProviderSession):TableExecutor {
    const value=await source.applyModel(definition,selection,revision,signal,reconcileMissing,previousSelectionNamespace,provenAbsentIds,runtimeParams,{counts:'safeExact'});
    return {...plain(value),topLevelCount:exactRendererCount(value.topLevelCount)};
   },
-  async rows(revision,request,signal){
+  async rows(revision,request,signal,mode,groupOffsets){
    if(session.consistency?.kind==='live')refusal('snapshot consistency');
    const bound=session.rowBlockLimit;
    if(bound!==undefined&&(!Number.isSafeInteger(bound)||bound<1||!Number.isSafeInteger(request.limit)||request.limit<1||request.limit>100))throw new ProviderContractError({code:'INVALID_REQUEST',message:'Invalid bounded renderer row request'});
-   const captured=structuredClone({revision,request});
+   const captured=structuredClone({revision,request,groupOffsets});
    const read=async(offset:number,limit:number)=>{
-    const value=await source.rows(captured.revision,{...captured.request,offset,limit},signal);
+    const value=await source.rows(captured.revision,{...captured.request,offset,limit},signal,mode,captured.groupOffsets);
     plain(value);exactRendererCount(value.siblingCount);
     return value;
    };

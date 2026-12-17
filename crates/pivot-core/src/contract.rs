@@ -680,6 +680,8 @@ pub enum ValueKind {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DatasetColumn {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sql_integer: Option<String>,
     pub id: String,
     pub label: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1030,6 +1032,10 @@ pub enum ResultCount {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SubsetBatch {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub masks: Option<Vec<u8>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_count: Option<u64>,
     pub transfer_id: String,
     pub sequence: u64,
     pub rows: Vec<DatasetRow>,

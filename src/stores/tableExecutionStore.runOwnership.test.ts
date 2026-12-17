@@ -21,10 +21,12 @@ it('pairs backend rows with their dashboard and refuses an un-run draft source c
  expect(a.kind === 'dataset' && a.dataset.rows[0].values.price).toBe(10);
  expect(b.kind === 'dataset' && b.dataset.rows[0].values.price).toBe(20);
  let draftResolved=false;
- void read('first-dashboard', { ...source, params: { symbol: 'MSFT' } }).then(()=>{draftResolved=true;});
+ const draft=read('first-dashboard', { ...source, params: { symbol: 'MSFT' } }).then(result=>{draftResolved=true;return result;});
+ const retired=expect(draft).rejects.toThrow('Backend input retired');
  await Promise.resolve();
  expect(draftResolved).toBe(false);
  store.disposeDashboard('first-dashboard');store.disposeDashboard('other-dashboard');
+ await retired;
 });
 
 it('invalidates linked authoring when a bound group changes before dashboard synchronization', async () => {

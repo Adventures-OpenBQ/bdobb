@@ -86,7 +86,9 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz#sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==",
     "zustand": "^5.0.2",
     "@internationalized/date": "^3.12.4",
-    "react-aria-components": "^1.21.1"
+    "react-aria-components": "^1.21.1",
+    "@duckdb/duckdb-wasm": "1.32.0",
+    "apache-arrow": "17.0.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
@@ -114,7 +116,7 @@
     "vitest": "4.1.12"
   },
   "openbbDocker": "v3.0.1",
-  "openbqDocker": "3e97eb8990cc7312458bb5eec586da33a3ea9509",
+  "openbqDocker": "2f25520ac8ee8e6e58938f2fd4dada000ab60861",
   "pnpm": {
     "overrides": {
       "source-map-js@<1.2.2": "1.2.2",

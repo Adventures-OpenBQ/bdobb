@@ -713,6 +713,11 @@ function rejectsDailyPriceTransport({ status, headers, type }: ResponseHead): bo
   return false;
 }
 
+/** Exact method/body used by ordinary declared widget requests. */
+export function widgetRequestTransport(widget: Pick<WidgetDef, 'method'>) {
+  return widget.method === 'POST' ? {method: 'POST' as const, body: '{}' as const} : {method: 'GET' as const, body: undefined};
+}
+
 export async function fetchWidgetData(
   backend: BackendConfig,
   widget: WidgetDef,
@@ -725,7 +730,7 @@ export async function fetchWidgetData(
   signal?: AbortSignal,
   onWarnings?: (warnings: string[]) => void,
   onAcquisition?: (acquisition: BackendAcquisition) => void,
-  onRequest?: (url: string, headers: Record<string, string>) => void,
+  onRequest?: (url: string, headers: Record<string, string>, transport: ReturnType<typeof widgetRequestTransport>) => void,
   // What the answer says of its own origins (envelopeProvenance); undefined when it says nothing.
   onProvenance?: (provenance: AnswerProvenance | undefined) => void,
 ): Promise<unknown> {
@@ -749,10 +754,11 @@ export async function fetchWidgetData(
   }
   const requestUrl = buildWidgetUrl(backend, widget, params, ctx);
   const headers = authHeaders(backend);
-  onRequest?.(requestUrl, headers);
+  const transport = widgetRequestTransport(widget);
+  onRequest?.(requestUrl, headers, transport);
   let response: ResponseHead | undefined;
   // A widget declared POST is fetched as upstream fetches it: POST, params in the query, an empty JSON body.
-  const post = widget.method === "POST";
+  const post = transport.method === 'POST';
   const payload = await request(post ? "POST" : "GET", requestUrl, headers, post ? {} : undefined, {
     signal, onResponse: head => { response = head; },
   });

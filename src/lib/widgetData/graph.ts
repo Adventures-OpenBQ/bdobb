@@ -5,6 +5,7 @@
 export function validateGraph(nodes: {
   id: string;
   source?: string;
+  sources?: string[];
   producer?: boolean;
 }[]): string[] {
   const byId = new Map(nodes.map(n => [n.id, n]));
@@ -20,10 +21,14 @@ export function validateGraph(nodes: {
     if (!node)
       throw new Error(`Unknown source ${id}; choose a source in this dashboard`);
     visiting.add(id);
-    if (node.source) {
-      if (byId.get(node.source)?.producer === false)
-        throw new Error(`Chart ${node.source} cannot be a table source; choose a table`);
-      visit(node.source);
+    if (node.source !== undefined && node.sources !== undefined)
+      throw new Error('Ambiguous table sources');
+    const sources = node.sources ?? (node.source ? [node.source] : []);
+    if (new Set(sources).size !== sources.length) throw new Error('Duplicate source identity');
+    for (const source of sources) {
+      if (byId.get(source)?.producer === false)
+        throw new Error(`Chart or metric ${source} cannot be a table source; choose a table`);
+      visit(source);
     }
     visiting.delete(id);
     visited.add(id);
@@ -31,4 +36,10 @@ export function validateGraph(nodes: {
   }
   nodes.forEach(n => visit(n.id));
   return order;
+}
+
+/** Runtime traversal also runs during teardown of rejected documents. */
+export function dependsOn(card:import('../types').DashboardCard,id:string):boolean {
+  return card.linkedSource?.sourceWidgetId===id || (Array.isArray(card.linkedSql?.sources) &&
+    card.linkedSql.sources.some(s=>s && typeof s==='object' && 'sourceWidgetId' in s && s.sourceWidgetId===id));
 }

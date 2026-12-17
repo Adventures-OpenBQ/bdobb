@@ -3,6 +3,10 @@
 
 // D-018: worker tables (local files and linked tables) carry the same ⋯
 // Export menu as a backend table, and write what the worker presents.
+vi.mock('../lib/linkedSql/executor',async importOriginal=>({
+  ...await importOriginal<typeof import('../lib/linkedSql/executor')>(),
+  runLocal:async (acquire:()=>Promise<import('../lib/linkedSql/executor').SqlJob>) => (await acquire()).inputs.get('source')!.presented!,
+}));
 vi.mock('../lib/plotly', () => ({ renderPlot: async () => {}, purgePlot: () => {}, resizePlot: () => {}, REGISTERED_TRACE_TYPES: new Set(['bar', 'scatter']) }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn(), open: vi.fn(), confirm: vi.fn() }));
 vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, 8) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
@@ -14,7 +18,7 @@ import { TableExecutionRuntime } from './TableExecutionRuntime';
 import { useDashboardStore } from '../stores/dashboardStore';
 import { useWidgetRegistryStore } from '../stores/widgetRegistryStore';
 import { tableExecutionStore } from '../stores/tableExecutionStore';
-import { __read, __readBytes, __reset } from '../test/memfs';
+import { __failPath, __read, __readBytes, __reset } from '../test/memfs';
 import { __resetJsonStoreForTests } from '../lib/jsonStore';
 import { card } from '../test/fixtures';
 import { Boundary } from '../test/tableWorkerBoundary';
@@ -30,8 +34,8 @@ beforeEach(() => {
   vi.mocked(save).mockReset();
 });
 
-async function setUp(extra: (file: string) => DashboardCard[] = () => []) {
-  const file = await saveLocalFile(new File(['Company,Amount\nAAPL,100\nAAPL,\nMSFT,200\n'], 'practice.csv'));
+async function setUp(extra: (file: string) => DashboardCard[] = () => [], csv = 'Company,Amount\nAAPL,100\nAAPL,\nMSFT,200\n') {
+  const file = await saveLocalFile(new File([csv], 'practice.csv'));
   const source = card({ id: 's', widgetId: 'local_table', backendId: 'builtin', title: 'practice.csv', params: { file } });
   const cards = [source, ...extra(file)];
   useDashboardStore.setState({ dashboards: [{ id: 'd', name: 'D', tabs: [{ id: 't', name: 'First', cards }] }], activeId: 'd', activeTabId: 't', viewer: false, pendingCardRemoval: null });
@@ -150,4 +154,68 @@ it('exports the report model as a pivot workbook over the source rows in the ord
   const pivot = new TextDecoder().decode(XLSX.CFB.find(XLSX.CFB.read(__readBytes('/pivot.xlsx')!, { type: 'array' }), '/xl/pivotTables/pivotTable1.xml')!.content as Uint8Array);
   expect(pivot).toContain('<rowFields count="1"><field x="0"/></rowFields>');
   expect(pivot).toContain('<dataField name="Amount — Total" fld="1" subtotal="sum"/>');
+});
+
+async function sqlResult() {
+  const [,target]=await setUp(()=>[card({
+    id:'sql',backendId:'builtin',widgetId:'linked_table',
+    linkedSql:{version:1,sources:[{alias:'source',sourceWidgetId:'s'}],sql:'SELECT * FROM source.presented'},
+  })]);
+  const ui=render(<><TableExecutionRuntime/><WidgetCard card={target} onRemove={()=>{}}/></>);
+  await act(async()=>{
+    await tableExecutionStore.settled('d');
+    tableExecutionStore.grantSql('d',target.id,target.linkedSql!);
+    tableExecutionStore.ensureTable('d',target.id);
+    await tableExecutionStore.settled('d');
+  });
+  await waitFor(()=>expect(ui.container.querySelector('tbody')?.textContent).toContain('MSFT'));
+  return {target,ui};
+}
+
+it('redacts a rejected SQL export write including the destination filename', async()=>{
+  await sqlResult();
+  const path='/private-sentinel.csv';
+  __failPath(path);
+  vi.mocked(save).mockResolvedValue(path);
+  for(const name of ['Card menu','Export ▸','CSV'])
+    fireEvent.click(screen.getByRole(name==='Card menu'?'button':'menuitem',{name}));
+  await waitFor(()=>expect(__read('logs/bdobb.log')).toContain('ERROR '));
+  expect(__read('logs/bdobb.log')).not.toContain('private-sentinel');
+  expect(__read('logs/bdobb.log')).toContain('SQL_EXPORT_FAILED');
+  expect(screen.getByText(/Export failed/)).not.toHaveTextContent('private-sentinel');
+  expect(__read(path)).toBeUndefined();
+});
+
+it('shares the SQL stale timestamp with Statement view', async()=>{
+  const {target,ui}=await sqlResult();
+  const read=tableExecutionStore.readView.bind(tableExecutionStore);
+  const stale={...read('d',target.id),stale:true,status:'failed' as const,sqlCompletedAt:1700000000000};
+  const spy=vi.spyOn(tableExecutionStore,'readView').mockImplementation((d,id)=>id===target.id?stale:read(d,id));
+  try {
+    ui.rerender(<><TableExecutionRuntime/><WidgetCard card={{...target,view:'statement'}} onRemove={()=>{}}/></>);
+    expect(screen.getByText(/Stale SQL result/)).toHaveTextContent(new Date(stale.sqlCompletedAt).toLocaleString());
+  } finally { spy.mockRestore(); }
+});
+
+it('creates a one-cell SQL metric from the card menu and clears it on revocation', async () => {
+  const [, target] = await setUp(() => [card({
+    id: 'sql', backendId: 'builtin', widgetId: 'linked_table',
+    linkedSql: {version: 1, sources: [{alias: 'source', sourceWidgetId: 's'}], sql: 'SELECT * FROM source.presented'},
+  })], 'portfolio\n20\n');
+  const ui = render(<><TableExecutionRuntime/><WidgetCard card={target} onRemove={() => {}}/></>);
+  await act(async () => {
+    await tableExecutionStore.settled('d');
+    tableExecutionStore.grantSql('d', target.id, target.linkedSql!);
+    tableExecutionStore.ensureTable('d', target.id);
+    await tableExecutionStore.settled('d');
+  });
+  fireEvent.click(screen.getByRole('button', {name: 'Card menu'}));
+  fireEvent.click(screen.getByRole('menuitem', {name: 'Create linked metric'}));
+  const created = () => useDashboardStore.getState().dashboards[0].tabs[0].cards[2];
+  await waitFor(() => expect(created()?.widgetId).toBe('linked_metric'));
+  ui.rerender(<><TableExecutionRuntime/><WidgetCard key={created().id} card={created()} onRemove={() => {}}/></>);
+  expect(await screen.findByText('SQL result')).toBeVisible();
+  expect(ui.container.querySelector('.metric-value')).toHaveTextContent('20');
+  act(() => tableExecutionStore.revokeSql('d', target.id));
+  expect(ui.container.querySelector('.metric-value')).toBeNull();
 });

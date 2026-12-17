@@ -16,7 +16,11 @@ fn placement_refuses_foreign_references_and_stale_membership_orders() {
         (line.clone(), "foreign-section".to_string()),
     ] {
         let mut invalid = intent.clone();
-        invalid.overrides.line_section.get_or_insert_default().insert(key, value);
+        invalid
+            .overrides
+            .line_section
+            .get_or_insert_default()
+            .insert(key, value);
         assert_eq!(
             pivot_core::statement::compile_statement(&invalid, &input.columns)
                 .unwrap_err()

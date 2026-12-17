@@ -5,6 +5,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { StatementRenderer } from "./StatementRenderer";
+import { statementStyle } from "../../lib/pivotPresentation/policy";
 import { formatCell } from "../../lib/format";
 import type { StatementRows } from "../../lib/statementRows";
 import { DEFAULT_SETTINGS } from "../../lib/settingsFile";
@@ -80,4 +81,33 @@ describe("StatementRenderer", () => {
     await userEvent.click(button);
     expect(onToggle).toHaveBeenCalledWith("Expenses");
   });
+});
+
+
+it("retains only explicitly tagged visible summaries", () => {
+  const items = statement.sections[1].items
+  const input:StatementRows = {...statement,sections:[{id:"e",name:"Renamed",items:[
+    ...items,{field:"p",label:"Profit",emphasis:"total",values:[0,undefined]}]}]}
+  render(<StatementRenderer statement={input} presentation={statementStyle}
+    collapsed={new Set(["e"])} onToggle={vi.fn()}/>)
+  expect(screen.getByText("Profit")).toBeVisible()
+  expect(screen.getByText("0")).toBeVisible()
+  expect(screen.queryByText("Interest Expense")).toBeNull()
+})
+
+it("shows tagged subtotals when folded and retains saved folds while controls are hidden", async () => {
+  const input: StatementRows = { ...statement, sections: [{ name: "Results", items: [
+    { field: "a", label: "First", emphasis: "subtotal", values: [1, 2] },
+    { field: "b", label: "Second", emphasis: "subtotal", values: [3, 4] },
+    { field: "c", label: "Total by name", values: [5, 6] },
+  ] }] };
+  const props = { statement: input, collapsed: new Set(["Results"]), onToggle: vi.fn() };
+  const { container, rerender } = render(<StatementRenderer {...props} presentation={statementStyle} />);
+  expect(Array.from(container.querySelectorAll(".statement-label"), td => td.textContent)).toEqual(["First", "Second"]);
+  rerender(<StatementRenderer {...props} presentation={{ ...statementStyle, collapsible: false }} />);
+  expect(screen.getByText("Total by name")).toBeVisible();
+  expect(container.querySelector(".pivot-fold")).toBeNull();
+  rerender(<StatementRenderer {...props} presentation={statementStyle} />);
+  expect(screen.queryByText("Total by name")).toBeNull();
+  expect(props.onToggle).not.toHaveBeenCalled();
 });

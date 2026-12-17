@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { compileAnalyticalModel } from '../tableModel/calculate';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { datasetFromBytes, datasetFromRows } from '../localTableData';
 import { preparePrices } from '../widgetData/chartRecipes/input';
 import { priceDataset, priceFields } from '../widgetData/chartRecipes/fixtures';
@@ -414,4 +414,33 @@ describe.each(['typescript', 'rust'] as const)('%s ETF linked presentation', eng
       }
     } finally { parent.dispose(); child.dispose(); }
   });
+});
+
+it('bounds group visits across a complete nested expansion in the worker store', () => {
+  const dataset = {...input, rows:Array.from({length:200}, (_,i) => ({
+    id:String(i), values:{...input.rows[0].values, region:'Region'+i}
+  }))};
+  const view = calculateView(dataset,definition,{kind:'none'});
+  const paths = view.groups.map(g => g.path);
+  expect(paths).toHaveLength(200);
+  let visits = 0;
+  for (const group of view.groups) {
+    const id = group.id;
+    Object.defineProperty(group,'id',{get:()=>{visits++;return id;}});
+  }
+  // Preserve the instrumented getters across the store's defensive copy.
+  const clone = vi.spyOn(globalThis, 'structuredClone').mockReturnValueOnce(view);
+  const store = (() => {
+    try { return createResultStore(view, revision); }
+    finally { clone.mockRestore(); }
+  })();
+  visits = 0;
+  for (const groupPath of paths) {
+    const page = store.rows('nested',revision,{groupPath,offset:0,limit:100},true);
+    expect(page.groups).toHaveLength(1);
+    expect(page.selection).toBeUndefined();
+    expect(page.rows[0].values).toEqual({});
+  }
+  expect(visits).toBeGreaterThan(0);
+  expect(visits).toBeLessThan(2000);
 });

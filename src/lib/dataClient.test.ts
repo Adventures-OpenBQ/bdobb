@@ -351,7 +351,9 @@ describe("fetchWidgetData over real HTTP", () => {
   it("POSTs a widget declared POST, with an empty JSON body and the params in the query", async () => {
     server = await startMockServer({ "/equity/price": { results: [{ close: 2 }] } });
     const b = { ...backend, baseUrl: server.url };
-    expect(await fetchWidgetData(b, widget({ dataKey: "results", method: "POST" }), { symbol: "AAPL" })).toEqual([{ close: 2 }]);
+    const identified=vi.fn();
+    expect(await fetchWidgetData(b, widget({ dataKey: "results", method: "POST" }), { symbol: "AAPL" },undefined,undefined,undefined,undefined,identified)).toEqual([{ close: 2 }]);
+    expect(identified).toHaveBeenCalledWith(expect.stringContaining('symbol=AAPL'),expect.any(Object),{method:'POST',body:'{}'});
     const sent = server.requests.at(-1)!;
     expect(sent.method).toBe("POST");
     expect(JSON.parse(sent.body)).toEqual({});

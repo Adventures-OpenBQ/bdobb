@@ -45,7 +45,8 @@ pub fn validate_intent(i: &StatementIntent) -> Result<(), Diagnostic> {
         "template.sections",
     )?;
     for l in &i.template.lines {
-        if !l.id.starts_with(&format!("{p}line/"))
+        if (i.template.version == "1.0.0" && l.emphasis.is_some())
+            || !l.id.starts_with(&format!("{p}line/"))
             || l.label.trim().is_empty()
             || ((l.policy == LinePolicy::Formula) != l.formula.is_some())
             || [&l.format, &l.unit]
