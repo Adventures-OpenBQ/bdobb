@@ -816,6 +816,25 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     await setMinimized(!minimized);
   }
 
+  const articleRef = useRef<HTMLElement>(null);
+  const priorScroll = useRef<{ table: HTMLElement; top: number; left: number; expandedTop?: number; expandedLeft?: number } | null>(null);
+  useLayoutEffect(() => {
+    const saved = priorScroll.current;
+    if (!saved) return;
+    const { table, top, left } = saved;
+    if (maximized) {
+      // A larger viewport can clamp either offset, even all the way to zero.
+      saved.expandedTop = Math.min(top, table.scrollHeight - table.clientHeight);
+      saved.expandedLeft = Math.min(left, table.scrollWidth - table.clientWidth);
+      return;
+    }
+    priorScroll.current = null;
+    if (!articleRef.current?.contains(table)) return;
+    // Preserve deliberate scrolling in the expanded card, including back to zero.
+    if (table.scrollTop === saved.expandedTop) table.scrollTop = top;
+    if (table.scrollLeft === saved.expandedLeft) table.scrollLeft = left;
+  }, [maximized]);
+
   /**
    * Maximize this card, or restore it. Transient — nothing is written, and
    * the same React node stays mounted, so a chart's zoom, a table's scroll
@@ -832,6 +851,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // expanded before it goes fixed-position, so a collapsed header bar is
     // never stretched across the dashboard, not even for one frame.
     if (minimized) await setMinimized(false);
+    const table = articleRef.current?.querySelector<HTMLElement>(".card-body .table-scroll");
+    priorScroll.current = table ? { table, top: table.scrollTop, left: table.scrollLeft } : null;
     setMaximized(card.id);
   }
 
@@ -1573,6 +1594,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
 
   return (
     <article
+      ref={articleRef}
       className="widget-card"
       // Native iPad keeps row-zero controls visible when a keyboard/trackpad is
       // attached too. Desktop and browser installs retain their compact scroller.
