@@ -189,7 +189,8 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   await (await openParameters(query)).getByText('Enable locally').click();
   await query.getByRole('button', { name: 'Hide parameters' }).click();
   await expect(card(reopened, 'Monthly matrix (%)')).toContainText('2024');
-  await expect(card(reopened, 'Monthly matrix (%)')).toContainText('Technology');
+  // The reopened dashboard starts a fresh executor; the saved year can arrive before its rows.
+  await expect(card(reopened, 'Monthly matrix (%)')).toContainText('Technology', {timeout:15000});
   await expect(card(reopened, 'Monthly sector returns').getByLabel('Page member', {exact:true})
     .locator('option:checked')).toHaveText('2024');
   await reopened.locator('.dashboard-scroll').evaluate(el => { el.scrollTop = 0; });
