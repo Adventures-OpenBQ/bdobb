@@ -175,7 +175,7 @@ which sit beneath the drawing, cannot be read at the size the rail draws it),
 and drawn in the interface's text colour instead of black. The credit is given here, in `NOTICE`, and in the generated
 `THIRD_PARTY_NOTICES.md` (from `scripts/third-party-notices.mjs`).
 
-## JavaScript packages (455)
+## JavaScript packages (454)
 
 | Package | Version | License | Copyright |
 |---|---|---|---|
@@ -206,7 +206,6 @@ and drawn in the interface's text colour instead of black. The credit is given h
 | @mapbox/whoots-js | 3.1.0 | ISC | Copyright (c) 2017, Mapbox |
 | @maplibre/maplibre-gl-style-spec | 20.4.0 | ISC | Copyright (c) 2020, MapLibre contributors; Copyright (c) 2020, Mapbox; Copyright (C) 2011 by Evan Wallace; Copyright 2010-2016 Mike Bostock |
 | @napi-rs/canvas | 0.1.100 | MIT | Copyright (c) 2020 lynweklm@gmail.com |
-| @napi-rs/canvas-linux-x64-gnu | 0.1.100 | MIT | (no license file shipped) |
 | @panva/hkdf | 1.2.1 | MIT | Copyright (c) 2021 Filip Skokan |
 | @plotly/d3 | 3.8.2 | BSD-3-Clause | Copyright (c) 2010-2016, Michael Bostock |
 | @plotly/d3-sankey | 0.7.2 | BSD-3-Clause | Copyright 2015, Mike Bostock |
