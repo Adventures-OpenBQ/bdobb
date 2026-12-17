@@ -1727,5 +1727,14 @@
     "npm:zustand@5.0.15",
     "npm:zwitch@2.0.4"
   ],
-  "uniqueDistributionsVerified": 1553
+  "uniqueDistributionsVerified": 1553,
+  "currentPnpmLockSha256": "6904f5bd53b26f2c2a86a3684de9af626cd8ad9e4c34222142b5f74001a66860",
+  "currentBuildToolPatchCoverage": "VITE-SECURITY-DEPENDENCY-COVERAGE.json",
+  "allRegistryPackagesPresentScope": "Historical original shared-pack checkpoint only; this flag does not assert complete current root-lock closure.",
+  "currentWholeRegistryClosureClaim": false,
+  "currentNpmSourceMetadata": [
+    "LINKED-SQL-DEPENDENCIES.json",
+    "VITE-SECURITY-DEPENDENCY-COVERAGE.json"
+  ],
+  "scope": "Historical shared dependency-pack inventory retained at its original checkpoint. Current root lock SHA and build-tool patch pointers below are current; all original pack/Cargo/package inventories retain their checkpoint scopes, and no new whole-current registry closure claim is made."
 }
