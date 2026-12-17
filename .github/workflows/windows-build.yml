@@ -1,4 +1,5 @@
 name: Official installer qualification
+run-name: Native installers ${{ inputs.version }} at ${{ inputs.source }}
 on:
   workflow_dispatch:
     inputs:
