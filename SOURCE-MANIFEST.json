@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v8.0.0",
-  "baseCommit": "a5e10e038e1bf287445451f3b1d92cf4c77f356d",
-  "sourceId": "e811d3905577c359d5293582bcb4df2c89f74d70252c538f3ca5b1c6c64fb0ec",
+  "baseCommit": "9f6270d8ac0103daf8cbbc4e62055c1be5e7df32",
+  "sourceId": "7da63363624416c28701ca03888d928878d822f4bccd7a899deda7adbed85129",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -22442,7 +22442,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "6bb3444b8ca5f3e9af640629b94bc94e6e7382e617d11af93fdc1730560834a9"
+      "sha256": "cca824b6f115be999e081a4e25e3852e547c20714717b293d24698bc541e39b0"
     },
     {
       "path": "source_bundle.py",
@@ -24072,15 +24072,15 @@
       "path": "src/components/renderers/NewsRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 25751,
-      "sha256": "407c95bdea3508391996525816d835fcec00ebed411365c14fd07fddfafed414"
+      "size": 26045,
+      "sha256": "a26f4a934f4ed977c3441dbeb8f2d4936fde31fc73b1995179830db8436e9cd9"
     },
     {
       "path": "src/components/renderers/NewsRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 18748,
-      "sha256": "7aaf20d2e780ee63f4f23c3e7fbda91c0a411a6814f479cb1c29bb02e9190ccb"
+      "size": 18954,
+      "sha256": "8916e1ba22ab6ee0d1f8d8e678f313864930dc9f478ff17e0d133aa56bc4469f"
     },
     {
       "path": "src/components/renderers/NewsfeedRenderer.test.tsx",
@@ -26382,8 +26382,8 @@
       "path": "src/hooks/useNewsWire.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 22121,
-      "sha256": "6196ab71ddc1b00be6f32c56422cacfd5ebc69858ec4f836f407669ef3ebca38"
+      "size": 23073,
+      "sha256": "a2e7a681f0d595956f1b1bad8bc7f642a7288d8f0ab141f3985df5c4ccfef9a2"
     },
     {
       "path": "src/hooks/useNewsWire.tickets.test.tsx",
@@ -26396,8 +26396,8 @@
       "path": "src/hooks/useNewsWire.ts",
       "type": "file",
       "mode": 420,
-      "size": 11624,
-      "sha256": "7d37fb809bf1b67ba882aa3a292149c052d8f0f236bac4fe7bc7cbcac586e8e3"
+      "size": 12510,
+      "sha256": "6ded967cc063936fc5772f22869e3faefbbe63a8b3eb737c39ce918ce776a10e"
     },
     {
       "path": "src/hooks/useParamOptions.test.tsx",
@@ -28496,15 +28496,15 @@
       "path": "src/lib/news.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 12662,
-      "sha256": "7f9c1f25a3a63b701d03ef2202cf8676bea723cd0c02a08af4cfbc8889648c36"
+      "size": 13154,
+      "sha256": "27c7f19729dd5b348e6b0b7967ca886d98b19d531a726f052013dd0d79ac579e"
     },
     {
       "path": "src/lib/news.ts",
       "type": "file",
       "mode": 420,
-      "size": 10620,
-      "sha256": "3bdad48e7b065a8666c76895a3bdce09646e24860b181ca4978b24daeb6201c7"
+      "size": 11158,
+      "sha256": "8f9a4a6722829297d732eb01151401198dc53ebaf55a5e0102c5485c71e19059"
     },
     {
       "path": "src/lib/newsFile.test.ts",
@@ -31443,8 +31443,8 @@
       "path": "src/styles.css",
       "type": "file",
       "mode": 420,
-      "size": 170318,
-      "sha256": "cefc1941942eb3d8dc634fba1c451507cc6f4bff2a439e6e0d1add9a55c4380f"
+      "size": 170641,
+      "sha256": "f23fe90fe1b452124f04d1f40b46b8821e7a0f7bd8329a3fcf5b47937062b989"
     },
     {
       "path": "src/test/fakeSocket.ts",
