@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "f5f32e17fa6f0459aa611c4abb6989538f9c6bd1",
-  "sourceId": "befb2b36b4a52575289571145131da9cb4fdc9e4ebd7d267b501b3d467a0990d",
+  "baseCommit": "b3a557d0d416cff51bce4730fbabe9b6f61b1597",
+  "sourceId": "cb46ecbe02ca508cb537ff9abe1c2c5af8bcae50a7f33780605eae55c1abc472",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23411,6 +23411,13 @@
       "sha256": "b59fbc43b6fb2dd7166ec5c54871e3d1e03450b39366d3237d1e6d7800243e81"
     },
     {
+      "path": "e2e/linked-chart-refresh.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 4382,
+      "sha256": "ad0dee7f0b1d5e6aef32a06e39a61cfd0f6113c58e0059c403d9f73899745dc4"
+    },
+    {
       "path": "e2e/linked-chart-surface.spec.ts",
       "type": "file",
       "mode": 420,
@@ -25311,8 +25318,8 @@
       "path": "scripts/test-runner.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 27300,
-      "sha256": "01953b16c84ff370ba98e942780286172298503facd30c068d9122d45c9ea9f4"
+      "size": 27798,
+      "sha256": "7e6bfe0257871f66ad7756f4c435372deb2c31c5d50e15389d5cca1631163a77"
     },
     {
       "path": "scripts/test-storage-cli.mjs",
@@ -25620,7 +25627,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "2b562d4e32768b251ac67ba2984bdb8787f01ddecf474a04fad675d73ffc0c5f"
+      "sha256": "f48a97b29d51c81e58572e8f2bd32b87ea52e1a5b06e81fa63dd9923fb89c3e1"
     },
     {
       "path": "source_bundle.py",
@@ -25941,8 +25948,8 @@
       "path": "src/components/DashboardGrid.tsx",
       "type": "file",
       "mode": 420,
-      "size": 21199,
-      "sha256": "af5101fd0744cc8cd96c2988ddc96471798863dad2eb45c32c38c12390c1e033"
+      "size": 21327,
+      "sha256": "ed8accd820bfe55b2809f0b7cf88362747b6c831515f152ddc614cd2e38784ac"
     },
     {
       "path": "src/components/DashboardGrid.workspaceRuntime.test.tsx",
@@ -26396,8 +26403,8 @@
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 145118,
-      "sha256": "f3b30d5115f4acab56653ff512081d28be13ba619b465c1fc4c9360f78dd69b8"
+      "size": 145377,
+      "sha256": "1ffac2d8c27aace531502bb355530c10115c827cc3c727a73d877682c0463d79"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -35465,6 +35472,13 @@
       "sha256": "2420551654690df61f9f32734fbaa28ce6688a12eeff653aebcb5eab614d4b46"
     },
     {
+      "path": "src/lib/widgetData/chartFigure.surfaceContracts.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5167,
+      "sha256": "b22eb396306cc3d476b117a9904ed5cdfa99357a929faa41c7302e707300fcd8"
+    },
+    {
       "path": "src/lib/widgetData/chartFigure.test.ts",
       "type": "file",
       "mode": 420,
@@ -35475,8 +35489,8 @@
       "path": "src/lib/widgetData/chartFigure.ts",
       "type": "file",
       "mode": 420,
-      "size": 29984,
-      "sha256": "02e663cd04c25a360137b07e2b173abbf6b94f65f86b0377137792c54483a3e4"
+      "size": 30997,
+      "sha256": "c9f824718b581c1670c2342bc47b83c21e7bd263cd5065bda442ea54e7d5c9f5"
     },
     {
       "path": "src/lib/widgetData/chartRecipes/binary64.ts",
@@ -36886,6 +36900,13 @@
       "sha256": "19e8314c5deeb337557467fbc4093db3d3947fa6aa642b590437331d6801d604"
     },
     {
+      "path": "src/stores/tableExecutionStore.backendRefresh.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5533,
+      "sha256": "b7e707e4141864a5e8e79988e54d205097136568d6da4a64afd9f978ac1796ea"
+    },
+    {
       "path": "src/stores/tableExecutionStore.chartCarry.test.ts",
       "type": "file",
       "mode": 420,
@@ -36966,8 +36987,8 @@
       "path": "src/stores/tableExecutionStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 88279,
-      "sha256": "29f789a92ea363a7b1eb81b16d1b8eea197854ac909797ff3b4e028f32f32345"
+      "size": 89071,
+      "sha256": "71f4b0c8c5a27a3659e2d676d10acb05a79f7b4869958ad4f0b53bb9a741d27f"
     },
     {
       "path": "src/stores/transientLifecycle.test.ts",
