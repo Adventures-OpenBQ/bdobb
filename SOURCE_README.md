@@ -44,9 +44,10 @@ against their SHA-256 hashes and the current lockfile integrities:
   URL: https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-refresh-0bd7aebfa538/dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz
 
 DEPENDENCY-COVERAGE.json retains historical shared-pack inventories and binds
-current Cargo locks. LINKED-SQL-DEPENDENCIES.json supplies the nineteen additional
-official npm distributions bound to the current root lock. Verify each HTTPS
-archive's SHA-512 integrity and SHA-256 before extraction. Existing package
+current Cargo locks. LINKED-SQL-DEPENDENCIES.json supplies the thirty-three
+additional official npm distributions bound to the current root lock: DuckDB-Wasm,
+Apache Arrow, the CodeMirror 6 SQL editor packages and their dependencies. Verify
+each HTTPS archive's SHA-512 integrity and SHA-256 before extraction. Existing package
 records are unchanged; complete current shared-archive closure is not claimed.
 The vendored Tao standalone development lock is separately disclosed; local/path
 packages remain in this source tree.

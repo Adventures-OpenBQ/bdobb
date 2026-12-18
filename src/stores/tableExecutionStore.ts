@@ -232,6 +232,7 @@ function backendTableSource(card: DashboardCard, entry: BackendRows): SourceAdap
 }
 /** Only this store owns acquisition and activation; UI caches consume exact active revisions. */
 export function createTableExecutionStore(deps: ExecutionDependencies) {
+  const backendRefreshers = new Map<string, () => void>();
   // A request can start before React synchronizes the new dashboard definition.
   // Keep the source waiters keyed by definition until that handoff converges.
   let wireRevision = 0;
@@ -1011,6 +1012,12 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
   }
 
   const api = {
+    /** The mounted card or off-tab runner owns the backend request, not its worker cache. */
+    bindBackendRefresh(d: string, id: string, refresh: () => void) {
+      const key = JSON.stringify([d, id]);
+      backendRefreshers.set(key, refresh);
+      return () => { if (backendRefreshers.get(key) === refresh) backendRefreshers.delete(key); };
+    },
     subscribeView(d: string, id: string, listener: () => void) {
       const key = JSON.stringify([d, id]);
       let entry = viewSubscriptions.get(key);
@@ -1383,6 +1390,12 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         return;
       if(isTemporalTable(node.card)&&isManagedTable(node.card)){retireExecutor(node,node.executor);node.executor=undefined;node.managed=undefined;}
       disposeTemporal(node);
+      const refetch = isBackendTable(node.card) && backendRefreshers.get(JSON.stringify([d, node.card.id]));
+      if (refetch) {
+        // beginBackendRequest fences the cached input; its completion invalidates consumers.
+        refetch();
+        return;
+      }
       invalidate(runtime, node.card.id, true);
       emit();
       void ensure(d, node.card.id);
@@ -1546,6 +1559,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       emit();
     },
     disposeDashboard(d: string) {
+      for (const key of backendRefreshers.keys()) if (JSON.parse(key)[0] === d) backendRefreshers.delete(key);
       // Includes placeholders read before acquisition or for a missing owner.
       const prefix = JSON.stringify([d]).slice(0, -1) + ',';
       for (const key of missingViews.keys()) if (key.startsWith(prefix)) missingViews.delete(key);
