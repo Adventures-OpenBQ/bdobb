@@ -74,6 +74,8 @@ function numericCell(raw: unknown, column: DatasetColumn) {
 
 /** Presentation only: the worker has already selected, ordered and aggregated these rows. */
 export function buildLinkedFigure(dataset: WidgetDataset, settings: LinkedChartSettings, theme: 'light' | 'dark', scaleDataset?: WidgetDataset): LinkedFigureResult {
+    if (new Set(settings.measures).size !== settings.measures.length)
+        return { ok: false, refused: true, message: 'Choose each numeric measure only once.' };
     if (settings.type === 'surface' && isPivoted(dataset.columns))
         return pivotSurface(dataset, settings, theme);
     const heatPivot = settings.type === 'heatmap' && isPivoted(dataset.columns);
@@ -150,8 +152,14 @@ export function buildLinkedFigure(dataset: WidgetDataset, settings: LinkedChartS
         const position = new Map(dataset.columns.map((c, i) => [c.id, i]));
         measures.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
         const split = SURFACE_SPLIT.filter(id => id !== category && columns.has(id));
+        if (dataset.rows.some(row => typeof row.values[category] !== 'string' && !(typeof row.values[category] === 'number' && Number.isFinite(row.values[category]))))
+            return { ok: false, refused: true, message: 'Surface category values must be text or finite numbers.' };
         const groups = new Map<string, number[]>();
-        dataset.rows.forEach((row, r) => { const key = split.map(id => String(row.values[id] ?? '')).join(' — '); groups.set(key, [...(groups.get(key) ?? []), r]); });
+        dataset.rows.forEach((row, r) => {
+            // Display labels can contain the separator; they are not group identities.
+            const key = JSON.stringify(split.map(id => row.values[id] ?? ''));
+            groups.set(key, [...(groups.get(key) ?? []), r]);
+        });
         if (groups.size > MAX_SURFACES)
             return { ok: false, refused: true, message: `Surface draws at most ${MAX_SURFACES} plots — the rows hold ${groups.size} ${split.join('/')} combinations.` };
         if ([...groups.values()].some(rows => rows.length < 2))
@@ -160,7 +168,7 @@ export function buildLinkedFigure(dataset: WidgetDataset, settings: LinkedChartS
         const revision = JSON.stringify([settings.type, settings.category, settings.measures]);
         const axisLabel = escape(columns.get(category)!.label);
         // A line keeps the full hover; a surface cell names the category and the measure.
-        const plots = [...groups].map(([title, rows]): Plot => ({ title, x: rows.map((r, i) => numeric ? dataset.rows[r].values[category] as number : i), xTicks: numeric ? undefined : rows.map(r => labels[r]),
+        const plots = [...groups.values()].map((rows): Plot => ({ title: split.map(id => String(dataset.rows[rows[0]].values[id] ?? '')).join(' — '), x: rows.map((r, i) => numeric ? dataset.rows[r].values[category] as number : i), xTicks: numeric ? undefined : rows.map(r => labels[r]),
             y: measures.map((_, i) => i), yTicks: measures.map(m => m.name), colorKeys: measures.map(m => m.colorKey), z: measures.map(m => rows.map(r => m.values[r])),
             text: measures.map(m => rows.map(r => measures.length === 1 ? m.text[r] : `${axisLabel}: ${escape(labels[r])}<br>${escape(m.name)}: ${m.values[r] ?? 'Missing'}`)) }));
         return surfaceFigure(plots, axisLabel, revision, theme);
@@ -334,13 +342,14 @@ function pivotSurface(dataset: WidgetDataset, settings: LinkedChartSettings, the
         return { ok: false, message: `Value ${label(height)} contains non-numeric or unsafe values.` };
     const groups = new Map<string, DatasetRows>();
     for (const row of leaf) {
-        const key = (row.groupPath ?? []).slice(0, -1).map(memberText).join(' — ');
+        const key = JSON.stringify((row.groupPath ?? []).slice(0, -1).map(m => [m.categoryId ?? m.field, m.memberKey ?? pivotValueKey(m.value)]));
         groups.set(key, [...(groups.get(key) ?? []), row]);
     }
     if (groups.size > MAX_SURFACES)
         return { ok: false, refused: true, message: `Surface draws at most ${MAX_SURFACES} plots — the rows hold ${groups.size} ${(leaf[0].groupPath ?? []).slice(0, -1).map(m => m.field).join('/')} combinations.` };
     const plots: Plot[] = [];
-    for (const [title, group] of groups) {
+    for (const group of groups.values()) {
+        const title = (group[0].groupPath ?? []).slice(0, -1).map(memberText).join(' — ');
         const rows = group.filter(r => heights.some(c => finite(r.values[c.id]) !== null));
         const cols = heights.filter(c => rows.some(r => finite(r.values[c.id]) !== null));
         if (!cols.length)
@@ -348,6 +357,8 @@ function pivotSurface(dataset: WidgetDataset, settings: LinkedChartSettings, the
         if (rows.length < 2)
             return { ok: false, refused: true, message: 'Surface needs at least two rows per plot.' };
         const members = rows.map(r => r.groupPath?.[depth - 1]);
+        if (!spaceRowsBy && members.some(m => typeof m?.value === 'number' && !Number.isFinite(m.value)))
+            return { ok: false, refused: true, message: 'Surface row coordinates must be finite numbers.' };
         const rowTicks = members.map(m => m ? memberText(m) : '');
         const colTicks = cols.map(c => c.splitPath!.map(memberText).join(' — '));
         let x = rows.map((_, i) => i), xTicks: string[] | undefined = rowTicks;
