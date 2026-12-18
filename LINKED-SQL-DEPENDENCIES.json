@@ -2,7 +2,7 @@
   "lockfile": "pnpm-lock.yaml",
   "baseCommit": "f5bc85995dbefaeeaeafa1f22f6c5c2c822e2f6b",
   "baseLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
-  "lockSha256": "698835eff94c3d401c999c5b5ea9e660865f1734f24c97c461b538b620305411",
+  "lockSha256": "e2974c9cba6195709dbf31ee01a8d1d62a3918d4104b4a2ebfccbc989f41a718",
   "scope": "Exact thirty-three npm distribution additions for V8 linked SQL. Retained shared packs are historical; this inventory does not claim the complete current lock closure.",
   "packages": [
     {
