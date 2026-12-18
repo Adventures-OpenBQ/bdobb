@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v3.0.0",
-  "baseCommit": "1786314c1fa874c8f34d86a039a41bee04bc61c3",
-  "sourceId": "c3dffa7acf47bf39f9219ad9c09f4cc49c45a68249d023580e262bc0f50ac788",
+  "baseCommit": "d88e1333d1a27350a17a3b4077343fc5869955a7",
+  "sourceId": "f88c6248ef6be1d3a0ea9030267cbd8c974a8f613e40eb467463cc4efce66749",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -34,8 +34,8 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 6298,
-      "sha256": "4e00c6423f2efd6f37fea06fe903aba50813b01c7c3a9402f8a0d39bb967c64e"
+      "size": 6297,
+      "sha256": "c9bf7b09a0e993cc561392695f1c9326c70b9cbe523654126c7741dec81ee1db"
     },
     {
       "path": ".gitignore",
@@ -3569,8 +3569,15 @@
       "path": "THIRD_PARTY_NOTICES.md",
       "type": "file",
       "mode": 420,
-      "size": 434784,
-      "sha256": "176be9d2b9d97d73130393808073f1a4c63c1fc859b3a95648ab0392e7b937f6"
+      "size": 434706,
+      "sha256": "6b734e7abf6ce00a4d57e2012f1034e7cd29a39aea764318472c269b4a0fb238"
+    },
+    {
+      "path": "VITE-SECURITY-DEPENDENCY-COVERAGE.json",
+      "type": "file",
+      "mode": 420,
+      "size": 1313,
+      "sha256": "b20456dedf57d4ee52f651d471ea0c3beab531a9d815c4909f69fb2da8e508cd"
     },
     {
       "path": "deploy/reference-demo/.env.example",
@@ -5228,8 +5235,8 @@
       "path": "e2e/card.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 8341,
-      "sha256": "6ebf5e8378713c3d991156893a41acd1ab0f04bdc8c24a15eea3522b97a83b71"
+      "size": 9377,
+      "sha256": "b513ee7b6c5647d69ecdf7423b8ef17cc382769bf59ebae795bfa2c29e307970"
     },
     {
       "path": "e2e/column-resize.spec.ts",
@@ -5487,8 +5494,8 @@
       "path": "package.json",
       "type": "file",
       "mode": 420,
-      "size": 4407,
-      "sha256": "2edebf44a61c2cceca160455e7be27fc7701ae7a2c7879b899b08eca79eb40eb"
+      "size": 4444,
+      "sha256": "f39afbf01c9dc2d4f1fa0eafc6f34efac9aae8b59555f6cd05e2d26adba3c3a1"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -5516,7 +5523,7 @@
       "type": "file",
       "mode": 420,
       "size": 287313,
-      "sha256": "3455f7803cf5eb9c45c2337a28de606d3423349160cdf5e5bd01e2d78a4ccfe9"
+      "sha256": "f3b07aadfaea4f5ead4e1d5c35c79fb54733ab6653badfbd4f1ac615f4563645"
     },
     {
       "path": "public/apple-touch-icon.png",
@@ -5816,8 +5823,8 @@
       "path": "scripts/test-runner.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 21610,
-      "sha256": "87e2089bd17fd3938f679b6e612a6ab384651d0983d38b80d7785f744f94677f"
+      "size": 22108,
+      "sha256": "8bb4a6d38ad028607aaf3189e583d16c26ee58d097876eba56ec8d6718d0aa36"
     },
     {
       "path": "scripts/test-storage-cli.mjs",
@@ -5844,8 +5851,15 @@
       "path": "scripts/third-party-notices.mjs",
       "type": "file",
       "mode": 420,
-      "size": 8179,
-      "sha256": "ea0cb1a80c19a487ee5affdc92572bf272ebbe357ec2fd1f2eea52e7b8cd71be"
+      "size": 8434,
+      "sha256": "63b89faaed7eef8a3f9b534dfecca590fe49a0ff92051952d4349b4106d950f8"
+    },
+    {
+      "path": "scripts/third-party-notices.node.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 1831,
+      "sha256": "3dde0c204c08122a5be08239ea33ab529b8541f78d9784fef6a3d09cb32a6f26"
     },
     {
       "path": "scripts/update-source-offer.mjs",
@@ -5971,7 +5985,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "f7092f2f8214568c104ac86557c9e8bc6afbbf996f6af752329628fe56cdf399"
+      "sha256": "f5c5248fca8d177e5bb5b2642acc465077659d4f0ef7641c2130547ed897c766"
     },
     {
       "path": "source_bundle.py",
@@ -6369,15 +6383,15 @@
       "path": "src/components/WidgetCard.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 177984,
-      "sha256": "83e83604507b3d2c57978aa3990f51dcc134bd45e2d40fbf54c151fa9b040968"
+      "size": 179860,
+      "sha256": "ff30be92bd09e71acfe10a4c9510bbda2c01093a252a5dc305eeefc7fd79ef07"
     },
     {
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 81131,
-      "sha256": "50ecfcdf133d5952d4defefab86b5a352a7c07970df06f56685f50efcdbf3a0f"
+      "size": 82286,
+      "sha256": "fad24f8ec5e8ae0e49322d8ad20ebe9494f326ab513a3d516590277531ae784e"
     },
     {
       "path": "src/components/WidgetFormPanel.tsx",
