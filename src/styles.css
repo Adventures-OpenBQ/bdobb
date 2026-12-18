@@ -1352,6 +1352,17 @@ body {
 }
 
 .dashboard-grid { position: relative; }
+/* A dashboard can unmount mid-transition, leaving the entire grid in
+   React Aria's transition map. Keep item drag and resize transitions. */
+.react-grid-layout.dashboard-grid { transition-property: none; }
+/* A width animation relays every intermediate viewport to the table.
+   Leave dragging, resizing, maximized cards and the placeholder alone. */
+.dashboard-grid > .react-grid-item:not(.resizing, .react-draggable-dragging, .card-maximized, .react-grid-placeholder) {
+  transition-property: left, top, height;
+}
+.dashboard-grid > .react-grid-item.cssTransforms:not(.resizing, .react-draggable-dragging, .card-maximized, .react-grid-placeholder) {
+  transition-property: transform, height;
+}
 
 /* react-grid-layout inserts this placeholder the moment a drag STARTS -- and a
    drag starts on the mousedown, not on the mouseup. It is a sibling of the

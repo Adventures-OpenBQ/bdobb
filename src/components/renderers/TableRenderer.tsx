@@ -1139,13 +1139,35 @@ function VirtualTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const totalScrollRef = useRef<HTMLDivElement>(null);
   const modelRows = table.getRowModel().rows;
+  const sampleHeight = useRef<number | undefined>(undefined);
+  const mixedHeight = useRef(false);
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
     count: execution?.count ?? modelRows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 28,
+    estimateSize: () => sampleHeight.current ?? 28,
     overscan: 20,
     measureElement: (el) => el.getBoundingClientRect().height,
     useFlushSync: false,
+  });
+
+  // Recalibrate at the origin only. Mixed rows keep their individual measurements.
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !execution || execution.grouped || execution.statement || box.scrollTop !== 0) return;
+    const rows = box.querySelectorAll<HTMLTableRowElement>("tr[data-row-id]");
+    if (rows[0]?.dataset.index !== "0") return;
+    const height = rows[0].getBoundingClientRect().height;
+    if (!(height >= 16 && height <= 64)) return;
+    for (let i = 1; i < Math.min(6, rows.length); i++) {
+      if (Math.abs(rows[i].getBoundingClientRect().height - height) > 0.5) {
+        mixedHeight.current = true;
+        return;
+      }
+    }
+    if (!mixedHeight.current && sampleHeight.current === height) return;
+    sampleHeight.current = height;
+    mixedHeight.current = false;
+    virtualizer.measure();
   });
 
   // A new sort or a new filter changes which row is first; staying at the old
@@ -1157,6 +1179,40 @@ function VirtualTable({
   const theadRef = useRef<HTMLTableSectionElement>(null);
   /** The `<table>` itself, so Autosize columns can measure text in its font. */
   const tableRef = useRef<HTMLTableElement>(null);
+  // The final page can grow as real rows replace placeholders. Keep the
+  // requested bottom edge only until the user scrolls away or the count changes.
+  const resultCount = execution?.count;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    const element = tableRef.current;
+    if (!box || !element || !resultCount || typeof ResizeObserver === "undefined") return;
+    let end: number | null = null;
+    let frame = 0;
+    const align = () => {
+      frame = 0;
+      if (end === null || box.scrollTop < end - 1) return;
+      const bottom = box.scrollHeight - box.clientHeight;
+      if (bottom > box.scrollTop + 1) box.scrollTop = bottom;
+    };
+    const schedule = () => {
+      if (end !== null && !frame) frame = requestAnimationFrame(align);
+    };
+    const onScroll = () => {
+      const top = box.scrollTop;
+      if (top > 0 && box.scrollHeight - box.clientHeight - top <= 1) end = top;
+      else if (end !== null && top >= end) schedule();
+      else end = null;
+    };
+    const observer = new ResizeObserver(schedule);
+    box.addEventListener("scroll", onScroll, { passive: true });
+    observer.observe(element);
+    return () => {
+      box.removeEventListener("scroll", onScroll);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [resultCount]);
+
   /** field -> its sticky offset, in px, or empty when nothing was measurable. */
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const [totalWidths, setTotalWidths] = useState<Record<string, number>>(() => Object.create(null));
@@ -1301,14 +1357,25 @@ function VirtualTable({
    * Undefined in jsdom, as in PdfView: guarded, not stubbed. (ChartRenderer's
    * observer is unguarded; its tests stub ResizeObserver instead.)
    */
+  const observedSizes = useMemo(() => new WeakMap<Element, { width: number; height: number }>(), []);
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
     const thead = theadRef.current;
     if (!thead) return;
-    // Not debounced: this only reads a handful of getBoundingClientRect and
-    // then bails out of the state update unless a number actually changed, so
-    // a drag's per-frame callbacks stay cheap and cause no re-render.
-    const observer = new ResizeObserver(() => measureOffsets());
+    // Observers reconnect when the column set changes. Ignore initial
+    // deliveries for unchanged elements and subpixel redraw jitter.
+    const observer = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const { target, contentRect } of entries) {
+        const width = Math.round(contentRect.width);
+        const height = Math.round(contentRect.height);
+        const last = observedSizes.get(target);
+        if (last?.width === width && last.height === height) continue;
+        observedSizes.set(target, { width, height });
+        changed = true;
+      }
+      if (changed) measureOffsets();
+    });
     if (workerBacked && scrollRef.current) observer.observe(scrollRef.current);
     for (const cell of thead.querySelectorAll<HTMLElement>(
       workerBacked ? "th[data-field], th[data-selection-gutter]" : "th[data-field].pin-left, th[data-field].pin-right",
@@ -1319,7 +1386,7 @@ function VirtualTable({
     // The observed SET follows the column set, so it is keyed on exactly what
     // the layout effect above is keyed on (bar `rows`, which changes no
     // header cell's identity).
-  }, [measureOffsets, columnOrder, columnVisibility, columnPinning, columnSizing, workerBacked]);
+  }, [measureOffsets, columnOrder, columnVisibility, columnPinning, columnSizing, workerBacked, observedSizes]);
 
   /** The measured offset when there is one, else TanStack's declared-size sum. */
   const stickyOffset = (field: string, fallback: number) =>
@@ -1613,7 +1680,7 @@ function VirtualTable({
           {virtualItems.map((item) => {
             const slot = execution?.slot(item.index);
             const row = execution ? modelRows.find(r => r.id === slot?.rowId) : modelRows[item.index];
-            if (!row) return <tr key={`loading-${item.index}`} data-index={item.index}><td colSpan={columnCount}>Loading rows…</td></tr>;
+            if (!row) return <tr key={`loading-${item.index}`} data-index={item.index} style={{height: sampleHeight.current}}><td colSpan={columnCount}>Loading rows…</td></tr>;
             // Manual sorting: table-core keeps the engine's order, and row.index
             // is the position in `rows`, i.e. in the engine's parallel `meta`.
             const rowMeta = pivotResult?.meta[row.index];

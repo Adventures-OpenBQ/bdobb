@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { statementStyle } from '../../lib/pivotPresentation/policy';
 import { TableRenderer } from './TableRenderer';
 import type { ExecutionTableView } from './TableRenderer';
-vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, 5) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
+vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, 5) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, measure: () => {}, scrollToIndex: () => {} }) }));
 it('workerResultsAreNotReaggregatedByTanStack and unloaded slots are scroll loading', () => {
   const rows = [{ revenue: 90 }, { revenue: 10 }];
   const execution: ExecutionTableView = { columns: [{ field: 'revenue', header: 'Revenue', cellDataType: 'number', renderFn: [], colorRules: [], hiddenByDefault: false }], count: 3, rowIds: ['group-b', 'group-a'], slot: i => ({ rowId: ['group-b', 'group-a'][i], groupPath: [], offset: i }), requestRange: () => {}, toggle: () => {}, totals: { revenue: 40 } };

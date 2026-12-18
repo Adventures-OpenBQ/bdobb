@@ -103,8 +103,19 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
           const id = line.rows[0].groupPath?.at(-1)?.value;
           return typeof id === 'string' && roles.has(id) ? [i] : [];
         })) : undefined;
+      // Only this page's IDs are needed when every flat row is eligible.
+      // Explicit selections and arbitrary ID requests still need membership checks.
+      const selection = headingsOnly ? undefined :
+        view.selection.kind === 'none' && source === view.selectionEligibleRows &&
+        !view.groups.length && !view.selectionHierarchy.size
+          ? {
+              selection: view.selection, selectedCount: 0, eligibleCount: source.length,
+              checked: false, indeterminate: false,
+              rows: rows.map(({ id: rowId }) => ({ rowId, selectable: true, checked: false, indeterminate: false })),
+            }
+          : selectionSummary(view, { kind: 'summary' }, rows.map(row => row.id));
       return structuredClone({ ...envelope, kind: 'rows', ...(summaryOffsets ? {summaryOffsets} : {}),
-        ...(!headingsOnly && {selection:selectionSummary(view,{kind:'summary'},rows.map(row => row.id))}),
+        ...(selection && {selection}),
         groupPath: request.groupPath, offset: request.offset,
         rows: headingsOnly ? rows.map(({id,groupPath})=>({id,groupPath,values:{}})) : projection(rows, view.columns.map(c => c.id)),
         siblingCount,
