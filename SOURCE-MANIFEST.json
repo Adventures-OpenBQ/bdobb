@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "57c452aa23ae99f010ca4c107ce11b0fe0f207a2",
-  "sourceId": "46b96f9c6cb2f18f56109ac3ab00b0dfdd4cc479627bde2ca8f326b2425ca632",
+  "baseCommit": "e7ce9574e419d2b26fb1b50e62209c6b6c5d92de",
+  "sourceId": "e0a9de7fd9e93fa03771296602e44dd6a40f4c9789ad19d797092f201cba4637",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -13940,6 +13940,13 @@
       "sha256": "53efebdafaa16db319178851ae42eca93d008aa5fcbf738111eb17155862d87b"
     },
     {
+      "path": "e2e/table-scroll-end.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 2695,
+      "sha256": "d593c88e4cafc357335ae1845a1e8e7cb66044cbd5fa5348a1d5bb79642f824d"
+    },
+    {
       "path": "e2e/table-toolkit.spec.ts",
       "type": "file",
       "mode": 420,
@@ -15267,7 +15274,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "19e7ea2bc8857eacc97f7081766d26ca79228e5fb770568724cf9c84e8535152"
+      "sha256": "257655f27c6a798e7e9ba750b86a50999a9206c61581eccd076b6ff493defb5f"
     },
     {
       "path": "source_bundle.py",
@@ -16988,15 +16995,15 @@
       "path": "src/components/renderers/TableRenderer.execution.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 10283,
-      "sha256": "3dd34bff345ec5707a6e03f8c5927de07a15e3ed4f05ce5bfb07be5b0516faf5"
+      "size": 10302,
+      "sha256": "e6c38a769fd6d4e40690707f7590d3194d98438bb855ed1b3516dde219af304f"
     },
     {
       "path": "src/components/renderers/TableRenderer.frame.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 6690,
-      "sha256": "cf1a7df8aad1af1b011a875e6c7066e25f5f28a8e6a92d723670b94f96194b0c"
+      "size": 6709,
+      "sha256": "1358e06a240374e8cbb35b899b564a75cab9d1f3f562d030b61a9578c4560bc0"
     },
     {
       "path": "src/components/renderers/TableRenderer.selection.test.tsx",
@@ -17016,8 +17023,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 90448,
-      "sha256": "be74dad35ae5dfff20f93e3610ff049c299b38eebbd154c44c12b61c74780246"
+      "size": 92781,
+      "sha256": "57316108fb07666393409afb76e4089e252ab7a855023ea8ca9973e1913cfbc9"
     },
     {
       "path": "src/components/renderers/YouTubeRenderer.test.tsx",
