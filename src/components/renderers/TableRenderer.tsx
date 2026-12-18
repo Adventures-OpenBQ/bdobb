@@ -1357,14 +1357,25 @@ function VirtualTable({
    * Undefined in jsdom, as in PdfView: guarded, not stubbed. (ChartRenderer's
    * observer is unguarded; its tests stub ResizeObserver instead.)
    */
+  const observedSizes = useMemo(() => new WeakMap<Element, { width: number; height: number }>(), []);
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
     const thead = theadRef.current;
     if (!thead) return;
-    // Not debounced: this only reads a handful of getBoundingClientRect and
-    // then bails out of the state update unless a number actually changed, so
-    // a drag's per-frame callbacks stay cheap and cause no re-render.
-    const observer = new ResizeObserver(() => measureOffsets());
+    // Observers reconnect when the column set changes. Ignore initial
+    // deliveries for unchanged elements and subpixel redraw jitter.
+    const observer = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const { target, contentRect } of entries) {
+        const width = Math.round(contentRect.width);
+        const height = Math.round(contentRect.height);
+        const last = observedSizes.get(target);
+        if (last?.width === width && last.height === height) continue;
+        observedSizes.set(target, { width, height });
+        changed = true;
+      }
+      if (changed) measureOffsets();
+    });
     if (workerBacked && scrollRef.current) observer.observe(scrollRef.current);
     for (const cell of thead.querySelectorAll<HTMLElement>(
       workerBacked ? "th[data-field], th[data-selection-gutter]" : "th[data-field].pin-left, th[data-field].pin-right",
@@ -1375,7 +1386,7 @@ function VirtualTable({
     // The observed SET follows the column set, so it is keyed on exactly what
     // the layout effect above is keyed on (bar `rows`, which changes no
     // header cell's identity).
-  }, [measureOffsets, columnOrder, columnVisibility, columnPinning, columnSizing, workerBacked]);
+  }, [measureOffsets, columnOrder, columnVisibility, columnPinning, columnSizing, workerBacked, observedSizes]);
 
   /** The measured offset when there is one, else TanStack's declared-size sum. */
   const stickyOffset = (field: string, fallback: number) =>
