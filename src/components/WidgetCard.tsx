@@ -489,6 +489,10 @@ export function WidgetCard({ card, onRemove, viewer = false }: Props) {
   const backendPivot =
     isTableType(widget?.type) && agOk && !isTransposed && (view === undefined || view === "table") && !card.linkedSource && !workerTable;
   const dashboardId = dashboard?.id;
+  useEffect(() => {
+    if (dashboardId && backendSource)
+      return tableExecutionStore.bindBackendRefresh(dashboardId, card.id, retry);
+  }, [dashboardId, backendSource, card.id, retry]);
   // Every outcome reaches the store -- an oversized payload and a failed fetch
   // too -- so linked children show the source's error, not its previous rows.
   // A retry's "loading" keeps whichever was handed over last.
