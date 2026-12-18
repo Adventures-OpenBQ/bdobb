@@ -1382,7 +1382,7 @@ function VirtualTable({
       </div> : null}
       {/* As wide as its columns (bdobb#10): widths are exact, a wide table
           scrolls in .table-scroll, a narrow one leaves space on the right. */}
-      <table className={`widget-table sized${execution?.statement ? " statement-model" : ""}`} ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? totalGutterWidth : 0) }}>
+      <table className={`widget-table sized${execution?.statement ? " statement-model" : ""}`} ref={tableRef} style={{ width: table.getTotalSize() + (execution?.selection ? SELECTION_GUTTER_WIDTH : 0) }}>
         {/* Fixed layout takes widths from the first row, which in a pivoted
             table is the group header row; the columns carry the leaf widths. */}
         <colgroup>

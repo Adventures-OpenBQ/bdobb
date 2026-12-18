@@ -17,6 +17,60 @@ export async function openParameters(widget: Locator) {
   return panel;
 }
 
+// The Parameters panel shows a summary; SQL review happens in the dialog.
+export async function openSqlEditor(widget: Locator): Promise<Locator> {
+  const panel = await openParameters(widget);
+  await panel.getByRole('button', { name: 'Edit SQL…', exact: true }).click();
+  const dialog = widget.page().getByRole('dialog', { name: 'Linked SQL table' });
+  await expect(dialog).toBeVisible();
+  // Focus opens on the editor (spec: Keyboard).
+  await expect(dialog.locator('.cm-content[aria-label="SQL"]')).toBeFocused();
+  return dialog;
+}
+
+// Waits for CodeMirror, not the disabled textarea shown while it loads.
+const sqlContent = (dialog: Locator) => dialog.locator('.cm-content[aria-label="SQL"]');
+
+export async function fillSql(dialog: Locator, text: string) {
+  await sqlContent(dialog).click();
+  await dialog.page().keyboard.press('ControlOrMeta+A');
+  await dialog.page().keyboard.insertText(text);
+}
+
+// Vite serves the optimized dependency with a version query. Importing the
+// bare path again would load a second copy of the module, so take the exact
+// URL from the editor module Vite served. (Resource timing keeps only 250
+// entries, which a long page such as the yfinance app fills first.)
+export async function sqlText(dialog: Locator): Promise<string> {
+  return sqlContent(dialog).evaluate(async (content) => {
+    const source = await (await fetch('/src/components/SqlCodeEditor.tsx')).text();
+    const url = /["']([^"']*\/@codemirror_view\.js[^"']*)["']/.exec(source)?.[1];
+    if (!url) throw Error('SqlCodeEditor.tsx does not import @codemirror/view');
+    const { EditorView } = await import(url) as typeof import('@codemirror/view');
+    return EditorView.findFromDOM(content.closest('.cm-editor') as HTMLElement)!.state.doc.toString();
+  });
+}
+
+export async function closeSqlEditor(dialog: Locator) {
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+// Approves the saved query in the dialog's Local review strip.
+export async function enableSql(widget: Locator) {
+  const dialog = await openSqlEditor(widget);
+  const review = dialog.getByRole('region', { name: 'Local review' });
+  await review.getByRole('button', { name: 'Enable locally', exact: true }).click();
+  await expect(review).toContainText('Enabled locally');
+  await closeSqlEditor(dialog);
+}
+
+export async function revokeSql(widget: Locator) {
+  const dialog = await openSqlEditor(widget);
+  await dialog.getByRole('button', { name: 'Revoke access', exact: true }).click();
+  await closeSqlEditor(dialog);
+}
+
 export async function dropFile(page: Page, filename: string, text: string) {
   const transfer = await page.evaluateHandle(([name, body]) => {
     const data = new DataTransfer();
@@ -167,14 +221,12 @@ export async function exerciseValuation(page: Page): Promise<number[]> {
   const lots = card(page, 'lots'), value = card(page, 'Valuation');
   await lots.getByRole('checkbox', { name: 'Select all rows' }).click();
   await expect(lots.getByRole('checkbox', { name: 'Select all rows' })).toBeChecked();
-  const params = await openParameters(value);
-  await params.getByText('Expand editor').click();
-  const editor = page.getByRole('dialog', { name: 'Linked SQL table' });
-  await editor.getByLabel('SQL', { exact: true }).fill(valuationSql.replace('p.close AS', 'p.removed_close AS'));
+  const editor = await openSqlEditor(value);
+  await fillSql(editor, valuationSql.replace('p.close AS', 'p.removed_close AS'));
   await editor.getByText('Enable locally').click();
   await editor.getByText('Preview', { exact: true }).click();
   await expect(editor.getByRole('alert')).toContainText('Check field names');
-  await editor.getByLabel('SQL', { exact: true }).fill(valuationSql + '\n');
+  await fillSql(editor, valuationSql + '\n');
   await editor.getByText('Enable locally').click();
   await editor.getByText('Preview', { exact: true }).click();
   await expect(editor).toContainText('Preview · 3 rows', { timeout: 10000 });
