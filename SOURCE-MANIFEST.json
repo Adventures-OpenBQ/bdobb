@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "d1b32b6477d0e5090da7c0346784b6b09d9206d0",
-  "sourceId": "5a9dec5c9838cf7c2d6c9b213b3def96fc538cc1d87671987e52ae71446ab155",
+  "baseCommit": "1e779a4bcef0713f9fd80db53850ebd66e686cf6",
+  "sourceId": "1f4a7cb0a39084309f3be0d4ad6a2eef71013a00f86700f57b713a89bce5851f",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15267,7 +15267,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "38b8e59cdf3b9489e5c7a4f464a4ff4ff9b38d9a52a6e3e8c6a8803b6af1327b"
+      "sha256": "98477b26da107f6810203559e4ac3978d7950492dcfae81c6a1bd4db88f310cc"
     },
     {
       "path": "source_bundle.py",
@@ -17009,15 +17009,15 @@
       "path": "src/components/renderers/TableRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 107692,
-      "sha256": "d6225a50da7b790655c30d5b911fb2ec661647acedce4745b0c012941b91935b"
+      "size": 108571,
+      "sha256": "e9fee81de8867aa53aade2821302134e96dbbf08c7cbfa43587f34908b97d827"
     },
     {
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 90448,
-      "sha256": "be74dad35ae5dfff20f93e3610ff049c299b38eebbd154c44c12b61c74780246"
+      "size": 90908,
+      "sha256": "ab4f100dff279ecee93e7aa2dd8ad6ed3b4dbb5d2fd1561a5ba17c9086ebedcc"
     },
     {
       "path": "src/components/renderers/YouTubeRenderer.test.tsx",
@@ -21286,15 +21286,15 @@
       "path": "src/lib/tableExecution/resultStore.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 15725,
-      "sha256": "4cb7576c7dd2592ef295b52799e777fd80c29d9d951033074b3d2b05687ebae7"
+      "size": 13914,
+      "sha256": "80c4a1df6d7ca0174536ef6c04bcae99e723a31e18273c9d0519e2c455935b55"
     },
     {
       "path": "src/lib/tableExecution/resultStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 11675,
-      "sha256": "bdb6d728f0b4891514b7e220441a5f5ce55d0d775987f633d2fc3c4d69f745e2"
+      "size": 11020,
+      "sha256": "ce455fc3fbc2f5b582f0287a4b46db82f0330a6c7d4639ceeb08be2c3758dddd"
     },
     {
       "path": "src/lib/tableExecution/runtimeParams.test.ts",
@@ -22630,8 +22630,8 @@
       "path": "src/styles.css",
       "type": "file",
       "mode": 420,
-      "size": 134257,
-      "sha256": "bf61c5b6347d778f5b6e3c2e4bfc887839ac72292a59e177ed07eb7da5ea874f"
+      "size": 134955,
+      "sha256": "119532382f707ed0845b629a1f1404df759a0d3f729abe2fbecc21a12822106c"
     },
     {
       "path": "src/test/fakeSocket.ts",
