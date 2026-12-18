@@ -199,6 +199,14 @@ export function backendTableSource(card: DashboardCard): SourceAdapter {
 }
 /** Only this store owns acquisition and activation; UI caches consume exact active revisions. */
 export function createTableExecutionStore(deps: ExecutionDependencies) {
+  const backendRefreshers = new Map<string, () => void>();
+  const backendRefreshPending = new Map<string, { ready: Promise<void>; resolve: () => void }>();
+  function retireBackendRefresh(d: string, id: string) {
+    const key = JSON.stringify([d, id]);
+    const pending = backendRefreshPending.get(key);
+    backendRefreshPending.delete(key);
+    pending?.resolve();
+  }
   const backendRows = new Map<string, BackendRows>();
   function sourceFor(d: string, card: DashboardCard) {
     const backend = isBackendTable(card);
@@ -452,6 +460,9 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     const runtime = dashboards.get(d), node = get(d, id);
     if (!runtime || !node)
       return Promise.resolve();
+    const backendPending = backendRefreshPending.get(JSON.stringify([d, id]));
+    if (backendPending)
+      return backendPending.ready.then(() => ensure(d, id));
     if (runtime.invalid) {
       unavailable(node, 'blocked', runtime.invalid);
       return Promise.resolve();
@@ -800,6 +811,23 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
   }
 
   const api = {
+    /** The mounted card or off-tab runner owns the backend request, not its worker cache. */
+    bindBackendRefresh(d: string, id: string, refresh: () => void) {
+      const key = JSON.stringify([d, id]);
+      backendRefreshers.set(key, refresh);
+      return () => {
+        if (backendRefreshers.get(key) !== refresh) return;
+        backendRefreshers.delete(key);
+        // React may transfer ownership from a visible card to its off-tab runner in this commit.
+        queueMicrotask(() => {
+          if (backendRefreshers.has(key) || !backendRefreshPending.has(key)) return;
+          const node = get(d, id);
+          if (node && isBackendTable(node.card))
+            api.setBackendRows(d, id, new Error('Source request owner unavailable; restore the source and refresh again.'));
+          else retireBackendRefresh(d, id);
+        });
+      };
+    },
     sqlAuthority,
     async prepareSql(d:string,id:string,definition:SqlDefinition,preview:SqlPreview,signal:AbortSignal) {
       return prepareSql(d,id,definition,preview,signal);
@@ -876,6 +904,8 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
           node.acquisition?.controller.abort();
           node.acquisition = undefined;
           disposeNode(node);
+          retireBackendRefresh(dashboard.id, id);
+          backendRefreshers.delete(JSON.stringify([dashboard.id, id]));
           runtime.nodes.delete(id);
           backendRows.delete(rowKey(dashboard.id, id));
           for (const child of runtime.nodes.values())
@@ -883,6 +913,9 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
               invalidate(runtime, child.card.id);
         }
       for (const card of cards) {
+        const previous = runtime.nodes.get(card.id)?.card;
+        if (previous && !sameConfig([previous.backendId, previous.widgetId, previous.params, previous.linkedSource, previous.managedSource], [card.backendId, card.widgetId, card.params, card.linkedSource, card.managedSource]))
+          retireBackendRefresh(dashboard.id, card.id);
         const existing = runtime.nodes.get(card.id), definition:TableDefinition = buildDefinition(card, backendRows.get(rowKey(dashboard.id, card.id))), selection = card.tableSelection ?? { kind: 'none' };
         const baseline=resolvePivotParams(validateAnalyticalModel(definition.analytical).model,card.bindings,dashboard.groups,dashboard.groupsDisabled);
         if (!existing)
@@ -950,6 +983,10 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     setBackendRows(d: string, id: string, data: unknown, defaults?: { spec?: TableSpec; pivot?: PivotConfig; sorting?: TableSort[] }) {
       const request = backendResultScope(data);
       if (request && !currentBackendScope(request)) return;
+      const key = JSON.stringify([d, id]);
+      const pending = backendRefreshPending.get(key);
+      backendRefreshPending.delete(key);
+      pending?.resolve();
       const entry = rowsEntry(backendRows, rowKey(d, id));
       const defaultsSame = sameConfig(entry.spec, defaults?.spec) && sameConfig(entry.pivot, defaults?.pivot) && sameConfig(entry.sorting, defaults?.sorting);
       if ('data' in entry && entry.data === data && defaultsSame) return;
@@ -1028,6 +1065,22 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       }
       if (!node)
         return;
+      const key = JSON.stringify([d, node.card.id]);
+      const refetch = isBackendTable(node.card) && backendRefreshers.get(key);
+      if (refetch) {
+        if (!backendRefreshPending.has(key)) {
+          let resolve!: () => void;
+          const ready = new Promise<void>(done => { resolve = done; });
+          backendRefreshPending.set(key, { ready, resolve });
+          runtime.jobs.add(ready);
+          void ready.then(() => runtime.jobs.delete(ready));
+        }
+        invalidate(runtime, node.card.id, true);
+        emit();
+        refetch();
+        void ensure(d, node.card.id);
+        return;
+      }
       invalidate(runtime, node.card.id, true);
       emit();
       void ensure(d, node.card.id);
@@ -1173,6 +1226,11 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       };
     },
     disposeDashboard(d: string) {
+      for (const key of backendRefreshers.keys()) if (JSON.parse(key)[0] === d) backendRefreshers.delete(key);
+      for (const key of [...backendRefreshPending.keys()]) {
+        const [dashboardId, id] = JSON.parse(key) as [string, string];
+        if (dashboardId === d) retireBackendRefresh(d, id);
+      }
       const runtime = dashboards.get(d);
       if (!runtime)
         return;
