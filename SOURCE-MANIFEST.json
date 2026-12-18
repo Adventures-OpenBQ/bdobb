@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "eb3d3fb73b9f13b270dda49550b88e5cef471279",
-  "sourceId": "b1b4b2f51b0fb1cd0f4c210b4f4c2421b9074ee833dd5bc2d608817659671da2",
+  "baseCommit": "5e60ceb5ca373177b157bc14dee8f0b09b906dc4",
+  "sourceId": "73a2663fa08fbf9c9bffc9dc6eba2dfb848e47dc3111e89f814844364df973aa",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15274,7 +15274,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "b86f11c6622171ebb56b84a30a09028755b8af775402099d2cf4433dc0592092"
+      "sha256": "ea9db1cce430fcedd1c0015b687cf8b195442536d5501f5be372f2bddd414df5"
     },
     {
       "path": "source_bundle.py",
@@ -22091,15 +22091,15 @@
       "path": "src/lib/widgetData/graph.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 776,
-      "sha256": "814162fc2da7fd01cf49409c0e9bca0090bb65862c1ad04118a4f088dba4ed66"
+      "size": 1788,
+      "sha256": "47778c5674d7f6bba8898249ab99437c526cb93b3c51da2b2b3aafad43b202b5"
     },
     {
       "path": "src/lib/widgetData/graph.ts",
       "type": "file",
       "mode": 420,
-      "size": 1892,
-      "sha256": "c02aba15a66b186903c8d9a603bb4e3f0e0b28cb6c1aeb474d772522b1ef97ca"
+      "size": 2971,
+      "sha256": "37e818e5ae770e3ec696e7ad9a0ab593a6e39c11fe11169fc8cbeb3c79dca571"
     },
     {
       "path": "src/lib/widgetData/identity.test.ts",
@@ -22532,8 +22532,8 @@
       "path": "src/stores/tableExecutionStore.linkedSql.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 19403,
-      "sha256": "cba0ff59944f00bb90e0461f7935ce33a115ca7a8895354622f6e317b0ddc5e8"
+      "size": 21565,
+      "sha256": "aaa16a9b2110c6c1f614bf1326c97c1ff2d74807dde010f08cc3e6848adc5bb7"
     },
     {
       "path": "src/stores/tableExecutionStore.managed.test.ts",
@@ -22560,8 +22560,8 @@
       "path": "src/stores/tableExecutionStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 71535,
-      "sha256": "e52e442090b80a34e8612448a46e943ac2a130e098bc45db7927ec66d6b5ef79"
+      "size": 72741,
+      "sha256": "e7c467555eb08710fc9254abf05df6883e0f4388f5f7a939e52b942858765667"
     },
     {
       "path": "src/stores/widgetRegistryStore.test.ts",
