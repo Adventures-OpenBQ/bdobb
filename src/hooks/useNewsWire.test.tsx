@@ -524,6 +524,44 @@ describe("useNewsWire", () => {
         last().receive(payload);
       });
 
+    it("keeps known metadata through partial and null pushed records", async () => {
+      const { result } = await connected();
+      const socket = last();
+      act(() => socket.receive({ feed: { ...REPLY.feeds[0], title: "Publisher", favicon: ICON_A } }));
+      act(() => socket.receive({ feed: { id: 1, url: REPLY.feeds[0].url, title: "Updated publisher" } }));
+      expect(icons(result.current.rows)).toEqual({ 1: ICON_A, 2: ICON_B });
+      expect(result.current.rows.find((r) => r.article.feed_id === 1)?.record.title).toBe("Updated publisher");
+      act(() => socket.receive({ feed: { id: 1, url: REPLY.feeds[0].url, title: null, favicon: null } }));
+      expect(icons(result.current.rows)).toEqual({ 1: ICON_A, 2: ICON_B });
+      expect(result.current.rows.find((r) => r.article.feed_id === 1)?.record.title).toBe("Updated publisher");
+      act(() => void vi.advanceTimersByTime(10_001));
+      expect(FakeWebSocket.instances).toHaveLength(1);
+      expect(socket.closed).toBe(false);
+    });
+
+    it("cancels the scheduled icon retry past its deadline when a push completes the icons", async () => {
+      const { result } = await connected();
+      const socket = last();
+      act(() => void vi.advanceTimersByTime(9_999));
+      act(() => socket.receive({ feed: { ...REPLY.feeds[0], favicon: ICON_A } }));
+      expect(icons(result.current.rows)).toEqual({ 1: ICON_A, 2: ICON_B });
+      act(() => void vi.advanceTimersByTime(10_001));
+      expect(FakeWebSocket.instances).toHaveLength(1);
+      expect(socket.closed).toBe(false);
+    });
+
+    it("retains the icon retry while another feed still lacks its icon", async () => {
+      const { result } = await connected();
+      const socket = last();
+      act(() => socket.receive({ feed: { id: 2, url: REPLY.feeds[1].url, title: "Updated second publisher" } }));
+      expect(icons(result.current.rows)).toEqual({ 1: null, 2: ICON_B });
+      act(() => void vi.advanceTimersByTime(9_999));
+      expect(FakeWebSocket.instances).toHaveLength(1);
+      act(() => void vi.advanceTimersByTime(1));
+      expect(FakeWebSocket.instances).toHaveLength(2);
+      expect(socket.closed).toBe(true);
+    });
+
     it("a reconnect after a drop refreshes the records, and a raced reply keeps the icons it lacks", async () => {
       const { result } = await connected(); // A: null, B: icon
       act(() => last().drop());
