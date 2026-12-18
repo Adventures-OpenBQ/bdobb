@@ -2,7 +2,7 @@
   "lockfile": "pnpm-lock.yaml",
   "baseCommit": "f023955ea0f893fbc0b6803e8f6698d4805df045",
   "baseLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
-  "lockSha256": "698835eff94c3d401c999c5b5ea9e660865f1734f24c97c461b538b620305411",
+  "lockSha256": "e2974c9cba6195709dbf31ee01a8d1d62a3918d4104b4a2ebfccbc989f41a718",
   "scope": "Exact thirty-three npm distribution additions for V7 linked SQL. Original package records are unchanged; the resolver removed cliui@9.0.1 from the lock inventory. Retained earlier shared-pack coverage has its own historical scope.",
   "packages": [
     {
