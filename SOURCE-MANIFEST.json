@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "040276b80fe447ece752d1006a3219caea48329c",
-  "sourceId": "18e333cde80297fd142c18510febca2b9cdf7d0ac04355f8cc06adfae3f82739",
+  "baseCommit": "0fe035ac6b697ef5ef6d128fbe1786cb647ca314",
+  "sourceId": "fe39891c4a889ddb3339eb1b1612533a5169d29c1069f742333c04593c73e12c",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23551,6 +23551,13 @@
       "sha256": "b59fbc43b6fb2dd7166ec5c54871e3d1e03450b39366d3237d1e6d7800243e81"
     },
     {
+      "path": "e2e/linked-chart-refresh.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 4382,
+      "sha256": "ad0dee7f0b1d5e6aef32a06e39a61cfd0f6113c58e0059c403d9f73899745dc4"
+    },
+    {
       "path": "e2e/linked-chart-surface.spec.ts",
       "type": "file",
       "mode": 420,
@@ -26614,7 +26621,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "b4c2ac80e1d404f46d0344e836060b6644100bca74b016f6faccbfdcb9d2e0c3"
+      "sha256": "d9890ac096519f47db59de5df5f825f03438c60531f8df77c7899ac9e3b4bb0a"
     },
     {
       "path": "source_bundle.py",
@@ -26949,8 +26956,8 @@
       "path": "src/components/DashboardGrid.tsx",
       "type": "file",
       "mode": 420,
-      "size": 21199,
-      "sha256": "af5101fd0744cc8cd96c2988ddc96471798863dad2eb45c32c38c12390c1e033"
+      "size": 21327,
+      "sha256": "ed8accd820bfe55b2809f0b7cf88362747b6c831515f152ddc614cd2e38784ac"
     },
     {
       "path": "src/components/DashboardGrid.workspaceRuntime.test.tsx",
@@ -27404,8 +27411,8 @@
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 147121,
-      "sha256": "b33daa2982809e7caa434f3b9e0b7138ab1d22486dbca8fb15c297714655aa69"
+      "size": 147380,
+      "sha256": "aa029cb6c868b3b24f6c507c5a202b4f2088baf29a82adf4c2383e4bf3a1849a"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -36886,6 +36893,13 @@
       "sha256": "7ee2d65bba1f71d6a2e415bd08b7be49a0e48998074ee4c8548aa445c7715575"
     },
     {
+      "path": "src/lib/widgetData/chartFigure.surfaceContracts.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5167,
+      "sha256": "b22eb396306cc3d476b117a9904ed5cdfa99357a929faa41c7302e707300fcd8"
+    },
+    {
       "path": "src/lib/widgetData/chartFigure.test.ts",
       "type": "file",
       "mode": 420,
@@ -36896,8 +36910,8 @@
       "path": "src/lib/widgetData/chartFigure.ts",
       "type": "file",
       "mode": 420,
-      "size": 29984,
-      "sha256": "02e663cd04c25a360137b07e2b173abbf6b94f65f86b0377137792c54483a3e4"
+      "size": 30997,
+      "sha256": "c9f824718b581c1670c2342bc47b83c21e7bd263cd5065bda442ea54e7d5c9f5"
     },
     {
       "path": "src/lib/widgetData/chartRecipes/binary64.ts",
@@ -38321,6 +38335,13 @@
       "sha256": "19e8314c5deeb337557467fbc4093db3d3947fa6aa642b590437331d6801d604"
     },
     {
+      "path": "src/stores/tableExecutionStore.backendRefresh.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5533,
+      "sha256": "b7e707e4141864a5e8e79988e54d205097136568d6da4a64afd9f978ac1796ea"
+    },
+    {
       "path": "src/stores/tableExecutionStore.chartCarry.test.ts",
       "type": "file",
       "mode": 420,
@@ -38408,8 +38429,8 @@
       "path": "src/stores/tableExecutionStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 96180,
-      "sha256": "e5e766346a8cd2b847607d7d72db3b416f3b8c77bc5ad9a347c60a15dcaa15c0"
+      "size": 96972,
+      "sha256": "5e63a03ba6bb62d67f413cd9a3ef59e67b892d40c01234b7d41c579313c03111"
     },
     {
       "path": "src/stores/transientLifecycle.test.ts",
