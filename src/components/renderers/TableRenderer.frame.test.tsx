@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { TableRenderer, type ExecutionTableView } from './TableRenderer';
 import { LABEL_FIELD } from '../../lib/pivotTable';
-vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
+vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, measure: () => {}, scrollToIndex: () => {} }) }));
 const column=(field:string)=>({field,header:field===LABEL_FIELD?'Company › Year':field,cellDataType:'number' as const,renderFn:[],colorRules:[],hiddenByDefault:false});
 const view=(fields=[LABEL_FIELD,'revenue','margin']):ExecutionTableView=>({columns:fields.map(column),count:1,rowIds:['r'],slot:()=>({rowId:'r',groupPath:[],offset:0}),requestRange:()=>{},toggle:()=>{},totals:{[LABEL_FIELD]:'Grand total',revenue:90},selection:{selection:{kind:'none'},selectedCount:0,eligibleCount:1,checked:false,indeterminate:false,rows:[]}});
 it('pins only the combined two-category label by identity, with measured selection gutter shared by body and totals',()=>{
