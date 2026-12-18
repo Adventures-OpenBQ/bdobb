@@ -620,6 +620,11 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const backendTable = isBackendTable(card);
   const { status, data: rawData, acquisition, completedRequest, error, warnings, provenance, retry, attempt, run, stale, intervalMs, completedAt, dataStale, retryIn } =
     useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, backendTable ? dashboard : undefined, !headerOwnsAge);
+  const backendRefreshSource = isBackendTable(card);
+  useEffect(() => {
+    if (dashboardId && backendRefreshSource)
+      return tableExecutionStore.bindBackendRefresh(dashboardId, card.id, retry);
+  }, [dashboardId, backendRefreshSource, card.id, retry]);
   // Statement fiscal relabelling (useStatementRows says why). Named `fiscalRows`:
   // `fiscal` above is the card's own FY-ends lookup.
   const fiscalRows = useStatementRows(widget, backend, query, rawData);
