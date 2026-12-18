@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
-  "baseCommit": "05164b61cdd6cfe1e0c6af9761a4b9546f054352",
-  "sourceId": "8a9abd8930a58a82848b484b0b504a63407369b0465f08801ac5cbcdb57b45b1",
+  "baseCommit": "4ff44e821ca8cf8e19f838d77782dcd7aad30efb",
+  "sourceId": "49aea8ca3ee6c368276b9341b960430346d0d13e94d94df16204e3b46d5a2fae",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -22585,6 +22585,13 @@
       "sha256": "a3c1f6f7e090048314d23525d890c9b1151985281719860163b86e7bb5503ee2"
     },
     {
+      "path": "e2e/linked-chart-refresh.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 4382,
+      "sha256": "ad0dee7f0b1d5e6aef32a06e39a61cfd0f6113c58e0059c403d9f73899745dc4"
+    },
+    {
       "path": "e2e/linked-chart-surface.spec.ts",
       "type": "file",
       "mode": 420,
@@ -24254,8 +24261,8 @@
       "path": "scripts/test-runner.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 27300,
-      "sha256": "01953b16c84ff370ba98e942780286172298503facd30c068d9122d45c9ea9f4"
+      "size": 27798,
+      "sha256": "7e6bfe0257871f66ad7756f4c435372deb2c31c5d50e15389d5cca1631163a77"
     },
     {
       "path": "scripts/test-storage-cli.mjs",
@@ -24556,7 +24563,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "be39344b0bbca0a4c0c74188c1bb8ef222a5e2254e080cab592db30257ef7cb0"
+      "sha256": "0265cc2f58f1348c0ab360a3451ffacc203b9474403e24ea3ca4d499e2357289"
     },
     {
       "path": "source_bundle.py",
@@ -24828,8 +24835,8 @@
       "path": "src/components/DashboardGrid.tsx",
       "type": "file",
       "mode": 420,
-      "size": 20289,
-      "sha256": "ab0b8a3eecec5aa1e6417ad90374356a132ab5ade1a666aecd53f3edba55f2e8"
+      "size": 20417,
+      "sha256": "5af4af838d8de286f8d5ef95a61c0c7facb29df3fc1084772fff0387baa5ebc0"
     },
     {
       "path": "src/components/DashboardGrid.workspaceRuntime.test.tsx",
@@ -25241,8 +25248,8 @@
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 140105,
-      "sha256": "dbab04f3b93209aff2bad90478127d53e2d43b81dd77df519e77d1d177553f51"
+      "size": 140364,
+      "sha256": "701a04cebb2f347e66797eca163fa763cf9587a8c9bff88de19e9d68e9d9159e"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -33099,6 +33106,13 @@
       "sha256": "5bb787af1448395cb396e88217b4e20c144ba3b2df0f14e223e5d5a927a35d38"
     },
     {
+      "path": "src/lib/widgetData/chartFigure.surfaceContracts.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5167,
+      "sha256": "b22eb396306cc3d476b117a9904ed5cdfa99357a929faa41c7302e707300fcd8"
+    },
+    {
       "path": "src/lib/widgetData/chartFigure.test.ts",
       "type": "file",
       "mode": 420,
@@ -33109,8 +33123,8 @@
       "path": "src/lib/widgetData/chartFigure.ts",
       "type": "file",
       "mode": 420,
-      "size": 29984,
-      "sha256": "02e663cd04c25a360137b07e2b173abbf6b94f65f86b0377137792c54483a3e4"
+      "size": 30997,
+      "sha256": "c9f824718b581c1670c2342bc47b83c21e7bd263cd5065bda442ea54e7d5c9f5"
     },
     {
       "path": "src/lib/widgetData/chartRecipes/binary64.ts",
@@ -34499,6 +34513,13 @@
       "sha256": "bbb75b3e437279894dc521f203c7fac79eec5c8a7c7668037abc45d86c38e9d3"
     },
     {
+      "path": "src/stores/tableExecutionStore.backendRefresh.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5533,
+      "sha256": "b7e707e4141864a5e8e79988e54d205097136568d6da4a64afd9f978ac1796ea"
+    },
+    {
       "path": "src/stores/tableExecutionStore.emptySourceFields.test.ts",
       "type": "file",
       "mode": 420,
@@ -34544,8 +34565,8 @@
       "path": "src/stores/tableExecutionStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 79991,
-      "sha256": "0b361f0612b1773dab6a001d786b34dca22f3c7d2acf3cf4a7be2613b609743f"
+      "size": 80783,
+      "sha256": "f47a12c64ad49c31dcfeef0c3b60714a37e44c2ec485d01b176aee3e94fa66ce"
     },
     {
       "path": "src/stores/widgetRegistryStore.test.ts",
