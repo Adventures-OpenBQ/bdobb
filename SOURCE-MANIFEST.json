@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "8bec7323c42ea5fa4b7b5162832f72954d4b3669",
-  "sourceId": "9a9f9623f4c595b129c690d333b6a3d692af69a24fdd761fbd1dcb6f4282530e",
+  "baseCommit": "f5f32e17fa6f0459aa611c4abb6989538f9c6bd1",
+  "sourceId": "befb2b36b4a52575289571145131da9cb4fdc9e4ebd7d267b501b3d467a0990d",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3605,7 +3605,7 @@
       "type": "file",
       "mode": 420,
       "size": 13095,
-      "sha256": "696cfb39f4126ee1aafbcf220b416fe05c8630d8aab82e053636aedfa818b8dd"
+      "sha256": "1e9c4a6916f59000045dbe883de0008437c0adb86fd072bc46f128435e3c11b9"
     },
     {
       "path": "NATIVE-TLS-DEPENDENCY-COVERAGE.json",
@@ -25620,7 +25620,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "2d57beb57f5284ca8abbd7c366eb110daa188c9671e7ccebf04432247523bf9d"
+      "sha256": "2b562d4e32768b251ac67ba2984bdb8787f01ddecf474a04fad675d73ffc0c5f"
     },
     {
       "path": "source_bundle.py",
