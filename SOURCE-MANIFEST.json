@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v3.0.0",
-  "baseCommit": "75b10a0b8014f8e63cdc2510a6d7107699beb4e7",
-  "sourceId": "44a8681de7a56ef83f526f4dd5a374fb2bdae64bb7c8a378ee8ed2169ecc80a8",
+  "baseCommit": "d88e1333d1a27350a17a3b4077343fc5869955a7",
+  "sourceId": "f88c6248ef6be1d3a0ea9030267cbd8c974a8f613e40eb467463cc4efce66749",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -5823,8 +5823,8 @@
       "path": "scripts/test-runner.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 21610,
-      "sha256": "87e2089bd17fd3938f679b6e612a6ab384651d0983d38b80d7785f744f94677f"
+      "size": 22108,
+      "sha256": "8bb4a6d38ad028607aaf3189e583d16c26ee58d097876eba56ec8d6718d0aa36"
     },
     {
       "path": "scripts/test-storage-cli.mjs",
@@ -5985,7 +5985,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "640ca2eeb501e793d45c06674dcd8849c452f2d771e1921264aa574b3b3ff854"
+      "sha256": "f5c5248fca8d177e5bb5b2642acc465077659d4f0ef7641c2130547ed897c766"
     },
     {
       "path": "source_bundle.py",
