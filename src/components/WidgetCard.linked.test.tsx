@@ -162,6 +162,13 @@ it('prebinds the table menu source without committing a SQL definition', async (
   expect(created().linkedSql).toBeUndefined();
   expect(created().linkedSource).toBeUndefined();
   ui.rerender(<WidgetCard key={created().id} card={created()} onRemove={() => {}} />);
+  expect(screen.getByText('Choose sources and apply a query in Parameters → Edit SQL…')).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'Linked SQL' })).toHaveTextContent(/No query yet.*source/);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit SQL…' }));
+  await screen.findByRole('dialog', { name: 'Linked SQL table' });
+  fireEvent.click(screen.getByRole('button', { name: /^source / }));
   expect(screen.getByLabelText('Change source 1')).toHaveProperty('value','s');
-  expect(screen.getByLabelText('SQL')).toHaveProperty('value','SELECT * FROM source.presented');
+  // CodeMirror here, or its textarea while loading: check the text either way.
+  await waitFor(() => expect(screen.getByLabelText('SQL').textContent || (screen.getByLabelText('SQL') as HTMLTextAreaElement).value)
+    .toBe('SELECT * FROM source.presented'));
 });
