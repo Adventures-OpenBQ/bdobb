@@ -190,3 +190,23 @@ test("a short card's ⋯ menu is reachable past the card's own bottom edge", asy
   });
   expect(hit, `"${label}" is under something else`).toBe(true);
 });
+
+test("AAPL Quote restores the prior scroll when every row fits maximized", async ({ page }) => {
+  await page.route(/\/quote(?:\?|$)/, route => route.fulfill({
+    json: Array.from({ length: 15 }, (_, i) => ({ field: "AAPL " + i, value: i })),
+    headers: { "Access-Control-Allow-Origin": "*" },
+  }));
+  await seedApp(page);
+  const card = page.locator('[data-card-id="c-quote"]');
+  const table = card.locator(".table-scroll");
+  await expect(table).toBeVisible();
+  await settledBox(card);
+  const offset = await table.evaluate(el => { el.scrollTop = el.scrollHeight; return el.scrollTop; });
+  expect(offset).toBeGreaterThan(0);
+  await card.getByRole("button", { name: "Maximize" }).click();
+  await expect.poll(() => table.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+  await expect(table).toHaveJSProperty("scrollTop", 0);
+  await page.keyboard.press("Escape");
+  await settledBox(card);
+  await expect(table).toHaveJSProperty("scrollTop", offset);
+});

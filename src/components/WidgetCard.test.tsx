@@ -3107,6 +3107,42 @@ describe("WidgetCard maximize", () => {
 
   const maximizedId = () => useDashboardStore.getState().maximizedCardId;
 
+  it("keeps deliberate scrolling while recovering a partially clamped axis", async () => {
+    seed({ view: "table" });
+    useWidgetData.mockReturnValue({ status: "ready", data: [{ symbol: "AAPL", value: 1 }], retry: vi.fn() });
+    const { container } = render(<LiveCard />);
+    const table = container.querySelector<HTMLElement>(".table-scroll")!;
+    table.scrollTop = 186;
+    table.scrollLeft = 32;
+    Object.defineProperties(table, { scrollHeight: { value: 600 }, scrollWidth: { value: 16 } });
+    const button = screen.getByRole("button", { name: "Maximize" });
+    await userEvent.click(button);
+    table.scrollTop = 0; // The reader deliberately returned to the first row.
+    table.scrollLeft = 16; // The last possible column offset while maximized.
+    await userEvent.click(button);
+    expect([table.scrollTop, table.scrollLeft]).toEqual([0, 32]);
+  });
+
+  it.each(["button", "Escape"])("restores table offsets clamped by maximize via %s", async exit => {
+    seed({ view: "table" });
+    useWidgetData.mockReturnValue({ status: "ready", data: [{ symbol: "AAPL", value: 1 }], retry: vi.fn() });
+    const { container } = render(<LiveCard />);
+    const table = container.querySelector<HTMLElement>(".table-scroll")!;
+    expect(table).toBeInTheDocument();
+    table.scrollTop = 186;
+    table.scrollLeft = 32;
+    const button = screen.getByRole("button", { name: "Maximize" });
+    await userEvent.click(button);
+    expect(maximizedId()).toBe("c1");
+    // A table that fits the expanded viewport loses both offsets in WebKit.
+    table.scrollTop = table.scrollLeft = 0;
+    if (exit === "Escape") await userEvent.keyboard("{Escape}");
+    else await userEvent.click(button);
+    expect(maximizedId()).toBeNull();
+    expect(container.querySelector(".table-scroll")).toBe(table);
+    expect([table.scrollTop, table.scrollLeft]).toEqual([186, 32]);
+  });
+
   // A toggle button keeps one name and flips aria-pressed; flipping the name
   // too made a screen reader say "Restore, pressed" for a maximized card.
   it("toggles the store's maximizedCardId from the header button, by aria-pressed under one name", async () => {

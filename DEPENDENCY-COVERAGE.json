@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "scope": "Historical shared source-pack inventory retained from preceding V10 installers. No complete current shared-archive closure claim. Exact current npm additions are in LINKED-SQL-DEPENDENCIES.json. Cargo hashes and registry inventories describe this V10 tree.",
+  "scope": "Historical shared source-pack inventory retained from preceding V10 installers. No complete current shared-archive closure claim. Exact current npm additions are in LINKED-SQL-DEPENDENCIES.json. Cargo hashes and registry inventories describe this V10 tree. Current root lock SHA and build-tool patch pointers below are current; all original pack/Cargo/package inventories retain their checkpoint scopes, and no new whole-current registry closure claim is made.",
   "sharedPackManifest": "a1b2ab0d108e6dbb704425177cdbe8a9f91e7d0745f5aa4b37a2ffe902a628b0",
   "additionalPackManifests": [
     "8ee464578a28d424dd26b32fa02adcc99c003752b7c9e3e9a3a12d9a1d332b9c",
@@ -2082,6 +2082,14 @@
     }
   ],
   "historicalNativeTLSCoverage": "NATIVE-TLS-DEPENDENCY-COVERAGE.json is retained historical evidence; this current primary coverage and referenced distribution packs govern this build.",
-  "currentPnpmLockSha256": "6ca81545260ba5339b82f8e83e8cf31e0195d01ec3693f70870c20da2c9251d7",
-  "additionalPublicDistributionInventory": "LINKED-SQL-DEPENDENCIES.json"
+  "currentPnpmLockSha256": "4e0179093f40d7468d0ef28394ac435347ad7c2ab31ca383868f6f44b0c8c362",
+  "additionalPublicDistributionInventory": "LINKED-SQL-DEPENDENCIES.json",
+  "priorCurrentPnpmLockSha256": "6ca81545260ba5339b82f8e83e8cf31e0195d01ec3693f70870c20da2c9251d7",
+  "currentBuildToolPatchCoverage": "VITE-SECURITY-DEPENDENCY-COVERAGE.json",
+  "allRegistryPackagesPresentScope": "Historical original shared-pack checkpoint only; this flag does not assert complete current root-lock closure.",
+  "currentWholeRegistryClosureClaim": false,
+  "currentNpmSourceMetadata": [
+    "LINKED-SQL-DEPENDENCIES.json",
+    "VITE-SECURITY-DEPENDENCY-COVERAGE.json"
+  ]
 }
