@@ -65,13 +65,16 @@ export function filterKindFor(column: TableColumn, rows: Row[]): FilterKind {
 }
 
 const numberFilter: FilterFn<Row> = (row, columnId, value) => {
-  const cell = row.getValue(columnId);
+  return matchesNumberRange(row.getValue(columnId), value);
+};
+
+export function matchesNumberRange(cell: unknown, value: NumberFilter): boolean {
   if (typeof cell !== "number") return false;
-  const { min, max } = value as NumberFilter;
+  const { min, max } = value;
   if (min !== undefined && cell < min) return false;
   if (max !== undefined && cell > max) return false;
   return true;
-};
+}
 
 /**
  * Compares the leading YYYY-MM-DD as text. Deliberately never `new Date()`:

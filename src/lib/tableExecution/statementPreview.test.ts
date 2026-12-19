@@ -25,7 +25,7 @@ it('bounds trusted Statement diagnostics and keeps unrelated exceptions generic'
  const {vi}=await import('vitest');const engine=await import('./engine');const {StatementCompilationError}=await import('../statementModel/compile');
  const {source,statement}=fixture(),responses:ExecutionResponse[]=[];const handler=createWorkerHandler(r=>responses.push(r));
  await handler({kind:'registerInput',requestId:'input',revision,input:source,inputRevision:revision.input});
- const spy=vi.spyOn(engine,'calculateView');
+ const spy=vi.spyOn(engine,'calculateOwnedView');
  try{
   for(const [error,expected]of [[new StatementCompilationError([{code:'missing-reference',severity:'error',path:'bindings',message:'x'.repeat(5000)}]),'x'.repeat(4096)],[new Error('internal implementation details'),'Table execution failed']] as const){
    spy.mockImplementationOnce(()=>{throw error;});
