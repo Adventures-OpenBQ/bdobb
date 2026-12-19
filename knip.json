@@ -17,6 +17,7 @@
         "e2e/**/*.{ts,tsx,mjs}",
         "playwright.*.config.ts",
         "scripts/pivot-qualification/**/*.{ts,mjs}",
+        "scripts/pivot-parity/*.mjs",
         "scripts/sort-reuse-benchmark/*.mjs",
         "scripts/applymodel-profile/**/*.{ts,mjs}",
         "src-tauri/src/video_player.js",

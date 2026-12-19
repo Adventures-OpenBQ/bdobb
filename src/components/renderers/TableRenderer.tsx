@@ -30,6 +30,7 @@ import { formatCell, type CellFormat } from "../../lib/format";
 import { fillRowTemplate } from "../../lib/rowTemplate";
 import { sparklineValues } from "../../lib/sparkline";
 import { HoverCardCell } from "./HoverCardCell";
+import { RangeBar } from "./RangeBar";
 import { SparklineCell } from "./SparklineCell";
 import {
   COLUMN_DRAG_TYPE,
@@ -186,13 +187,14 @@ export type ExecutionSlot = {
   group?: { path: string[]; childCount: number; open: boolean };
 };
 export type ExecutionTableView = {
+  linkedPivot?: boolean;
   foldAll?: (closed: boolean) => void | Promise<void>;
   grouped?: boolean;
   columns: (TableColumn & { groupPath?: string[]; source?: string })[];
   count: number;
   rowIds: string[];
   slot: (index: number) => ExecutionSlot;
-  requestRange: (start: number, end: number) => void;
+  requestRange: (start: number, end: number, scrollTop?: number) => void;
   toggle: (path: string[]) => void;
   totals: Record<string, unknown>;
   totalErrors?: Record<string, DatasetCellError>;
@@ -263,6 +265,7 @@ type TableViewProps = {
    * reorders its rows flashes the cell that actually changed.
    */
   rowIdColumn?: string;
+  liveColumns?: TableColumn[];
   pivotPreset?: PivotConfig;
   pivotOpen?: boolean;
   onPivotOpen?: () => void;
@@ -455,6 +458,20 @@ type CellMeta = {
   rowFormats?: ExecutionTableView["rowFormats"];
 };
 
+// A price tick usually keeps the same history array. Avoid re-parsing it
+// and rebuilding the SVG for every visible row on every such tick.
+const SparklineValue = memo(function SparklineValue({
+  value, column, name, maxDecimalPlaces, defaultCurrency, format,
+}: Omit<CellMeta, "rowMeta" | "rowFormats"> & { value: unknown[]; format?: CellFormat }) {
+  if (column.sparkline) {
+    const nums = sparklineValues(value, column.sparkline);
+    if (nums.length > 0) return <SparklineCell values={nums} config={column.sparkline} />;
+  }
+  const text = formatCell(value, name, maxDecimalPlaces, undefined, format, defaultCurrency);
+  const shown = column.renderFn.includes("titleCase") ? titleCase(text) : text;
+  return column.hoverCard ? <HoverCardCell text={shown} card={column.hoverCard} source={value} /> : shown;
+});
+
 /**
  * The cell body for every non-plain column, hoisted to MODULE scope rather
  * than rebuilt per render so its identity never changes (columnDefs is rebuilt
@@ -470,13 +487,20 @@ function TableCell(ctx: CellContext<Row, unknown>) {
   // unpivoted table — fall through untouched.
   const pivotRow = rowMeta?.[ctx.row.index];
   if (pivotRow && pivotRow.kind !== "leaf" && value === undefined) return "";
-  if ((!pivotRow || pivotRow.kind === "leaf") && column.sparkline && Array.isArray(value)) {
-    const nums = sparklineValues(value, column.sparkline);
-    if (nums.length > 0) return <SparklineCell values={nums} config={column.sparkline} />;
+  const leaf = !pivotRow || pivotRow.kind === "leaf";
+  if (leaf && column.rangeBar) {
+    const { lowKey, highKey, valueKey, palette } = column.rangeBar;
+    const row = ctx.row.original;
+    const at = (key: string) => Object.hasOwn(row, key) ? row[key] : undefined;
+    return <RangeBar low={at(lowKey)} high={at(highKey)} value={at(valueKey)} palette={palette} />;
   }
-  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format, defaultCurrency);
+  const format = rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format;
+  if (leaf && column.sparkline && Array.isArray(value)) {
+    return <SparklineValue {...{ value, column, name, maxDecimalPlaces, defaultCurrency, format }} />;
+  }
+  const text = formatCell(value, name, maxDecimalPlaces, undefined, format, defaultCurrency);
   const shown = column.renderFn.includes("titleCase") ? titleCase(text) : text;
-  if (!column.hoverCard || (pivotRow && pivotRow.kind !== "leaf")) return shown;
+  if (!column.hoverCard || !leaf) return shown;
   const original = ctx.row.original;
   const source = Object.hasOwn(original, column.field) ? original[column.field] : undefined;
   return <HoverCardCell text={shown} card={column.hoverCard} source={source} />;
@@ -785,6 +809,7 @@ function VirtualTable({
   filterRow,
   autosizeKey,
   rowIdColumn,
+  liveColumns,
   pivot,
   presentation,
   dateContext,
@@ -851,8 +876,8 @@ function VirtualTable({
   );
 
   const columns = useMemo<ViewColumn[]>(
-    () => (execution?.columns ?? (pivotResult ? pivotResult.columns : tableColumns(rows, spec))),
-    [execution, pivotResult, rows, spec],
+    () => (execution?.columns ?? (pivotResult ? pivotResult.columns : liveColumns ?? tableColumns(rows, spec))),
+    [execution, pivotResult, liveColumns, rows, spec],
   );
   /** Field -> its column, for the <th>/<td> that need more than TanStack holds. */
   const byField = useMemo(
@@ -874,6 +899,11 @@ function VirtualTable({
   const [flash, setFlash] = useState<Map<string, "up" | "down">>(() => new Map());
   const flashTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   useEffect(() => {
+    const watched = columns.filter((column) => column.cellChange?.enabled);
+    if (!watched.length) {
+      prevValues.current.clear();
+      return;
+    }
     const changed: Array<[string, "up" | "down"]> = [];
     // Built from the current rows only, so a row that has left is forgotten
     // rather than kept for the life of the card.
@@ -884,8 +914,7 @@ function VirtualTable({
     const own = (row: Row, field: string) => (Object.hasOwn(row, field) ? row[field] : undefined);
     rows.forEach((row, i) => {
       const rowKey = rowIdColumn ? String(own(row, rowIdColumn)) : String(i);
-      for (const col of columns) {
-        if (!col.cellChange?.enabled) continue;
+      for (const col of watched) {
         const key = `${rowKey}|${col.field}`;
         const raw = own(row, col.field);
         // Every snapshot and streamed row is freshly parsed, so an object
@@ -894,7 +923,7 @@ function VirtualTable({
         const before = prevValues.current.get(key);
         next.set(key, cur);
         if (before !== undefined && before !== cur) {
-          const ck = col.cellChange.colorValueKey;
+          const ck = col.cellChange?.colorValueKey;
           const sign = ck !== undefined ? Number(own(row, ck)) : Number(cur) - Number(before);
           changed.push([key, sign < 0 ? "down" : "up"]);
         }
@@ -1146,14 +1175,105 @@ function VirtualTable({
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const totalScrollRef = useRef<HTMLDivElement>(null);
+  // WebKit allocates a separate scrolling surface for each idle grid. A
+  // classic scrollbar occupies layout space, so never defer it. Keep the
+  // same element and offsets through wheel input, momentum and smooth scroll.
+  const linkedPivot = execution?.linkedPivot;
+  useLayoutEffect(() => {
+    const port = scrollRef.current;
+    if (!linkedPivot || !port || !port.clientWidth || !port.clientHeight ||
+        port.scrollTop || port.scrollLeft || port.offsetWidth !== port.clientWidth ||
+        port.offsetHeight !== port.clientHeight ||
+        (port.scrollWidth <= port.clientWidth && port.scrollHeight <= port.clientHeight)) return;
+    let idleTimer: number | undefined;
+    const defer = () => {
+      port.removeEventListener('wheel', onActivity);
+      port.setAttribute('data-idle-pivot', '');
+      port.addEventListener('wheel', wake, { passive: false });
+    };
+    // Only the idle port needs a cancelable listener. Subsequent wheels and
+    // momentum stay with the browser until the gesture has settled.
+    const onActivity = () => {
+      port.removeEventListener('wheel', wake);
+      port.addEventListener('wheel', onActivity, { passive: true });
+      port.removeAttribute('data-idle-pivot');
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(defer, 1200);
+    };
+    function wake(event: WheelEvent) {
+      const el = event.currentTarget as HTMLDivElement;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey) return;
+      if (!event.cancelable || getComputedStyle(el).overflow !== 'hidden') {
+        onActivity();
+        return;
+      }
+      // Let nested scrolling controls handle their own wheel input.
+      for (let child = event.target as Element | null; child && child !== el; child = child.parentElement) {
+        if ((child.scrollHeight > child.clientHeight || child.scrollWidth > child.clientWidth) &&
+            /auto|scroll/.test(getComputedStyle(child).overflow)) return;
+      }
+      // WebKit chooses a wheel target before dispatch. Restoring overflow
+      // alone loses the first delta. Leave boundary gestures to the parent.
+      const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
+      const dy = event.shiftKey && !event.deltaX ? 0 : event.deltaY;
+      const canMove = (delta: number, offset: number, limit: number) =>
+        delta < 0 ? offset > 0 : delta > 0 && offset < limit;
+      if (!canMove(dy, el.scrollTop, el.scrollHeight - el.clientHeight) &&
+          !canMove(dx, el.scrollLeft, el.scrollWidth - el.clientWidth)) return;
+      const line = event.deltaMode === 1 ? parseFloat(getComputedStyle(el).lineHeight) || 16 : 1;
+      event.preventDefault();
+      onActivity();
+      el.scrollBy({
+        left: dx * (event.deltaMode === 2 ? el.clientWidth : line),
+        top: dy * (event.deltaMode === 2 ? el.clientHeight : line),
+        behavior: 'instant',
+      });
+    }
+    defer();
+    port.addEventListener('pointerdown', onActivity, { passive: true });
+    port.addEventListener('scroll', onActivity, { passive: true });
+    return () => {
+      window.clearTimeout(idleTimer);
+      port.removeEventListener('wheel', wake);
+      port.removeEventListener('pointerdown', onActivity);
+      port.removeEventListener('wheel', onActivity);
+      port.removeEventListener('scroll', onActivity);
+      port.removeAttribute('data-idle-pivot');
+    };
+  }, [linkedPivot]);
   const modelRows = table.getRowModel().rows;
+  const sampleHeight = useRef<number | undefined>(undefined);
+  const mixedHeight = useRef(false);
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
     count: execution?.count ?? modelRows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 28,
-    overscan: 20,
+    estimateSize: () => sampleHeight.current ?? 28,
+    // Bound the number of sticky body cells WebKit composites off screen.
+    overscan: linkedPivot ? 8 : 20,
     measureElement: (el) => el.getBoundingClientRect().height,
     useFlushSync: false,
+  });
+
+  // Recalibrate at the origin only. Mixed rows keep their individual measurements.
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    // An incorrect estimate for unseen linked rows can trigger scroll corrections
+    // against an older offset during reverse scrolling.
+    if (!box || !execution || (execution.grouped && !linkedPivot) || execution.statement || box.scrollTop !== 0) return;
+    const rows = box.querySelectorAll<HTMLTableRowElement>("tr[data-row-id]");
+    if (rows[0]?.dataset.index !== "0") return;
+    const height = rows[0].getBoundingClientRect().height;
+    if (!(height >= 16 && height <= 64)) return;
+    for (let i = 1; i < Math.min(6, rows.length); i++) {
+      if (Math.abs(rows[i].getBoundingClientRect().height - height) > 0.5) {
+        mixedHeight.current = true;
+        return;
+      }
+    }
+    if (!mixedHeight.current && sampleHeight.current === height) return;
+    sampleHeight.current = height;
+    mixedHeight.current = false;
+    virtualizer.measure();
   });
 
   // A new sort or a new filter changes which row is first; staying at the old
@@ -1165,6 +1285,40 @@ function VirtualTable({
   const theadRef = useRef<HTMLTableSectionElement>(null);
   /** The `<table>` itself, so Autosize columns can measure text in its font. */
   const tableRef = useRef<HTMLTableElement>(null);
+  // The final page can grow as real rows replace placeholders. Keep the
+  // requested bottom edge only until the user scrolls away or the count changes.
+  const resultCount = execution?.count;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    const element = tableRef.current;
+    if (!box || !element || !resultCount || typeof ResizeObserver === "undefined") return;
+    let end: number | null = null;
+    let frame = 0;
+    const align = () => {
+      frame = 0;
+      if (end === null || box.scrollTop < end - 1) return;
+      const bottom = box.scrollHeight - box.clientHeight;
+      if (bottom > box.scrollTop + 1) box.scrollTop = bottom;
+    };
+    const schedule = () => {
+      if (end !== null && !frame) frame = requestAnimationFrame(align);
+    };
+    const onScroll = () => {
+      const top = box.scrollTop;
+      if (top > 0 && box.scrollHeight - box.clientHeight - top <= 1) end = top;
+      else if (end !== null && top >= end) schedule();
+      else end = null;
+    };
+    const observer = new ResizeObserver(schedule);
+    box.addEventListener("scroll", onScroll, { passive: true });
+    observer.observe(element);
+    return () => {
+      box.removeEventListener("scroll", onScroll);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [resultCount]);
+
   /** field -> its sticky offset, in px, or empty when nothing was measurable. */
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const [totalWidths, setTotalWidths] = useState<Record<string, number>>(() => Object.create(null));
@@ -1309,14 +1463,25 @@ function VirtualTable({
    * Undefined in jsdom, as in PdfView: guarded, not stubbed. (ChartRenderer's
    * observer is unguarded; its tests stub ResizeObserver instead.)
    */
+  const observedSizes = useMemo(() => new WeakMap<Element, { width: number; height: number }>(), []);
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
     const thead = theadRef.current;
     if (!thead) return;
-    // Not debounced: this only reads a handful of getBoundingClientRect and
-    // then bails out of the state update unless a number actually changed, so
-    // a drag's per-frame callbacks stay cheap and cause no re-render.
-    const observer = new ResizeObserver(() => measureOffsets());
+    // Observers reconnect when the column set changes. Ignore initial
+    // deliveries for unchanged elements and subpixel redraw jitter.
+    const observer = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const { target, contentRect } of entries) {
+        const width = Math.round(contentRect.width);
+        const height = Math.round(contentRect.height);
+        const last = observedSizes.get(target);
+        if (last?.width === width && last.height === height) continue;
+        observedSizes.set(target, { width, height });
+        changed = true;
+      }
+      if (changed) measureOffsets();
+    });
     if (workerBacked && scrollRef.current) observer.observe(scrollRef.current);
     for (const cell of thead.querySelectorAll<HTMLElement>(
       workerBacked ? "th[data-field], th[data-selection-gutter]" : "th[data-field].pin-left, th[data-field].pin-right",
@@ -1327,7 +1492,7 @@ function VirtualTable({
     // The observed SET follows the column set, so it is keyed on exactly what
     // the layout effect above is keyed on (bar `rows`, which changes no
     // header cell's identity).
-  }, [measureOffsets, columnOrder, columnVisibility, columnPinning, columnSizing, workerBacked]);
+  }, [measureOffsets, columnOrder, columnVisibility, columnPinning, columnSizing, workerBacked, observedSizes]);
 
   /** The measured offset when there is one, else TanStack's declared-size sum. */
   const stickyOffset = (field: string, fallback: number) =>
@@ -1344,7 +1509,10 @@ function VirtualTable({
   const virtualItems = virtualizer.getVirtualItems();
   const rangeStart = virtualItems[0]?.index ?? 0;
   const rangeEnd = virtualItems[virtualItems.length - 1]?.index ?? Math.min(20, (execution?.count ?? 1) - 1);
-  useEffect(() => { execution?.requestRange(rangeStart, rangeEnd); }, [execution, rangeStart, rangeEnd]);
+  useEffect(() => {
+    if (execution?.linkedPivot) execution.requestRange(rangeStart, rangeEnd, scrollRef.current?.scrollTop);
+    else execution?.requestRange(rangeStart, rangeEnd);
+  }, [execution, rangeStart, rangeEnd]);
   const totalSize = virtualizer.getTotalSize();
   const spacerTop = virtualItems[0]?.start ?? 0;
   const spacerBottom = totalSize - (virtualItems[virtualItems.length - 1]?.end ?? 0);
@@ -1374,7 +1542,9 @@ function VirtualTable({
   }
 
   const tableContent = (
-    <div className="table-scroll" ref={scrollRef} data-overflow-right={offscreenColumns > 0 ? "" : undefined} onScroll={execution ? e => { if(totalScrollRef.current) totalScrollRef.current.scrollLeft=e.currentTarget.scrollLeft; measureOverflow(); } : undefined}>
+    // A scrollable region needs a keyboard focus target for Page Up/Down and arrow keys.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div className="table-scroll" tabIndex={linkedPivot ? 0 : undefined} ref={scrollRef} data-overflow-right={offscreenColumns > 0 ? "" : undefined} onScroll={execution ? e => { if(totalScrollRef.current) totalScrollRef.current.scrollLeft=e.currentTarget.scrollLeft; measureOverflow(); } : undefined}>
       {/* A split hides the filter row, but its filters still apply: say so, and offer Clear. */}
       {hasSplit && pivot && columnFilters.length ? <div className="filter-actions" role="status">
         <span className="filter-count">Filtered: {pivot.filteredCount} of {pivot.sourceCount} source rows</span>{' '}
@@ -1403,7 +1573,7 @@ function VirtualTable({
           {/* The actions column (Clear and the count), only while filtering. */}
           {filterRow ? <col className="filter-actions-col" /> : null}
         </colgroup>
-        <thead ref={theadRef}>
+        <thead ref={theadRef} className={linkedPivot && hasSplit ? "linked-split-header" : undefined}>
           {table.getHeaderGroups().map((group, groupIndex) => (
             <tr key={group.id}>
               {execution?.selection && groupIndex === 0 ? <th className="selection-cell pin-left" data-selection-gutter rowSpan={table.getHeaderGroups().length} style={{ width: SELECTION_GUTTER_WIDTH, left: 0 }}>
@@ -1621,7 +1791,7 @@ function VirtualTable({
           {virtualItems.map((item) => {
             const slot = execution?.slot(item.index);
             const row = execution ? modelRows.find(r => r.id === slot?.rowId) : modelRows[item.index];
-            if (!row) return <tr key={`loading-${item.index}`} data-index={item.index}><td colSpan={columnCount}>Loading rows…</td></tr>;
+            if (!row) return <tr key={`loading-${item.index}`} data-index={item.index} style={{height: sampleHeight.current}}><td colSpan={columnCount}>Loading rows…</td></tr>;
             // Manual sorting: table-core keeps the engine's order, and row.index
             // is the position in `rows`, i.e. in the engine's parallel `meta`.
             const rowMeta = pivotResult?.meta[row.index];

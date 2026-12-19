@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { adjacentPages, type PivotMotion } from './pivotPrefetch';
 import { discoverHierarchy, indexBlock, lineRoles, type Hierarchy } from '../lib/pivotPresentation/window';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { tableExecutionStore, type ViewState } from '../stores/tableExecutionStore';
@@ -9,7 +10,7 @@ export const TABLE_BLOCK_SIZE = 100;
 export const TABLE_CACHE_BLOCKS = 12;
 const key = (r: Revision | undefined) => JSON.stringify(r);
 const blockKey = (r: Pick<RowRequest, "groupPath" | "offset">) => JSON.stringify([r.groupPath, r.offset]);
-type PendingRead = { controller: AbortController; block?: RowBlock };
+type PendingRead = { speculative: boolean; controller: AbortController; block?: RowBlock };
 // The viewport can span many one-row sibling pages. Only off-screen
 // pages compete for the fixed background budget.
 function retainBlocks(blocks: RowBlock[], visible: ReadonlySet<string>) {
@@ -54,6 +55,7 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
   const discovery = useRef<AbortController | undefined>(undefined);
   const generation = useRef(0);
   const visible = useRef(new Set<string>());
+  const motion = useRef<PivotMotion | undefined>(undefined);
   const pending = useRef(new Map<string, PendingRead>());
   const snapshotRef = useRef(delivered); snapshotRef.current = delivered;
   const currentRef = useRef(current); currentRef.current = current;
@@ -65,6 +67,7 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
     const version = ++generation.current;
     for (const read of pendingReads.values()) read.controller.abort();
     pendingReads.clear();
+    motion.current = undefined;
     visible.current = new Set();
     const candidate = currentRef.current;
     const executor = store.readExecutor(dashboardId, widgetId);
@@ -106,25 +109,26 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
       if (current() && !superseded(error)) throw error;
     }
   }, [store, dashboardId, widgetId]);
-  const requestRows = useCallback((request: RowRequest) => {
+  const requestRows = useCallback((request: RowRequest, speculative = false) => {
     const old = snapshotRef.current; const executor = store.readExecutor(dashboardId, widgetId);
     if (!old?.view.active || old.identity !== identity || !executor || old.executor !== executor || key(old.view.active) !== key(store.readView(dashboardId, widgetId).active)) return;
     const bounded = { ...request, limit: Math.min(TABLE_BLOCK_SIZE, request.limit) };
     const id = blockKey(bounded);
     const covers = (block: RowBlock) => block.rows.length >= Math.min(bounded.limit, block.siblingCount - block.offset);
     const inFlight = pending.current.get(id);
+    if (inFlight && !speculative) inFlight.speculative = false;
     if ((inFlight && (!inFlight.block || covers(inFlight.block))) || old.blocks.some(b => blockKey(b) === id && covers(b))) return;
-    const controller = new AbortController(), read: PendingRead = { controller }; pending.current.set(id, read);
+    const controller = new AbortController(), read: PendingRead = { controller, speculative }; pending.current.set(id, read);
     trimPending(pending.current, visible.current);
     const version = generation.current; const revision = old.view.active;
     void executor.rows(revision, bounded, controller.signal).then(block => {
       if (controller.signal.aborted || version !== generation.current || key(block.revision) !== key(revision)) return;
       read.block = block;
-      setFailed(undefined);
+      if (!read.speculative) setFailed(undefined);
       setSnapshot(s => !controller.signal.aborted && version === generation.current && s?.executor === executor && s.identity === old.identity && key(s.view.active) === key(revision) ? { ...s, hierarchy:indexBlock(block, s.hierarchy), blocks: retainBlocks([...s.blocks.filter(b => blockKey(b) !== id), block], visible.current) } : s);
-    }).catch((e: unknown) => { if (!controller.signal.aborted && version === generation.current && !superseded(e)) setFailed({ identity, executor, revision }); }).finally(() => { if (!read.block && pending.current.get(id) === read) pending.current.delete(id); });
+    }).catch((e: unknown) => { if (!read.speculative && !controller.signal.aborted && version === generation.current && !superseded(e)) setFailed({ identity, executor, revision }); }).finally(() => { if (!read.block && pending.current.get(id) === read) pending.current.delete(id); });
   }, [store, dashboardId, widgetId, identity]);
-  const requestVisible = useCallback((requests: RowRequest[]) => {
+  const requestVisible = useCallback((requests: RowRequest[], scrollTop?: number) => {
     const pages = new Map(requests.map(request => [blockKey(request), request]));
     const previous = visible.current;
     if (previous.size !== pages.size || [...previous].some(id => !pages.has(id))) {
@@ -137,7 +141,29 @@ export function useTableResult(dashboardId: string, widgetId: string, store = ta
         return blocks === old.blocks ? old : {...old, blocks};
       });
     }
+    const targets = new Map<string, RowRequest>();
+    if (scrollTop !== undefined) {
+      const now = performance.now();
+      const state = motion.current ??= { top: scrollTop, time: now, direction: 1, streak: 0 };
+      const count = snapshotRef.current?.view.ready?.topLevelCount ?? 0;
+      for (const page of adjacentPages(state, scrollTop, now, [...pages.values()], count, TABLE_BLOCK_SIZE)) {
+        targets.set(blockKey(page), page);
+      }
+    } else {
+      motion.current = undefined;
+    }
+    // Promote a pending prefetch when it enters the viewport. Only cancel
+    // speculative work, leaving explicit reads and completed cache entries intact.
+    for (const [id, read] of pending.current) {
+      if (!read.speculative || read.block) continue;
+      if (pages.has(id)) read.speculative = false;
+      else if (!targets.has(id)) {
+        pending.current.delete(id);
+        read.controller.abort();
+      }
+    }
     for (const request of pages.values()) requestRows(request);
+    for (const target of targets.values()) requestRows(target, true);
   }, [requestRows]);
   const view = delivered ? { ...delivered.view, definition: current.definition, selection: current.selection,
     status: current.error ? current.status : key(delivered.view.active) !== key(current.active) || current.status === 'updating' ? 'updating' as const : current.status,
