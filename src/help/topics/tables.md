@@ -216,7 +216,15 @@ from conditions like *greater than*, *between* or *contains* — the first
 matching rule wins, and colour rules override `greenRed` entirely. A
 `sparkline` column draws an array of numbers or points as an inline line,
 area or bar chart, with high/low markers and a hover tooltip. Point values use
-the configured `yKey`, or `y` by default. A `hoverCard` column opens a small
+the configured `yKey`, or `y` by default.
+
+A `rangeBar` column marks a price between the row’s low and high. Set
+`lowKey` and `highKey` in `renderFnParams` to the names of numeric fields.
+The marker reads `price` unless you specify a different `valueKey`.
+Use `palette: "day"` to distinguish a daily range from the default 52-week
+range. Missing or invalid values leave the bar blank.
+
+A `hoverCard` column opens a small
 card when you point at the cell, and a `showCellChange` column flashes green or
 red when its value changes, unless the column sets `enableCellChangeWs: false`.
 Any other renderer a column asks for draws a plain cell rather than an error.

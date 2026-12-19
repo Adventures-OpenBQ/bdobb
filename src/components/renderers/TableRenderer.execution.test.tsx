@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { statementStyle } from '../../lib/pivotPresentation/policy';
 import { TableRenderer } from './TableRenderer';
 import type { ExecutionTableView } from './TableRenderer';
-vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, 5) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
+vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: Math.min(count, 5) }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, measure: () => {}, scrollToIndex: () => {} }) }));
 it('workerResultsAreNotReaggregatedByTanStack and unloaded slots are scroll loading', () => {
   const rows = [{ revenue: 90 }, { revenue: 10 }];
   const execution: ExecutionTableView = { columns: [{ field: 'revenue', header: 'Revenue', cellDataType: 'number', renderFn: [], colorRules: [], hiddenByDefault: false }], count: 3, rowIds: ['group-b', 'group-a'], slot: i => ({ rowId: ['group-b', 'group-a'][i], groupPath: [], offset: i }), requestRange: () => {}, toggle: () => {}, totals: { revenue: 40 } };
@@ -218,4 +218,108 @@ it('styles template summaries without indenting values or dropping formats and e
   expect(screen.getByText("40 %")).toHaveClass('align-right');
   expect(screen.getByLabelText('Error: Incompatible contexts')).toBeVisible();
   expect(screen.queryByText('42')).toBeNull();
+});
+
+it.each([
+  { linkedPivot: true, gutter: 0, idle: true },
+  { linkedPivot: true, gutter: 17, idle: false },
+  { linkedPivot: false, gutter: 0, idle: false },
+])('only defers idle linked pivot scrollers with overlay scrollbars ($linkedPivot, $gutter)', ({linkedPivot, gutter, idle}) => {
+  vi.useFakeTimers();
+  const sizes = {offsetWidth: 360, clientWidth: 360 - gutter, offsetHeight: 240, clientHeight: 240 - gutter, scrollHeight: 1200};
+  const spies = (Object.keys(sizes) as (keyof typeof sizes)[]).map(key =>
+    vi.spyOn(HTMLElement.prototype, key, 'get').mockReturnValue(sizes[key]));
+  try {
+    const execution: ExecutionTableView = {
+      linkedPivot, columns: [{ field: 'a', header: 'A', cellDataType: 'number', renderFn: [], colorRules: [], hiddenByDefault: false }],
+      count: 1, rowIds: ['r'], slot: () => ({ rowId: 'r', groupPath: [], offset: 0 }),
+      requestRange: () => {}, toggle: () => {}, totals: {},
+    };
+    const view = <TableRenderer data={[{ a: 1 }]} execution={execution} />;
+    const {container, rerender} = render(view);
+    const port = container.querySelector<HTMLElement>('.table-scroll')!;
+    expect(port.hasAttribute('data-idle-pivot')).toBe(idle);
+    if (linkedPivot) expect(port.tabIndex).toBe(0);
+    const layout=port.closest('.table-execution-layout')!;
+    layout.dispatchEvent(new Event('pointerenter'));
+    expect(port.hasAttribute('data-idle-pivot')).toBe(idle);
+    const totals = layout.querySelector('.table-total-scroll')!;
+    totals.dispatchEvent(new Event('pointerenter'));
+    port.dispatchEvent(new Event('pointerenter'));
+    expect(port.hasAttribute('data-idle-pivot')).toBe(idle);
+    if (idle) {
+      const scrollBy = vi.fn();
+      Object.defineProperty(port, 'scrollBy', {value: scrollBy});
+      port.style.overflow = 'hidden';
+      const first = new WheelEvent('wheel', {deltaY: 120, cancelable: true});
+      port.dispatchEvent(first);
+      expect(first.defaultPrevented).toBe(true);
+      expect(scrollBy).toHaveBeenCalledWith({top:120,left:0,behavior:'instant'});
+      port.dispatchEvent(new WheelEvent('wheel', {deltaY: 50, cancelable: true}));
+      expect(scrollBy).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(1200);
+      const edge = new WheelEvent('wheel', {deltaY: -10, cancelable:true});
+      port.dispatchEvent(edge);
+      expect(edge.defaultPrevented).toBe(false);
+      expect(port).toHaveAttribute('data-idle-pivot');
+      port.dispatchEvent(new WheelEvent('wheel', {deltaY: 40, cancelable:true, ctrlKey:true}));
+      expect(scrollBy).toHaveBeenCalledOnce();
+      port.dispatchEvent(new WheelEvent('wheel', {deltaY: 40, cancelable:true}));
+      expect(scrollBy).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(1200);
+    }
+    vi.advanceTimersByTime(250);
+    expect(port.hasAttribute('data-idle-pivot')).toBe(idle);
+    port.dispatchEvent(new Event('pointerdown'));
+    expect(port).not.toHaveAttribute('data-idle-pivot');
+    vi.advanceTimersByTime(1200);
+    expect(port.hasAttribute('data-idle-pivot')).toBe(idle);
+    layout.dispatchEvent(new Event('pointerenter'));
+    vi.advanceTimersByTime(180);
+    port.scrollTop = 100;
+    port.scrollLeft = 72;
+    port.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(400);
+    port.scrollTop += 12;
+    port.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(400);
+    expect(port).not.toHaveAttribute('data-idle-pivot');
+    port.dispatchEvent(new WheelEvent('wheel', {deltaY: 1}));
+    vi.advanceTimersByTime(750);
+    expect(port).not.toHaveAttribute('data-idle-pivot');
+    layout.dispatchEvent(new Event('pointerenter'));
+    vi.advanceTimersByTime(449);
+    rerender(<TableRenderer data={[{ a: 2 }]} execution={{...execution}} />);
+    expect(container.querySelector('.table-scroll')).toBe(port);
+    expect(port).not.toHaveAttribute('data-idle-pivot');
+    vi.advanceTimersByTime(1);
+    expect(port.hasAttribute('data-idle-pivot')).toBe(idle);
+    expect([port.scrollLeft, port.scrollTop]).toEqual([72, 112]);
+    port.dispatchEvent(new Event('scroll'));
+    expect(port).not.toHaveAttribute('data-idle-pivot');
+    rerender(<TableRenderer data={[{ a: 2 }]} execution={{...execution, linkedPivot: false}} />);
+    layout.dispatchEvent(new Event('pointerenter'));
+    vi.advanceTimersByTime(1300);
+    expect(port).not.toHaveAttribute('data-idle-pivot');
+  } finally {
+    vi.useRealTimers();
+    spies.forEach(spy => spy.mockRestore());
+  }
+});
+
+it('sticks linked split headers as a unit and leaves ordinary headers alone', () => {
+  const execution: ExecutionTableView = {
+    linkedPivot: true,
+    columns: [{ field: 'east', header: 'Sales', source: 'sales', groupPath: ['East'],
+      renderFn: [], colorRules: [], hiddenByDefault: false }],
+    count: 1, rowIds: ['r'], slot: () => ({ rowId: 'r', groupPath: [], offset: 0 }),
+    requestRange: () => {}, toggle: () => {}, totals: {},
+  };
+  const grid = (view: ExecutionTableView) => <TableRenderer data={[{ east: 2 }]} execution={view} />;
+  const { container, rerender } = render(grid(execution));
+  expect(container.querySelectorAll('thead.linked-split-header tr')).toHaveLength(2);
+  rerender(grid({ ...execution, linkedPivot: false }));
+  expect(container.querySelector('thead')).not.toHaveClass('linked-split-header');
+  rerender(grid({ ...execution, columns: [{ ...execution.columns[0], groupPath: [] }] }));
+  expect(container.querySelector('thead')).not.toHaveClass('linked-split-header');
 });

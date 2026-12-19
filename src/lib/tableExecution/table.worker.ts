@@ -10,23 +10,32 @@ import type { WidgetDataset } from '../widgetData/types';
 import { identityWitness } from './identityWitness';
 import {prefixSortDiagnostics} from './analyticalSortReuse';
 import {sortReuseDefinition} from './sortReusePolicy';
-import { calculateView } from './engine';
-import { createResultStore, createWorkerOwnedResultStore, type ResultStore } from './resultStore';
+import { prepareNativeGroups, requestNativeAggregate, type NativeAggregate, type NativeCache } from './nativePolars';
+import { pivotColumns, type PivotColumns } from './pivotFrame';
+import { calculateOwnedView as calculateView } from './engine';
+import { createWorkerOwnedResultStore, type ResultStore } from './resultStore';
 import { snapshotBatches } from '../linkedSql/transfer';
 import { sourceBatches } from './sourceExport';
-import { ExecutionProtocolError, validateExecutionRequest } from './validation';
+import { ExecutionProtocolError, validateWorkerRequest, validateExecutionRequest } from './validation';
 import type { ExecutionRequest, ExecutionResponse, ResultContext, SubsetBatch } from './types';
 
 /** Worker-owned raw input, calculated store, and pull-based bounded transfers. */
-export type TableWorkerOptions={experimentalSortReuseBytes?:number};
+export type TableWorkerOptions={nativeAggregate?:NativeAggregate;experimentalSortReuseBytes?:number};
 export function createWorkerHandler(send: (response: ExecutionResponse) => void,options:TableWorkerOptions={}) {
+  // An in-process handler has no postMessage boundary to detach responses.
+  return workerHandler(response => send(structuredClone(response)), options, validateExecutionRequest);
+}
+
+function workerHandler(send: (response: ExecutionResponse) => void, options: TableWorkerOptions, validate: typeof validateExecutionRequest) {
   const sortBudget=options.experimentalSortReuseBytes??0;
   if(!Number.isSafeInteger(sortBudget)||sortBudget<0||sortBudget>4294967295)throw Error('Invalid experimental sort reservation');
   let input: WidgetDataset | undefined;
+  let indexed: PivotColumns | undefined;
   let inputRevision = -1;
   let store: ResultStore | undefined;
   let context: ResultContext = { completeness: { kind: 'unknown', warnings: ['Input has not been acquired'] }, diagnostics: [] };
-  let acquisition = 0;
+  let cache: NativeCache = {};
+  let acquisition = 0, application = 0;
   const transfers = new Map<string, { request: ExecutionRequest; iterator: Iterator<SubsetBatch>; sequence: number }>();
   const emitNext = (id: string, sequence: number) => {
     const transfer = transfers.get(id);
@@ -38,8 +47,18 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
     send(next.value);
   };
   return async (raw: unknown): Promise<void> => {
+    let nextColumns: PivotColumns | undefined;
     let request: ExecutionRequest;
-    try { request = validateExecutionRequest(raw); } catch (error) {
+    try {
+      const frame = raw && typeof raw === 'object' ? Object.getOwnPropertyDescriptor(raw, 'pivotFrame')?.value : undefined;
+      if (frame === undefined) request = validate(raw);
+      else {
+        const meta = validate(raw);
+        if (meta.kind !== 'registerInput' || meta.input.rows.length) throw new Error('Unexpected pivot frame');
+        nextColumns = { ...pivotColumns(frame, meta.input), groupsOnly: true };
+        request = meta;
+      }
+    } catch (error) {
       // Reply only when the correlation envelope itself is valid.
       try {
         const descriptors=raw&&typeof raw==='object'?Object.getOwnPropertyDescriptors(raw):{};
@@ -52,12 +71,13 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
     try {
       switch (request.kind) {
         case 'registerInput': case 'importFile': {
+          cache = {};
           const token = ++acquisition;
-          store = undefined; transfers.clear(); input = undefined; inputRevision = -1;
+          store = undefined; transfers.clear(); input = undefined; indexed = undefined; inputRevision = -1;
           context = { completeness: { kind: 'unknown', warnings: ['Input has not been acquired'] }, diagnostics: [] };
           const acquired = request.kind === 'registerInput' ? request.input : await datasetFromBytes(request.name, request.bytes, request.revision.widgetId, request.inputRevision, request.yearEnds);
           if (token !== acquisition) return;
-          input = acquired; inputRevision = request.inputRevision;
+          input = acquired; indexed = nextColumns; inputRevision = request.inputRevision;
           context = { completeness: input.completeness, diagnostics: [...(input.diagnostics ?? []), ...(input.freshness.diagnostics ?? []).map(message => ({ code: 'INPUT', message, severity: 'warning' as const }))] };
           const fiscalSymbols = request.kind === 'importFile' ? statementReporters(input.rows.map(r => r.values)) : null;
           send({ ...envelope(), kind: 'registered', ...(fiscalSymbols ? { fiscalSymbols } : {}) }); break;
@@ -84,6 +104,7 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
         }
         case 'applyModel': {
           if (!input || inputRevision !== request.revision.input) throw new ExecutionProtocolError('REVISION_MISMATCH', 'Input is not registered for revision');
+          const token = ++application;
           transfers.clear();
           const canReuse=sortBudget>0&&sortReuseDefinition(request.definition)&&request.reconcileMissing!==false&&request.previousSelectionNamespace===undefined&&!(request.provenAbsentIds?.length);
           if(canReuse){
@@ -91,20 +112,21 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
             if(candidate){const ready=candidate.ready(request.requestId,request.revision);store=candidate;context={completeness:ready.completeness,diagnostics:ready.diagnostics};send(ready);break;}
           }
           const captureBudget=canReuse?Math.max(0,sortBudget-(store?.sortReservation?.()??0)):undefined;
-          const view = calculateView(input, request.definition, request.selection, request.reconcileMissing, request.previousSelectionNamespace, request.provenAbsentIds, request.runtimeParams,captureBudget);
+          const generation = acquisition;
+          const candidate = { ...cache };
+          const prepared = !indexed && options.nativeAggregate ? await prepareNativeGroups(input, request.definition, options.nativeAggregate, candidate) : undefined;
+          if (generation !== acquisition || token !== application) return;
+          cache = candidate;
+          const view = calculateView(input, request.definition, request.selection, request.reconcileMissing, request.previousSelectionNamespace, request.provenAbsentIds, request.runtimeParams,captureBudget,prepared,indexed);
           const fresh=(input.freshness.diagnostics??[]).map(message=>({code:'INPUT',message,severity:'warning' as const}));
           view.diagnostics=[...fresh,...view.diagnostics];prefixSortDiagnostics(view,fresh);
-          const analytical = request.definition.analytical;
-          const transferView = analytical !== null && typeof analytical === 'object'
-            && Object.getOwnPropertyDescriptor(analytical, 'schemaVersion')?.value === 1;
-          const metadata = { completeness: view.completeness, diagnostics: view.diagnostics };
-          // Direct handler error envelopes must not alias the exclusively owned view.
-          context = transferView ? structuredClone(metadata) : metadata;
-          store = transferView ? createWorkerOwnedResultStore(view, request.revision) : createResultStore(view, request.revision);
+          context = structuredClone({ completeness: view.completeness, diagnostics: view.diagnostics });
+          store = createWorkerOwnedResultStore(view, request.revision);
+          indexed = undefined;
           send(store.ready(request.requestId, request.revision)); break;
         }
         case 'cancel': acquisition++; for (const [id, transfer] of transfers) if (transfer.request.requestId === request.targetRequestId) transfers.delete(id); break;
-        case 'dispose': acquisition++; input = undefined; store = undefined; transfers.clear(); break;
+        case 'dispose': cache = {}; acquisition++; input = undefined; indexed = undefined; store = undefined; transfers.clear(); break;
         case 'nextSubset': {
           const transfer = transfers.get(request.transferId);
           if (!transfer || transfer.request.requestId !== request.requestId || JSON.stringify(transfer.request.revision) !== JSON.stringify(request.revision)) throw new ExecutionProtocolError('REVISION_MISMATCH', 'Transfer revision mismatch');
@@ -147,7 +169,7 @@ export function createWorkerHandler(send: (response: ExecutionResponse) => void,
 // Importing the handler in tests never installs a Window message listener.
 if (typeof self !== 'undefined' && typeof document === 'undefined') {
   const prefix='bdobb-experimental-sort-reuse:';
-  const options=self.name.startsWith(prefix)?{experimentalSortReuseBytes:Number(self.name.slice(prefix.length))}:undefined;
-  const handler = createWorkerHandler(response => self.postMessage(response),options);
+  const options=self.name==='bdobb-native-polars'?{nativeAggregate:requestNativeAggregate}:self.name.startsWith(prefix)?{experimentalSortReuseBytes:Number(self.name.slice(prefix.length))}:undefined;
+  const handler = workerHandler(response => self.postMessage(response), options ?? {}, validateWorkerRequest);
   self.onmessage = event => { void handler(event.data); };
 }
