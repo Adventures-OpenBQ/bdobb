@@ -40,6 +40,49 @@ export type CellClick = { paramName: string; forceUpdate: boolean; valueField?: 
 export type HoverCard = { cellField: string; title?: string; markdown: string };
 
 /**
+ * Which band a range bar is colouring. Declared here rather than beside the
+ * component that paints it, so this module keeps its no-imports-from-
+ * components direction; RangeBar owns the gradients, this owns the name.
+ */
+export type RangePalette = "week52" | "day";
+
+/**
+ * A validated `renderFn: "rangeBar"`. `palette` matters because a row shows a
+ * day range and a 52-week range side by side, and two identically coloured
+ * bars read as one repeated column. `valueKey` is the ROW field marked on the
+ * bar, never the column's own: a rangeBar column is presentation-only, and no
+ * row carries a `day_range` field.
+ */
+export type RangeBarSpec = {
+  lowKey: string;
+  highKey: string;
+  valueKey: string;
+  palette: RangePalette;
+};
+
+/** A non-empty string at `key` in an opaque renderFnParams, or undefined. */
+function stringParam(params: Record<string, unknown> | undefined, key: string): string | undefined {
+  const value = params?.[key];
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+/**
+ * `renderFn: "rangeBar"` -- the row keys holding the range's ends. BOTH must
+ * be present: a bar with one end is not a shorter bar, it is an undrawable
+ * one, and answering undefined renders the column plainly instead. An
+ * unknown palette falls back to week52 rather than failing the column.
+ */
+function rangeBarOf(spec: ColumnSpec): RangeBarSpec | undefined {
+  if (!spec.renderFn?.includes("rangeBar")) return undefined;
+  const lowKey = stringParam(spec.renderFnParams, "lowKey");
+  const highKey = stringParam(spec.renderFnParams, "highKey");
+  if (lowKey === undefined || highKey === undefined) return undefined;
+  const valueKey = stringParam(spec.renderFnParams, "valueKey") ?? "price";
+  const palette: RangePalette = stringParam(spec.renderFnParams, "palette") === "day" ? "day" : "week52";
+  return { lowKey, highKey, valueKey, palette };
+}
+
+/**
  * One rendered column: everything the spec says about it, already resolved,
  * plus the two defaults (its place in the order and whether it starts hidden)
  * that the card's persisted state may override.
@@ -50,7 +93,6 @@ export type TableColumn = {
   editable?: boolean;
   isLogo?: boolean;
   flash?: boolean;
-  rangeBar?: unknown;
   rangeMeter?: unknown;
   percentKey?: string;
   field: string;
@@ -87,6 +129,7 @@ export type TableColumn = {
    * non-empty number array, TableRenderer draws a SparklineCell instead of text.
    */
   sparkline?: SparklineConfig;
+  rangeBar?: RangeBarSpec;
   /**
    * `renderFn: "cellOnClick"`, validated HERE for the same reason colorRules
    * is: the body loop runs on every cell of every render. Absent when the
@@ -210,6 +253,7 @@ function declared(column: ColumnSpec, spec: TableSpec): TableColumn {
         }
       : undefined,
     sparkline: parseSparkline(column.sparkline),
+    rangeBar: rangeBarOf(column),
     cellClick: cellClickOf(column),
     sendToAgent: sendToAgentOf(column),
     hoverCard: hoverCardOf(column),
@@ -243,7 +287,7 @@ export function tableColumns(rows: Row[], spec: TableSpec | undefined): TableCol
   const taken = new Set<string>();
   const out: TableColumn[] = [];
   for (const column of spec.columns) {
-    if (taken.has(column.field) || !present.has(column.field)) continue;
+    if (taken.has(column.field) || (!present.has(column.field) && (!rows.length || !rangeBarOf(column)))) continue;
     taken.add(column.field);
     out.push(declared(column, spec));
   }

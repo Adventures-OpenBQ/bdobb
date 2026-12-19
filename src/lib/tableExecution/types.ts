@@ -110,7 +110,19 @@ export interface TableExecutor {
   dispose(): void;
 }
 
+export interface PreparedCsv {
+  unchanged: boolean;
+  commit(revision: number, signal: AbortSignal): Promise<void>;
+  dispose(): void;
+}
+
 export interface LocalWorkerExecutor extends TableExecutor {
+  /** Transfer a native result once. Re-read the same immutable handle only for worker recovery. */
+  registerPivotFrame?(metadata: WidgetDataset, frame: ArrayBuffer, reload: () => Promise<ArrayBuffer>, inputRevision: number, signal: AbortSignal): Promise<void>;
+  /** Transfers exclusive ownership of freshly decoded rows for worker recovery. Metadata remains caller-owned. */
+  registerOwnedRows?(metadata: WidgetDataset, rows: WidgetDataset['rows'], inputRevision: number, signal: AbortSignal): Promise<void>;
+  prepareCsv?(input: import('../widgetData/source').NativeCsvInput, signal: AbortSignal): Promise<PreparedCsv>;
+  registerCsv?(input: import('../widgetData/source').NativeCsvInput, revision: number, signal: AbortSignal): Promise<void>;
   inputSchema?(signal: AbortSignal): Promise<InputSchema>;
   /** Input rows in received order with per-row derived columns; see sourceExport.ts. Local worker only. */
   sourceRows?(revision: Revision, signal: AbortSignal): AsyncIterable<SubsetBatch>;

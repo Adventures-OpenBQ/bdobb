@@ -35,13 +35,14 @@ against their SHA-256 hashes and the current lockfile integrities:
 DEPENDENCY-COVERAGE.json retains the preceding shared-pack inventory and its
 Cargo lock hashes. Its earlier pnpm inventory and shared-archive closure flag do
 not establish complete current coverage. LINKED-SQL-DEPENDENCIES.json binds the
-nineteen additional registry distributions, including DuckDB-Wasm and Apache
-Arrow, to this edition's exact root lock. Obtain each compressed distribution
-from its listed HTTPS URL and verify its SHA-512 lock integrity and SHA-256
-before extraction. Existing package records are unchanged; cliui@9.0.1 was
-removed from the lock inventory. No complete shared archive for the new
-nineteen packages is claimed. The nested vendored Tao development lock retains
-its separate historical disclosure. Local/path packages are in this source tree.
+thirty-three additional registry distributions, including DuckDB-Wasm, Apache
+Arrow and the CodeMirror 6 SQL editor packages, to this edition's exact root
+lock. Obtain each compressed distribution from its listed HTTPS URL and verify
+its SHA-512 lock integrity and SHA-256 before extraction. Existing package
+records are unchanged; cliui@9.0.1 was removed from the lock inventory. No
+complete shared archive for the new thirty-three packages is claimed. The nested
+vendored Tao development lock retains its separate historical disclosure.
+Local/path packages are in this source tree.
 
 Original package notices, licenses and full published distributions remain intact.
 The preserved distributions are not a populated pnpm store or a claim of an

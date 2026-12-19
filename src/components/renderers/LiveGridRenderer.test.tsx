@@ -112,3 +112,31 @@ it("cancels a superseded snapshot and its replacement on unmount", async () => {
   view.unmount();
   expect(vi.mocked(fetch).mock.calls[1][1]?.signal?.aborted).toBe(true);
 });
+
+it("merges partial frames without losing graphics or overwriting newer ticks with a late snapshot", async () => {
+  let resolve!: (r: Response) => void;
+  vi.mocked(fetch).mockReturnValueOnce(new Promise<Response>((done) => { resolve = done; }));
+  const grid = makeWidget({ ...widget, table: { columns: [
+    { field: "symbol" }, { field: "price" },
+    { field: "trend", sparkline: { type: "line" } },
+    { field: "day", renderFn: ["rangeBar"], renderFnParams: { lowKey: "low", highKey: "high", palette: "day" } },
+  ] } });
+  const { container } = render(<LiveGridRenderer widget={grid} backend={backend} params={{}} />);
+  act(() => {
+    messageSinks[0]({ symbol: "A", price: 12 });
+    messageSinks[0]([{ symbol: "A", price: 15 }, { symbol: "B", price: 25 }]);
+  });
+  expect(await screen.findByText("15")).toBeInTheDocument();
+  await act(async () => resolve(new Response(JSON.stringify([
+    { symbol: "A", price: 10, low: 10, high: 20, trend: [8, 9, 10] },
+  ]), { headers: { "content-type": "application/json" } })));
+  expect(await screen.findByText("25")).toBeInTheDocument();
+  expect(screen.getByText("15")).toBeInTheDocument();
+  expect(container.querySelector('td[data-field="trend"] svg path')).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "15 (low 10, high 20)" })).toBeInTheDocument();
+  act(() => messageSinks[0]({ symbol: "A", high: 30, rating: "Buy" }));
+  expect(await screen.findByText("Buy")).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "15 (low 10, high 30)" })).toBeInTheDocument();
+  expect(container.querySelector(".cell-range-marker")).toHaveAttribute("style", expect.stringContaining("0.25"));
+  expect(container.querySelector('td[data-field="trend"] svg path')).toBeInTheDocument();
+});
