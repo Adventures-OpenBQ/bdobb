@@ -86,3 +86,9 @@ This fixture closes the multi-tab comparison. Preserve the 1M guard result. Do n
 ## Phase 3 macOS release qualification
 
 Run the full regression suite on codex/polars-mac-phase3-1218. Record exact candidate commit, local native and default results, hosted CI run, package integrity and remaining distribution gates in v5-polars-phase3-1218 under the same archive root. Require both native feature tests on macOS and green hosted checks. Keep TypeScript as the default.
+
+### Phase 3 checkpoints
+
+The local macOS feature build passed 39 native tests, 45 parity cases and six linked revisions. The default Rust build passed 18 tests. The 50% workspace regression now requires the browser to resolve the drawn center to the intended button before the raw pointer event. Run browser and pivot dev servers sequentially to avoid Vite dependency-cache invalidation.
+
+Distribution remains gated. The three dependency packs in SOURCE_README.md cover 1,550 of 1,707 unique registry pins. A locally verified supplement covers 101 additional npm and 56 additional Rust distributions. Before shipping, publish the approved supplement and matching source archive, refresh coverage records, and qualify the Developer ID signed and notarized package. The local ad hoc signature is for QA only. See the phase 3 evidence directory for the final hosted result and remaining release decisions.
