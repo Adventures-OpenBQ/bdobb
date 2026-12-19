@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v6.0.0",
-  "baseCommit": "2b788df28ff0ccc862414d5fc28faf145c2c918f",
-  "sourceId": "cbd523e131e25ce56a841d3775bc47ae3cafdf953b7cca4a652cf4bde77a704b",
+  "baseCommit": "56a9b07c246dce6a21b9c5f07d93031149bb52b0",
+  "sourceId": "e71ae43213b5ed047760c5b71f8f310fa1e8ad591474c818b2b1d4e846e91ac4",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -125,8 +125,8 @@
       "path": "DEPENDENCY-SOURCES.json",
       "type": "file",
       "mode": 420,
-      "size": 1807,
-      "sha256": "821e6461775a7687c8e65d768701add920881f6d98f99396771b9b749c7ea009"
+      "size": 2756,
+      "sha256": "f51e39852935cd8fa67e5e4ddc57f576d9599726aa3d7f35eca036b0ddbd5db9"
     },
     {
       "path": "DOCUMENTATION_TERMS.md",
@@ -20643,7 +20643,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "721b490692371901cb2b046502aa64f28c63d92f900291dc04da3bffc49dab97"
+      "sha256": "e7b5cc4585b2ab0ec0a2ee0479ea9594e4a5cd618f82eeab3f702d4469c47ffc"
     },
     {
       "path": "source_bundle.py",
@@ -30557,6 +30557,20 @@
         "bytes": 22251913,
         "manifest_sha256": "0bd7aebfa5387bd11e05bd91c8919209be94f193aee632d3dada910fd0a346a9",
         "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-refresh-0bd7aebfa538/dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz"
+      },
+      {
+        "filename": "dependency-pack-native-polars-e7980b4bc6255dac5a4d.tar.gz",
+        "sha256": "7f7aaef8aec471ac28c45e0981dde9d023675e49fddc598b4f9dadcb454da986",
+        "bytes": 15777000,
+        "manifest_sha256": "e7980b4bc6255dac5a4dd1b15b5056965fc26e8a0c19c3ba0853d1569105542e",
+        "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-native-polars-e7980b4bc625/dependency-pack-native-polars-e7980b4bc6255dac5a4d.tar.gz"
+      },
+      {
+        "filename": "dependency-pack-cumulative-npm-5bd33bc3284d8f334793.tar.gz",
+        "sha256": "69ab594187b4d99d3d59eb798a744648d057f601ee0e9619d310f150c18d5060",
+        "bytes": 37767533,
+        "manifest_sha256": "5bd33bc3284d8f334793ff71ef8884f5995cd27c449a029fd10389d94dde716c",
+        "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-cumulative-npm-5bd33bc3284d/dependency-pack-cumulative-npm-5bd33bc3284d8f334793.tar.gz"
       }
     ]
   },
