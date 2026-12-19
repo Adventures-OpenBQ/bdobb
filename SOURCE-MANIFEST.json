@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "a1ea60af25d38d3ba72b9ad4dea865a6a263126b",
-  "sourceId": "5acf9346966227828f26df9f8e7beebcd253628033955387768b720fac34c619",
+  "baseCommit": "0327e11fc0971df716f304b2da0320f4c43a8d45",
+  "sourceId": "4653ca743c50cc6a3d242356e4464c6bfcb5b7744884feec3c32b3a7c6335eb1",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -41,8 +41,8 @@
       "path": ".github/workflows/ci.yml",
       "type": "file",
       "mode": 420,
-      "size": 10498,
-      "sha256": "98f3b02fbb8c36a122d3a64c56fe6821610286d71fa7d1ac47461d5f2d3c0f27"
+      "size": 10497,
+      "sha256": "0a2669c306c78db1d6cf9368dcc0c30c8e6e30c7f3b399bdf2e9bd989a1d11ad"
     },
     {
       "path": ".github/workflows/pivot-qualification.yml",
@@ -111,15 +111,15 @@
       "path": "DEPENDENCY-COVERAGE.json",
       "type": "file",
       "mode": 420,
-      "size": 59906,
-      "sha256": "d578b5ca73a285c4e0a6b62dd6a795d21fa7be013cdbe910763d29b03401c278"
+      "size": 60691,
+      "sha256": "75b1099d202f7a3d4580a9ad4e75a0e1cb29b15968371342fdb3dfb9df1e9946"
     },
     {
       "path": "DEPENDENCY-SOURCES.json",
       "type": "file",
       "mode": 420,
-      "size": 874,
-      "sha256": "0457c0ce267847c9f68c8b8576e643f1ec2bf0ca533b7d712eedc7c1a187d3f5"
+      "size": 2756,
+      "sha256": "f51e39852935cd8fa67e5e4ddc57f576d9599726aa3d7f35eca036b0ddbd5db9"
     },
     {
       "path": "DOCUMENTATION_TERMS.md",
@@ -3577,7 +3577,7 @@
       "type": "file",
       "mode": 420,
       "size": 12963,
-      "sha256": "df08736c11e8a6963615cdbbfa82d28c63716c2e7398dcb9b1a47ef5365e8eb2"
+      "sha256": "c6c8bc85058bb52bb29809c8af641e8b7dd62e06a86142862daf0dbbcf999883"
     },
     {
       "path": "NATIVE-TLS-DEPENDENCY-COVERAGE.json",
@@ -3641,6 +3641,13 @@
       "mode": 420,
       "size": 643523,
       "sha256": "15918cfbf44155c7fa5967a14c91e494b8d3268e3a39f4d16dcbd7689b3294cc"
+    },
+    {
+      "path": "VITE-SECURITY-DEPENDENCY-COVERAGE.json",
+      "type": "file",
+      "mode": 420,
+      "size": 1772,
+      "sha256": "34d034586f7b9b0aa5e15ca270ac44dc57da498941deaf1c9fc0a9c8c0d5eda4"
     },
     {
       "path": "crates/pivot-core/Cargo.lock",
@@ -13278,8 +13285,8 @@
       "path": "e2e/card.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 8341,
-      "sha256": "6ebf5e8378713c3d991156893a41acd1ab0f04bdc8c24a15eea3522b97a83b71"
+      "size": 9377,
+      "sha256": "b513ee7b6c5647d69ecdf7423b8ef17cc382769bf59ebae795bfa2c29e307970"
     },
     {
       "path": "e2e/category-layout.spec.ts",
@@ -13597,6 +13604,13 @@
       "sha256": "084c0892c607abbdf84884bc84241286420b282c6809c2ea874a887d13f8c057"
     },
     {
+      "path": "e2e/helpers/pivotIdleContrast.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 855,
+      "sha256": "84f58104508b3707f4364d9bb8c7792e29ebcc6b97d6fe6414f5ee574c8dfd0a"
+    },
+    {
       "path": "e2e/iframe.spec.ts",
       "type": "file",
       "mode": 420,
@@ -13623,6 +13637,13 @@
       "mode": 420,
       "size": 3043,
       "sha256": "a3c1f6f7e090048314d23525d890c9b1151985281719860163b86e7bb5503ee2"
+    },
+    {
+      "path": "e2e/linked-chart-refresh.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 4382,
+      "sha256": "ad0dee7f0b1d5e6aef32a06e39a61cfd0f6113c58e0059c403d9f73899745dc4"
     },
     {
       "path": "e2e/linked-chart-surface.spec.ts",
@@ -13684,8 +13705,8 @@
       "path": "e2e/pivot-drawer.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 26299,
-      "sha256": "1b2882364f6e7ef47e0e8921c26216a9c480dcddd1c1872ec82420811a20943f"
+      "size": 26396,
+      "sha256": "9cdba494fe22626f142fd7e6e441b49ab7b0c464c44ce12ccb7a803812ab10a8"
     },
     {
       "path": "e2e/pivot-group-durable.spec.ts",
@@ -14062,8 +14083,8 @@
       "path": "package.json",
       "type": "file",
       "mode": 420,
-      "size": 6020,
-      "sha256": "b839c42cae036557e9ac188ed9b1ab4579171cac2848d4d6b971e2f54b7bf87d"
+      "size": 6057,
+      "sha256": "640e40950ee076ff7d634ed3eec559bef91d5ba5cce8e8db4c6f1df8b2db89f0"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -14112,7 +14133,7 @@
       "type": "file",
       "mode": 420,
       "size": 319047,
-      "sha256": "0013468d6a143a385d535415fba611e976af4495c7f30085817add9d270ba639"
+      "sha256": "6904f5bd53b26f2c2a86a3684de9af626cd8ad9e4c34222142b5f74001a66860"
     },
     {
       "path": "public/apple-touch-icon.png",
@@ -15077,8 +15098,8 @@
       "path": "scripts/test-runner.node.mjs",
       "type": "file",
       "mode": 420,
-      "size": 21610,
-      "sha256": "87e2089bd17fd3938f679b6e612a6ab384651d0983d38b80d7785f744f94677f"
+      "size": 22108,
+      "sha256": "8bb4a6d38ad028607aaf3189e583d16c26ee58d097876eba56ec8d6718d0aa36"
     },
     {
       "path": "scripts/test-storage-cli.mjs",
@@ -15107,6 +15128,13 @@
       "mode": 420,
       "size": 8330,
       "sha256": "3b460cabac2248c28a9cb5d39ae7d504e9dd19a29d0aff2138a6225c831f1077"
+    },
+    {
+      "path": "scripts/third-party-notices.node.mjs",
+      "type": "file",
+      "mode": 420,
+      "size": 1831,
+      "sha256": "3dde0c204c08122a5be08239ea33ab529b8541f78d9784fef6a3d09cb32a6f26"
     },
     {
       "path": "scripts/update-source-offer.mjs",
@@ -15323,7 +15351,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "2f8d83730f1a3c3fbe16f90deccd5cbb3d537e76b55d825db731a90d57856284"
+      "sha256": "38780ceeee68b613a9649a127a96ba00fbca8f3fee359b793292d8beadcc7e86"
     },
     {
       "path": "source_bundle.py",
@@ -15588,8 +15616,8 @@
       "path": "src/components/DashboardGrid.tsx",
       "type": "file",
       "mode": 420,
-      "size": 13064,
-      "sha256": "92931edec0464358d0aaeceac3b1947e368eca484bb08b1521709bffc8f120b7"
+      "size": 13192,
+      "sha256": "6ba6860b10932a092445f720b39f8a194487950b237b3d187a5af4c330a07410"
     },
     {
       "path": "src/components/DashboardGrid.workspaceRuntime.test.tsx",
@@ -15966,15 +15994,15 @@
       "path": "src/components/WidgetCard.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 233335,
-      "sha256": "74ea2d5f85652a5d79ae1fa3e3c0df5dc613653f939bd146cca97d940e612583"
+      "size": 235211,
+      "sha256": "7055fea777ca5d5bf681fa6b841834605dfb6b54cae3af9c6cd2bd97ab63a350"
     },
     {
       "path": "src/components/WidgetCard.tsx",
       "type": "file",
       "mode": 420,
-      "size": 118628,
-      "sha256": "ce54964c5b5b6be7502af23c950a5b89938b3cfb97607e9ad8318b2b4cf5f723"
+      "size": 120034,
+      "sha256": "321f86702a8f67720013d5239fbfc7b1cd2254e84ab8e073fc2e0e705cdb957e"
     },
     {
       "path": "src/components/WidgetCard.workerExport.test.tsx",
@@ -17065,8 +17093,8 @@
       "path": "src/components/renderers/TableRenderer.frame.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 7253,
-      "sha256": "6b3aa0e3e25738cc13d67b83e7035f406c1af90ece16c7c041286230df951402"
+      "size": 7363,
+      "sha256": "37f3c55a2ea7ebefe2cf11f8bdc0f935b0f6c84b7559fa95bdda2b13c16fd5c8"
     },
     {
       "path": "src/components/renderers/TableRenderer.selection.test.tsx",
@@ -22270,6 +22298,13 @@
       "sha256": "87fb2c6de70b0d92e085c5ae7425df450b67caef97e60decfed35680fca8fd59"
     },
     {
+      "path": "src/lib/widgetData/chartFigure.surfaceContracts.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 5167,
+      "sha256": "b22eb396306cc3d476b117a9904ed5cdfa99357a929faa41c7302e707300fcd8"
+    },
+    {
       "path": "src/lib/widgetData/chartFigure.test.ts",
       "type": "file",
       "mode": 420,
@@ -22280,8 +22315,8 @@
       "path": "src/lib/widgetData/chartFigure.ts",
       "type": "file",
       "mode": 420,
-      "size": 29450,
-      "sha256": "1b33bed932aee76b2231cea14b6e76b97853210abab6f3135f04970c892c45b8"
+      "size": 30463,
+      "sha256": "a38e4aa137fae5073ecc3953aba3baafe710278ad4e0d4318a24d0673df8f9cf"
     },
     {
       "path": "src/lib/widgetData/graph.test.ts",
@@ -22718,6 +22753,13 @@
       "sha256": "1852fdbeb42d97af296df2dcb3f694c1f42794ed94b17d699aca4df5a3b4edef"
     },
     {
+      "path": "src/stores/tableExecutionStore.backendRefresh.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 6623,
+      "sha256": "b0113fd26872efe69581887b9a5b678d677525e5bf5b757a8bcaf9614f150c46"
+    },
+    {
       "path": "src/stores/tableExecutionStore.emptySourceFields.test.ts",
       "type": "file",
       "mode": 420,
@@ -22763,8 +22805,8 @@
       "path": "src/stores/tableExecutionStore.ts",
       "type": "file",
       "mode": 420,
-      "size": 77329,
-      "sha256": "86476faeaba9ea0542e073661d4ac4500b49dc59d699a8607ae16591ad6fb22f"
+      "size": 80291,
+      "sha256": "a1483a88c30bca2812e58ddc6c089e05a28ec794cb9652c14f193fc035e70b09"
     },
     {
       "path": "src/stores/widgetRegistryStore.test.ts",
@@ -23334,6 +23376,13 @@
       "sha256": "5bcd3f56c8007580211330a1eac389ff5e1f5fc44b5547c0b27bce2a662787af"
     },
     {
+      "path": "src/test/pivotIdleContrast.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1464,
+      "sha256": "8b7fdfb73f65a30a5edee82b0a0b76061812ce95cc442264d74b768ad1cf14c6"
+    },
+    {
       "path": "src/test/secDashboardFixture.test.ts",
       "type": "file",
       "mode": 420,
@@ -23900,6 +23949,34 @@
         "bytes": 155925978,
         "manifest_sha256": "8ee464578a28d424dd26b32fa02adcc99c003752b7c9e3e9a3a12d9a1d332b9c",
         "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-8ee464578a28/dependency-supplement-8ee464578a28d424dd26.tar.gz"
+      },
+      {
+        "filename": "dependency-pack-native-tls-1121714ec7b0c0b0e2ce.tar.gz",
+        "sha256": "877fb7e2f9b54c6c879f3a9c2e6c756ae07d5bac53c435a8b9d308a8a06f93c6",
+        "bytes": 884679,
+        "manifest_sha256": "1121714ec7b0c0b0e2cedcb3f2b53cc9332959d0010babb899a616466f18d20d",
+        "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-native-tls-1121714ec7b0/dependency-pack-native-tls-1121714ec7b0c0b0e2ce.tar.gz"
+      },
+      {
+        "filename": "dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz",
+        "sha256": "8e78effe912288aad416aeeef6864fa5d5b3e392a236e2c4f04b125fa900e31a",
+        "bytes": 22251913,
+        "manifest_sha256": "0bd7aebfa5387bd11e05bd91c8919209be94f193aee632d3dada910fd0a346a9",
+        "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-refresh-0bd7aebfa538/dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz"
+      },
+      {
+        "filename": "dependency-pack-native-polars-e7980b4bc6255dac5a4d.tar.gz",
+        "sha256": "7f7aaef8aec471ac28c45e0981dde9d023675e49fddc598b4f9dadcb454da986",
+        "bytes": 15777000,
+        "manifest_sha256": "e7980b4bc6255dac5a4dd1b15b5056965fc26e8a0c19c3ba0853d1569105542e",
+        "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-native-polars-e7980b4bc625/dependency-pack-native-polars-e7980b4bc6255dac5a4d.tar.gz"
+      },
+      {
+        "filename": "dependency-pack-cumulative-npm-5bd33bc3284d8f334793.tar.gz",
+        "sha256": "69ab594187b4d99d3d59eb798a744648d057f601ee0e9619d310f150c18d5060",
+        "bytes": 37767533,
+        "manifest_sha256": "5bd33bc3284d8f334793ff71ef8884f5995cd27c449a029fd10389d94dde716c",
+        "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-cumulative-npm-5bd33bc3284d/dependency-pack-cumulative-npm-5bd33bc3284d8f334793.tar.gz"
       }
     ]
   },
