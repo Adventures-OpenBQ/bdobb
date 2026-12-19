@@ -186,13 +186,14 @@ export type ExecutionSlot = {
   group?: { path: string[]; childCount: number; open: boolean };
 };
 export type ExecutionTableView = {
+  linkedPivot?: boolean;
   foldAll?: (closed: boolean) => void | Promise<void>;
   grouped?: boolean;
   columns: (TableColumn & { groupPath?: string[]; source?: string })[];
   count: number;
   rowIds: string[];
   slot: (index: number) => ExecutionSlot;
-  requestRange: (start: number, end: number) => void;
+  requestRange: (start: number, end: number, scrollTop?: number) => void;
   toggle: (path: string[]) => void;
   totals: Record<string, unknown>;
   totalErrors?: Record<string, DatasetCellError>;
@@ -1166,6 +1167,72 @@ function VirtualTable({
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const totalScrollRef = useRef<HTMLDivElement>(null);
+  // WebKit allocates a separate scrolling surface for each idle grid. A
+  // classic scrollbar occupies layout space, so never defer it. Keep the
+  // same element and offsets through wheel input, momentum and smooth scroll.
+  const linkedPivot = execution?.linkedPivot;
+  useLayoutEffect(() => {
+    const port = scrollRef.current;
+    if (!linkedPivot || !port || !port.clientWidth || !port.clientHeight ||
+        port.scrollTop || port.scrollLeft || port.offsetWidth !== port.clientWidth ||
+        port.offsetHeight !== port.clientHeight ||
+        (port.scrollWidth <= port.clientWidth && port.scrollHeight <= port.clientHeight)) return;
+    let idleTimer: number | undefined;
+    const defer = () => {
+      port.removeEventListener('wheel', onActivity);
+      port.setAttribute('data-idle-pivot', '');
+      port.addEventListener('wheel', wake, { passive: false });
+    };
+    // Only the idle port needs a cancelable listener. Subsequent wheels and
+    // momentum stay with the browser until the gesture has settled.
+    const onActivity = () => {
+      port.removeEventListener('wheel', wake);
+      port.addEventListener('wheel', onActivity, { passive: true });
+      port.removeAttribute('data-idle-pivot');
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(defer, 1200);
+    };
+    function wake(event: WheelEvent) {
+      const el = event.currentTarget as HTMLDivElement;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey) return;
+      if (!event.cancelable || getComputedStyle(el).overflow !== 'hidden') {
+        onActivity();
+        return;
+      }
+      // Let nested scrolling controls handle their own wheel input.
+      for (let child = event.target as Element | null; child && child !== el; child = child.parentElement) {
+        if ((child.scrollHeight > child.clientHeight || child.scrollWidth > child.clientWidth) &&
+            /auto|scroll/.test(getComputedStyle(child).overflow)) return;
+      }
+      // WebKit chooses a wheel target before dispatch. Restoring overflow
+      // alone loses the first delta. Leave boundary gestures to the parent.
+      const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
+      const dy = event.shiftKey && !event.deltaX ? 0 : event.deltaY;
+      const canMove = (delta: number, offset: number, limit: number) =>
+        delta < 0 ? offset > 0 : delta > 0 && offset < limit;
+      if (!canMove(dy, el.scrollTop, el.scrollHeight - el.clientHeight) &&
+          !canMove(dx, el.scrollLeft, el.scrollWidth - el.clientWidth)) return;
+      const line = event.deltaMode === 1 ? parseFloat(getComputedStyle(el).lineHeight) || 16 : 1;
+      event.preventDefault();
+      onActivity();
+      el.scrollBy({
+        left: dx * (event.deltaMode === 2 ? el.clientWidth : line),
+        top: dy * (event.deltaMode === 2 ? el.clientHeight : line),
+        behavior: 'instant',
+      });
+    }
+    defer();
+    port.addEventListener('pointerdown', onActivity, { passive: true });
+    port.addEventListener('scroll', onActivity, { passive: true });
+    return () => {
+      window.clearTimeout(idleTimer);
+      port.removeEventListener('wheel', wake);
+      port.removeEventListener('pointerdown', onActivity);
+      port.removeEventListener('wheel', onActivity);
+      port.removeEventListener('scroll', onActivity);
+      port.removeAttribute('data-idle-pivot');
+    };
+  }, [linkedPivot]);
   const modelRows = table.getRowModel().rows;
   const sampleHeight = useRef<number | undefined>(undefined);
   const mixedHeight = useRef(false);
@@ -1173,7 +1240,8 @@ function VirtualTable({
     count: execution?.count ?? modelRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => sampleHeight.current ?? 28,
-    overscan: 20,
+    // Bound the number of sticky body cells WebKit composites off screen.
+    overscan: linkedPivot ? 8 : 20,
     measureElement: (el) => el.getBoundingClientRect().height,
     useFlushSync: false,
   });
@@ -1181,7 +1249,9 @@ function VirtualTable({
   // Recalibrate at the origin only. Mixed rows keep their individual measurements.
   useLayoutEffect(() => {
     const box = scrollRef.current;
-    if (!box || !execution || execution.grouped || execution.statement || box.scrollTop !== 0) return;
+    // An incorrect estimate for unseen linked rows can trigger scroll corrections
+    // against an older offset during reverse scrolling.
+    if (!box || !execution || (execution.grouped && !linkedPivot) || execution.statement || box.scrollTop !== 0) return;
     const rows = box.querySelectorAll<HTMLTableRowElement>("tr[data-row-id]");
     if (rows[0]?.dataset.index !== "0") return;
     const height = rows[0].getBoundingClientRect().height;
@@ -1431,7 +1501,10 @@ function VirtualTable({
   const virtualItems = virtualizer.getVirtualItems();
   const rangeStart = virtualItems[0]?.index ?? 0;
   const rangeEnd = virtualItems[virtualItems.length - 1]?.index ?? Math.min(20, (execution?.count ?? 1) - 1);
-  useEffect(() => { execution?.requestRange(rangeStart, rangeEnd); }, [execution, rangeStart, rangeEnd]);
+  useEffect(() => {
+    if (execution?.linkedPivot) execution.requestRange(rangeStart, rangeEnd, scrollRef.current?.scrollTop);
+    else execution?.requestRange(rangeStart, rangeEnd);
+  }, [execution, rangeStart, rangeEnd]);
   const totalSize = virtualizer.getTotalSize();
   const spacerTop = virtualItems[0]?.start ?? 0;
   const spacerBottom = totalSize - (virtualItems[virtualItems.length - 1]?.end ?? 0);
@@ -1461,7 +1534,9 @@ function VirtualTable({
   }
 
   const tableContent = (
-    <div className="table-scroll" ref={scrollRef} data-overflow-right={offscreenColumns > 0 ? "" : undefined} onScroll={execution ? e => { if(totalScrollRef.current) totalScrollRef.current.scrollLeft=e.currentTarget.scrollLeft; measureOverflow(); } : undefined}>
+    // A scrollable region needs a keyboard focus target for Page Up/Down and arrow keys.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div className="table-scroll" tabIndex={linkedPivot ? 0 : undefined} ref={scrollRef} data-overflow-right={offscreenColumns > 0 ? "" : undefined} onScroll={execution ? e => { if(totalScrollRef.current) totalScrollRef.current.scrollLeft=e.currentTarget.scrollLeft; measureOverflow(); } : undefined}>
       {/* A split hides the filter row, but its filters still apply: say so, and offer Clear. */}
       {hasSplit && pivot && columnFilters.length ? <div className="filter-actions" role="status">
         <span className="filter-count">Filtered: {pivot.filteredCount} of {pivot.sourceCount} source rows</span>{' '}
@@ -1490,7 +1565,7 @@ function VirtualTable({
           {/* The actions column (Clear and the count), only while filtering. */}
           {filterRow ? <col className="filter-actions-col" /> : null}
         </colgroup>
-        <thead ref={theadRef}>
+        <thead ref={theadRef} className={linkedPivot && hasSplit ? "linked-split-header" : undefined}>
           {table.getHeaderGroups().map((group, groupIndex) => (
             <tr key={group.id}>
               {execution?.selection && groupIndex === 0 ? <th className="selection-cell pin-left" data-selection-gutter rowSpan={table.getHeaderGroups().length} style={{ width: SELECTION_GUTTER_WIDTH, left: 0 }}>

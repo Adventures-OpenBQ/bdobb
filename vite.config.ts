@@ -149,6 +149,18 @@ function buildDefaults(mode: string): Plugin {
   };
 }
 
+// Match tauri.macos.conf.json. A web build on a Mac has no Tauri target.
+function macTableDefaults(mode: string) {
+  const platform = process.env.TAURI_ENV_PLATFORM;
+  if (platform !== "darwin" && platform !== "macos") return {};
+  const env = loadEnv(mode, here("."));
+  return {
+    "import.meta.env.VITE_TABLE_ENGINE": JSON.stringify(env.VITE_TABLE_ENGINE ?? "polars"),
+    "import.meta.env.VITE_NATIVE_ROWS": JSON.stringify(env.VITE_NATIVE_ROWS ?? "1"),
+    "import.meta.env.VITE_NATIVE_BINARY": JSON.stringify(env.VITE_NATIVE_BINARY ?? "1"),
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   /**
    * plotly.js pulls in has-hover, which evaluates `typeof global.matchMedia`
@@ -162,6 +174,7 @@ export default defineConfig(({ mode }) => ({
    */
   define: {
     global: "globalThis",
+    ...macTableDefaults(mode),
     // Expose only the target supplied by the Tauri CLI to the built client.
     ...(process.env.TAURI_ENV_PLATFORM && {
       "import.meta.env.TAURI_ENV_PLATFORM": JSON.stringify(process.env.TAURI_ENV_PLATFORM),
