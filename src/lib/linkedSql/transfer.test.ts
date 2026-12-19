@@ -9,6 +9,8 @@ import { createWorkerExecutor } from '../tableExecution/workerClient';
 import { createWasmTestExecutor } from '../tableExecution/testing/wasmExecutor';
 import type { SubsetBatch, TableDefinition, TableExecutor, SelectionSpec } from '../tableExecution/types';
 import { calculateView } from '../tableExecution/engine';
+import { LABEL_FIELD } from '../pivotTable';
+import { decodeResult, encodeSource } from './arrow';
 import { membership } from './snapshot';
 import { holdings, allMatching } from './fixtures';
 import { collectSnapshot, readSnapshot, snapshotBatches } from './transfer';
@@ -23,14 +25,36 @@ async function apply(e: TableExecutor, data = holdings, definition = pivot(), se
   await e.applyModel(definition,selection,revision,signal);
 }
 
-it('engineParity', async () => {
-  const wasm = await createWasmTestExecutor();
-  const local = createWorkerExecutor('trace', () => {
+function localExecutor() {
+  return createWorkerExecutor('trace', () => {
     const worker = { onmessage: null as null | ((e: MessageEvent) => void), terminate() {},
       postMessage(value: unknown) { void handle(structuredClone(value)); } };
     const handle = createWorkerHandler(data => worker.onmessage?.({ data: structuredClone(data) } as MessageEvent));
     return worker as unknown as Worker;
   });
+}
+
+it('keeps a typed empty pivot when the last group is unchecked', async () => {
+  const local = localExecutor();
+  try {
+    await apply(local, holdings, pivot(['sector']), { kind: 'explicit', ids: [] });
+    const snapshot = await readSnapshot(local, revision, true, signal);
+    const empty = decodeResult(encodeSource(snapshot).presented!, 1);
+    expect(empty.rows).toEqual([]);
+    expect(empty.columns).toContainEqual(expect.objectContaining({ id: LABEL_FIELD, dtype: 'text' }));
+    const untyped = { ...snapshot.input, rows: [], columns: [{ id: LABEL_FIELD, label: 'raw' }] };
+    const collision = await readSnapshot({ ...local, sqlSnapshot: async () => ({
+      ...snapshot, input: untyped, flags: { filtered: new Uint8Array(), selected: new Uint8Array() },
+      presented: { ...snapshot.presented!, columns: untyped.columns },
+    }) }, revision, true, signal);
+    expect(collision.presented?.columns[0].dtype).toBeUndefined();
+    expect(() => encodeSource(collision)).toThrow(/Unsupported SQL/);
+  } finally { local.dispose(); }
+});
+
+it('engineParity', async () => {
+  const wasm = await createWasmTestExecutor();
+  const local = localExecutor();
   try {
     await apply(wasm);
     await apply(local);

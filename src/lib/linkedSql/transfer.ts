@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { LABEL_FIELD } from '../pivotKeys';
 import { sameRevision } from '../tableExecution/types';
 import type { ResponseEnvelope, Revision, SubsetBatch, TableExecutor } from '../tableExecution/types';
 import { appendSubset, beginSubset, commitSubset } from '../tableExecution/subsetTransfer';
@@ -70,6 +71,14 @@ function validate(snapshot: SqlSnapshot, revision: Revision, presented: boolean)
     check(snapshot.presented);
     const proof = snapshot.presented.provenance.presentation;
     if (proof?.scope !== 'presented' || !sameRevision(proof.revision,revision) || proof.rowCount !== snapshot.presented.rows.length) throw new Error('Invalid presented revision or count');
+    // An explicit empty selection leaves no caption for Arrow to infer.
+    // Only the generated group label has a known type without source data.
+    const view = snapshot.presented;
+    if (!view.rows.length && !snapshot.input.columns.some(c => c.id === LABEL_FIELD)) {
+      const columns = view.columns.map(c => c.id === LABEL_FIELD && c.dtype === undefined
+        ? { ...c, dtype: 'text' as const } : c);
+      return { ...snapshot, presented: { ...view, columns } };
+    }
   }
   return snapshot;
 }
