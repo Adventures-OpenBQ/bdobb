@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "fb996d892c0ad72a3d247a3d2035b7827b9f6253",
-  "sourceId": "cdcc9eeff32c2145956dcfb0b3e8f5acfd8f6e115e2b24ac930e7189c3840df7",
+  "baseCommit": "3cc94f863f73ed6fa013c8dc40ade2d2f99fbf2f",
+  "sourceId": "cc31e53dde85b2e18261fd4f463092379cc63c06fd7389b8b721c2d812bb5193",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -15323,7 +15323,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "f150062d16300016d2f3376045e53c2ddef5c47a1e86f1c3f450837527cceb40"
+      "sha256": "ee3e3c5deecc16d63bf7aa7ac0972e38b5b54b729d064ef57b3ebf651a0f6dd5"
     },
     {
       "path": "source_bundle.py",
@@ -16680,15 +16680,15 @@
       "path": "src/components/renderers/LiveGridRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 4880,
-      "sha256": "99f5ae2521cc8ff2939d4c18e2bac43a962cbac9fa22c1919d5525dd7a73f854"
+      "size": 6636,
+      "sha256": "0c66befff6207e4774b4a06fddba487a221d396200affe4c8f578927d33a577c"
     },
     {
       "path": "src/components/renderers/LiveGridRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 3261,
-      "sha256": "96c95775e2f62d536c5374cf917bdd93658ec05f5f5106c6c336ef6b79a25303"
+      "size": 4099,
+      "sha256": "be1f1a40c56afa16197a02e5aafca3a954cae7f9fd5c236ecdace33772108eea"
     },
     {
       "path": "src/components/renderers/LocalTableRenderer.execution.test.tsx",
@@ -16936,6 +16936,20 @@
       "sha256": "a157e807e6fc95a4353e32b22132f4f3b1edfbc79bdb097435cdd020d58dc108"
     },
     {
+      "path": "src/components/renderers/RangeBar.test.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 4838,
+      "sha256": "00c9576a32e35ec4dc5051373ab7f5a38ed1fb659f2d5bd2ee4aea413c2dbfd5"
+    },
+    {
+      "path": "src/components/renderers/RangeBar.tsx",
+      "type": "file",
+      "mode": 420,
+      "size": 2716,
+      "sha256": "164c2e128c43745b010b75ca7ed611415f9475d4a0d7a9b98a9b3659cb821986"
+    },
+    {
       "path": "src/components/renderers/RawJsonView.tsx",
       "type": "file",
       "mode": 420,
@@ -17072,8 +17086,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 97332,
-      "sha256": "9b6ff3f5b01d6ef53917c6e75c44a867f2a9d5def7d5dc1e709551a5422f4111"
+      "size": 98657,
+      "sha256": "d16eb7197a670c224f8ea0ea0195bfcb2e5dd83c0f5dc9f177e179d5ca528e7e"
     },
     {
       "path": "src/components/renderers/YouTubeRenderer.test.tsx",
@@ -18437,8 +18451,8 @@
       "path": "src/help/topics/tables.md",
       "type": "file",
       "mode": 420,
-      "size": 24231,
-      "sha256": "032e3e7be4937d6d05cba67ce95078d8b7844ac44fb2270b24cd974a21283595"
+      "size": 24577,
+      "sha256": "d5f5be9ff245b6028a119c3e9edb073369e08a2389ad02a435fd05ea76e6f71c"
     },
     {
       "path": "src/help/topics/the-left-rail.md",
@@ -19988,6 +20002,20 @@
       "sha256": "53046d4116cf984e7b74c0ad4c7cc97f0381a87c7aa24de665cd7c4966ed6176"
     },
     {
+      "path": "src/lib/liveGrid.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1985,
+      "sha256": "b4c371feaf10a6b22ba6523a364affe6e9b73fb8f3b63ab991d1f9d32045c7e9"
+    },
+    {
+      "path": "src/lib/liveGrid.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 2893,
+      "sha256": "3b4ef7102e7307ddcf4c8db0cf62b1f97842fa6953eeebda78e868e49aff93f6"
+    },
+    {
       "path": "src/lib/localFiles.test.ts",
       "type": "file",
       "mode": 420,
@@ -21111,8 +21139,8 @@
       "path": "src/lib/tableColumns.ts",
       "type": "file",
       "mode": 420,
-      "size": 14890,
-      "sha256": "3a5a356f73c23d63c769567764dc2ecebdf61ce9273f6ee83e5ba7d88bb2f5d0"
+      "size": 16867,
+      "sha256": "feefeac121d01875b49d8567c86801fdc3bbce3e2745deb1a07d73e6da7e9999"
     },
     {
       "path": "src/lib/tableExecution/NATIVE_INPUT.md",
@@ -22812,8 +22840,8 @@
       "path": "src/styles.css",
       "type": "file",
       "mode": 420,
-      "size": 135646,
-      "sha256": "dccfb07b2fbbfefd418636114dd12cd12973a7148473951763283a4a0bda33a9"
+      "size": 136347,
+      "sha256": "36863df1db12181f02b69a3b546231c1b45d5a024dcb783d56972d56fd8892a5"
     },
     {
       "path": "src/test/fakeSocket.ts",
