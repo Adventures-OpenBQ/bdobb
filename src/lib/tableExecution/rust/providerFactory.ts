@@ -13,7 +13,7 @@ import {createRustExecutor,type RustExperiment} from './runtime';
 import {ProviderContractError,capabilityPreflight,localCapabilities} from './providerCapabilities';
 export type TableEngine='typescript'|'rust'|'polars';
 export type TableProviderOptions={workerFactory?:()=>Worker;rustExperiment?:RustExperiment};
-/** Native desktop opt-in requires a matching native-polars Tauri build. */
+/** Native desktop execution requires a matching native-polars Tauri build. */
 export function resolveTableEngine():TableEngine{
  if(import.meta.env.VITE_TABLE_ENGINE==='polars'){
   return readMacEngine();

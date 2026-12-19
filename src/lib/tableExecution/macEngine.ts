@@ -14,7 +14,9 @@ export function hasMacEngineChoice() {
 
 export function readMacEngine(): MacEngine {
   try {
-    if (hasMacEngineChoice() && localStorage.getItem(key) === 'polars') return 'polars';
+    if (!hasMacEngineChoice()) return 'typescript';
+    const saved = localStorage.getItem(key);
+    if (saved === null || saved === 'polars') return 'polars';
   } catch {
     // Storage can be unavailable at launch. Keep dashboards usable.
   }
@@ -23,6 +25,5 @@ export function readMacEngine(): MacEngine {
 
 export function saveMacEngine(engine: MacEngine) {
   if (!hasMacEngineChoice()) throw Error('Table engine selection is unavailable.');
-  if (engine === 'polars') localStorage.setItem(key, engine);
-  else localStorage.removeItem(key);
+  localStorage.setItem(key, engine);
 }

@@ -575,8 +575,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               control={
                 <select id="mac-table-engine" value={engine} disabled={pending}
                   onChange={(event) => setEngine(event.target.value === "polars" ? "polars" : "typescript")}>
-                  <option value="typescript">TypeScript (default)</option>
-                  <option value="polars">CPU Polars (experimental)</option>
+                  <option value="typescript">TypeScript</option>
+                  <option value="polars">CPU Polars (default)</option>
                 </select>
               }
             />

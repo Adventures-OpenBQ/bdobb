@@ -1,15 +1,14 @@
-# Opt-in desktop row ingestion
+# macOS row ingestion
 
-For the macOS pilot, build the Tauri shell with Cargo feature `native-polars`
-and frontend flags `VITE_TABLE_ENGINE=polars`, `VITE_NATIVE_ROWS=1` and
-`VITE_NATIVE_BINARY=1`. The standard macOS Tauri target is `darwin`.
-TypeScript remains the default. Choose **Settings → General → Table engine
-on this Mac → CPU Polars**, click **Done**, quit and reopen the app.
-Choose TypeScript and restart to roll back. Rebuilding with
-`VITE_TABLE_ENGINE=typescript` ignores any saved preference.
+Standard macOS Tauri builds enable the `native-polars` Cargo feature and default
+to `VITE_TABLE_ENGINE=polars`, `VITE_NATIVE_ROWS=1` and `VITE_NATIVE_BINARY=1`.
+With no saved choice, eligible tables use CPU Polars. To roll back, choose
+**Settings → General → Table engine on this Mac → TypeScript**, click **Done**,
+quit and reopen the app. Select CPU Polars and repeat to switch back.
+A build with `VITE_TABLE_ENGINE=typescript` ignores the saved preference.
 
 The choice is local to this application profile and is read once per window.
-It never enters a dashboard, synced setting or export. Missing, invalid or
+It never enters a dashboard, synced setting or export. Invalid or
 unreadable preferences use TypeScript. Web and mobile builds have no selector.
 SQL results stay with the TypeScript worker. A build with native rows enabled
 uses the same linked-table renderer under both engine choices.

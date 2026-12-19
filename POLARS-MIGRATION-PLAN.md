@@ -1,6 +1,6 @@
 # macOS CPU Polars migration
 
-Goal — enable CPU Polars for qualified local tables in the macOS Tauri app with a reversible switch. Keep TypeScript as the default and compatibility engine until a separate promotion decision. Preserve existing dashboards and SQL behavior.
+Goal — enable CPU Polars for qualified local tables in the macOS Tauri app with a reversible switch. The promotion candidate now defaults to CPU Polars on macOS with [local TypeScript rollback](src/lib/tableExecution/NATIVE_INPUT.md). Earlier qualification results below describe the opt-in build. Preserve existing dashboards and SQL behavior.
 
 ## Scope and stop conditions
 

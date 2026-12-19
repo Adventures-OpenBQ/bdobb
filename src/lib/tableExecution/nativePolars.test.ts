@@ -18,7 +18,7 @@ const register = { kind: 'registerInput', requestId: 'r', revision, inputRevisio
 const apply = { kind: 'applyModel', requestId: 'a', revision, definition, selection };
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-it('requires explicit desktop opt-in and retains the browser default', () => {
+it('defaults only the native Mac build to Polars and respects TypeScript rollback', () => {
   vi.stubEnv('VITE_TABLE_ENGINE', '');
   vi.stubGlobal('isTauri', true);
   expect(resolveTableEngine()).toBe('typescript');
@@ -26,9 +26,14 @@ it('requires explicit desktop opt-in and retains the browser default', () => {
   vi.stubEnv('VITE_NATIVE_ROWS', '1');
   vi.stubEnv('TAURI_ENV_PLATFORM', 'macos');
   const storage = new Map<string, string>();
-  vi.stubGlobal('localStorage', { getItem: (k: string) => storage.get(k) });
+  vi.stubGlobal('localStorage', { getItem: (k: string) => storage.get(k) ?? null });
+  expect(resolveTableEngine()).toBe('polars');
+  storage.set('bdobb.mac.tableEngine', 'typescript');
   expect(resolveTableEngine()).toBe('typescript');
+  vi.stubEnv('VITE_TABLE_ENGINE', 'typescript');
   storage.set('bdobb.mac.tableEngine', 'polars');
+  expect(resolveTableEngine()).toBe('typescript');
+  vi.stubEnv('VITE_TABLE_ENGINE', 'polars');
   expect(resolveTableEngine()).toBe('polars');
   for (const platform of ['windows', 'linux', 'android', '']) {
     vi.stubEnv('TAURI_ENV_PLATFORM', platform);
@@ -164,7 +169,7 @@ it('uses the parsed local CSV without changing its schema and declines mixed val
   expect(run).toHaveBeenCalledOnce();
 });
 
-it('keeps the TypeScript default when the Mac preference is unreadable, invalid or disabled', () => {
+it('falls back to TypeScript when the Mac preference is unreadable, invalid or disabled', () => {
   vi.stubGlobal('isTauri', true);
   vi.stubEnv('VITE_TABLE_ENGINE', 'polars');
   vi.stubEnv('TAURI_ENV_PLATFORM', 'darwin');

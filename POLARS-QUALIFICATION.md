@@ -1,6 +1,6 @@
 # macOS qualification ledger
 
-**Decision — experimental opt-in only.** Read [the plan](POLARS-MIGRATION-PLAN.md) before resuming. This comparison targets the local execution engine. DuckDB continues to execute SQL. The reference is release/v5 at c13653f2. The control used the candidate's TypeScript executor and shared renderer, not an untouched release binary.
+**Historical qualification of the opt-in build.** The subsequent macOS default change and [rollback](src/lib/tableExecution/NATIVE_INPUT.md) require a new distribution build. Read [the plan](POLARS-MIGRATION-PLAN.md) before resuming. This comparison targets the local execution engine. DuckDB continues to execute SQL. The reference is release/v5 at c13653f2. The control used the candidate's TypeScript executor and shared renderer, not an untouched release binary.
 
 ## One matched comparison
 
