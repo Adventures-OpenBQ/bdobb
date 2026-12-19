@@ -2795,6 +2795,38 @@ body {
 .newsfeed-excerpt { margin: 4px 0 0; font-size: var(--font-size-12); color: var(--text-muted); }
 .newsfeed-body { margin-top: 8px; }
 
+.live-grid { height: 100%; min-height: 0; }
+.cell-range {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 22px;
+  overflow: hidden;
+}
+.cell-range-track {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+/* `left` is set inline as calc(4px + (100% - 8px) * f): the track's own 4px
+   inset, so f=0 and f=1 land on its ends. translateX centres the marker. */
+.cell-range-marker {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  margin-top: -7px;
+  transform: translateX(-50%);
+  background: var(--text);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
 /* live_grid showCellChange: a brief tint when a cell's value changes. */
 td[data-flash="up"] { animation: cell-flash-up 0.7s ease-out; }
 td[data-flash="down"] { animation: cell-flash-down 0.7s ease-out; }

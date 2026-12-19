@@ -29,6 +29,7 @@ import { cellVisual, titleCase, type CellVisual } from "../../lib/columnRender";
 import { formatCell, type CellFormat } from "../../lib/format";
 import { sparklineValues } from "../../lib/sparkline";
 import { HoverCardCell } from "./HoverCardCell";
+import { RangeBar } from "./RangeBar";
 import { SparklineCell } from "./SparklineCell";
 import {
   COLUMN_DRAG_TYPE,
@@ -256,6 +257,7 @@ type TableViewProps = {
    * reorders its rows flashes the cell that actually changed.
    */
   rowIdColumn?: string;
+  liveColumns?: TableColumn[];
   pivotPreset?: PivotConfig;
   pivotOpen?: boolean;
   onPivotOpen?: () => void;
@@ -448,6 +450,20 @@ type CellMeta = {
   rowFormats?: ExecutionTableView["rowFormats"];
 };
 
+// A price tick usually keeps the same history array. Avoid re-parsing it
+// and rebuilding the SVG for every visible row on every such tick.
+const SparklineValue = memo(function SparklineValue({
+  value, column, name, maxDecimalPlaces, defaultCurrency, format,
+}: Omit<CellMeta, "rowMeta" | "rowFormats"> & { value: unknown[]; format?: CellFormat }) {
+  if (column.sparkline) {
+    const nums = sparklineValues(value, column.sparkline);
+    if (nums.length > 0) return <SparklineCell values={nums} config={column.sparkline} />;
+  }
+  const text = formatCell(value, name, maxDecimalPlaces, undefined, format, defaultCurrency);
+  const shown = column.renderFn.includes("titleCase") ? titleCase(text) : text;
+  return column.hoverCard ? <HoverCardCell text={shown} card={column.hoverCard} source={value} /> : shown;
+});
+
 /**
  * The cell body for every non-plain column, hoisted to MODULE scope rather
  * than rebuilt per render so its identity never changes (columnDefs is rebuilt
@@ -463,13 +479,20 @@ function TableCell(ctx: CellContext<Row, unknown>) {
   // unpivoted table — fall through untouched.
   const pivotRow = rowMeta?.[ctx.row.index];
   if (pivotRow && pivotRow.kind !== "leaf" && value === undefined) return "";
-  if ((!pivotRow || pivotRow.kind === "leaf") && column.sparkline && Array.isArray(value)) {
-    const nums = sparklineValues(value, column.sparkline);
-    if (nums.length > 0) return <SparklineCell values={nums} config={column.sparkline} />;
+  const leaf = !pivotRow || pivotRow.kind === "leaf";
+  if (leaf && column.rangeBar) {
+    const { lowKey, highKey, valueKey, palette } = column.rangeBar;
+    const row = ctx.row.original;
+    const at = (key: string) => Object.hasOwn(row, key) ? row[key] : undefined;
+    return <RangeBar low={at(lowKey)} high={at(highKey)} value={at(valueKey)} palette={palette} />;
   }
-  const text = formatCell(value, name, maxDecimalPlaces, undefined, rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format, defaultCurrency);
+  const format = rowFormats?.get(ctx.row.id)?.[column.field] ?? column.format;
+  if (leaf && column.sparkline && Array.isArray(value)) {
+    return <SparklineValue {...{ value, column, name, maxDecimalPlaces, defaultCurrency, format }} />;
+  }
+  const text = formatCell(value, name, maxDecimalPlaces, undefined, format, defaultCurrency);
   const shown = column.renderFn.includes("titleCase") ? titleCase(text) : text;
-  if (!column.hoverCard || (pivotRow && pivotRow.kind !== "leaf")) return shown;
+  if (!column.hoverCard || !leaf) return shown;
   const original = ctx.row.original;
   const source = Object.hasOwn(original, column.field) ? original[column.field] : undefined;
   return <HoverCardCell text={shown} card={column.hoverCard} source={source} />;
@@ -777,6 +800,7 @@ function VirtualTable({
   filterRow,
   autosizeKey,
   rowIdColumn,
+  liveColumns,
   pivot,
   presentation,
   dateContext,
@@ -843,8 +867,8 @@ function VirtualTable({
   );
 
   const columns = useMemo<ViewColumn[]>(
-    () => (execution?.columns ?? (pivotResult ? pivotResult.columns : tableColumns(rows, spec))),
-    [execution, pivotResult, rows, spec],
+    () => (execution?.columns ?? (pivotResult ? pivotResult.columns : liveColumns ?? tableColumns(rows, spec))),
+    [execution, pivotResult, liveColumns, rows, spec],
   );
   /** Field -> its column, for the <th>/<td> that need more than TanStack holds. */
   const byField = useMemo(
@@ -866,6 +890,11 @@ function VirtualTable({
   const [flash, setFlash] = useState<Map<string, "up" | "down">>(() => new Map());
   const flashTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   useEffect(() => {
+    const watched = columns.filter((column) => column.cellChange?.enabled);
+    if (!watched.length) {
+      prevValues.current.clear();
+      return;
+    }
     const changed: Array<[string, "up" | "down"]> = [];
     // Built from the current rows only, so a row that has left is forgotten
     // rather than kept for the life of the card.
@@ -876,8 +905,7 @@ function VirtualTable({
     const own = (row: Row, field: string) => (Object.hasOwn(row, field) ? row[field] : undefined);
     rows.forEach((row, i) => {
       const rowKey = rowIdColumn ? String(own(row, rowIdColumn)) : String(i);
-      for (const col of columns) {
-        if (!col.cellChange?.enabled) continue;
+      for (const col of watched) {
         const key = `${rowKey}|${col.field}`;
         const raw = own(row, col.field);
         // Every snapshot and streamed row is freshly parsed, so an object
@@ -886,7 +914,7 @@ function VirtualTable({
         const before = prevValues.current.get(key);
         next.set(key, cur);
         if (before !== undefined && before !== cur) {
-          const ck = col.cellChange.colorValueKey;
+          const ck = col.cellChange?.colorValueKey;
           const sign = ck !== undefined ? Number(own(row, ck)) : Number(cur) - Number(before);
           changed.push([key, sign < 0 ? "down" : "up"]);
         }
