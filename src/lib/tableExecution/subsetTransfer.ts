@@ -19,8 +19,10 @@ export function beginSubset(transferId: string, upstream: Revision): PendingInpu
   return { transferId, upstream: structuredClone(upstream), sequence: 0, final: false, committed: false };
 }
 export function appendSubset(input: PendingInput, batch: SubsetBatch): void {
-  if (validateExecutionResponse(batch, input.upstream, input.requestId ?? batch.requestId).kind !== 'subset')
+  const validated = validateExecutionResponse(batch, input.upstream, input.requestId ?? batch.requestId);
+  if (validated.kind !== 'subset')
     throw new Error('Invalid subset response');
+  batch = validated;
   if (input.final || input.committed || batch.transferId !== input.transferId || batch.sequence !== input.sequence)
     throw new Error('Invalid subset sequence or transfer');
   if (input.sequence === 0) {
@@ -30,7 +32,7 @@ export function appendSubset(input: PendingInput, batch: SubsetBatch): void {
     input.data = structuredClone({ columns: batch.columns, rows: [], resultRevision: input.upstream.model, outputRevision: input.upstream.output,
       provenance: batch.masks ? batch.provenance : { ...batch.provenance, lineage: [...(batch.provenance.lineage ?? []), { widgetId: input.upstream.widgetId, resultRevision: input.upstream.model, outputRevision: input.upstream.output }] }, completeness: batch.completeness, freshness: batch.freshness, diagnostics: batch.diagnostics, modelWarnings: batch.modelWarnings, modelWarningCount: batch.modelWarningCount });
   }
-  input.data!.rows.push(...structuredClone(batch.rows));
+  input.data!.rows.push(...batch.rows);
   input.sequence++;
   input.final = batch.final;
 }
