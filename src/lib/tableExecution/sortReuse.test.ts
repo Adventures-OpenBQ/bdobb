@@ -21,13 +21,13 @@ const sorted=()=>{const d=structuredClone(fixture.definition);d.table.sorting=[{
 it('reuses an opted-in complete analytical calculation for a sort-only update',async()=>{
  const {call}=setup(536870912);await call({kind:'registerInput',input:fixture.dataset,inputRevision:revision.input});
  expect((await call(apply(fixture.definition))).kind).toBe('viewReady');
- const spy=vi.spyOn(engine,'calculateView');
+ const spy=vi.spyOn(engine,'calculateOwnedView');
  try{expect((await call(apply(sorted()),next)).kind).toBe('viewReady');expect(spy).not.toHaveBeenCalled();}finally{spy.mockRestore();}
 });
 it('keeps full calculation as the default and zero-budget path',async()=>{
  for(const budget of [undefined,0]){
   const {call}=setup(budget);await call({kind:'registerInput',input:fixture.dataset,inputRevision:revision.input});await call(apply(fixture.definition));
-  const spy=vi.spyOn(engine,'calculateView');try{await call(apply(sorted()),next);expect(spy).toHaveBeenCalledTimes(1);}finally{spy.mockRestore();}
+  const spy=vi.spyOn(engine,'calculateOwnedView');try{await call(apply(sorted()),next);expect(spy).toHaveBeenCalledTimes(1);}finally{spy.mockRestore();}
  }
 });
 async function publication(call:ReturnType<typeof setup>['call'],ready:ExecutionResponse,rev:Revision){
@@ -60,14 +60,14 @@ it('invalidates model, search and runtime dependencies',async()=>{
   {...apply(d),runtimeParams:{[`pivot:filter:${category}`]:{source:'viewer',memberKeys:[]}}},
   {...apply({...d,search:'no matching row'}),runtimeParams:{}},
  ].entries()){
-  const spy=vi.spyOn(engine,'calculateView');try{expect((await call(command,{...next,model:i+2,output:i+2})).kind).toBe('viewReady');expect(spy).toHaveBeenCalledTimes(1);}finally{spy.mockRestore();}
+  const spy=vi.spyOn(engine,'calculateOwnedView');try{expect((await call(command,{...next,model:i+2,output:i+2})).kind).toBe('viewReady');expect(spy).toHaveBeenCalledTimes(1);}finally{spy.mockRestore();}
  }
 });
 it('reacquisition with the same input revision cannot reuse the old input',async()=>{
  const {call}=setup(536870912);await call({kind:'registerInput',input:fixture.dataset,inputRevision:revision.input});await call(apply(fixture.definition));
  const changed=structuredClone(fixture.dataset);changed.rows[0].values.x=12345;
  await call({kind:'registerInput',input:changed,inputRevision:revision.input});
- const spy=vi.spyOn(engine,'calculateView');try{await call(apply(sorted()),next);expect(spy).toHaveBeenCalledTimes(1);}finally{spy.mockRestore();}
+ const spy=vi.spyOn(engine,'calculateOwnedView');try{await call(apply(sorted()),next);expect(spy).toHaveBeenCalledTimes(1);}finally{spy.mockRestore();}
  const baseline=setup();await baseline.call({kind:'registerInput',input:changed,inputRevision:revision.input});const fresh=await baseline.call(apply(sorted()),next);
  expect(await publication(call,await call(apply(sorted()),{...next,model:3,output:3}),{...next,model:3,output:3})).toEqual(await publication(baseline.call,await baseline.call(apply(sorted()),{...next,model:3,output:3}),{...next,model:3,output:3}));expect(fresh.kind).toBe('viewReady');
 });
@@ -77,7 +77,7 @@ it('falls back for duplicate IDs, tiny budgets, non-default reconciliation and u
   if(scenario==='duplicate')input.rows[1].id=input.rows[0].id;
   if(scenario==='unknown')input.rows[0].values.extra=1n;
   await call({kind:'registerInput',input,inputRevision:revision.input});await call(apply(fixture.definition));
-  const spy=vi.spyOn(engine,'calculateView');try{expect((await call({...apply(sorted()),...(scenario==='reconcile'?{reconcileMissing:false}:{})},next)).kind).toBe('viewReady');expect(spy).toHaveBeenCalledTimes(1);}finally{spy.mockRestore();}
+  const spy=vi.spyOn(engine,'calculateOwnedView');try{expect((await call({...apply(sorted()),...(scenario==='reconcile'?{reconcileMissing:false}:{})},next)).kind).toBe('viewReady');expect(spy).toHaveBeenCalledTimes(1);}finally{spy.mockRestore();}
  }
 });
 it('keeps snapshots isolated and the prior publication after refusal',async()=>{
@@ -87,7 +87,7 @@ it('keeps snapshots isolated and the prior publication after refusal',async()=>{
  const bad=structuredClone(fixture.definition);bad.table.sorting=[{id:'x',desc:'invalid' as unknown as boolean}];
  expect((await call(apply(bad),next)).kind).toBe('error');
  expect(await call({kind:'rows',request:{groupPath:[],offset:0,limit:100}})).toEqual(before);
- const spy=vi.spyOn(engine,'calculateView');try{await call(apply(sorted()),next);expect(spy).not.toHaveBeenCalled();}finally{spy.mockRestore();}
+ const spy=vi.spyOn(engine,'calculateOwnedView');try{await call(apply(sorted()),next);expect(spy).not.toHaveBeenCalled();}finally{spy.mockRestore();}
 });
 it('rejects invalid opt-in reservations',()=>{for(const value of [-1,NaN,Infinity,4294967296])expect(()=>setup(value)).toThrow('Invalid experimental sort reservation');});
 it('preserves missing-cell semantics for sparse prototype-named source fields',async()=>{

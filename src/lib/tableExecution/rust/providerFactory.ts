@@ -1,5 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
+import {readMacEngine} from '../macEngine';
+import {createNativeWorker,releaseNativeWorker} from '../nativePolarsWorker';
 import {createWorkerExecutor} from '../workerClient';
 import type {ExecutionProvider,LocalWorkerExecutor} from '../types';
 import type {BackendConfig,WidgetDef} from '../../types';
@@ -9,10 +11,13 @@ import {createManagedTableRequest} from '../../dataClient';
 import {createManagedProvider,type RemoteProviderConfig} from '../remote/managedProvider';
 import {createRustExecutor,type RustExperiment} from './runtime';
 import {ProviderContractError,capabilityPreflight,localCapabilities} from './providerCapabilities';
-export type TableEngine='typescript'|'rust';
+export type TableEngine='typescript'|'rust'|'polars';
 export type TableProviderOptions={workerFactory?:()=>Worker;rustExperiment?:RustExperiment};
-/** Rollout override is explicit and development-only; release defaults await device acceptance. */
+/** Native desktop opt-in requires a matching native-polars Tauri build. */
 export function resolveTableEngine():TableEngine{
+ if(import.meta.env.VITE_TABLE_ENGINE==='polars'){
+  return readMacEngine();
+ }
  const override=import.meta.env.DEV?import.meta.env.VITE_TABLE_ENGINE:undefined;
  if(override===undefined||override==='')return 'typescript';
  if(override==='typescript'||override==='rust')return override;
@@ -20,6 +25,7 @@ export function resolveTableEngine():TableEngine{
 }
 /** Acquisition-capable local facade. Snapshot-bound common providers use providerContract.ts. */
 export function createTableProvider(widgetId:string,engine:TableEngine,options:TableProviderOptions={}):LocalWorkerExecutor{
+ if(engine==='polars')return createWorkerExecutor(widgetId,options.workerFactory??createNativeWorker,undefined,releaseNativeWorker);
  if(engine!=='typescript'&&engine!=='rust')throw new ProviderContractError({code:'INVALID_REQUEST',message:'Invalid table engine'});
  // Both worker entry points capture the host locale; there is no locale option until a configurable transport exists.
  const executor=engine==='rust'?createRustExecutor(widgetId,options.workerFactory,undefined,options.rustExperiment):createWorkerExecutor(widgetId,options.workerFactory);

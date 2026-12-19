@@ -228,3 +228,27 @@ it('keeps checked and excluded rows correct with active selections', () => {
     expect(page.selection?.rows[0].checked).toBe(selection.kind === 'explicit');
   }
 });
+
+it('publishes unselected group pages without reindexing the pivot, but checks detail rows', () => {
+  const view = calculateView(input, definition, { kind: 'none' });
+  const store = createResultStore(view, revision);
+  const parent = view.groups[0];
+  const child = parent.children[0];
+  const summary = vi.spyOn(selectionApi, 'selectionSummary');
+  try {
+    for (const groupPath of [[], parent.path]) {
+      const page = store.rows('page', revision, { groupPath, offset: 0, limit: 1 });
+      expect(page.selection).toMatchObject({
+        eligibleCount: view.selectionEligibleRows.length, selectedCount: 0,
+        rows: [{ rowId: page.rows[0].id, selectable: true, checked: false, indeterminate: false }],
+      });
+      expect(store.rows('empty', revision, { groupPath, offset: 100, limit: 5 }).selection?.rows).toEqual([]);
+    }
+    expect(summary).not.toHaveBeenCalled();
+    const detail = store.rows('detail', revision, {groupPath: child.path, offset: 0, limit: 1});
+    expect(detail.selection?.rows[0].selectable).toBe(false);
+    expect(summary).toHaveBeenCalledOnce();
+  } finally {
+    summary.mockRestore();
+  }
+});

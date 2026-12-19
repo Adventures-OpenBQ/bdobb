@@ -35,6 +35,7 @@ import { useModalDialog } from "../../hooks/useModalDialog";
 import { connectServer, promptSignIn } from "../runWorkspaceSync";
 import { DialogShell } from "./DialogShell";
 import { DialogTabs } from "./DialogTabs";
+import { hasMacEngineChoice, readMacEngine, saveMacEngine } from "../../lib/tableExecution/macEngine";
 import { RangeRow } from "./RangeRow";
 import { PluginsSection } from "./settings/PluginsSection";
 import { ServiceSection } from "./settings/ServiceSection";
@@ -184,6 +185,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
     [services],
   );
 
+  const [initialEngine] = useState(readMacEngine);
+  const [engine, setEngine] = useState(initialEngine);
   const [tab, setTab] = useState<string>("general");
   // A service section can vanish while it is selected (its backend removed,
   // or rediscovered without it); the dialog then shows General rather than
@@ -435,6 +438,15 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
     }
     setPending(false);
     if (result.ok) {
+      if (engine !== initialEngine) {
+        try {
+          saveMacEngine(engine);
+        } catch {
+          beginDraft();
+          setSaveError("Other settings were saved. The table engine could not be saved on this Mac.");
+          return;
+        }
+      }
       onClose();
       return;
     }
@@ -555,6 +567,20 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
       {active === "general" ? (
         <>
           <Heading title="General" description="Appearance and default behavior for your workspace." />
+          {hasMacEngineChoice() && (
+            <Row
+              label="Table engine on this Mac"
+              htmlFor="mac-table-engine"
+              description="Choose Done and restart BDOBB to apply. Polars uses TypeScript for unsupported operations."
+              control={
+                <select id="mac-table-engine" value={engine} disabled={pending}
+                  onChange={(event) => setEngine(event.target.value === "polars" ? "polars" : "typescript")}>
+                  <option value="typescript">TypeScript (default)</option>
+                  <option value="polars">CPU Polars (experimental)</option>
+                </select>
+              }
+            />
+          )}
           <Row
             label="User Settings"
             description={

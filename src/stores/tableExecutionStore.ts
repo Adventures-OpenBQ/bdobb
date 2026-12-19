@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { linkedRows, ownedRows } from '../lib/tableExecution/nativeRows';
 import { sameRevision } from '../lib/tableExecution/types';
 import { runPinned, SqlInputError } from '../lib/linkedSql/coordinator';
 import type { SqlExecutor, SqlPreview } from '../lib/linkedSql/executor';
@@ -25,7 +26,7 @@ import { BUILTIN_BACKEND_ID, isLinkedMetricCard, LOCAL_TABLE_ID } from '../lib/b
 import { readLocalFile } from '../lib/localFiles';
 import { DependencyGraph, validateGraph } from '../lib/widgetData/graph';
 import type { SourceAdapter } from '../lib/widgetData/source';
-import type { ExecutionProvider, ProviderSession, LocalWorkerExecutor, TableDefinition, SelectionSpec, Revision, ViewReady } from '../lib/tableExecution/types';
+import type { ExecutionProvider, ProviderSession, PreparedCsv, LocalWorkerExecutor, TableDefinition, SelectionSpec, Revision, ViewReady } from '../lib/tableExecution/types';
 import { ExecutionProtocolError, validateTableModel } from '../lib/tableExecution/validation';
 import { createManagedTableProvider, createTableProvider, resolveTableEngine, type TableEngine } from '../lib/tableExecution/rust/providerFactory';
 import { useBackendsStore } from './backendsStore';
@@ -75,6 +76,7 @@ type Node = {
   incomingColumns?: import('../lib/widgetData/types').DatasetColumn[];
   sourceRevision?: Revision;
   controller?: AbortController;
+  probe?: AbortController;
   acquisition?: { controller: AbortController; promise: Promise<void> };
   version: number;
   promise?: Promise<void>;
@@ -207,7 +209,14 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     if (backend) backendInputs.set(card, rowsEntry(backendRows, rowKey(d, card.id)));
     return deps.source?.(card) ?? (backend ? backendTableSource(card) : undefined);
   }
-  const makeExecutor = deps.executor ?? ((id: string) => createTableProvider(id, deps.engine ?? resolveTableEngine()));
+  function makeExecutor(id: string, sqlResult = false) {
+    if (deps.executor) return deps.executor(id);
+    const engine = deps.engine ?? resolveTableEngine();
+    // DuckDB already produced this table. Preserve its exact types in the existing worker.
+    if (!sqlResult && engine==='polars' && import.meta.env.VITE_NATIVE_ROWS==='1')
+      return ownedRows(()=>createTableProvider(id,'typescript'), undefined, ()=>createTableProvider(id,'polars'));
+    return createTableProvider(id, sqlResult && engine === 'polars' ? 'typescript' : engine);
+  }
   const managedProvider = deps.managedProvider ?? ((card: DashboardCard) => {
     const backend=useBackendsStore.getState().backends.find(b=>b.id===card.backendId);
     if(!backend) throw new Error('Managed connection unavailable; reconnect or rebind the source');
@@ -265,6 +274,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     if (owner) owner.retire(); else executor.dispose();
   }
   function disposeNode(node: Node) {
+    node.probe?.abort();
     node.executor?.dispose();
     for (const owner of node.managedOwners?.values() ?? []) owner.dispose();
   }
@@ -301,6 +311,8 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       node.version++;
       node.promise = undefined;
       if (acquire) {
+        node.probe?.abort();
+        node.probe = undefined;
         node.acquisition?.controller.abort();
         node.acquisition = undefined;
         node.acquired = false;
@@ -313,7 +325,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     node.view = { ...node.view, status, error, stale: !!node.view.active };
     emit();
   }
-  function acquireInput(runtime: Runtime, node: Node, source: SourceAdapter): Promise<void> {
+  function acquireInput(d: string, runtime: Runtime, node: Node, source: SourceAdapter, prepared?: PreparedCsv): Promise<void> {
     if (node.acquired)
       return Promise.resolve();
     if (node.acquisition)
@@ -327,6 +339,23 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     const ownsAcquisition = () => !acquisition.controller.signal.aborted && node.acquisition === acquisition && runtime.nodes.get(node.card.id) === node && !runtime.invalid;
     acquisition.promise = (async () => {
       // Model generations may change while this shared acquisition remains valid.
+      if (source.nativeCsv && executor.registerCsv) {
+        try {
+          if (prepared) await prepared.commit(inputRevision, acquisition.controller.signal);
+          else await executor.registerCsv(source.nativeCsv, inputRevision, acquisition.controller.signal);
+        } catch (error) {
+          if (source.nativeCsv.revalidate && ownsAcquisition()) {
+            purgeInputs(runtime, new Set([node.card.id]), 'Source verification failed');
+            revoke(node.card.id, d);
+            emit();
+          }
+          throw error;
+        }
+        if (!ownsAcquisition()) throw new DOMException('Acquisition cancelled', 'AbortError');
+        node.inputScope = entry?.scope;
+        node.acquired = true;
+        return;
+      }
       const acquired = await acquireWithCancellation(source, acquisition.controller.signal);
       if (!ownsAcquisition())
         throw new DOMException('Acquisition cancelled', 'AbortError');
@@ -353,6 +382,60 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     });
     return acquisition.promise;
   }
+  // Keep a settled linked tree live while the host verifies its source. A
+  // changed body is already registered and must not be downloaded twice.
+  function verifyRefresh(d: string, runtime: Runtime, node: Node): boolean {
+    const executor = node.executor;
+    if (!executor?.prepareCsv || !executor.registerCsv || !node.acquired || node.acquisition ||
+        runtime.invalid || node.card.linkedSql || node.card.linkedSource || isBackendTable(node.card)) return false;
+    const id = node.card.id;
+    const settledTree = () => {
+      for (const key of runtime.dependencies.affected([id])) {
+        const item = runtime.nodes.get(key);
+        if (!item || item.promise || item.card.linkedSql || !item.view.active || item.view.stale ||
+            !['ready', 'empty'].includes(item.view.status)) return false;
+        // Relative dates can move independently of the dataset.
+        const filters = item.view.definition.table.columnFilters;
+        if (filters?.length && !sameConfig(filters, resolveDateFilters(filters, filterDateContext(runtime.exchange)))) return false;
+      }
+      return true;
+    };
+    if (!settledTree()) return false;
+    const source = sourceFor(d, node.card);
+    if (!source?.nativeCsv?.revalidate) return false;
+    const csv = source.nativeCsv;
+    node.probe?.abort();
+    const probe = new AbortController();
+    node.probe = probe;
+    const current = () => !probe.signal.aborted && node.probe === probe && node.executor === executor &&
+      dashboards.get(d) === runtime && runtime.nodes.get(id) === node && !runtime.invalid;
+    const job = executor.prepareCsv(csv, probe.signal).then(async prepared => {
+      try {
+        if (!current()) return;
+        // Concurrent model edits already own their invalidations. Never replace them on a 304.
+        if (prepared.unchanged) return;
+        node.probe = undefined;
+        invalidate(runtime, id, true);
+        const acquisition = acquireInput(d, runtime, node, source, prepared);
+        emit();
+        void ensure(d, id);
+        await acquisition;
+      } finally {
+        prepared.dispose();
+      }
+    }).catch(() => {
+      if (!current()) return;
+      purgeInputs(runtime, new Set([id]), 'Source verification failed');
+      revoke(id, d);
+      emit();
+    }).finally(() => {
+      if (node.probe === probe) node.probe = undefined;
+      runtime.jobs.delete(job);
+    });
+    runtime.jobs.add(job);
+    return true;
+  }
+
   function prepareSql(d: string, id: string, definition: SqlDefinition, preview: SqlPreview, signal: AbortSignal, automatic = false) {
     const runtime = dashboards.get(d), node = get(d, id);
     if (!runtime || runtime.invalid || !node) throw Error('Dashboard unavailable');
@@ -403,7 +486,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       const composed = composePivotParams(node.groupCandidates, node.runtimeParams);
       const requested = { ...node.view.requested, input: node.view.requested.input + 1 };
       if (!automatic) { requested.model++; requested.output++; }
-      staged = makeExecutor(id);
+      staged = makeExecutor(id, true);
       await staged.registerInput(candidate.dataset, requested.input, candidate.signal);
       check();
       const ready = await staged.applyModel(applied, selection, requested, candidate.signal, true, undefined, [], composed.runtime);
@@ -554,7 +637,15 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             return;
           }
           if (!node.acquired || !node.sourceRevision || !sameRevision(node.sourceRevision, upstream)) {
-            if (parent.managed) {
+            const native=parent.executor && linkedRows(parent.executor,upstream,()=>createTableProvider(id,'typescript'));
+            if (native) {
+              node.executor?.dispose();
+              node.executor=native;
+              node.view={...node.view,requested:{...node.view.requested,input:node.view.requested.input+1}};
+              node.acquired=true;
+              node.sourceRevision=upstream;
+              node.incomingColumns=parent.view.ready!.columns;
+            } else if (parent.managed) {
               if (parent.managed.consistency?.kind !== 'snapshot' || !parent.managed.capabilities.linkedDerivation || !parent.managed.deriveLinked)
                 throw new Error('This server does not support linked result derivation');
               const inputRevision = node.view.requested.input + 1;
@@ -606,7 +697,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
             return;
           }
           node.executor ??= makeExecutor(id);
-          await acquireInput(runtime, node, source);
+          await acquireInput(d, runtime, node, source);
         }
         if (!current())
           return;
@@ -740,35 +831,36 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
     return true;
   }
 
-  function watchTrust(d: string, runtime: Runtime) {
-    function purge(ids: ReadonlySet<string>, error: string) {
-      if (!ids.size) return;
-      // Rejected SQL documents have unknown inputs. Always purge them and their consumers.
-      const affected = runtime.dependencies.affected([...ids, ...runtime.malformed]);
-      for (const id of affected) {
-        const node = runtime.nodes.get(id);
-        if (!node) continue;
-        node.waitingForSqlInput=undefined;
-        node.version++;
-        node.controller?.abort();
-        node.acquisition?.controller.abort();
-        node.acquisition = undefined;
-        node.promise = undefined;
-        disposeNode(node);
-        node.executor = undefined;
-        node.managed = undefined;
-        node.acquired = false;
-        node.sourceRevision = undefined;
-        node.incomingColumns = undefined;
-        node.inputScope = undefined;
-        node.runtimeParams = emptyRuntime;
-        node.view = { ...node.view, active: undefined, sourceRevision: undefined, ready: undefined,
-          sqlCompletedAt: undefined, sqlRevisions: undefined, status: 'blocked', stale: false, error };
-      }
+  function purgeInputs(runtime: Runtime, ids: ReadonlySet<string>, error: string) {
+    if (!ids.size) return;
+    // Rejected SQL documents have unknown inputs. Always purge them and their consumers.
+    const affected = runtime.dependencies.affected([...ids, ...runtime.malformed]);
+    for (const id of affected) {
+      const node = runtime.nodes.get(id);
+      if (!node) continue;
+      node.waitingForSqlInput=undefined;
+      node.version++;
+      node.controller?.abort();
+      node.acquisition?.controller.abort();
+      node.acquisition = undefined;
+      node.promise = undefined;
+      disposeNode(node);
+      node.executor = undefined;
+      node.managed = undefined;
+      node.acquired = false;
+      node.sourceRevision = undefined;
+      node.incomingColumns = undefined;
+      node.inputScope = undefined;
+      node.runtimeParams = emptyRuntime;
+      node.view = { ...node.view, active: undefined, sourceRevision: undefined, ready: undefined,
+        sqlCompletedAt: undefined, sqlRevisions: undefined, status: 'blocked', stale: false, error };
     }
+  }
+
+  function watchTrust(d: string, runtime: Runtime) {
     const stop = onRevoke(d, ids => {
       if (!ids.size) return;
-      purge(ids, 'Local linked SQL review required');
+      purgeInputs(runtime, ids, 'Local linked SQL review required');
       emit();
     });
     const stopBackend = onBackendChange(backendId => {
@@ -787,7 +879,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       if (!sources.size) return;
       // Remove the source and every ordinary or SQL descendant before
       // notifying preview and export consumers, even on inactive tabs.
-      purge(sources, 'Backend changed. Refresh the source table.');
+      purgeInputs(runtime, sources, 'Backend changed. Refresh the source table.');
       for (const id of sources) revoke(id, d);
       emit();
     });
@@ -1042,7 +1134,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
         seen.add(node.card.id);
         node = runtime.nodes.get(node.card.linkedSource.sourceWidgetId);
       }
-      if (!node)
+      if (!node || verifyRefresh(d, runtime, node))
         return;
       invalidate(runtime, node.card.id, true);
       emit();
@@ -1054,7 +1146,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       const changes = new Map<string, boolean>();
       for (const node of runtime.nodes.values())
         // A backend table refreshes when its card's refetch hands over new rows.
-        if (!node.card.linkedSource && !isBackendTable(node.card))
+        if (!node.card.linkedSource && !isBackendTable(node.card) && !verifyRefresh(d, runtime, node))
           changes.set(node.card.id, true);
       if (!changes.size) return;
       invalidateMany(runtime, changes);
@@ -1224,6 +1316,8 @@ function unavailableView(id: string): ViewState {
   return { status: 'unavailable', requested: { widgetId: id, input: 0, model: 0, output: 0 }, definition: { table: {}, search: '' }, selection: { kind: 'none' }, stale: false, error: 'Table unavailable' };
 }
 export const tableExecutionStore = createTableExecutionStore({
+  // Pin one engine for the lifetime of this window, including newly opened dashboards.
+  ...(import.meta.env.VITE_TABLE_ENGINE === 'polars' ? { engine: resolveTableEngine() } : {}),
   liveDashboard: id => useDashboardStore.getState().dashboards.find(dashboard => dashboard.id === id),
   viewerAuthority:{isViewer:()=>useDashboardStore.getState().viewer,subscribe:listener=>useDashboardStore.subscribe(listener)},
   reconcileSelection: async (d, id, definition, selection, guard) => {
