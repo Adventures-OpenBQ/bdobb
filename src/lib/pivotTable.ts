@@ -6,7 +6,7 @@ import { categorySortKey, type CategoryMetadata } from "./tableModel/categories"
 import { resolveMeasures } from "./tableModel/measureMigration";
 import { measureLabel } from "./tableModel/measures";
 import type { PivotMeasure } from "./types";
-import { KEY_SEP, pivotValueKey } from "./pivotKeys";
+import { KEY_SEP, LABEL_FIELD, pivotValueKey } from "./pivotKeys";
 import {
   activeLists,
   bucketOf,
@@ -17,15 +17,7 @@ import type { Row, TableColumn } from "./tableColumns";
 import { accessorFor } from "./tableFiltering";
 import type { AggName, Bucket, PivotConfig, TableSort } from "./types";
 
-export { KEY_SEP };
-/**
- * The synthetic first column: a group's label, its fold, its count.
- *
- * Prefixed with U+001E, the record separator, and NOT with KEY_SEP: a split
- * column's id is `comboId + KEY_SEP + field`. The label stays distinct
- * from split columns even when the split key is blank.
- */
-export const LABEL_FIELD = "\x1egroup";
+export { KEY_SEP, LABEL_FIELD };
 /** Verbatim from the spec. Past this the engine refuses rather than hangs the webview. */
 export const MAX_PIVOT_COLUMNS = 500;
 export const BLANK_LABEL = "(blank)";

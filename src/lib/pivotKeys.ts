@@ -10,6 +10,15 @@ import type { PivotConfig } from "./types";
  */
 export const KEY_SEP = "\x1f";
 
+/**
+ * The synthetic first column: a group's label, its fold, its count.
+ *
+ * Prefixed with U+001E, the record separator, and NOT with KEY_SEP: a split
+ * column's id is `comboId + KEY_SEP + field`. The label stays distinct
+ * from split columns even when the split key is blank.
+ */
+export const LABEL_FIELD = "\x1egroup";
+
 /** Stable, separator-safe identity for a primitive pivot dimension value. */
 export function pivotValueKey(value: unknown): string {
   if (value === null || value === undefined || value === "") return JSON.stringify(["blank", null]);
