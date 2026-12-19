@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v5.0.0",
-  "baseCommit": "30717f4805593454d785c3a3d172f5a2fed7377e",
-  "sourceId": "1197f4087d01d5a6b28bc2ff98fb3ed452d66aa2ccfd89884f2d0044cc0b3ca2",
+  "baseCommit": "fb996d892c0ad72a3d247a3d2035b7827b9f6253",
+  "sourceId": "cdcc9eeff32c2145956dcfb0b3e8f5acfd8f6e115e2b24ac930e7189c3840df7",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -3604,15 +3604,15 @@
       "path": "POLARS-MIGRATION-PLAN.md",
       "type": "file",
       "mode": 420,
-      "size": 3843,
-      "sha256": "2cededa46df304f2baa54ae5dd3d991bd13605626800635afb8ad384e1fc7be2"
+      "size": 3947,
+      "sha256": "a64dbfe8807fef1d1f5b8394cc66fbb8cf09152e7e108dfb6c91a2a29612a1bf"
     },
     {
       "path": "POLARS-QUALIFICATION.md",
       "type": "file",
       "mode": 420,
-      "size": 13495,
-      "sha256": "2641690ac0d4b2d8d2a11b4e0ef22f43df2612aca2f4f35a8b37d8348a00df1b"
+      "size": 13627,
+      "sha256": "9084d696ea94b91b11e680d55f3913b1fd1a6635732dec75e6c0115f1436d513"
     },
     {
       "path": "README.md",
@@ -15323,7 +15323,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "7337ddff8a47388775d5091b396eb4152fae83320c5f393a65c367601872947f"
+      "sha256": "f150062d16300016d2f3376045e53c2ddef5c47a1e86f1c3f450837527cceb40"
     },
     {
       "path": "source_bundle.py",
@@ -16176,15 +16176,15 @@
       "path": "src/components/dialogs/SettingsDialog.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 68827,
-      "sha256": "f6ab4e4ea357ee286be55fee27f3fe8bc3c9a0e5e4fbb4ac6c9fcbfb99c9c276"
+      "size": 68818,
+      "sha256": "44b987bf5e040d6480c4319893f0587ca350433001bd2decfd9342dd6fee40c5"
     },
     {
       "path": "src/components/dialogs/SettingsDialog.tsx",
       "type": "file",
       "mode": 420,
-      "size": 35283,
-      "sha256": "6635f88ad5448af86b893a5c07e1e6466801a0d6a6aae202fa5e1928ea11f08a"
+      "size": 35268,
+      "sha256": "0ac3d3927bc93d7689176f63048d7bb3c792f15537f85d36438b909a3483289f"
     },
     {
       "path": "src/components/dialogs/WorkspaceDialog.test.tsx",
@@ -21118,8 +21118,8 @@
       "path": "src/lib/tableExecution/NATIVE_INPUT.md",
       "type": "file",
       "mode": 420,
-      "size": 5074,
-      "sha256": "3dcf3645ebaf5cf72ee88461210fe67ef8b8e99d7a553d4363a32e5cd2294c8c"
+      "size": 5032,
+      "sha256": "46102bc211b62bc763dfe62e95b4621d7ebc26eee6077d0b37b5b89bea942806"
     },
     {
       "path": "src/lib/tableExecution/analytical.test.ts",
@@ -21279,8 +21279,8 @@
       "path": "src/lib/tableExecution/macEngine.ts",
       "type": "file",
       "mode": 420,
-      "size": 1142,
-      "sha256": "8e9cd13bc0f08108ec91ca9479f9281bd9f01c2745e00f639caf3e8b062a086a"
+      "size": 1151,
+      "sha256": "add3a3543835142d3ef929112261b3088edcc7af75f699a0a532c5f52df097d0"
     },
     {
       "path": "src/lib/tableExecution/nativeHierarchy.test.ts",
@@ -21300,8 +21300,8 @@
       "path": "src/lib/tableExecution/nativePolars.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 9793,
-      "sha256": "486a1db9e4cb3d9cdff90e45aa9c6e84cea5d332e2418ff1578877d4d1b67fbf"
+      "size": 10056,
+      "sha256": "811ba6959e6deaae57b44a12f22a6d4ac8c4afb3552fd41a85a664f5ca5e88c6"
     },
     {
       "path": "src/lib/tableExecution/nativePolars.ts",
@@ -21587,8 +21587,8 @@
       "path": "src/lib/tableExecution/rust/providerFactory.ts",
       "type": "file",
       "mode": 420,
-      "size": 3661,
-      "sha256": "0046d9e6d30df5c7b1b80f55e0bf7b12456ad014200c887a9d3a4a1b496cc90a"
+      "size": 3664,
+      "sha256": "446fb1719d7f2e6119a8770f939ff52dd0045fcae8edc58b7fcc1f977b9e0e97"
     },
     {
       "path": "src/lib/tableExecution/rust/remoteProviderFixture.ts",
@@ -23698,6 +23698,13 @@
       "sha256": "fbb469480eda5ff8efd57f992fa266aeb5523ce6b0e86f2e717810f4c643fc0c"
     },
     {
+      "path": "src-tauri/tauri.macos.conf.json",
+      "type": "file",
+      "mode": 420,
+      "size": 55,
+      "sha256": "2077e99808735acc61f685fdf76d2dffbef0bc53c5bcc45d718f44324fb7b214"
+    },
+    {
       "path": "src-tauri/tauri.mcp.conf.json",
       "type": "file",
       "mode": 420,
@@ -23729,8 +23736,8 @@
       "path": "vite.config.ts",
       "type": "file",
       "mode": 420,
-      "size": 10895,
-      "sha256": "b76fb7924d69b4b2065754922a3f831b131352168dbb29755a336011d0907af6"
+      "size": 11482,
+      "sha256": "c784009e49bcb3a667fe78cefebfe88fb6b6509b5617d326c744dffbbfd3693f"
     },
     {
       "path": "web/.env.example",
