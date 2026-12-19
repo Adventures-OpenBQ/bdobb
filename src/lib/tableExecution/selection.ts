@@ -6,7 +6,8 @@ import type { DatasetRow } from '../widgetData/types';
 import { ExecutionProtocolError } from './validation';
 import { toggleGroupSelection } from '../widgetData/tableOutput';
 import { eligiblePresentedRows } from '../widgetData/tableOutput';
-export function selectPresentedRows(view: CalculatedView, selection: SelectionSpec): DatasetRow[] {
+type SelectionView = Pick<CalculatedView, 'selectionEligibleRows' | 'selectionHierarchy' | 'groups' | 'selection'>;
+export function selectPresentedRows(view: SelectionView, selection: SelectionSpec): DatasetRow[] {
   const eligible = eligiblePresentedRows(view);
   if (selection.kind === 'none')
     return eligible;
@@ -30,7 +31,7 @@ export function selectPresentedRows(view: CalculatedView, selection: SelectionSp
 }
 
 /** Counts and checkbox states are resolved over the complete worker view. */
-export function selectionSummary(view: CalculatedView, action: SelectionAction, visibleIds: string[]): SelectionSummary {
+export function selectionSummary(view: SelectionView, action: SelectionAction, visibleIds: string[]): SelectionSummary {
   const selectable = new Map<string, DatasetRow>();
   const visit = (g: LogicalGroup) => { selectable.set(g.id, g.rows[0]); g.children.forEach(visit); };
   view.groups.forEach(visit);
@@ -104,7 +105,7 @@ function groupNamespace(id: string): string | undefined {
 }
 
 /** Expand only surviving branches. An excluded ancestor covers its entire subtree. */
-export function selectedPartitions(view: CalculatedView): Set<string> {
+export function selectedPartitions(view: SelectionView): Set<string> {
   const selection = view.selection;
   const selected = new Set<string>();
   if (selection.kind === 'none') return selected;

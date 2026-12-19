@@ -1484,3 +1484,38 @@ describe("Locked widgets Export… and Import…", () => {
     expect(await screen.findByText(/^Imported 1 dashboard, 0 cards, and replaced your locked widgets/)).toBeInTheDocument();
   });
 });
+
+it("keeps the Mac engine local and only commits changes on Done", async () => {
+  vi.stubGlobal("isTauri", true);
+  vi.stubEnv("TAURI_ENV_PLATFORM", "darwin");
+  vi.stubEnv("VITE_TABLE_ENGINE", "polars");
+  vi.stubEnv("VITE_NATIVE_ROWS", "1");
+  const key = "bdobb.mac.tableEngine";
+  const saved = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => saved.get(k) ?? null,
+    setItem: (k: string, value: string) => saved.set(k, value),
+    removeItem: (k: string) => saved.delete(k),
+  });
+  try {
+    for (const [action, before, after] of [
+      ["Cancel", "polars", "typescript"],
+      ["Done", "polars", "typescript"],
+      ["Done", "typescript", "polars"],
+    ]) {
+      const close = vi.fn();
+      const view = render(<SettingsDialog onClose={close} />);
+      const engine = screen.getByLabelText("Table engine on this Mac");
+      expect(engine).toHaveValue(before);
+      await userEvent.selectOptions(engine, after);
+      expect(saved.get(key) ?? "polars").toBe(before);
+      await userEvent.click(screen.getByRole("button", { name: action }));
+      await waitFor(() => expect(close).toHaveBeenCalledOnce());
+      expect(saved.get(key)).toBe(action === "Done" ? after : undefined);
+      view.unmount();
+    }
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});

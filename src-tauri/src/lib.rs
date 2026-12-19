@@ -2,6 +2,40 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 mod migrate;
+#[cfg(all(desktop, feature = "native-polars"))]
+mod native_polars;
+#[cfg(all(desktop, feature = "native-polars"))]
+mod native_rows;
+#[cfg(all(desktop, feature = "native-polars"))]
+#[tauri::command]
+async fn polars_pivot_frame(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, native_rows::Registry>,
+    request: native_rows::Request,
+) -> Result<tauri::ipc::Response, String> {
+    state.pivot_frame(window.label(), request).map(tauri::ipc::Response::new)
+}
+#[cfg(all(desktop, feature = "native-polars"))]
+#[tauri::command]
+async fn polars_rows(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, native_rows::Registry>,
+    request: native_rows::Request,
+) -> Result<native_rows::Reply, String> {
+    state.run(window.label(), request)
+}
+#[cfg(all(desktop, feature = "native-polars"))]
+#[tauri::command]
+async fn polars_columns(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, native_rows::Registry>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<usize, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Expected column bytes".into());
+    };
+    state.append_binary(window.label(), bytes)
+}
 mod save_panel;
 mod video_wrapper;
 mod youtube_pip;
@@ -227,14 +261,27 @@ pub fn run() {
             .build(),
     );
 
+    #[cfg(all(desktop, feature = "native-polars"))]
     let builder = builder
+        .manage(native_polars::Registry::default())
+        .manage(native_rows::Registry::default())
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+                webview.state::<native_rows::Registry>().release(webview.label());
+                webview.state::<native_polars::Registry>().release(webview.label(), None);
+            }
+        })
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                window.state::<native_rows::Registry>().release(window.label());
+                window.state::<native_polars::Registry>().release(window.label(), None);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
-            video_wrapper::video_wrapper_port,
+            video_wrapper::video_wrapper_port, set_window_pin, save_panel::save_workspace_panel,
             youtube_pip::youtube_pip_open,
             youtube_pip::youtube_pip_close,
             youtube_pip::youtube_pip_is_open,
-            set_window_pin,
-            save_panel::save_workspace_panel,
             picture_in_picture::picture_in_picture_fit,
             picture_in_picture::picture_in_picture_park,
             picture_in_picture::picture_in_picture_release,
@@ -242,7 +289,23 @@ pub fn run() {
             picture_in_picture::picture_in_picture_mute_state,
             picture_in_picture::picture_in_picture_captured_audio,
             picture_in_picture::picture_in_picture_open_settings,
-        ])
+            polars_rows, polars_pivot_frame, polars_columns, native_polars::polars_register, native_polars::polars_aggregate, native_polars::polars_release
+        ]);
+    #[cfg(not(all(desktop, feature = "native-polars")))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        video_wrapper::video_wrapper_port, set_window_pin, save_panel::save_workspace_panel,
+            youtube_pip::youtube_pip_open,
+            youtube_pip::youtube_pip_close,
+            youtube_pip::youtube_pip_is_open,
+            picture_in_picture::picture_in_picture_fit,
+            picture_in_picture::picture_in_picture_park,
+            picture_in_picture::picture_in_picture_release,
+            picture_in_picture::picture_in_picture_set_muted,
+            picture_in_picture::picture_in_picture_mute_state,
+            picture_in_picture::picture_in_picture_captured_audio,
+            picture_in_picture::picture_in_picture_open_settings
+    ]);
+    let builder = builder
         .setup(|app| {
             // Restore the baseline storage fix from 4ac9cd071 (issue #316).
             // Root-level settings seed before nested stores create directories.

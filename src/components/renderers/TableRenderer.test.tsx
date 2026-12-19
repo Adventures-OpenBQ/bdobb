@@ -1478,8 +1478,13 @@ describe("TableRenderer re-measures when a pinned header cell resizes", () => {
   class ResizeObserverStub {
     private readonly record: FakeObserver;
 
-    constructor(callback: () => void) {
-      this.record = { fire: callback, targets: [], disconnected: false };
+    constructor(callback: (entries: ResizeObserverEntry[]) => void) {
+      this.record = {
+        fire: () => callback(this.record.targets.map(target => ({
+          target, contentRect: target.getBoundingClientRect(),
+        } as ResizeObserverEntry))),
+        targets: [], disconnected: false,
+      };
       observers.push(this.record);
     }
 
@@ -1578,6 +1583,24 @@ describe("TableRenderer re-measures when a pinned header cell resizes", () => {
     expect(
       (document.querySelector('td[data-field="close"]') as HTMLElement).style.left,
     ).toBe("220px");
+  });
+
+  it("skips unchanged and subpixel resize repeats but measures a changed header", () => {
+    render(<TableRenderer data={data} spec={spec} />);
+    act(() => headerObserver()?.fire());
+    const measure = vi.spyOn(th("symbol"), "getBoundingClientRect");
+    try {
+      widths.symbol = 140.2;
+      act(() => headerObserver()?.fire());
+      // Only the stub reads the rectangle to construct the entry.
+      expect(measure).toHaveBeenCalledTimes(1);
+      expect(th("close").style.left).toBe("140px");
+      widths.symbol = 160;
+      act(() => headerObserver()?.fire());
+      expect(th("close").style.left).toBe("160px");
+    } finally {
+      measure.mockRestore();
+    }
   });
 
   it("disconnects the observer when the table unmounts", () => {

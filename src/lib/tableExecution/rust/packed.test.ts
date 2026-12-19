@@ -1,3 +1,4 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // @vitest-environment node
 // SPDX-License-Identifier: AGPL-3.0-only
 import {readFileSync} from 'node:fs';

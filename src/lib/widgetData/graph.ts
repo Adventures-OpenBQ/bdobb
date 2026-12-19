@@ -38,8 +38,41 @@ export function validateGraph(nodes: {
   return order;
 }
 
-/** Runtime traversal also runs during teardown of rejected documents. */
-export function dependsOn(card:import('../types').DashboardCard,id:string):boolean {
-  return card.linkedSource?.sourceWidgetId===id || (Array.isArray(card.linkedSql?.sources) &&
-    card.linkedSql.sources.some(s=>s && typeof s==='object' && 'sourceWidgetId' in s && s.sourceWidgetId===id));
+/** One index per dashboard. Bind only published inputs, never editor drafts. */
+export class DependencyGraph {
+  private readonly parents = new Map<string, readonly string[]>();
+  private readonly children = new Map<string, Set<string>>();
+
+  bind(id: string, sources: readonly string[]) {
+    const previous = this.parents.get(id) ?? [];
+    if (previous.length === sources.length && previous.every((s, i) => sources[i] === s)) return;
+    for (const source of previous) {
+      const consumers = this.children.get(source);
+      consumers?.delete(id);
+      if (!consumers?.size) this.children.delete(source);
+    }
+    if (sources.length) this.parents.set(id, [...sources]);
+    else this.parents.delete(id);
+    for (const source of sources) {
+      let consumers = this.children.get(source);
+      if (!consumers) this.children.set(source, consumers = new Set());
+      consumers.add(id);
+    }
+  }
+
+  childrenOf(id: string): Iterable<string> {
+    return this.children.get(id) ?? [];
+  }
+
+  /** Set iteration visits newly added descendants once, including converging paths. */
+  affected(roots: Iterable<string>): Set<string> {
+    const result = new Set(roots);
+    for (const id of result)
+      for (const child of this.childrenOf(id)) result.add(child);
+    return result;
+  }
+
+  hasChangedInput(id: string, affected: ReadonlySet<string>): boolean {
+    return this.parents.get(id)?.some(parent => affected.has(parent)) ?? false;
+  }
 }

@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { memo } from "react";
 import type { RangePalette } from "../../lib/tableColumns";
 
 /**
@@ -30,7 +31,7 @@ function num(value: unknown): number | null {
  * else in the cell. The ends are NOT labelled here -- they are their own
  * columns beside this one, so the numbers line up down the grid and sort.
  */
-export function RangeBar({
+export const RangeBar = memo(function RangeBar({
   low,
   high,
   value,
@@ -53,7 +54,7 @@ export function RangeBar({
   const fraction = Math.max(0, Math.min(1, (at - lo) / (hi - lo)));
 
   return (
-    <span className="cell-range">
+    <span className="cell-range" role="img" aria-label={`${at} (low ${lo}, high ${hi})`}>
       <span className="cell-range-track" style={{ background: `linear-gradient(90deg,${PALETTES[palette]})` }} />
       {/* The track is inset 4px each side, so the marker is placed against
           the TRACK's width, not the cell's -- otherwise f=0 and f=1 sit a few
@@ -64,4 +65,4 @@ export function RangeBar({
       />
     </span>
   );
-}
+});

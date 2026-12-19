@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import * as selectionApi from './selection';
 import { compileAnalyticalModel } from '../tableModel/calculate';
 import { describe, it, expect } from 'vitest';
 import { datasetFromBytes, datasetFromRows } from '../localTableData';
@@ -436,4 +437,60 @@ it('bounds group visits across a complete nested expansion in the worker store',
     expect(page.rows[0].values).toEqual({});
   }
   expect(visits).toBeLessThan(2000);
+});
+
+it('summarizes only the flat page when every row is eligible and selection is empty', () => {
+  const view = calculateView(input, {table: {}, search: ''}, {kind: 'none'});
+  const store = createResultStore(view, revision);
+  const request = {groupPath: [], offset: 1, limit: 1};
+  const original = vi.spyOn(selectionApi, 'selectionSummary');
+  try {
+    const page = store.rows('page', revision, request);
+    expect(page.selection).toEqual({
+      selection: {kind: 'none'}, selectedCount: 0, eligibleCount: 3, checked: false, indeterminate: false,
+      rows: [{rowId: 'r1', selectable: true, checked: false, indeterminate: false}],
+    });
+    expect(store.rows('empty', revision, {...request, offset: 3}).selection?.rows).toEqual([]);
+    expect(store.rows('heading', revision, request, true)).not.toHaveProperty('selection');
+    expect(original).not.toHaveBeenCalled();
+
+    const restricted = createResultStore({...view, selectionEligibleRows: [view.logicalRows[0]]}, revision);
+    expect(restricted.rows('restricted', revision, request).selection?.rows[0].selectable).toBe(false);
+    expect(original).toHaveBeenCalledOnce();
+  } finally {
+    original.mockRestore();
+  }
+});
+
+it('keeps checked and excluded rows correct with active selections', () => {
+  for (const selection of [{kind: 'explicit' as const, ids: ['r1']}, {kind: 'allMatching' as const, excludedIds: ['r1']}]) {
+    const view = calculateView(input, {table: {}, search: ''}, selection);
+    const page = createResultStore(view, revision).rows('page', revision, {groupPath: [], offset: 1, limit: 1});
+    expect(page.selection).toEqual(selectionApi.selectionSummary(view, {kind: 'summary'}, ['r1']));
+    expect(page.selection?.rows[0].checked).toBe(selection.kind === 'explicit');
+  }
+});
+
+it('publishes unselected group pages without reindexing the pivot, but checks detail rows', () => {
+  const view = calculateView(input, definition, { kind: 'none' });
+  const store = createResultStore(view, revision);
+  const parent = view.groups[0];
+  const child = parent.children[0];
+  const summary = vi.spyOn(selectionApi, 'selectionSummary');
+  try {
+    for (const groupPath of [[], parent.path]) {
+      const page = store.rows('page', revision, { groupPath, offset: 0, limit: 1 });
+      expect(page.selection).toMatchObject({
+        eligibleCount: view.selectionEligibleRows.length, selectedCount: 0,
+        rows: [{ rowId: page.rows[0].id, selectable: true, checked: false, indeterminate: false }],
+      });
+      expect(store.rows('empty', revision, { groupPath, offset: 100, limit: 5 }).selection?.rows).toEqual([]);
+    }
+    expect(summary).not.toHaveBeenCalled();
+    const detail = store.rows('detail', revision, {groupPath: child.path, offset: 0, limit: 1});
+    expect(detail.selection?.rows[0].selectable).toBe(false);
+    expect(summary).toHaveBeenCalledOnce();
+  } finally {
+    summary.mockRestore();
+  }
 });

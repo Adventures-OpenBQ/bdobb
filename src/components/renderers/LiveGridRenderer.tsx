@@ -9,6 +9,7 @@ import { useReconnectingSocket, type SocketStatus } from "../../hooks/useReconne
 import { isRecord } from "../../lib/isRecord";
 import { logOnce } from "../../lib/logger";
 import { rangeBarOf, tableRows, type Row } from "../../lib/tableColumns";
+import { LiveGrid, type LiveView } from "../../lib/liveGrid";
 import { ErrorState } from "./ErrorState";
 import { TableRenderer } from "./TableRenderer";
 import type { BackendConfig, TableSpec, WidgetDef } from "../../lib/types";
@@ -138,30 +139,18 @@ function ScopedLiveGridRenderer({
 } & TableViewProps) {
   const idColumn = widget.wsRowIdColumn ?? "symbol";
   const symbol = params.symbol ?? "";
-  const [seed, setSeed] = useState<Row[]>([]);
-  const [live, setLive] = useState<Map<string, Row>>(() => new Map());
-  // Every streamed row's arrival number, so a snapshot can tell which rows are
-  // older than itself: the count when its request went out is its timestamp.
-  const arrivals = useRef(0);
-  const arrivedAt = useRef(new Map<string, number>());
-  // Streamed rows wait here for the next frame: the server sends a burst as one message per symbol, and each
-  // message used to copy the whole map and ask for a render. Keyed by id, so a hidden page (no frames) holds
-  // one row per symbol, not every message.
-  const pending = useRef(new Map<string, Row>());
+  const [grid] = useState(() => new LiveGrid(idColumn, widget.table, String));
+  const [view, setView] = useState<LiveView>({ rows: [], columns: [] });
   const frame = useRef(0);
   const flush = useCallback(() => {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
-    if (pending.current.size === 0) return;
-    const rows = pending.current;
-    pending.current = new Map();
-    setLive((prev) => {
-      const next = new Map(prev);
-      for (const [id, row] of rows) next.set(id, { ...(next.get(id) ?? {}), ...row });
-      return next;
-    });
-  }, []);
+    const next = grid.flush();
+    if (next) setView(next);
+  }, [grid]);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  // Presentation discovery updates columns, never a newer streamed row or socket.
+  useEffect(() => { setView(grid.updateSpec(widget.table)); }, [grid, widget.table]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const liveReported = useRef(0);
@@ -190,25 +179,20 @@ function ScopedLiveGridRenderer({
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    const asked = arrivals.current;
+    grid.startSnapshot();
     void fetchWidgetData(backend, widget, params, undefined, signal).then(
       (data) => {
         if (signal.aborted) return;
         setError(null);
         reportLive(true);
-        if (Array.isArray(data)) {
-          setSeed(data as Row[]);
-          flush(); // waiting rows land first, so the floor below judges them too
-          // A new snapshot is the floor again, as the v3 renderer's replace
-          // was: a streamed row that arrived before it was asked for must not
-          // override it. One that arrived while it was in flight is newer and
-          // stays -- a backend that answers the subscription at once (the
-          // reference does) would otherwise lose its first tick to the seed.
-          setLive((prev) => {
-            const next = new Map([...prev].filter(([id]) => (arrivedAt.current.get(id) ?? 0) > asked));
-            return next.size === prev.size ? prev : next;
-          });
-        }
+        const rows = tableRows(data, widget.table);
+        if (!rows) setError("Unexpected Live Grid snapshot.");
+        // Preserve V10 snapshot identity: duplicate IDs use their last row;
+        // missing IDs retain distinct positions and never match a streamed ID.
+        const byId = new Map<string, Row>();
+        rows?.forEach((row, i) => byId.set(row[idColumn] === undefined || row[idColumn] === null ? `\u0000${i}` : String(row[idColumn]), row));
+        const next = grid.finishSnapshot(rows ? [...byId.values()] : undefined);
+        if (next) setView(next);
       },
       (err: unknown) => {
         // The card does not fetch a live_grid (builtins.ts leaves it to this
@@ -242,37 +226,33 @@ function ScopedLiveGridRenderer({
     for (const s of subscribed) removed.current.delete(s);
     previous.current = subscribed;
     flush(); // a removed symbol's waiting row lands first, so the prune below takes it
-    setLive((prev) => {
-      const next = new Map([...prev].filter(([id]) => subscribed.has(id.toUpperCase())));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [subscribed, idColumn, flush]);
+    const next = grid.pruneUpdates(id => subscribed.has(String(id).toUpperCase()));
+    if (next) setView(next);
+  }, [subscribed, idColumn, flush, grid]);
 
   const metaRead = useMemo(() => symbolMetaRead(widget.table), [widget.table]);
   const withMeta = metaRead.length > 0;
   const [meta, setMeta] = useState<Map<string, Meta>>(() => new Map());
 
+  const decorated = useMemo(() => new WeakMap<Row, Row>(), [meta, metaRead]);
   const rows = useMemo<Row[]>(() => {
-    const byId = new Map<string, Row>();
-    // A seed row without the identity column keeps its own place (keyed by
-    // its index, which no streamed id can match) instead of collapsing into
-    // one "undefined" row: the v3 renderer showed the snapshot as delivered.
-    seed.forEach((row, i) => byId.set(row[idColumn] === undefined || row[idColumn] === null ? `\u0000${i}` : String(row[idColumn]), row));
-    for (const [id, row] of live) byId.set(id, { ...(byId.get(id) ?? {}), ...row });
-    const merged = [...byId.values()];
+    const merged = view.rows;
     if (!withMeta) return merged;
     // The keys it reads, absent, FIRST, so those columns are there from the
     // first render instead of popping in when symbol_meta answers; the real
     // values land over them.
     return merged.map((row) => {
+      const cached = decorated.get(row);
+      if (cached) return cached;
       const found: Partial<Record<string, unknown>> = meta.get(String(row[idColumn])) ?? {};
       const out: Row = {};
       for (const key of metaRead) out[key] = null;
       Object.assign(out, row);
       for (const key of metaRead) if (Object.hasOwn(found, key)) out[key] = found[key];
+      decorated.set(row, out);
       return out;
     });
-  }, [seed, live, idColumn, withMeta, metaRead, meta]);
+  }, [view.rows, idColumn, withMeta, metaRead, meta, decorated]);
 
   // The symbol SET, not the rows: a tick replaces row objects several times a
   // second, and an effect keyed on `rows` would refetch symbol_meta as often.
@@ -312,16 +292,10 @@ function ScopedLiveGridRenderer({
           !(idColumn === "symbol" && removed.current.has(String(row[idColumn]).toUpperCase())),
       );
       if (batch.length === 0) return;
-      for (const row of batch) {
-        const id = String(row[idColumn]);
-        pending.current.set(id, { ...(pending.current.get(id) ?? {}), ...row });
-      }
-      frame.current ||= requestAnimationFrame(flush);
-      arrivals.current += 1;
-      for (const row of batch) arrivedAt.current.set(String(row[idColumn]), arrivals.current);
+      if (grid.enqueue(batch)) frame.current ||= requestAnimationFrame(flush);
       reportLive();
     },
-    [idColumn, reportLive, flush],
+    [idColumn, reportLive, flush, grid],
   );
 
   const status = useReconnectingSocket(url, subscribe, onMessage, {
@@ -347,7 +321,7 @@ function ScopedLiveGridRenderer({
 
   return (
     <div className="live-grid" data-status={status}>
-      <TableRenderer key={tableKey} data={rows} spec={widget.table} rowIdColumn={idColumn} {...table} />
+      <TableRenderer key={tableKey} data={rows} liveColumns={withMeta ? undefined : view.columns} spec={widget.table} rowIdColumn={idColumn} {...table} />
     </div>
   );
 }
