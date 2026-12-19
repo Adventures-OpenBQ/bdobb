@@ -299,6 +299,7 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
   const rowErrors = useMemo(() => new Map(blocks.flatMap(block => block.rows.flatMap(row => row.cellErrors ? [[row.id, row.cellErrors] as const] : []))), [blocks]);
   const rowFormats = useMemo(() => new Map(blocks.flatMap(block => block.rows.flatMap(row => row.cellFormats ? [[row.id, row.cellFormats] as const] : []))), [blocks]);
   const execution: ExecutionTableView = {
+    linkedPivot: linked && !!view.definition.table.pivot?.enabled && import.meta.env.VITE_NATIVE_ROWS === '1',
     rowErrors, rowFormats,
     columns: schemaColumns(view.ready?.columns ?? [], spec), ...index,
     formulaIds: new Map((view.ready?.columns??[]).flatMap(column=>{
@@ -320,13 +321,13 @@ function RuntimeTable({ identity, refreshKey, state: _state, filterRow, autosize
     boundsRows,
     sourceCount: !linked && !analytical?.enabled && !blocks.some(b => b.groups.length) ? view.ready?.completeness.acquiredRowCount : undefined,
     totalLabel: page ? `Grand total · ${pageCategory?.name ?? page.categoryId}: ${pageLabel ?? 'Unavailable page'} · Surviving groups` : 'Grand total · Surviving groups',
-    requestRange: (start, end) => {
+    requestRange: (start, end, scrollTop) => {
       const pages = [];
       for (let i = start; i <= end && i < index.count; i++) {
         const slot = index.slot(i);
         pages.push({ groupPath: slot.groupPath, offset: Math.floor(slot.offset / TABLE_BLOCK_SIZE) * TABLE_BLOCK_SIZE, limit: TABLE_BLOCK_SIZE });
       }
-      requestVisible(pages);
+      requestVisible(pages, scrollTop);
     },
     foldAll, grouped: depth > 0,
     toggle: path => {

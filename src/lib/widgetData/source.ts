@@ -13,6 +13,14 @@ export type AcquiredData = {
   kind: 'dataset';
   dataset: WidgetDataset;
 };
+/** A trusted adapter fills an empty reservation without exposing a URL or path to the dashboard. */
+export type NativeCsvInput = {
+  metadata: Omit<WidgetDataset, 'rows'>;
+  size: number;
+  revalidate?: boolean;
+  load(handle: string, headers: string[], signal: AbortSignal, previous?: string): Promise<number>;
+};
 export interface SourceAdapter {
+  nativeCsv?: NativeCsvInput;
   acquire(signal: AbortSignal): Promise<AcquiredData>;
 }
