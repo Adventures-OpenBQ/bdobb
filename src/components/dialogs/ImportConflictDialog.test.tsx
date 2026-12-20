@@ -1,7 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -33,8 +33,33 @@ describe("ImportConflictDialog", () => {
   it("says 1 tab and 1 card in the singular", () => {
     renderDialog({ conflict: { ...conflict("Solo"), yours: { tabs: 1, cards: 1 }, incoming: { tabs: 1, cards: 0 } } });
 
-    expect(screen.getByText("Yours: 1 tab, 1 card")).toBeInTheDocument();
-    expect(screen.getByText("In the file: 1 tab, 0 cards")).toBeInTheDocument();
+    expect(screen.getByText("Yours: 1 tab, 1 card · In the file: 1 tab, 0 cards")).toBeInTheDocument();
+  });
+
+  it("lists the choices as Keep both, Skip, Replace (destructive last)", () => {
+    renderDialog();
+
+    const names = within(document.querySelector(".bd-choice-list") as HTMLElement)
+      .getAllByRole("button")
+      .map((b) => b.querySelector(".bd-row-title")?.textContent);
+    expect(names).toEqual(["Keep both", "Skip", "Replace"]);
+  });
+
+  it("makes Enter on open pick Keep both, never Replace", async () => {
+    const onDecide = renderDialog();
+
+    await userEvent.keyboard("{Enter}");
+
+    expect(onDecide).toHaveBeenCalledTimes(1);
+    expect(onDecide).toHaveBeenCalledWith("keep");
+  });
+
+  it("also cancels from the header close button", async () => {
+    const onDecide = renderDialog();
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(onDecide).toHaveBeenCalledWith("cancel");
   });
 
   it("names the conflict, shows both sides, and focuses Keep both", () => {
@@ -43,8 +68,7 @@ describe("ImportConflictDialog", () => {
     expect(
       screen.getByRole("dialog", { name: 'A dashboard named "Macro" already exists' }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Yours: 3 tabs, 12 cards")).toBeInTheDocument();
-    expect(screen.getByText("In the file: 2 tabs, 9 cards")).toBeInTheDocument();
+    expect(screen.getByText("Yours: 3 tabs, 12 cards · In the file: 2 tabs, 9 cards")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Keep both/ })).toHaveFocus();
     expect(screen.getByRole("button", { name: /^Keep both/ })).toHaveTextContent("Macro (2)");
     expect(screen.getByRole("button", { name: /^Replace/ })).toHaveTextContent(
