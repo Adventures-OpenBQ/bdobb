@@ -6,7 +6,7 @@ import {authoringPlainData} from './formulaAuthoringProtocol';
 import { validateRuntimeParams, runtimePlainData, type RuntimeParams } from './runtimeParams';
 import type { WidgetDataset } from '../widgetData/types';
 import type { DefinitionPreview, FormulaBindResult, MemberDomainResult, ColumnProfileResult, InputSchema, ExecutionRequest, ExecutionResponse, LocalWorkerExecutor, Revision, SelectionSpec, TableDefinition, ViewReady, RowBlock, FacetResult, TotalResult, ChartResult, SubsetBatch, SelectionResult, IdentityWitnessResult, InspectionResult } from './types';
-import { ExecutionProtocolError, validateExecutionRequest, validateExecutionResponse } from './validation';
+import { ExecutionProtocolError, validateWorkerRequest, validateExecutionRequest, validateExecutionResponse } from './validation';
 
 type Pending = { pinned: boolean; revision: Revision; kind: ExecutionResponse['kind']; resolve: (value: ExecutionResponse) => void; reject: (error: unknown) => void; cleanup: () => void };
 type Source = { kind: 'registerInput'; input: WidgetDataset; inputRevision: number } | { kind: 'importFile'; name: string; bytes: Uint8Array; inputRevision: number; yearEnds?: Record<string, number | null> };
@@ -24,7 +24,7 @@ export const until = <T>(work: Promise<T>, signal: AbortSignal, cancelled = abor
 
 export type WorkerInitialization = { renew?: boolean; initialize?:(worker:Worker)=>void; readyKind: string; failureKind: string; protocolVersion: number };
 
-export function createWorkerExecutor(widgetId: string, factory: () => Worker = () => new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' }), initialization?: WorkerInitialization): LocalWorkerExecutor {
+export function createWorkerExecutor(widgetId: string, factory: () => Worker = () => new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' }), initialization?: WorkerInitialization, onTerminate?: (worker: Worker) => void): LocalWorkerExecutor {
   let worker: Worker | undefined;
   let ready: Promise<void> | undefined;
   let rejectReady: ((error: unknown) => void) | undefined;
@@ -33,6 +33,10 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
   let counter = 0;
   let disposed = false;
   let source: Source | undefined;
+  // Recovery keeps only a reader for the immutable native source. The
+  // first buffer belongs to the worker as soon as postMessage returns.
+  type PivotTransfer = { initial?: ArrayBuffer; reload: () => Promise<ArrayBuffer> };
+  const transfers = new WeakMap<Source, PivotTransfer>();
   /** The last registered importFile's statement reporters (undefined: none, or not a file). */
   let fiscalSymbols: string[] | undefined;
   let model: { definition: TableDefinition; selection: SelectionSpec; revision: Revision; reconcileMissing?: boolean; previousSelectionNamespace?: string; provenAbsentIds?: string[]; runtimeParams?:RuntimeParams } | undefined;
@@ -52,6 +56,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     acquiring = undefined;
     rejectReady?.(error); rejectReady = undefined; ready = undefined;
     generation++;
+    if (worker) onTerminate?.(worker);
     worker?.terminate(); worker = undefined; hydration = undefined; hydratedModel = undefined; restoring = undefined;
     for (const item of pending.values()) { item.cleanup(); item.reject(error); }
     pending.clear();
@@ -102,11 +107,14 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
     if(reuse) created.postMessage({kind:'renewSession'});
     else initialization?.initialize?.(created);
   };
-  const send = (request: ExecutionRequest, kind: ExecutionResponse['kind'], signal: AbortSignal, pinned = false): Promise<ExecutionResponse> => {
+  const send = (request: ExecutionRequest, kind: ExecutionResponse['kind'], signal: AbortSignal, pinned = false, frame?: ArrayBuffer): Promise<ExecutionResponse> => {
     try {
       if (disposed) throw new Error('Table executor disposed');
       if (signal.aborted) throw aborted();
-      const validated = validateExecutionRequest(request);
+      // Only browser Workers guarantee a detached message. Custom transports
+      // retain the clone so they cannot modify the recovery snapshot.
+      const validated = typeof Worker !== 'undefined' && worker instanceof Worker
+        ? validateWorkerRequest(request) : validateExecutionRequest(request);
       if (pending.size >= 32) throw new Error('Too many pending table requests');
       create();
       return new Promise((resolve, reject) => {
@@ -120,7 +128,10 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
         const cleanup = () => signal.removeEventListener('abort', cancel);
         pending.set(request.requestId, { pinned, revision: structuredClone(request.revision), kind, resolve, reject, cleanup });
         signal.addEventListener('abort', cancel, { once: true });
-        try { worker!.postMessage(validated); } catch (error) { reset(error); }
+        try {
+          if (frame) worker!.postMessage({ ...validated, pivotFrame: frame }, [frame]);
+          else worker!.postMessage(validated);
+        } catch (error) { reset(error); }
       });
     } catch (error) { return Promise.reject(error); }
   };
@@ -136,10 +147,14 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
         if (current !== generation) throw resetReason;
         const acquired = candidateSource ?? source;
         if (acquired) {
+          const transfer = transfers.get(acquired);
+          const frame = transfer && (transfer.initial ?? await transfer.reload());
+          if (current !== generation) throw resetReason;
+          if (transfer) transfer.initial = undefined;
           const registered = await send({
             ...acquired, requestId: requestId(),
             revision: { widgetId, input: acquired.inputRevision, model: 0, output: 0 },
-          }, 'registered', shared) as Extract<ExecutionResponse, { kind: 'registered' }>;
+          }, 'registered', shared, false, frame) as Extract<ExecutionResponse, { kind: 'registered' }>;
           if (current !== generation) throw resetReason;
           fiscalSymbols = registered.fiscalSymbols;
           registeredGeneration = current;
@@ -159,10 +174,12 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
       if(signal.aborted)throw aborted();
     }
   };
-  const acquire = async (next: Source, signal: AbortSignal) => {
+  const acquire = async (next: Source, signal: AbortSignal, ownedRows?: WidgetDataset['rows'], transfer?: PivotTransfer) => {
     if (signal.aborted) throw aborted();
     if (disposed) throw new Error('Table executor disposed');
     const snapshot = structuredClone(next);
+    if (transfer) transfers.set(snapshot, transfer);
+    if (ownedRows && snapshot.kind === 'registerInput') snapshot.input.rows = ownedRows;
     // Only reuse this executor's quiescent worker. In-flight or failed
     // generations always take the normal hard termination path.
     const idle = initialization?.renew && registeredGeneration === generation && source && !applying && !restoring && acquiring===undefined
@@ -208,6 +225,10 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
       await ensure(signal, false);
       return send({ kind: 'inputSchema', revision: inputRevision(), requestId: requestId() }, 'inputSchema', signal) as Promise<InputSchema>;
     },
+    registerPivotFrame: (metadata, initial, reload, inputRevision, signal) =>
+      acquire({ kind: 'registerInput', input: { ...metadata, rows: [] }, inputRevision }, signal, undefined, {initial, reload}),
+    registerOwnedRows: (metadata, rows, inputRevision, signal) =>
+      acquire({ kind: 'registerInput', input: { ...metadata, rows: [] }, inputRevision }, signal, rows),
     registerInput: (input, inputRevision, signal) => acquire({ kind: 'registerInput', input, inputRevision }, signal),
     importFile: async (name, bytes, inputRevision, signal, yearEnds) => { await acquire({ kind: 'importFile', name, bytes, inputRevision, ...(yearEnds ? { yearEnds } : {}) }, signal); return fiscalSymbols; },
     async applyModel(definition, selection, revision, signal, reconcileMissing = true, previousSelectionNamespace, provenAbsentIds, runtimeParams) {
@@ -215,7 +236,7 @@ export function createWorkerExecutor(widgetId: string, factory: () => Worker = (
       const bounded=validateRuntimeParams(runtimeParams,definition);
       const snapshot = structuredClone({ definition, selection, revision, reconcileMissing, previousSelectionNamespace, provenAbsentIds, runtimeParams:bounded });
       if (applying || acquiring !== undefined) reset(aborted());
-      else if (pending.size) reset(superseded());
+      else if (pending.size || (source && hydratedModel && transfers.has(source))) reset(superseded());
       const token = ++operation; applying = true;
       try {
         await ensure(signal, false);

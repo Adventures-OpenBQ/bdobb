@@ -5,7 +5,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { TableRenderer, type ExecutionTableView } from './TableRenderer';
 import { LABEL_FIELD } from '../../lib/pivotTable';
-vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, scrollToIndex: () => {} }) }));
+const recalibrate = vi.hoisted(() => vi.fn());
+vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, start: index * 28, end: (index + 1) * 28 })), getTotalSize: () => count * 28, measureElement: () => {}, measure: recalibrate, scrollToIndex: () => {} }) }));
 const column=(field:string)=>({field,header:field===LABEL_FIELD?'Company › Year':field,cellDataType:'number' as const,renderFn:[],colorRules:[],hiddenByDefault:false});
 const view=(fields=[LABEL_FIELD,'revenue','margin']):ExecutionTableView=>({columns:fields.map(column),count:1,rowIds:['r'],slot:()=>({rowId:'r',groupPath:[],offset:0}),requestRange:()=>{},toggle:()=>{},totals:{[LABEL_FIELD]:'Grand total',revenue:90},selection:{selection:{kind:'none'},selectedCount:0,eligibleCount:1,checked:false,indeterminate:false,rows:[]}});
 it('pins only the combined two-category label by identity, with measured selection gutter shared by body and totals',()=>{
@@ -40,12 +41,25 @@ it('keeps the selection gutter stable when a transformed card rounds its measure
     return { width, height: 28, left: 0, right: width, top: 0, bottom: 28, x: 0, y: 0, toJSON: () => ({}) };
   });
   try {
-    const { container } = render(<TableRenderer data={[{ revenue: 90 }]} execution={view(['revenue'])} state={{ pinned: { revenue: 'left' } }} />);
+    const { container } = render(<TableRenderer data={[{ revenue: 90 }]} execution={view(['revenue'])} state={{ pinned: { revenue: 'left' }, widths: { revenue: 180 } }} />);
     expect(container.querySelector('table.sized col')).toHaveStyle({ width: '32px' });
+    expect(container.querySelector('table.sized')).toHaveStyle({ width: '212px' });
     for (const section of ['thead', 'tbody', 'tfoot']) {
       expect(container.querySelector(`${section} [data-field="revenue"]`)).toHaveStyle({ left: '31.875px' });
     }
   } finally {
     measure.mockRestore();
+  }
+});
+
+it.each([true, false])('calibrates uniform grouped rows only for linked pivots (linked=%s)', linkedPivot => {
+  const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(0, 0, 100, 25));
+  try {
+    recalibrate.mockClear();
+    render(<TableRenderer data={[{ revenue: 90 }]} execution={{ ...view(), grouped: true, linkedPivot }} />);
+    expect(recalibrate).toHaveBeenCalledTimes(linkedPivot ? 1 : 0);
+  } finally {
+    rect.mockRestore();
   }
 });

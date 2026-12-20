@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { dashboardSeed, memfs, openRail, seedApp } from './fixtures';
-import { card, openParameters, origin } from './fixtures/linked-sql';
+import { card, closeSqlEditor, enableSql, openSqlEditor, origin, sqlText } from './fixtures/linked-sql';
 
 const sql = readFileSync('examples/sector-heatmap.sql', 'utf8');
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -48,11 +48,12 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   const table = card(page, 'Sector returns SQL');
   const matrix = card(page, 'Monthly matrix (%)');
   await expect(table).toContainText('review required');
-  const parameters = await openParameters(table);
-  await expect(parameters.getByLabel('SQL', {exact:true})).toHaveValue(sql);
-  await parameters.getByText('Enable locally').click();
+  const dialog = await openSqlEditor(table);
+  expect(await sqlText(dialog)).toBe(sql);
+  await dialog.getByRole('region', { name: 'Local review' }).getByRole('button', { name: 'Enable locally', exact: true }).click();
+  await closeSqlEditor(dialog);
   await table.getByRole('button', { name: 'Hide parameters' }).click();
-  await expect(table).toContainText('Technology');
+  await expect(table.getByRole('cell', { name: 'Technology', exact: true }).first()).toBeVisible({ timeout: 15000 });
   await expect(matrix).toContainText('Communication services');
   const initialRequests = requests;
   const year = chart.getByLabel('Page member', { exact: true });
@@ -142,7 +143,7 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   await seedApp(reopened, {'settings.json':'{}', 'backends.json':seed['backends.json'], [path!]:saved});
   const query = card(reopened, 'Sector returns SQL');
   await expect(query).toContainText('review required');
-  await (await openParameters(query)).getByText('Enable locally').click();
+  await enableSql(query);
   await query.getByRole('button', { name: 'Hide parameters' }).click();
   await expect(card(reopened, 'Monthly matrix (%)')).toContainText('2024');
   await expect(card(reopened, 'Monthly matrix (%)')).toContainText('Technology');
