@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { card, openParameters, plot } from './fixtures/chart-recipes';
+import { card, openParameters, plot, recordRecipeReplies } from './fixtures/chart-recipes';
 import {
   alternateLiveOrigin, chooseReturnSource, dropFile, holdResponse, liveBackendId, liveOrigin, livePath, livePayload, liveRecipe,
   liveTable, liveWorkspace, mockRitaPriceReads, prepareLiveReturns, returnChart, saveWorkspace, test,
@@ -102,6 +102,7 @@ test('ordinary historical rows stay visible while both return views remain ineli
 });
 
 test('retains one stale chart on matching failure and retires a held result after bounds replacement', async ({ page }, info) => {
+  const replies = await recordRecipeReplies(page);
   let fail = false;
   let hold = false;
   const original = holdResponse(), replacement = holdResponse();
@@ -136,7 +137,19 @@ test('retains one stale chart on matching failure and retires a held result afte
   original.resolve();
   await expect.poll(() => completed.includes(retired)).toBe(true);
   await expect(widget.getByText(scope, { exact: true })).toHaveCount(0);
+  // A replacement starts a real recipe worker; exercise cold startup beyond five seconds.
+  await page.route(/\/recipe\.worker\.ts(?:\?|$)/, async route => {
+    await new Promise(resolve => setTimeout(resolve, 6000));
+    await route.continue();
+  });
+  const priorReplies = (await replies()).length;
   replacement.resolve();
+  // The new source may paint before its replacement recipe worker finishes.
+  // Observe the real successful reply, then keep the exact visible-label assertion.
+  await expect(source.getByRole('row').nth(1).getByRole('cell', { name: '2026-10-13', exact: true })).toBeVisible();
+  await expect.poll(async () => (await replies()).slice(priorReplies).some(event =>
+    event.options.kind === 'return-summary' && 'result' in event.reply && event.reply.result.ok),
+  { timeout: 20_000, message: 'Replacement return-summary worker completes after the new source' }).toBe(true);
   await expect(listings(graph)).toHaveText([/MCD\.US.*N = 27/, /AAPL\.US.*N = 27/]);
   await expect(widget.getByRole('alert')).toHaveCount(0);
 });
