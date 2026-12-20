@@ -118,7 +118,7 @@
     "vitest": "4.1.12"
   },
   "openbbDocker": "v3.0.1",
-  "openbqDocker": "e27c1dc5c3585e5f2bfaa34c7b3d8cc9559649b1",
+  "openbqDocker": "304fa61c1cbccbfca7784a068bb1bb04cabfc82f",
   "pnpm": {
     "overrides": {
       "source-map-js@<1.2.2": "1.2.2",
