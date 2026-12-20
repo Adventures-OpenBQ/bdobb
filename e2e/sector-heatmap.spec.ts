@@ -187,10 +187,42 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   await seedApp(reopened, {'settings.json':'{}', 'backends.json':seed['backends.json'], [path!]:saved});
   const query = card(reopened, 'Sector returns SQL');
   await expect(query).toContainText('review required');
+  // Cold reopen has its own executor delivery. Hold the first real matrix read
+  // until the assertion begins, so a source-ready status cannot mask the race.
+  const reopenedMatrix = card(reopened, 'Monthly matrix (%)');
+  const reopenedMatrixId = await reopenedMatrix.getAttribute('data-card-id');
+  await reopened.evaluate(async ({path, id}) => {
+    const {tableExecutionStore: store} = await import(path) as typeof import('../src/stores/tableExecutionStore');
+    const read = store.readExecutor.bind(store);
+    const wrapped = new WeakSet<object>();
+    let delayed = false;
+    store.readExecutor = (dashboardId, widgetId) => {
+      const executor = read(dashboardId, widgetId);
+      if (executor && widgetId === id && !wrapped.has(executor)) {
+        wrapped.add(executor);
+        const rows = executor.rows.bind(executor);
+        executor.rows = async (...args) => {
+          if (!delayed) {
+            delayed = true;
+            document.documentElement.dataset.qaReopenedMatrixRows = 'held';
+            await new Promise<void>(resolve => document.addEventListener('qa-deliver-reopened-matrix',
+              () => setTimeout(resolve, 6000), {once:true}));
+          }
+          return rows(...args);
+        };
+      }
+      return executor;
+    };
+  }, {path:await runtimePath(reopened), id:reopenedMatrixId});
   await enableSql(query);
   await query.getByRole('button', { name: 'Hide parameters' }).click();
+  await expect.poll(() => reopened.evaluate(() => document.documentElement.dataset.qaReopenedMatrixRows),
+    {timeout:15000}).toBe('held');
+  await reopened.evaluate(() => document.dispatchEvent(new Event('qa-deliver-reopened-matrix')));
   await expect(card(reopened, 'Monthly matrix (%)')).toContainText('2024');
-  await expect(card(reopened, 'Monthly matrix (%)')).toContainText('Technology');
+  // A reopened source can be ready before its dependent matrix delivers rows.
+  await expect(reopenedMatrix.getByRole('button', { name: 'Expand Technology', exact: true }))
+    .toBeVisible({timeout:15000});
   await expect(card(reopened, 'Monthly sector returns').getByLabel('Page member', {exact:true})
     .locator('option:checked')).toHaveText('2024');
   await reopened.locator('.dashboard-scroll').evaluate(el => { el.scrollTop = 0; });
