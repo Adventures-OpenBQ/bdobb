@@ -708,5 +708,13 @@
     }
   ],
   "pnpmLockSha256": "9486bccd26c6bea4f064de086ec6e0ba2b485e132b676a4f31c49f1a3f5a59f5",
-  "pnpmRecordedCoverage": "v4.0.0"
+  "pnpmRecordedCoverage": "v4.0.0",
+  "currentPnpmLockSha256": "14d35bae39f7902ae365f7e57a4db3afaf5777c6b8247d086cf93f3cb2aa78c9",
+  "currentBuildToolPatchCoverage": "VITE-SECURITY-DEPENDENCY-COVERAGE.json",
+  "allRegistryPackagesPresentScope": "Historical original shared-pack checkpoint only; this flag does not assert complete current root-lock closure.",
+  "currentWholeRegistryClosureClaim": false,
+  "currentNpmSourceMetadata": [
+    "VITE-SECURITY-DEPENDENCY-COVERAGE.json"
+  ],
+  "scope": "Historical shared dependency-pack inventory retained at its original checkpoint. Current root lock SHA and build-tool patch pointers below are current; all original pack/Cargo/package inventories retain their checkpoint scopes, and no new whole-current registry closure claim is made."
 }
