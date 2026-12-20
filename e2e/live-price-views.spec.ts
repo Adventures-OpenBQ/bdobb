@@ -191,6 +191,7 @@ for (const { description, optIn, nested } of refusedPriceSources) {
 }
 
 test('synthetic transport: retains stale charts on matching failure and retires a held GET after bounds replacement', async ({ page }) => {
+  const replies = await recordRecipeReplies(page);
   let failing = false;
   let holding = false;
   const old = holdResponse(), next = holdResponse();
@@ -238,10 +239,24 @@ test('synthetic transport: retains stale charts on matching failure and retires 
     old.resolve();
     await expect.poll(() => completed.includes(retired)).toBe(true);
     for (const [title, , scope] of chartTypes) await expect(status(card(page, title), scope)).toHaveCount(0);
+    // Reacquisition starts fresh chart workers. Exercise cold/contended startup
+    // beyond the default five-second UI assertion budget, using the real module.
+    await page.route(/\/recipe\.worker\.ts(?:\?|$)/, async route => {
+      await new Promise(resolve => setTimeout(resolve, 6000));
+      await route.continue();
+    });
+    const priorReplies = (await replies()).length;
     next.resolve();
     // Replacing bounds recreates the table worker before the chart workers.
     // Observe the new source first; its cold startup is a separate operation.
     await expect(source.getByRole('row').nth(1).getByRole('cell', { name: '2026-10-13', exact: true })).toBeVisible();
+    // Source rows can paint before the three replacement recipe workers finish.
+    // Wait for real successful replies, then retain the exact visible-result checks.
+    await expect.poll(async () => {
+      const ready = (await replies()).slice(priorReplies);
+      return chartTypes.map(([, kind]) => ready.some(event => event.options.kind === kind
+        && 'result' in event.reply && event.reply.result.ok));
+    }, { timeout: 20_000, message: 'Replacement chart workers complete after the new source' }).toEqual([true, true, true]);
     await expect(count(hist, 27, 'AAPL.US', '2026-10-14')).toBeVisible();
     await expect.poll(async () => (await traces(page, drawdown)).filter(t => t.mode === 'lines+markers').map(t => t.x[0]))
       .toEqual(['2026-10-13', '2026-10-13']);
