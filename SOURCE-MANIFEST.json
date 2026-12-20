@@ -3,7 +3,7 @@
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
   "baseCommit": "fc2f013419c96e4d9cd5ac568430db95762979ef",
-  "sourceId": "ea20af78ee37daf1f75c16f09904fbd8a6ba7170b5f9495e8c853d253f2d915a",
+  "sourceId": "cb904e95b741d1fadc2ef7ea193cfcc33b038f1771f836415743e47dc3e1a16d",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23624,8 +23624,8 @@
       "path": "e2e/live-return-summary.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 20292,
-      "sha256": "3aa7558f5036f202d1eec9916e6d61c8ef848ef80359da47525104696c098885"
+      "size": 20811,
+      "sha256": "d2e56e7802adb4c62c936498fc319f3edc58fd53df97fcd5c07e0d98b290e3b3"
     },
     {
       "path": "e2e/locked-top-tabs.spec.ts",
@@ -26684,7 +26684,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "34dd8916b74d55f84cea20fda290ed7581b699afbe242fec4323dce8ead0029e"
+      "sha256": "9e8e886222badc9ef9cbec303fd0977b3b5a91f75ff3a0648ac00f9a37f10301"
     },
     {
       "path": "source_bundle.py",
