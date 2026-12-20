@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "594773c88c24c7a3e38ce15d5e399c7647bffff3",
-  "sourceId": "bfcd53d7715bc07cde9f566e223034d3a2a942efca7bd00f9204507e0496c5b5",
+  "baseCommit": "94166ae7d9bcc065032d8ed1de93e163bc360c69",
+  "sourceId": "3e09c81a6322e8484af7fe200d0083acb3d2905d349172eea16717c4d8c344c5",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23281,8 +23281,8 @@
       "path": "e2e/fixtures.ts",
       "type": "file",
       "mode": 420,
-      "size": 8511,
-      "sha256": "d3f9b38d37e28087dde6051011267789c6305a0fa1d7f1d2a2deb98f28804463"
+      "size": 8973,
+      "sha256": "ee8ff35f8edd29f86e749f14e314b1e9f8ca1e989a0d1361558b0545b1ce611c"
     },
     {
       "path": "e2e/footer-touch-name.spec.ts",
@@ -23988,8 +23988,8 @@
       "path": "e2e/workspaces.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 36720,
-      "sha256": "3ebc7bdb30ea751bd2242d710ffa866d8cfe7b666d1670a2e36c558324626908"
+      "size": 37967,
+      "sha256": "034623fc92d99f491bdc64aece85602b2a7cd90149b3165e77a9215a5df973b0"
     },
     {
       "path": "eslint-suppressions.json",
@@ -25690,7 +25690,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "d581b72532ac8d4b023b50220096e41f6ccbafa77a520ca6d7cef56c7ed197e4"
+      "sha256": "29747dc17d85695eec003f92c553e4d06786b91cfd700eeecbfc373ed5ee229b"
     },
     {
       "path": "source_bundle.py",
