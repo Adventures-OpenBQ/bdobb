@@ -2,8 +2,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /*
  * BDOBB Dialog System v1
- * Proposed shared component stylesheet, not a drop-in override.
- * Apply the bd-* classes using the integration specification.
+ * Shared bd-* component stylesheet for dialogs; it ships.
  * In production --font-size-base and the palette come from styles.css.
  */
 :root {
@@ -336,3 +335,32 @@
 .bd-ws-row--folder { color: var(--text-muted); }
 .bd-ws-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-ws-row-letter { flex: none; font-size: var(--bd-xs); font-weight: 650; color: var(--accent); }
+/* 2. Choice rows: a stacked answer list (import conflict, link direction). */
+.bd-choice-list { display: grid; gap: var(--bd-s2); margin: var(--bd-s4) 0 0; }
+.bd-choice {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  padding: var(--bd-s3) var(--bd-s4); min-height: 56px;
+  background: var(--bg-panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.bd-choice:hover:not(:disabled) { background: var(--bd-hover); }
+.bd-choice .bd-row-title { font-size: var(--bd-md); }
+.bd-choice .bd-muted { display: block; margin-top: 2px; }
+.bd-choice--danger .bd-row-title { color: var(--error); }
+.bd-choice[aria-checked="true"], .bd-choice:has(input:checked) {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft);
+}
+.bd-choice input[type="radio"] { accent-color: var(--accent); margin: 0 var(--bd-s2) 0 0; }
+
+/* 3. Width modifiers for editor dialogs that hold a table. */
+.bd-dialog--feeds { width: min(820px, calc(100vw - 32px)); }
+.bd-dialog--apps { width: min(1040px, calc(100vw - 48px)); }
+.bd-feeds .bd-table td { padding: var(--bd-s2) var(--bd-s3); }
+.bd-feeds .bd-table .bd-input { min-height: 36px; }
+.bd-feeds .bd-table-actions .bd-button--icon { width: 36px; min-height: 36px; font-size: var(--bd-md); }
+.bd-header .bd-input.bd-search { width: 320px; }
+
+/* 4. Footer: the note takes the slack, the actions never wrap under it.
+   Today a long note plus three buttons pushes the primary to a second line. */
+.bd-footer > p { flex: 1 1 0; min-width: 0; }
+.bd-footer > .bd-actions { flex: none; flex-wrap: nowrap; }
