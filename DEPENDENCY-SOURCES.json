@@ -25,6 +25,20 @@
       "bytes": 22251913,
       "manifest_sha256": "0bd7aebfa5387bd11e05bd91c8919209be94f193aee632d3dada910fd0a346a9",
       "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-refresh-0bd7aebfa538/dependency-pack-release-refresh-0bd7aebfa5387bd11e05.tar.gz"
+    },
+    {
+      "filename": "dependency-pack-native-polars-e7980b4bc6255dac5a4d.tar.gz",
+      "sha256": "7f7aaef8aec471ac28c45e0981dde9d023675e49fddc598b4f9dadcb454da986",
+      "bytes": 15777000,
+      "manifest_sha256": "e7980b4bc6255dac5a4dd1b15b5056965fc26e8a0c19c3ba0853d1569105542e",
+      "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-native-polars-e7980b4bc625/dependency-pack-native-polars-e7980b4bc6255dac5a4d.tar.gz"
+    },
+    {
+      "filename": "dependency-pack-cumulative-npm-5bd33bc3284d8f334793.tar.gz",
+      "sha256": "69ab594187b4d99d3d59eb798a744648d057f601ee0e9619d310f150c18d5060",
+      "bytes": 37767533,
+      "manifest_sha256": "5bd33bc3284d8f334793ff71ef8884f5995cd27c449a029fd10389d94dde716c",
+      "url": "https://github.com/Adventures-OpenBQ/bdobb/releases/download/agpl-dependencies-cumulative-npm-5bd33bc3284d/dependency-pack-cumulative-npm-5bd33bc3284d8f334793.tar.gz"
     }
   ]
 }

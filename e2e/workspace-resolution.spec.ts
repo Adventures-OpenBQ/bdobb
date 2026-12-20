@@ -158,7 +158,15 @@ test("under 50% zoom, the pointer lands on what is drawn under it", async ({ pag
   // 3. A click on a small control inside a zoomed card: Maximize, then the
   // maximized card sits inside its drawn tile.
   const item = tileA.locator(".react-grid-item").first();
-  p = await center(item.getByRole("button", { name: "Maximize" }));
+  const maximize = item.getByRole("button", { name: "Maximize" });
+  // At 50% zoom the new header can report its final bounds while Chromium
+  // still hit-tests the previous layout. Require the drawn center to resolve
+  // to Maximize before sending the single, unadjusted pointer click.
+  await expect.poll(() => maximize.evaluate((button) => {
+    const box = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  })).toBe(true);
+  p = await center(maximize);
   await page.mouse.click(p.x, p.y);
   await expect(item).toHaveClass(/card-maximized/);
   const tile = (await tileA.boundingBox())!;
