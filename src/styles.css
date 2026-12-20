@@ -910,11 +910,11 @@ body {
 }
 
 /* Same base token as .library-card's own background -- var(--bg-panel) would
-   not visibly lighten anything since the card doesn't start from that token.
-   The plain --border fill (the muted-pill token)
-   is the fallback for browsers without color-mix() support; the color-mix
-   line below it overrides that fallback wherever it is supported. */
-.library-card-present { background: var(--border); background: color-mix(in srgb, var(--bg-card) 85%, var(--text)); }
+   not visibly lighten anything since the card doesn't start from that token. */
+.library-card-present {
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
 
 .library-card-title { font-weight: 600; }
 .library-card-description {
