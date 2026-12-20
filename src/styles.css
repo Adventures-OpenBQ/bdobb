@@ -108,6 +108,22 @@ html { background-color: var(--bg); }
 
 button, input, select, textarea { font: inherit; }
 
+/* Class-less buttons get this neutral base (transparent, hairline border,
+   accent when selected/pressed) instead of the browser's grey ButtonFace.
+   `:where` keeps specificity at zero, so every component rule still wins. */
+:where(button) {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+:where(button):where(:hover:not(:disabled)) { background: var(--picker-hover); }
+:where(button)[aria-selected="true"], :where(button)[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 body {
   margin: 0;
   background: var(--bg);
