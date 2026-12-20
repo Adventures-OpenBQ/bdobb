@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
-  "baseCommit": "d0e5a32ae235f941ce16359775fb3b00649094eb",
-  "sourceId": "6307e1ecb34d7ca9b15eab5eb6ee1c11b3c4bf3d0147430b9fdf1b302a4924a7",
+  "baseCommit": "882f3a7affbeabab4a186aa96adf60987b2ca874",
+  "sourceId": "71bf7a3d5f81685c21d416be815cdcefb2f1e716f3c5f899c9a38c1f7564a264",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23198,7 +23198,7 @@
       "type": "file",
       "mode": 420,
       "size": 6739,
-      "sha256": "979a877120f9141508bb65ae1411e4b9b57ea1ef13bfe87988d65e5f6aad501f"
+      "sha256": "2b19f4ab315d2fdf3eee889bb6c31b5c26c27a6d1fb3fd1840e97e67978aa8bb"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -24626,7 +24626,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "0f28c566e423ec1b4d2771d780394dbadc857b6f8719e76eba270783b264f1fc"
+      "sha256": "23df4d5c4cbd87b7d315962537e105930239d971333e3ff587d2a7874036728d"
     },
     {
       "path": "source_bundle.py",
@@ -37205,7 +37205,7 @@
       "type": "file",
       "mode": 420,
       "size": 267,
-      "sha256": "8fee31278518a4fdb4be26514d5131c0a14c8abe6e00bd9e9e220391fa51a24c"
+      "sha256": "dd53077f60f80637b8f7fc8acb527ecd60e711ae35b136368b84cbafc9f9816d"
     },
     {
       "path": "web/refdemo-pin.test.mjs",
