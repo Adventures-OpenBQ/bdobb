@@ -661,24 +661,19 @@
 .pivot-group-menu{position:absolute;top:100%;right:0;z-index:100;min-width:180px;padding:4px;border:1px solid var(--border);background:var(--bg-card);box-shadow:0 6px 20px #0004;border-radius:6px}
 .pivot-group-menu button{display:block;width:100%;text-align:left;padding:7px 10px;background:transparent;border:0;color:var(--text)}
 .pivot-group-menu button:hover{background:var(--bg-hover)}
-.pivot-group-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text);font-size:12px;overflow:hidden}
-.pivot-group-dialog[open]{display:flex;flex-direction:column}
-.pivot-group-dialog::backdrop{background:#0008}
-.pivot-group-dialog h2{font-size:13px;margin:0;padding:14px 16px;border-bottom:1px solid var(--border)}
-.pivot-group-dialog-body{padding:14px 16px;overflow:auto;min-height:0;overflow-wrap:anywhere}
-.pivot-group-dialog fieldset{border:1px solid var(--border);margin:10px 0;padding:8px}
-.pivot-group-dialog input:not([type=checkbox]):not([type=radio]){display:block;width:100%;box-sizing:border-box}
-.pivot-group-option,.pivot-group-dialog .pivot-group-values label{display:flex;gap:8px;align-items:center;padding:6px;border-radius:4px}
-.pivot-group-option:has(input:checked){background:color-mix(in srgb,var(--accent) 12%,transparent);outline:1px solid var(--accent)}
-.pivot-group-dialog .pivot-group-values{display:block;max-height:180px;overflow:auto}
-.pivot-group-dialog footer{display:flex;flex-shrink:0;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
-.pivot-group-dialog button{padding:6px 10px}
-.pivot-group-dialog code{font-size:11px}
+/* Frame, header, footer and buttons come from DialogShell (.bd-*); only the spacing and checkbox grid are local. */
+.pivot-group-dialog details{margin-top:var(--bd-s3)}
+/* The dialog is mounted inside .pivot-group-link, which sits in the nowrap .card-params row. */
+.bd-dialog.pivot-group-dialog{white-space:normal}
+.bd-dialog.pivot-group-dialog .bd-body h4,.bd-dialog.pivot-group-dialog .bd-body .bd-field:not(fieldset){margin-top:var(--bd-s5)}
+.pivot-group-dialog .bd-choice .bd-row-title{display:inline}
+.pivot-group-dialog .pivot-group-fieldset{border:0;padding:0;margin:0;margin-top:var(--bd-s5)}
+.pivot-group-dialog .pivot-group-values{display:grid;gap:var(--bd-s1);max-height:180px;overflow:auto;margin:0}
+.pivot-group-dialog .pivot-group-values label{display:flex;gap:var(--bd-s2);align-items:center;padding:var(--bd-s2);border-radius:var(--bd-control-radius);font-size:var(--bd-sm);overflow-wrap:anywhere}
+.pivot-group-dialog code{font-size:var(--bd-xs)}
 .pivot-group-undo{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:calc(100vw - 32px);padding:10px 14px;background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px #0004;font-size:12px}
-@media(pointer:coarse){.pivot-group-dialog button,.pivot-group-option,.pivot-group-dialog .pivot-group-values label,.pivot-group-menu button,.pivot-group-link>button,.pivot-group-undo button{min-height:44px;min-width:44px}}
+@media(pointer:coarse){.pivot-group-dialog .pivot-group-values label,.pivot-group-menu button,.pivot-group-link>button,.pivot-group-undo button{min-height:44px;min-width:44px}}
 
-.pivot-group-dialog .pivot-group-confirm{border:1px solid var(--accent);background:var(--accent);color:var(--bg);font-weight:600}
-.pivot-group-dialog .pivot-group-confirm:disabled{opacity:.45}
 .pivot-group-link .param-group{border:1px solid var(--border);border-radius:4px;padding:3px 6px;background:var(--bg-card);color:var(--text-muted);font-size:var(--font-size-11)}
 .pivot-group-link .param-group[data-linked=true]{color:var(--accent)}
 
