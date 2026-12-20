@@ -3,7 +3,6 @@
 
 import { authHeaders, joinUrl } from '../lib/dataClient';
 import { acquisitionConfiguration, acquisitionParams, type SourceGroups } from '../lib/widgetData/sources';
-import { logError } from "../lib/logger";
 import { linkedRows, ownedRows } from '../lib/tableExecution/nativeRows';
 import { sameRevision } from '../lib/tableExecution/types';
 import { runPinned, SqlInputError } from '../lib/linkedSql/coordinator';
