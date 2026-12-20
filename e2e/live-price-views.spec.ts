@@ -191,6 +191,7 @@ for (const { description, optIn, nested } of refusedPriceSources) {
 }
 
 test('synthetic transport: retains stale charts on matching failure and retires a held GET after bounds replacement', async ({ page }) => {
+  const replies = await recordRecipeReplies(page);
   let failing = false;
   let holding = false;
   const old = holdResponse(), next = holdResponse();
@@ -244,8 +245,19 @@ test('synthetic transport: retains stale charts on matching failure and retires 
       await new Promise(resolve => setTimeout(resolve, 6000));
       await route.continue();
     });
+    const priorReplies = (await replies()).length;
     next.resolve();
-    await expect(count(hist, 27, 'AAPL.US', '2026-10-14')).toBeVisible({ timeout: 15_000 });
+    // Replacing bounds recreates the table worker before the chart workers.
+    // Observe the new source first; its cold startup is a separate operation.
+    await expect(source.getByRole('row').nth(1).getByRole('cell', { name: '2026-10-13', exact: true })).toBeVisible();
+    // Source rows can paint before the three replacement recipe workers finish.
+    // Wait for real successful replies, then retain the exact visible-result checks.
+    await expect.poll(async () => {
+      const ready = (await replies()).slice(priorReplies);
+      return chartTypes.map(([, kind]) => ready.some(event => event.options.kind === kind
+        && 'result' in event.reply && event.reply.result.ok));
+    }, { timeout: 20_000, message: 'Replacement chart workers complete after the new source' }).toEqual([true, true, true]);
+    await expect(count(hist, 27, 'AAPL.US', '2026-10-14')).toBeVisible();
     await expect.poll(async () => (await traces(page, drawdown)).filter(t => t.mode === 'lines+markers').map(t => t.x[0]))
       .toEqual(['2026-10-13', '2026-10-13']);
     await expect(status(card(page, multiples), 'Shared baseline 100 on 2026-10-13. All panels end on 2026-11-19.')).toBeVisible();
