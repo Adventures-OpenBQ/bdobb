@@ -103,7 +103,8 @@ test("Live TV keeps its channel and mute control on the same scrolling row", asy
       const a = await channel.boundingBox(), b = await mute.boundingBox();
       return Math.abs(a!.y + a!.height / 2 - b!.y - b!.height / 2);
     }).toBeLessThanOrEqual(3);
-    await expect.poll(() => chips.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+    // At 1024 the row now just fits (the neutral button base made the link chip 1.5px narrower); only the narrow clip must scroll.
+    if (width === 640) await expect.poll(() => chips.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     await chips.evaluate(el => { el.scrollLeft = el.scrollWidth; });
     await expect(mute).toBeInViewport();
     await expect(card.getByRole('button', { name: 'Show parameters', exact: true })).toHaveAttribute('aria-expanded', 'false');
