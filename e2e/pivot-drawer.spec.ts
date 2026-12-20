@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test } from '@playwright/test';
+import { readPivotIdleContrast } from './helpers/pivotIdleContrast';
 import { readFileSync } from 'node:fs';
 import { seedApp, defaultSeed, read } from './fixtures';
 const dashboard=readFileSync('e2e/fixtures/pivot-drawer/dashboard.json','utf8');
@@ -68,12 +69,15 @@ test('original fiscal warnings remain visible and are measured as card chrome',a
 for(const theme of ['dark','light'])test(`pivot-off toolbar state and idle contrast in ${theme}`,async({page},testInfo)=>{
  const off=JSON.parse(dashboard);delete off.tabs[0].cards[0].tableDefinition.analytical;
  await seedApp(page,{...defaultSeed(),'dashboards/d1.json':JSON.stringify(off),'files/00000000-0000-0000-0000-000000000001.csv':csv,'settings.json':JSON.stringify({theme})});
- const toggle=page.getByRole('button',{name:'Pivot',exact:true});await expect(toggle).toHaveAttribute('data-pivot','off');
- const contrast=await toggle.evaluate(el=>{
-  const style=getComputedStyle(el);const bg=getComputedStyle(el.closest('.widget-card')!).backgroundColor;
-  const luminance=(color:string)=>{const rgb=color.match(/[\d.]+/g)!.slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;};
-  const a=luminance(style.color),b=luminance(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
- });
+ const card=page.locator('.widget-card');
+ await expect(card.getByRole('columnheader',{name:/revenue/}).first()).toBeVisible();
+ // The toggle is portalled into the footer after its target mounts.
+ const toggle=card.locator('.pivot-footer-strip').getByRole('button',{name:'Pivot',exact:true});await expect(toggle).toHaveAttribute('data-pivot','off');await expect(toggle).toBeVisible();await expect(toggle).toHaveAttribute('aria-expanded','false');
+ let contrast=0;
+ await expect.poll(async()=>{
+  contrast=(await toggle.evaluate(readPivotIdleContrast))??0;
+  return contrast;
+ }).toBeGreaterThanOrEqual(3);
  expect(contrast).toBeGreaterThanOrEqual(3);await toggle.click();await expect(toggle).toHaveAttribute('data-pivot','off');await expect(toggle).toHaveAttribute('aria-expanded','true');
  await page.locator('.widget-card').screenshot({path:testInfo.outputPath('07-pivot-off.png')});await testInfo.attach('idle-icon-contrast',{body:JSON.stringify({theme,contrast}),contentType:'application/json'});
 });
