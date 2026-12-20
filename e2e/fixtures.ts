@@ -159,7 +159,14 @@ export async function seedApp(
 /** The rail is 48px wide at rest and expands on hover; its buttons are clickable once expanded. */
 export async function openRail(page: Page): Promise<void> {
   await page.hover("nav.left-rail");
-  await page.locator("nav.left-rail[data-expanded='true']").waitFor();
+  const rail = page.locator("nav.left-rail[data-expanded='true']");
+  await rail.waitFor();
+  // The expanded attribute precedes the width transition. The header plus
+  // moves with its right edge; clicking before it settles can miss it.
+  await expect.poll(async () => rail.evaluate((element) => {
+    const width = parseFloat(getComputedStyle(element).getPropertyValue("--rail-width-expanded"));
+    return Number.isFinite(width) ? Math.abs(element.getBoundingClientRect().width - width) : Infinity;
+  })).toBeLessThanOrEqual(1);
 }
 
 export async function openSettings(page: Page): Promise<void> {

@@ -52,7 +52,7 @@ function laptopWorkspaceSeed(): SeedFiles {
 // the lock must show while keyboard focus is inside the rail -- but not after
 // a mouse click that merely leaves focus on a row (Chromium focuses a clicked
 // button), or the lock would sit in the collapsed rail until focus moved.
-test("the rail lock is reachable by keyboard, and a mouse click does not keep it on screen", async ({ page }) => {
+test("the rail lock is reachable by keyboard, and a mouse click does not keep it on screen", async ({ page, browserName }) => {
   await openLaptopWorkspace(page);
   await page.mouse.move(640, 400);
   await expect(page.locator("nav.left-rail[data-expanded='true']")).toHaveCount(0);
@@ -68,7 +68,7 @@ test("the rail lock is reachable by keyboard, and a mouse click does not keep it
   // count as keyboard use. The row click left focus on the Laptop row, and the
   // lock sits above the rows in the LIBRARY header, so walk backwards to it.
   for (let i = 0; i < 12; i++) {
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
     if (await lock.evaluate((el) => el === document.activeElement)) break;
   }
   await expect(lock).toBeFocused();
@@ -94,7 +94,7 @@ test("the rail lock is reachable by keyboard, and a mouse click does not keep it
 // "+" away, so the "+" must still take keyboard focus (which then expands the
 // rail) -- but a mouse click that merely leaves focus on a row must not keep
 // it on screen in the collapsed rail.
-test("the Workspaces + is reachable by keyboard, and a mouse click does not keep it on screen", async ({ page }) => {
+test("the Workspaces + is reachable by keyboard, and a mouse click does not keep it on screen", async ({ page, browserName }) => {
   await openLaptopWorkspace(page);
   await page.mouse.move(640, 400);
   await expect(page.locator("nav.left-rail[data-expanded='true']")).toHaveCount(0);
@@ -108,7 +108,7 @@ test("the Workspaces + is reachable by keyboard, and a mouse click does not keep
   // interaction. The row click left focus on the Laptop row; the "+" sits in
   // the WORKSPACES header just above it.
   for (let i = 0; i < 12; i++) {
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
     if (await add.evaluate((el) => el === document.activeElement)) break;
   }
   await expect(add).toBeFocused();
@@ -295,6 +295,26 @@ test("clicking the active workspace row returns to single-dashboard mode", async
 });
 
 // Spec 2026-09-30 §6 e2e: the dialog end to end in a real engine.
+
+test("openRail waits for the expanded geometry before the workspace plus is used", async ({ page }) => {
+  const seed = laptopWorkspaceSeed();
+  delete seed["workspaces/w1.json"];
+  await seedApp(page, seed);
+  // One bounded transition exercises the helper's contract, without retries
+  // or sleeps. The hosted failure clicked the moving plus during expansion.
+  await page.addStyleTag({ content: "nav.left-rail { transition-duration: 2s !important; }" });
+  await openRail(page);
+  const geometry = await page.locator("nav.left-rail").evaluate((rail) => ({
+    actual: rail.getBoundingClientRect().width,
+    expected: parseFloat(getComputedStyle(rail).getPropertyValue("--rail-width-expanded")),
+  }));
+  expect(Number.isFinite(geometry.expected)).toBe(true);
+  expect(Math.abs(geometry.actual - geometry.expected)).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "New workspace", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Workspaces" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Workspaces" })).toHaveCount(0);
+});
 
 test("the dialog creates a Laptop workspace with two dashboards and switches into it", async ({ page }) => {
   // The fixture's two dashboards, with no workspace seeded at all: the
