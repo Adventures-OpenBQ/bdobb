@@ -9,6 +9,7 @@
   --text: #dfe4ec;
   --text-muted: #8b94a3;
   --accent: #22c99b;
+  --picker-hover: #2a3340;
   --error: #d9695f;
   --stale: #e0a040;
   --clock-green: #39ff14;
@@ -53,6 +54,7 @@
   --text: #1a1f28;
   --text-muted: #6b7280;
   --accent: #16a67f;
+  --picker-hover: #e5e9f0;
   --error: #c0392b;
   --stale: #b7791f;
   --clock-green: #1a9e4a;
@@ -66,6 +68,22 @@
 * { box-sizing: border-box; }
 
 button, input, select, textarea { font: inherit; }
+
+/* Class-less buttons get this neutral base (transparent, hairline border,
+   accent when selected/pressed) instead of the browser's grey ButtonFace.
+   `:where` keeps specificity at zero, so every component rule still wins. */
+:where(button) {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+:where(button):where(:hover:not(:disabled)) { background: var(--picker-hover); }
+:where(button)[aria-selected="true"], :where(button)[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
 
 body {
   margin: 0;
