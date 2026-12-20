@@ -764,15 +764,6 @@ body {
 .modal-header { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .modal-header h2 { flex: 1; margin: 0; font-size: var(--font-size-16); }
 
-/* The import conflict prompt: one dashboard per dialog, and four stacked,
-   touch-sized answers. Replace is the one that destroys something. */
-.modal-import-conflict { width: min(480px, 92vw); }
-.import-conflict-count { margin: 4px 0 0; color: var(--text-muted); font-size: var(--font-size-12); }
-.import-conflict-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.import-conflict-actions button { min-height: 44px; text-align: left; }
-.import-conflict-caption { display: block; color: var(--text-muted); font-size: var(--font-size-12); }
-.import-conflict-replace:not(:disabled) { color: var(--error); border-color: var(--error); }
-
 .empty-state { color: var(--text-muted); }
 
 /* flex/min-height/overflow only take effect inside .modal-settings' flex
