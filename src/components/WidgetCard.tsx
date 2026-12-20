@@ -466,6 +466,11 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   const backendTable = isBackendTable(card);
   const { status, data: rawData, acquisition, completedRequest, error, warnings, retry, attempt, run, stale, intervalMs, completedAt, stalePastInterval, dataStale, retryIn } =
     useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, backendTable ? dashboard : undefined);
+  const backendRefreshSource = isBackendTable(card);
+  useEffect(() => {
+    if (dashboardId && backendRefreshSource)
+      return tableExecutionStore.bindBackendRefresh(dashboardId, card.id, retry);
+  }, [dashboardId, backendRefreshSource, card.id, retry]);
   // Statement fiscal relabelling (useStatementRows says why). Named `fiscalRows`:
   // `fiscal` above is the card's own FY-ends lookup.
   const fiscalRows = useStatementRows(widget, backend, query, rawData);
@@ -874,6 +879,25 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     await setMinimized(!minimized);
   }
 
+  const articleRef = useRef<HTMLElement>(null);
+  const priorScroll = useRef<{ table: HTMLElement; top: number; left: number; expandedTop?: number; expandedLeft?: number } | null>(null);
+  useLayoutEffect(() => {
+    const saved = priorScroll.current;
+    if (!saved) return;
+    const { table, top, left } = saved;
+    if (maximized) {
+      // A larger viewport can clamp either offset, even all the way to zero.
+      saved.expandedTop = Math.min(top, table.scrollHeight - table.clientHeight);
+      saved.expandedLeft = Math.min(left, table.scrollWidth - table.clientWidth);
+      return;
+    }
+    priorScroll.current = null;
+    if (!articleRef.current?.contains(table)) return;
+    // Preserve deliberate scrolling in the expanded card, including back to zero.
+    if (table.scrollTop === saved.expandedTop) table.scrollTop = top;
+    if (table.scrollLeft === saved.expandedLeft) table.scrollLeft = left;
+  }, [maximized]);
+
   /**
    * Maximize this card, or restore it. Transient — nothing is written, and
    * the same React node stays mounted, so a chart's zoom, a table's scroll
@@ -890,6 +914,8 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
     // expanded before it goes fixed-position, so a collapsed header bar is
     // never stretched across the dashboard, not even for one frame.
     if (minimized) await setMinimized(false);
+    const table = articleRef.current?.querySelector<HTMLElement>(".card-body .table-scroll");
+    priorScroll.current = table ? { table, top: table.scrollTop, left: table.scrollLeft } : null;
     setMaximized(card.id);
   }
 
@@ -1194,7 +1220,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
   }
 
   function body() {
-    if (sqlTable && !card.linkedSql) return <p className="empty-state">{viewer ? 'SQL table disabled.' : 'Choose sources and apply a query in Parameters.'}</p>;
+    if (sqlTable && !card.linkedSql) return <p className="empty-state">{viewer ? 'SQL table disabled.' : 'Choose sources and apply a query in Parameters → Edit SQL…'}</p>;
     if (sqlPath && isStatement && !executionView.active) return <p className="empty-state">{executionView.error ?? 'Statement unavailable.'}</p>;
     const staleSql = sqlTable && executionView.stale &&
       <p role="status">Stale SQL result{executionView.sqlCompletedAt && " · "+new Date(executionView.sqlCompletedAt).toLocaleString()} · refresh the sources or review Parameters.</p>;
@@ -2107,6 +2133,7 @@ export function WidgetCard({ card, dashboardId: explicitDashboardId, onRemove, v
 
   return (
     <article
+      ref={articleRef}
       className={railChrome ? "widget-card card-rail" : "widget-card"}
       data-card-id={card.id}
       data-compact-rows={card.compactRows || undefined}

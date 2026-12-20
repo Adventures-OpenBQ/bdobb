@@ -42,6 +42,7 @@ import { connectServer, promptSignIn } from "../runWorkspaceSync";
 import { runAppsImport } from "../runAppsImport";
 import { DialogShell } from "./DialogShell";
 import { DialogTabs } from "./DialogTabs";
+import { hasMacEngineChoice, readMacEngine, saveMacEngine } from "../../lib/tableExecution/macEngine";
 import { RangeRow } from "./RangeRow";
 import { PluginsSection } from "./settings/PluginsSection";
 import { ServiceSection } from "./settings/ServiceSection";
@@ -217,6 +218,8 @@ export function SettingsDialog({
     [services],
   );
 
+  const [initialEngine] = useState(readMacEngine);
+  const [engine, setEngine] = useState(initialEngine);
   const [tab, setTab] = useState<string>(initialTab);
   // A service section can vanish while it is selected (its backend removed,
   // or rediscovered without it); the dialog then shows General rather than
@@ -488,6 +491,15 @@ export function SettingsDialog({
     }
     setPending(false);
     if (result.ok) {
+      if (engine !== initialEngine) {
+        try {
+          saveMacEngine(engine);
+        } catch {
+          beginDraft();
+          setSaveError("Other settings were saved. The table engine could not be saved on this Mac.");
+          return;
+        }
+      }
       onClose();
       return;
     }
@@ -651,6 +663,20 @@ export function SettingsDialog({
       {active === "general" ? (
         <>
           <Heading title="General" description="Appearance and default behavior for your workspace." />
+          {hasMacEngineChoice() && (
+            <Row
+              label="Table engine on this Mac"
+              htmlFor="mac-table-engine"
+              description="Choose Done and restart BDOBB to apply. Polars uses TypeScript for unsupported operations."
+              control={
+                <select id="mac-table-engine" value={engine} disabled={pending}
+                  onChange={(event) => setEngine(event.target.value === "polars" ? "polars" : "typescript")}>
+                  <option value="typescript">TypeScript</option>
+                  <option value="polars">CPU Polars (default)</option>
+                </select>
+              }
+            />
+          )}
           <Row
             label="User Settings"
             description={

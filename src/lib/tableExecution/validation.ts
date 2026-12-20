@@ -208,12 +208,21 @@ function columnProfileResult(v:Obj):void{
 }
 /** Throws a typed error with a serializable descriptor; never evaluates analytical input. */
 export function validateExecutionRequest(raw: unknown): ExecutionRequest {
+  return validateRequest(raw, false);
+}
+
+/** Only for private snapshots that have already crossed a structured clone boundary. */
+export function validateWorkerRequest(raw: unknown): ExecutionRequest {
+  return validateRequest(raw, true);
+}
+
+function validateRequest(raw: unknown, owned: boolean): ExecutionRequest {
   let source=raw;
   if(raw&&typeof raw==='object'&&Object.values(Object.getOwnPropertyDescriptors(raw)).some(d=>!('value' in d)))fail('Request envelope accessors are unsupported');
   if(raw&&typeof raw==='object'&&['bindFormula','memberDomain','columnProfile','previewDefinition'].includes(Object.getOwnPropertyDescriptor(raw,'kind')?.value)){authoringPlainData(raw);}
   if(raw&&typeof raw==='object'&&(Object.getOwnPropertyDescriptor(raw,'collection')?.value==='groupDomain'||Object.getOwnPropertyDescriptor(raw,'kind')?.value==='inspect'))runtimePlainData(raw);
   if (raw && typeof raw === 'object') { const descriptor=Object.getOwnPropertyDescriptor(raw,'runtimeParams'); if(descriptor){obj(raw);if(!('value' in descriptor))fail('Runtime accessors are unsupported');const runtime=validateRuntimeParams(descriptor.value);const prepared:Obj=Object.create(null);for(const [key,value]of Object.entries(Object.getOwnPropertyDescriptors(raw))){if(!('value' in value))fail('Runtime-bearing envelope accessors are unsupported');prepared[key]=key==='runtimeParams'?runtime:value.value;}source=prepared;} }
-  const v = obj(clone(source)); envelope(v);
+  const v = obj(owned && obj(source).kind === "registerInput" ? source : clone(source)); envelope(v);
   switch (v.kind) {
     case "bindFormula": case "memberDomain": {
       const allowed=['kind','requestId','revision','definition',...(v.kind==='bindFormula'?['draft','bindings']:['categoryId','categoryRecipe','offset','limit','search'])];if(Object.keys(v).some(k=>!allowed.includes(k)))fail('Unexpected authoring request field');revisionValue(v.revision);definition(v.definition);if(v.kind==='bindFormula')validateBindRequest(v);else validateMemberRequest(v);break;

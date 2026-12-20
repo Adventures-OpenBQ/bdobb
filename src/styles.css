@@ -1162,6 +1162,18 @@ body {
   white-space: nowrap;
 }
 
+/* Keep split levels together vertically. The pinned label and selection
+   cells still stick horizontally inside the header stacking context. */
+.widget-table thead.linked-split-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.widget-table thead.linked-split-header th { top: auto; }
+.widget-table thead.linked-split-header th:not(.pin-left):not(.pin-right) {
+  position: relative;
+}
+
 /* The plain grid (the transposed view): nothing here sorts, so the header
    must not offer a pointer cursor, and its text stays selectable. */
 .widget-table.plain th {
@@ -1233,6 +1245,11 @@ body {
    Chromium and WebKit: with this stacking context, elementFromPoint on the
    dropdown's button still returns the button. */
 .table-scroll { position: relative; z-index: 0; height: 100%; overflow: auto; }
+/* Keep programmatic scrolling available. Hover alone must not allocate
+   scrolling surfaces. Keyboard focus and touch keep native scrolling. */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .table-scroll[data-idle-pivot]:not(:focus-within) { overflow: hidden; }
+}
 
 /* A pivot. The group row reads as a heading for the rows beneath it; the
    label column is pinned left by the engine, so its cell also carries
@@ -1476,6 +1493,17 @@ body {
 }
 
 .dashboard-grid { position: relative; }
+/* A dashboard can unmount mid-transition, leaving the entire grid in
+   React Aria's transition map. Keep item drag and resize transitions. */
+.react-grid-layout.dashboard-grid { transition-property: none; }
+/* A width animation relays every intermediate viewport to the table.
+   Leave dragging, resizing, maximized cards and the placeholder alone. */
+.dashboard-grid > .react-grid-item:not(.resizing, .react-draggable-dragging, .card-maximized, .react-grid-placeholder) {
+  transition-property: left, top, height;
+}
+.dashboard-grid > .react-grid-item.cssTransforms:not(.resizing, .react-draggable-dragging, .card-maximized, .react-grid-placeholder) {
+  transition-property: transform, height;
+}
 
 /* react-grid-layout inserts this placeholder the moment a drag STARTS -- and a
    drag starts on the mousedown, not on the mouseup. It is a sibling of the
@@ -3622,6 +3650,38 @@ img.news-icon { background: #fff; border-radius: 3px; padding: 1px; box-sizing: 
 .newsfeed-meta { font-size: var(--font-size-11); color: var(--text-muted); }
 .newsfeed-excerpt { margin: 4px 0 0; font-size: var(--font-size-12); color: var(--text-muted); }
 .newsfeed-body { margin-top: 8px; }
+
+.live-grid { height: 100%; min-height: 0; }
+.cell-range {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 22px;
+  overflow: hidden;
+}
+.cell-range-track {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+/* `left` is set inline as calc(4px + (100% - 8px) * f): the track's own 4px
+   inset, so f=0 and f=1 land on its ends. translateX centres the marker. */
+.cell-range-marker {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  margin-top: -7px;
+  transform: translateX(-50%);
+  background: var(--text);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
 
 /* live_grid showCellChange: a brief tint when a cell's value changes. */
 td[data-flash="up"] { animation: cell-flash-up 0.7s ease-out; }

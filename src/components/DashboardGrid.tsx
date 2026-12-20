@@ -386,7 +386,8 @@ function BackendSourceRunner({ card, dashboard }: { card: DashboardCard; dashboa
   const widget = useWidgetRegistryStore((s) => s.find(card.backendId, card.widgetId));
   const backend = useBackendsStore((s) => s.backends.find((b) => b.id === (widget?.backendId ?? card.backendId)));
   const { fiscalYearEnd, hold, query, exchange } = useCardRequest(card, widget, backend, dashboard);
-  const { status, data: rawData, acquisition, completedRequest, error } = useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, dashboard);
+  const { status, data: rawData, acquisition, completedRequest, error, retry } = useWidgetData(card, query, widget?.runButton, fiscalYearEnd, hold, exchange, dashboard);
+  useEffect(() => tableExecutionStore.bindBackendRefresh(dashboard.id, card.id, retry), [dashboard.id, card.id, retry]);
   // The card's fiscal relabelling too: the rows it hands over are corrected ones.
   const fiscalRows = useStatementRows(widget, backend, query, rawData);
   // WidgetCard's own AG translation, so an off-tab AG source feeds its linked

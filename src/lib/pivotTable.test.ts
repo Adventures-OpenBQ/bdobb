@@ -441,3 +441,16 @@ it('a leaf row counts itself in a Count column, and carries the value elsewhere'
   // A null stays null, as leaves always carried it; only the counts read 0.
   expect(cells(leaves[4])).toEqual([null, '0', '0', null, null, null, null, null, null]);
 });
+
+it("preserves missing cells and signed zero for single-value numeric pivot groups", () => {
+  const rows = [-0, Infinity, null, "4", 4].map((v,i) => ({g: String(i), v}));
+  for (const op of ["sum", "mean"] as const) {
+    const result = pivotTable({
+      rows, columns: tableColumns(rows, undefined), kinds: new Map([["g", "text"], ["v", "number"]]),
+      order: ["g", "v"], config: { enabled: true, grouping: ["g"], split: [], aggregationFns: { v: op }, expanded: {} },
+      sorting: [],
+    });
+    if (!result?.ok) throw new Error("expected numeric groups");
+    expect(result.rows.filter((_,i) => result.meta[i].kind === "group").map(row => row.v)).toEqual([0, null, null, null, 4]);
+  }
+});
