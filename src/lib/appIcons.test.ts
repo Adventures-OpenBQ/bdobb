@@ -24,9 +24,10 @@ describe("BDOBB icon contract", () => {
     const css = text("src/styles.css");
     const axes = "M4 4h2v22h22v2H4z";
     const bars = "M10 16h3v6h-3zM16 10h3v12h-3zM22 4h3v18h-3z";
-    for (const [file, color] of [["green", "#22c99b"], ["light", "#16a67f"]]) {
+    // The light mark keeps its brand fill; the light UI accent was darkened to #08785c for AA contrast.
+    for (const [file, color, token] of [["green", "#22c99b", "#22c99b"], ["light", "#16a67f", "#08785c"]]) {
       const mark = text(`src/assets/branding/bdobb-mark-${file}.svg`);
-      expect(css).toContain(`--accent: ${color}`);
+      expect(css).toContain(`--accent: ${token}`);
       expect(mark).toContain(`fill="${color}"`);
       expect(mark).toContain(axes);
       expect(mark).toContain(bars);
