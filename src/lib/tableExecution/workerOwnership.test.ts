@@ -14,22 +14,32 @@ afterEach(()=>vi.restoreAllMocks());
 function session(){const messages:ExecutionResponse[]=[];const handler=createWorkerHandler(response=>messages.push(response));let serial=0;
  return {messages,handler,async send(kind:ExecutionRequest['kind'],body:Record<string,unknown>={},r=revision){const requestId='ownership-'+(++serial);await handler({kind,requestId,revision:r,...body});const result=messages.find(v=>v.requestId===requestId);expect(result).toBeDefined();return result!;},async apply(definition=analytical,selection:unknown={kind:'none'}){return this.send('applyModel',{definition,selection});}};
 }
-it('transfers a private schema-1 view without a whole-view clone; legacy retains copying',async()=>{
+it('transfers fresh private analytical and legacy views without a whole-view clone',async()=>{
  const s=session();await s.send('registerInput',{input,inputRevision:revision.input});const native=globalThis.structuredClone,views:unknown[]=[];
  vi.spyOn(globalThis,'structuredClone').mockImplementation((value,options)=>{if(value&&typeof value==='object'&&'logicalRows'in value&&'selectionHierarchy'in value)views.push(value);return native(value,options);});
  expect(await s.apply()).toMatchObject({kind:'viewReady'});expect(views).toHaveLength(0);
- expect(await s.apply(legacy)).toMatchObject({kind:'viewReady'});expect(views).toHaveLength(1);
+ expect(await s.apply(legacy)).toMatchObject({kind:'viewReady'});expect(views).toHaveLength(0);
 });
 it('keeps caller-owned constructor snapshots and revision copies',()=>{
  const view=calculateView(input,analytical,{kind:'none'}),r={...revision},store=stores.createResultStore(view,r),before=store.ready('before',revision);
  view.definition={table:{},search:'MUTATED'};view.columns=[];r.input++;
  expect(store.ready('before',revision)).toEqual(before);
 });
-it('retains the whole-view snapshot for statements',async()=>{
+it('transfers a fresh private statement view without a whole-view clone',async()=>{
  const {source,statement}=statementFixture(),s=session();await s.send('registerInput',{input:source,inputRevision:revision.input});
  const native=globalThis.structuredClone,views:unknown[]=[];
  vi.spyOn(globalThis,'structuredClone').mockImplementation((value,options)=>{if(value&&typeof value==='object'&&'logicalRows'in value&&'selectionHierarchy'in value)views.push(value);return native(value,options);});
- expect(await s.apply({table:{},search:'',analytical:statement})).toMatchObject({kind:'viewReady'});expect(views).toHaveLength(1);
+ expect(await s.apply({table:{},search:'',analytical:statement})).toMatchObject({kind:'viewReady'});expect(views).toHaveLength(0);
+});
+it('isolates legacy and statement deliveries after private-view transfer',async()=>{
+ const {source,statement}=statementFixture();
+ for(const [dataset,definition] of [[input,legacy],[source,{table:{},search:'',analytical:statement}]] as const){
+  const s=session();await s.send('registerInput',{input:dataset,inputRevision:revision.input});await s.apply(definition);
+  const before=await s.send('totals'),saved=structuredClone(before);expect(before.kind).toBe('totals');
+  before.completeness.warnings.push('MUTATED');before.revision.input=999;
+  if(before.kind==='totals')for(const key of Object.keys(before.values))before.values[key]=-999;
+  const after=await s.send('totals');expect({...after,requestId:saved.requestId}).toEqual(saved);
+ }
 });
 it('owned constructor copies deliveries and revision, with the view transferred exactly once',()=>{
  const view=calculateView(input,analytical,{kind:'none'}),r={...revision},native=globalThis.structuredClone,clones:unknown[]=[];
