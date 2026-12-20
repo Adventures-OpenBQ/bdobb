@@ -5,13 +5,14 @@ import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { modalStack } from "../../hooks/modalStack";
 import type { ImportConflict, ImportDecision } from "../../lib/appsJson";
+import { DialogShell } from "./DialogShell";
 
 type Choice = ImportDecision | "cancel";
 
 /**
- * One conflicting dashboard, one answer. Built on the shared .modal-backdrop
- * shell and the HelpDialog idiom: a real <dialog> opened with showModal(),
- * Escape handled on document with the native close request refused.
+ * One conflicting dashboard, one answer. Built on DialogShell; opens itself
+ * with showModal(), Escape handled on document with the native close request
+ * refused (DialogShell has no onCancel, so the listener goes on the ref).
  */
 function counts({ tabs, cards }: { tabs: number; cards: number }): string {
   return `${tabs} tab${tabs === 1 ? "" : "s"}, ${cards} card${cards === 1 ? "" : "s"}`;
@@ -37,10 +38,14 @@ export function ImportConflictDialog({
   const title = `A dashboard named "${name}" already exists`;
 
   useEffect(() => {
-    dialogRef.current?.showModal();
-    // After showModal(): its focusing steps would otherwise land on Replace,
-    // the first button, and one Enter would overwrite a dashboard.
+    const dialog = dialogRef.current;
+    const refuse = (e: Event) => e.preventDefault();
+    dialog?.addEventListener("cancel", refuse);
+    dialog?.showModal();
+    // After showModal(): its focusing steps would otherwise land on the header
+    // close button, the first focusable, not on the safe choice.
     keepRef.current?.focus();
+    return () => dialog?.removeEventListener("cancel", refuse);
   }, []);
 
   useEffect(() => {
@@ -67,49 +72,46 @@ export function ImportConflictDialog({
   }, [onDecide]);
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="modal-backdrop"
-      aria-label={title}
-      onCancel={(e) => e.preventDefault()}
+    <DialogShell
+      dialogRef={dialogRef}
+      ariaLabel={title}
+      eyebrow={total > 1 ? `Conflict ${index + 1} of ${total}` : undefined}
+      title={title}
+      subtitle={`Yours: ${counts(conflict.yours)} · In the file: ${counts(conflict.incoming)}`}
+      modifier="bd-dialog--editor"
+      plain
+      onClose={() => onDecide("cancel")}
+      note={<span aria-hidden="true" />}
+      footerActions={
+        <button type="button" className="bd-button bd-button--ghost" onClick={() => onDecide("cancel")}>
+          Cancel import
+        </button>
+      }
     >
-      <div className="modal modal-import-conflict">
-        <header className="modal-header">
-          <h2>{title}</h2>
-        </header>
-        {total > 1 ? (
-          <p className="import-conflict-count">{`Conflict ${index + 1} of ${total}`}</p>
-        ) : null}
-        <p>{`Yours: ${counts(conflict.yours)}`}</p>
-        <p>{`In the file: ${counts(conflict.incoming)}`}</p>
-        <div className="import-conflict-actions">
-          <button
-            type="button"
-            className="import-conflict-replace"
-            disabled={owners > 1}
-            onClick={() => onDecide("replace")}
-          >
-            Replace
-            <span className="import-conflict-caption">
-              {owners > 1
-                ? `You have ${owners === 2 ? "two" : owners} dashboards named "${name}"; rename one to replace it.`
-                : "Replaces yours, including anything added since"}
-            </span>
-          </button>
-          <button type="button" ref={keepRef} onClick={() => onDecide("keep")}>
-            Keep both
-            <span className="import-conflict-caption">{`Adds it as "${keepBothName}"`}</span>
-          </button>
-          <button type="button" onClick={() => onDecide("skip")}>
-            Skip
-            <span className="import-conflict-caption">This dashboard is not imported</span>
-          </button>
-          <button type="button" onClick={() => onDecide("cancel")}>
-            Cancel import
-          </button>
-        </div>
+      <div className="bd-choice-list">
+        <button type="button" ref={keepRef} className="bd-choice" onClick={() => onDecide("keep")}>
+          <span className="bd-row-title">Keep both</span>
+          <span className="bd-muted">{`Adds it as "${keepBothName}"`}</span>
+        </button>
+        <button type="button" className="bd-choice" onClick={() => onDecide("skip")}>
+          <span className="bd-row-title">Skip</span>
+          <span className="bd-muted">This dashboard is not imported</span>
+        </button>
+        <button
+          type="button"
+          className="bd-choice bd-choice--danger import-conflict-replace"
+          disabled={owners > 1}
+          onClick={() => onDecide("replace")}
+        >
+          <span className="bd-row-title">Replace</span>
+          <span className="bd-muted">
+            {owners > 1
+              ? `You have ${owners === 2 ? "two" : owners} dashboards named "${name}"; rename one to replace it.`
+              : "Replaces yours, including anything added since"}
+          </span>
+        </button>
       </div>
-    </dialog>
+    </DialogShell>
   );
 }
 

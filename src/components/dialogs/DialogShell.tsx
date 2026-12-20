@@ -24,6 +24,7 @@ import type { ReactNode, RefObject } from "react";
 export function DialogShell({
   dialogRef,
   ariaLabel,
+  eyebrow,
   title,
   subtitle,
   headerActions,
@@ -39,6 +40,8 @@ export function DialogShell({
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   ariaLabel: string;
+  /** A small label above the title (the Workspaces dialog's "Workspaces"). */
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   headerActions?: ReactNode;
@@ -57,6 +60,7 @@ export function DialogShell({
       <div className={modifier ? `bd-dialog ${modifier}` : "bd-dialog"}>
         <header className="bd-header">
           <div className="bd-heading">
+            {eyebrow !== undefined ? <p className="bd-eyebrow">{eyebrow}</p> : null}
             <h2 className="bd-title">{title}</h2>
             {subtitle !== undefined ? <p className="bd-subtitle">{subtitle}</p> : null}
           </div>
