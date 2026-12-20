@@ -202,3 +202,22 @@ test("V5 Statement Example shows detail separators and restores both sections", 
   await expect(separators).toHaveCount(4);
   for (const cell of await separators.all()) await expect(cell).toHaveCSS("border-top-width", "1px");
 });
+
+/** jsdom loads no CSS, so `.bd-body h3 { margin: 0 }` beating `.bd-group-label` is only visible here. */
+test("group headings keep the spec gap below, and consecutive groups are separated", async ({
+  page,
+}) => {
+  await seedApp(page);
+  const dialog = await openAppsDialog(page);
+  const gaps = await dialog.evaluate((d) => {
+    const first = d.querySelector<HTMLElement>("[data-testid=apps-group]")!;
+    first.after(first.cloneNode(true)); // the seed has one backend; emulate a second group
+    const [a, b] = d.querySelectorAll<HTMLElement>("[data-testid=apps-group]");
+    const h = getComputedStyle(a.querySelector(".apps-group-name")!);
+    return {
+      headingBottom: h.marginBottom,
+      between: b.getBoundingClientRect().top - a.getBoundingClientRect().bottom,
+    };
+  });
+  expect(gaps).toEqual({ headingBottom: "12px", between: 24 });
+});
