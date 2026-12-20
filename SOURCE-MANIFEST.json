@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "d5d0806c85bdeaa9659177596ecafb3acd1d6dcc",
-  "sourceId": "4ff7bdc6af74661535ba1d57da00146730fcb8ed198c340568de804610742a41",
+  "baseCommit": "23364ab163c03b4e52b9eaf035d44844d8c086a6",
+  "sourceId": "1db4c39d362748038c609b3f8cc2d24b771cfce04881c1b5ad4e82295875725b",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26222,7 +26222,7 @@
       "type": "file",
       "mode": 493,
       "size": 10492,
-      "sha256": "db6c6ecf9709fe47529437f00068d889160d3dd59df5eb9c6bb1aba0944b53e4"
+      "sha256": "09acae815188d3fb163d288911080c4ddce46f912bbef9bb074cc397fc9d6b93"
     },
     {
       "path": "scripts/scrub-check.test.mjs",
@@ -26684,7 +26684,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "f4ecad3bd1097dba6cb73e01e0deb299a6cc59765de30e1d520c6e4c1e7b2729"
+      "sha256": "bd88885e3f652e295ceffce185aae5db4b02a9ecb8daaff735478a7fe5680a98"
     },
     {
       "path": "source_bundle.py",
