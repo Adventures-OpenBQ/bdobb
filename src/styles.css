@@ -2835,15 +2835,6 @@ img.news-icon { background: #fff; border-radius: 3px; padding: 1px; box-sizing: 
 .news-configure { font: inherit; }
 
 /* The News feed manager: a three-column edit table over the shared .modal. */
-.modal-news-feeds { width: min(820px, 92vw); }
-.news-feeds-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-.news-feeds-table th { text-align: left; font-size: var(--font-size-11); color: var(--text-muted); padding: 4px; }
-.news-feeds-table td { padding: 2px 4px; vertical-align: top; }
-.news-feeds-table input { width: 100%; box-sizing: border-box; }
-.news-feeds-table input[aria-invalid="true"] { border-color: var(--error); }
-.news-feeds-table .actions { white-space: nowrap; width: 1%; }
-.news-feed-error { display: block; font-size: var(--font-size-11); color: var(--error); }
-.news-keywords { display: grid; gap: 4px; margin: 12px 0; font-size: var(--font-size-12); color: var(--text-muted); }
 .modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* The News card as a rail: no header. The article keeps its column for the

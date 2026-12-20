@@ -602,6 +602,10 @@
 .bd-feeds .bd-table td { padding: var(--bd-s2) var(--bd-s3); }
 .bd-feeds .bd-table .bd-input { min-height: 36px; }
 .bd-feeds .bd-table-actions .bd-button--icon { width: 36px; min-height: 36px; font-size: var(--bd-md); }
+.bd-feeds > p { margin: var(--bd-s3) 0 0; }
+.bd-feeds > .bd-field { margin-top: var(--bd-s5); }
+.bd-feeds .bd-input[aria-invalid="true"] { border-color: var(--error); }
+.news-feed-error { display: block; color: var(--error); }
 .bd-header .bd-input.bd-search { width: 320px; }
 
 /* 4. Footer: the note takes the slack, the actions never wrap under it.
