@@ -1,11 +1,12 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useModalDialog } from "../../hooks/useModalDialog";
 import { splitKeywords } from "../../lib/news";
 import { safeUrl } from "../../lib/safeUrl";
 import type { NewsCardState, NewsFeed } from "../../lib/types";
+import { DialogShell } from "./DialogShell";
 
 type Props = {
   state: NewsCardState | undefined;
@@ -79,87 +80,100 @@ export function NewsFeedsDialog({ state, onDone, onClose }: Props) {
 
   const anyInvalid = rows.some(invalid);
 
+  const keywordsId = useId();
+
   return (
-    <dialog
-      ref={dialogRef}
-      className="modal-backdrop"
-      aria-label="Configure feeds"
+    <DialogShell
+      dialogRef={dialogRef}
+      ariaLabel="Configure feeds"
+      title="Configure feeds"
+      subtitle="News"
+      modifier="bd-dialog--editor bd-dialog--feeds"
+      plain
+      onClose={onClose}
+      note={<span aria-hidden="true" />}
+      footerActions={
+        <>
+          <button type="button" className="bd-button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="bd-button bd-button--primary" disabled={anyInvalid} onClick={done}>
+            Done
+          </button>
+        </>
+      }
     >
-      <div className="modal modal-news-feeds">
-        <header className="modal-header">
-          <h2>Configure feeds</h2>
-        </header>
-        <table className="news-feeds-table">
-          <thead>
-            <tr>
-              <th>Source</th>
-              <th>Name</th>
-              <th>Tab</th>
-              <th className="actions" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => {
-              const n = i + 1;
-              const bad = invalid(row);
-              return (
-                <tr key={row.key}>
-                  <td>
-                    <input
-                      type="text"
-                      data-key={row.key}
-                      aria-label={`Feed ${n} source`}
-                      aria-invalid={bad || undefined}
-                      placeholder="https://…/feed"
-                      value={row.url}
-                      onChange={(e) => patch(row.key, "url", e.target.value)}
-                    />
-                    {bad ? <span className="news-feed-error">Not an http or https URL</span> : null}
-                  </td>
-                  <td>
-                    <input type="text" aria-label={`Feed ${n} name`} value={row.name} onChange={(e) => patch(row.key, "name", e.target.value)} />
-                  </td>
-                  <td>
-                    <input type="text" aria-label={`Feed ${n} tab`} value={row.tab} onChange={(e) => patch(row.key, "tab", e.target.value)} />
-                  </td>
-                  <td className="actions">
-                    <button type="button" aria-label={`Move feed ${n} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                      ↑
-                    </button>
-                    <button type="button" aria-label={`Move feed ${n} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
-                      ↓
-                    </button>
-                    <button type="button" aria-label={`Remove feed ${n}`} onClick={() => setRows((rs) => rs.filter((r) => r.key !== row.key))}>
-                      ✕
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <button type="button" onClick={add}>
-          Add feed
-        </button>
-        <label className="news-keywords">
-          Highlight keywords
+      <div className="bd-feeds">
+        <div className="bd-table-wrap">
+          <table className="bd-table news-feeds-table">
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>Name</th>
+                <th>Tab</th>
+                <th className="actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, i) => {
+                const n = i + 1;
+                const bad = invalid(row);
+                return (
+                  <tr key={row.key}>
+                    <td>
+                      <input
+                        type="text"
+                        className="bd-input"
+                        data-key={row.key}
+                        aria-label={`Feed ${n} source`}
+                        aria-invalid={bad || undefined}
+                        placeholder="https://…/feed"
+                        value={row.url}
+                        onChange={(e) => patch(row.key, "url", e.target.value)}
+                      />
+                      {bad ? <span className="bd-muted news-feed-error">Not an http or https URL</span> : null}
+                    </td>
+                    <td>
+                      <input type="text" className="bd-input" aria-label={`Feed ${n} name`} value={row.name} onChange={(e) => patch(row.key, "name", e.target.value)} />
+                    </td>
+                    <td>
+                      <input type="text" className="bd-input" aria-label={`Feed ${n} tab`} value={row.tab} onChange={(e) => patch(row.key, "tab", e.target.value)} />
+                    </td>
+                    <td className="bd-table-actions actions">
+                      <button type="button" className="bd-button bd-button--icon bd-button--ghost" aria-label={`Move feed ${n} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+                        ↑
+                      </button>
+                      <button type="button" className="bd-button bd-button--icon bd-button--ghost" aria-label={`Move feed ${n} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
+                        ↓
+                      </button>
+                      <button type="button" className="bd-button bd-button--icon bd-button--danger" aria-label={`Remove feed ${n}`} onClick={() => setRows((rs) => rs.filter((r) => r.key !== row.key))}>
+                        ✕
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <button type="button" className="bd-button" onClick={add}>
+            + Add feed
+          </button>
+        </p>
+        <div className="bd-field news-keywords">
+          <label htmlFor={keywordsId}>Highlight keywords</label>
           <input
+            id={keywordsId}
             type="text"
+            className="bd-input"
             aria-label="Highlight keywords"
             placeholder="comma-separated"
             value={keywords}
             onChange={(e) => setKeywords(e.target.value)}
           />
-        </label>
-        <footer className="modal-footer">
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="button" disabled={anyInvalid} onClick={done}>
-            Done
-          </button>
-        </footer>
+        </div>
       </div>
-    </dialog>
+    </DialogShell>
   );
 }
