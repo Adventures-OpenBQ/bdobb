@@ -602,3 +602,32 @@ it.each([
   expect(FakeSocket.all).toHaveLength(2);
 });
 });
+
+it("merges partial frames without losing graphics or overwriting newer ticks with a late snapshot", async () => {
+  let resolve!: (rows: unknown) => void;
+  vi.mocked(fetchWidgetData).mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+  const grid = { ...widget, table: { columns: [
+    { field: "symbol" }, { field: "price" },
+    { field: "trend", sparkline: { type: "line" } },
+    { field: "day", renderFn: ["rangeBar"], renderFnParams: { lowKey: "low", highKey: "high", palette: "day" } },
+  ] } } as WidgetDef;
+  const { container } = render(<LiveGridRenderer widget={grid} backend={backend} params={{}} />);
+  act(() => {
+    socket().open();
+    socket().emit({ symbol: "A", price: 12 });
+    socket().emit([{ symbol: "A", price: 15 }, { symbol: "B", price: 25 }]);
+  });
+  expect(await screen.findByText("15")).toBeInTheDocument();
+  await act(async () => resolve([
+    { symbol: "A", price: 10, low: 10, high: 20, trend: [8, 9, 10] },
+  ]));
+  expect(await screen.findByText("25")).toBeInTheDocument();
+  expect(screen.getByText("15")).toBeInTheDocument();
+  expect(container.querySelector('td[data-field="trend"] svg path')).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "15 (low 10, high 20)" })).toBeInTheDocument();
+  act(() => socket().emit({ symbol: "A", high: 30, rating: "Buy" }));
+  expect(await screen.findByText("Buy")).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "15 (low 10, high 30)" })).toBeInTheDocument();
+  expect(container.querySelector(".cell-range-marker")).toHaveAttribute("style", expect.stringContaining("0.25"));
+  expect(container.querySelector('td[data-field="trend"] svg path')).toBeInTheDocument();
+});

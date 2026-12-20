@@ -354,3 +354,55 @@ it('serializes acquisition and stops pulling source batches on cancellation or o
     expect(closed).toBe(3);
   } finally { release(); vi.unstubAllGlobals(); }
 });
+
+it('coalesces simultaneous inputs per dashboard and per refresh', () => {
+  const store = setup(undefined);
+  const dash = dashboard([sqlCard]);
+  store.syncDashboard(dash);
+  store.syncDashboard({ ...dash, id: 'other' });
+  const revision = (d = 'd') => store.readView(d, sqlCard.id).requested.output;
+  const before = revision();
+  const edited = dashboard([sqlCard]);
+  edited.tabs[0].cards = roots.map(card => ({ ...card, tableSelection: { kind: 'explicit' as const, ids: ['r1'] } }));
+  store.syncDashboard(edited);
+  expect(revision()).toBe(before + 1);
+  store.syncDashboard(edited);
+  expect(revision()).toBe(before + 1);
+  store.refreshDashboard('d');
+  expect(revision()).toBe(before + 2);
+  expect(revision('other')).toBe(before);
+  store.disposeDashboard('d');
+  store.disposeDashboard('other');
+});
+
+it('switches dependency edges only when the SQL draft is applied', async () => {
+  const run = vi.fn<SqlExecutor['run']>(async () => structuredClone(holdings));
+  const store = setup({ run });
+  const query = (sourceWidgetId: string) => ({
+    version: 1 as const, sources: [{ alias: 'items', sourceWidgetId }], sql: 'SELECT * FROM items',
+  });
+  store.acquireDashboard(dashboard([{ ...sqlCard, linkedSql: query('lots') }]));
+  await store.settled('d');
+  await store.applySql('d', 'valuation', query('lots'));
+  const draft = query('quotes');
+  store.grantSql('d', 'valuation', draft);
+  const preview = await store.prepareSql('d', 'valuation', draft, true, new AbortController().signal);
+  preview.dispose();
+  const revision = () => store.readView('d', 'valuation').requested.output;
+  const initial = revision();
+  store.refresh('d', 'quotes');
+  await store.settled('d');
+  expect(revision()).toBe(initial);
+  await store.applySql('d', 'valuation', draft);
+  const published = revision();
+  run.mockClear();
+  store.refresh('d', 'lots');
+  await store.settled('d');
+  expect(revision()).toBe(published);
+  expect(run).not.toHaveBeenCalled();
+  store.refresh('d', 'quotes');
+  await store.settled('d');
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(store.readView('d', 'valuation').status).toBe('ready');
+  store.disposeDashboard('d');
+});

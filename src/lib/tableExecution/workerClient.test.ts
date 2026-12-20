@@ -598,3 +598,18 @@ it('replaces a recovering worker before initialization instead of renewing it', 
     expect((await client.inputSchema!(signal)).revision.input).toBe(2);
   } finally { client.dispose(); }
 });
+
+it('can take private aggregate rows while isolating metadata and recovery from the transport', async () => {
+  const { executor, workers, signal } = setup();
+  const sample = structuredClone(input);
+  const rows = sample.rows;
+  const metadata = { ...sample, rows: [] };
+  await executor.registerOwnedRows!(metadata, rows, 1, signal);
+  metadata.columns.length = 0;
+  expect((await executor.inputSchema!(signal)).columns).toEqual(input.columns);
+  workers[0].onerror?.();
+  expect((await executor.inputSchema!(signal)).columns).toEqual(input.columns);
+  expect(workers).toHaveLength(2);
+  await executor.applyModel(definition, { kind: 'none' }, revision, signal);
+  expect((await executor.rows(revision, { groupPath: [], offset: 0, limit: 10 }, signal)).rows.length).toBeGreaterThan(0);
+});

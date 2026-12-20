@@ -74,7 +74,6 @@ export type TableColumn = {
   isLogo?: boolean;
   flash?: boolean;
   /** `renderFn: "rangeBar"` with both ends named. Absent renders plainly. */
-  rangeBar?: RangeBarSpec;
   rangeMeter?: unknown;
   /**
    * `renderFnParams.percentKey`: a second row key shown in parentheses after
@@ -117,6 +116,7 @@ export type TableColumn = {
    * non-empty number array, TableRenderer draws a SparklineCell instead of text.
    */
   sparkline?: SparklineConfig;
+  rangeBar?: RangeBarSpec;
   /**
    * `renderFn: "cellOnClick"`, validated HERE for the same reason colorRules
    * is: the body loop runs on every cell of every render. Absent when the
@@ -291,6 +291,7 @@ function declared(column: ColumnSpec, spec: TableSpec): TableColumn {
         }
       : undefined,
     sparkline: parseSparkline(column.sparkline),
+    rangeBar: rangeBarOf(column),
     cellClick: cellClickOf(column),
     sendToAgent: sendToAgentOf(column),
     hoverCard: hoverCardOf(column),
@@ -298,7 +299,6 @@ function declared(column: ColumnSpec, spec: TableSpec): TableColumn {
     pinned: column.pinned,
     ...(column.align !== undefined ? { align: column.align } : {}),
     ...(isLogoOf(column) ? { isLogo: true } : {}),
-    ...(rangeBarOf(column) !== undefined ? { rangeBar: rangeBarOf(column) } : {}),
     ...(percentKeyOf(column) !== undefined ? { percentKey: percentKeyOf(column) } : {}),
     hiddenByDefault: column.hide === true,
     size: column.width,

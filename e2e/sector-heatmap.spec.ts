@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { dashboardSeed, memfs, openRail, seedApp } from './fixtures';
-import { card, openParameters, origin, runtimePath } from './fixtures/linked-sql';
+import { card, closeSqlEditor, enableSql, openSqlEditor, origin, runtimePath, sqlText } from './fixtures/linked-sql';
 
 const sql = readFileSync('examples/sector-heatmap.sql', 'utf8');
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -88,11 +88,12 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
       return executor;
     };
   }, {path:await runtimePath(page), matrixId});
-  const parameters = await openParameters(table);
-  await expect(parameters.getByLabel('SQL', {exact:true})).toHaveValue(sql);
-  await parameters.getByText('Enable locally').click();
+  const dialog = await openSqlEditor(table);
+  expect(await sqlText(dialog)).toBe(sql);
+  await dialog.getByRole('region', { name: 'Local review' }).getByRole('button', { name: 'Enable locally', exact: true }).click();
+  await closeSqlEditor(dialog);
   await table.getByRole('button', { name: 'Hide parameters' }).click();
-  await expect(table).toContainText('Technology');
+  await expect(table.getByRole('cell', { name: 'Technology', exact: true }).first()).toBeVisible({ timeout: 15000 });
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.qaMatrixRows), {timeout:15000}).toBe('held');
   await page.evaluate(() => document.dispatchEvent(new Event('qa-deliver-matrix-rows')));
   // Rows can still be queued after the source card has completed. Keep the
@@ -186,7 +187,7 @@ test('yfinance catalog app synchronizes the monthly pivot and heatmap on adjacen
   await seedApp(reopened, {'settings.json':'{}', 'backends.json':seed['backends.json'], [path!]:saved});
   const query = card(reopened, 'Sector returns SQL');
   await expect(query).toContainText('review required');
-  await (await openParameters(query)).getByText('Enable locally').click();
+  await enableSql(query);
   await query.getByRole('button', { name: 'Hide parameters' }).click();
   await expect(card(reopened, 'Monthly matrix (%)')).toContainText('2024');
   // The reopened dashboard starts a fresh executor; the saved year can arrive before its rows.
