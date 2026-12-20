@@ -27,10 +27,12 @@ from threading import BoundedSemaphore, Thread
 
 import eodhd_quote
 import etf_holdings
+import oecd_dimensions
 import fiscal_reports
 import catalog
 from watchlist import adapt_views_widgets
 import ecb_reference_rates as ecb_rates
+import upcoming
 
 EARNINGS_PAGE = "/openbb/earnings-release"
 REPORT_SLOTS = BoundedSemaphore(4)
@@ -370,7 +372,9 @@ def handler_for(config: Config, target_port: int):
                         except FileNotFoundError:
                             manual = set()  # OpenBB can be ready before Libre generates its layouts.
                         document = catalog.data_widgets(document, manual)
+                        oecd_dimensions.bind_widget(document)
                         ecb_rates.bind_widget(document)
+                        upcoming.bind_widget(document)
                         eodhd_quote.bind_widget(document)
                         etf_holdings.bind_widget(document)
                         if config.yahoo_history:
@@ -423,6 +427,24 @@ def handler_for(config: Config, target_port: int):
                 except (OSError, ValueError, OverflowError, http.client.HTTPException):
                     return self._reply(502, "EODHD delayed quote unavailable.")
                 return self._earnings_response("application/json", json.dumps(snapshot).encode())
+            if target_port == config.data_port and path in {oecd_dimensions.WIDGET_ROUTE, oecd_dimensions.TABLE_PAGE} and self.command in {"GET", "HEAD"}:
+                params = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                detail = path == oecd_dimensions.TABLE_PAGE
+                key = "table_id" if detail else "dataflow_id"
+                ids = params.get(key, [])
+                if len(ids) != 1 or not ids[0].strip():
+                    return self._reply(400, "Select one OECD dataflow.")
+                route = (oecd_dimensions.TABLE_ROUTE + "?" + urlencode({key: ids[0]}) if detail else
+                         oecd_dimensions.PROVIDER_ROUTE + "?" + urlencode({key: ids[0], "output_format": "json"}))
+                try:
+                    source = self._json_get(target_port, route, {"Host": headers["Host"], "Accept-Encoding": "identity"})
+                    render = oecd_dimensions.render_table_detail if detail else oecd_dimensions.render
+                    page = render(source["results"])
+                except CatalogUnavailable as exc:
+                    return self._reply(exc.status, "Libre could not retrieve the OECD dataflow.")
+                except (OSError, http.client.HTTPException, KeyError, TypeError, ValueError):
+                    return self._reply(502, "Invalid OECD dimension response.")
+                return self._earnings_response("text/html", page.encode())
             if target_port == config.data_port and path == ecb_rates.WIDGET_ROUTE and self.command in {"GET", "HEAD"}:
                 if parse_qs(urlsplit(self.path).query, keep_blank_values=True) not in ({}, {"provider": ["ecb"]}):
                     return self._reply(400, "This widget accepts only ECB reference rates.")
@@ -468,6 +490,21 @@ def handler_for(config: Config, target_port: int):
                 return self._reply(503, "Libre's built-in card information is unavailable.")
             if held:
                 return self._reply(409, held)
+            if target_port == config.data_port and path == upcoming.WIDGET_ROUTE:
+                if self.command not in {"GET", "HEAD"}:
+                    return self._reply(405, "Upcoming events require GET.")
+                try:
+                    route = upcoming.route(parse_qs(urlsplit(upstream_path).query, keep_blank_values=True))
+                except ValueError:
+                    return self._reply(400, "Choose a single date in YYYY-MM-DD format.")
+                try:
+                    document = self._json_get(target_port, route, {"Host": headers["Host"], "Accept-Encoding": "identity"})
+                    data = json.dumps(upcoming.widget_rows(document), allow_nan=False).encode()
+                except CatalogUnavailable as error:
+                    return self._reply(error.status, "Nasdaq events are unavailable.")
+                except (OSError, http.client.HTTPException, ValueError, TypeError):
+                    return self._reply(502, "Unreadable Nasdaq event previews.")
+                return self._earnings_response("application/json", data)
             if target_port == config.data_port and path == etf_holdings.WIDGET_ROUTE:
                 if self.command not in {"GET", "HEAD"}:
                     return self._reply(405, "Holdings require GET.")

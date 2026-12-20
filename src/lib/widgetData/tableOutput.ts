@@ -3,7 +3,7 @@
 
 import type { CalculatedView, SelectionSpec } from '../tableExecution/types';
 import type { DatasetRow } from './types';
-export function eligiblePresentedRows(view: CalculatedView): DatasetRow[] { return view.selectionEligibleRows; }
+export function eligiblePresentedRows(view: Pick<CalculatedView, 'selectionEligibleRows'>): DatasetRow[] { return view.selectionEligibleRows; }
 /** hierarchy maps an ancestor ID to all descendant IDs; select can specify the desired filtered checkbox state. */
 export function toggleGroupSelection(selection: SelectionSpec, target: DatasetRow, hierarchy: ReadonlyMap<string, string[]>, select?: boolean): SelectionSpec {
   if (selection.kind === 'allMatching') {

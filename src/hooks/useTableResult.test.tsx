@@ -408,3 +408,59 @@ it('discovers offscreen group paths without populating the row cache and drops a
   hook.unmount();
   store.disposeDashboard('d');
 });
+
+it('prefetches only with a scroll sample, promotes visible reads and cancels abandoned ones', async () => {
+  const dataset = { ...input, rows: Array.from({ length: 1000 }, (_, i) => ({
+    id: String(i), values: { revenue: i, region: 'A', team: String(i), date: '2026-01-01' },
+  })) };
+  const store = await setup(dataset);
+  const hook = renderHook(() => useTableResult('d', 'w', store));
+  await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+  const executor = store.readExecutor('d', 'w')!;
+  const calls: Array<{ offset: number; signal: AbortSignal }> = [];
+  executor.rows = async (_, request, signal) => {
+    calls.push({ offset: request.offset, signal });
+    return new Promise<RowBlock>(() => {});
+  };
+  const show = (offset: number, y?: number) => act(() =>
+    hook.result.current.requestVisible([{ groupPath: [], offset, limit: TABLE_BLOCK_SIZE }], y));
+  show(0);
+  expect(calls).toHaveLength(0);
+  show(0, 0);
+  expect(calls.map(c => c.offset)).toEqual([100]);
+  show(100, 2500);
+  expect(calls.map(c => c.offset)).toEqual([100, 200]);
+  show(700, 17500);
+  expect(calls[0].signal.aborted).toBe(false);
+  expect(calls[1].signal.aborted).toBe(true);
+  expect(calls.map(c => c.offset)).toEqual([100, 200, 700, 800]);
+  hook.unmount();
+  expect(calls.every(c => c.signal.aborted)).toBe(true);
+});
+
+it('keeps a failed prefetch off the visible error path and retries on demand', async () => {
+  const dataset = { ...input, rows: Array.from({ length: 120 }, (_, i) => ({
+    id: String(i), values: { revenue: i, region: 'A', team: String(i), date: '2026-01-01' },
+  })) };
+  const store = await setup(dataset);
+  const hook = renderHook(() => useTableResult('d', 'w', store));
+  await waitFor(() => expect(hook.result.current.blocks).toHaveLength(1));
+  const executor = store.readExecutor('d', 'w')!;
+  const rows = executor.rows.bind(executor);
+  let attempts = 0;
+  executor.rows = async (...args) => {
+    if (++attempts === 1) throw new Error('prefetch failed');
+    return rows(...args);
+  };
+  const show = (offset: number) => hook.result.current.requestVisible(
+    [{ groupPath: [], offset, limit: TABLE_BLOCK_SIZE }], offset * 25,
+  );
+  await act(async () => show(0));
+  expect(attempts).toBe(1);
+  expect(hook.result.current.view.active).toBeDefined();
+  expect(hook.result.current.view.error).toBeUndefined();
+  act(() => show(100));
+  await waitFor(() => expect(hook.result.current.blocks.some(b => b.offset === 100)).toBe(true));
+  expect(attempts).toBe(2);
+  hook.unmount();
+});

@@ -205,14 +205,16 @@ export function useNewsWire({
       conn.fail();
       return;
     }
-    // The reply carries a new feed's record before the server has looked
-    // its favicon up; the finished record follows as a feed update.
+    // Push-capable servers can finish favicon lookup after the reply.
+    // Subscribe-only servers retain the bounded reconnect fallback.
     const update = parseFeedUpdate(frame);
     if (update !== null) {
       const entry = subscribed.current.ids.get(update.id);
       if (entry !== undefined) {
-        known.current.set(canonicalFeedUrl(update.url), update);
-        const next = new Map(subscribed.current.ids).set(update.id, { feed: entry.feed, record: update });
+        // As on a raced subscribe reply, absent metadata is not a deletion.
+        const record = { ...update, title: update.title ?? entry.record.title, favicon: update.favicon ?? entry.record.favicon };
+        known.current.set(canonicalFeedUrl(update.url), record);
+        const next = new Map(subscribed.current.ids).set(update.id, { feed: entry.feed, record });
         subscribed.current = { conn, ids: next };
         setSubscription(next);
         // Every icon is in: the pending reconnect-for-icons has nothing left to fetch.
@@ -232,8 +234,9 @@ export function useNewsWire({
   useReconnectingSocket(url, frame, onMessage, {
     mode: "reconnect",
     reconnectKey,
-    // Feed records (title, favicon) arrive only in the subscribe reply, and
-    // the subscribe is sent only when a socket opens. On iOS the webview is
+    // The subscribe reply establishes feed ids; capable servers can also
+    // push later metadata. The subscribe is sent only when a socket opens.
+    // On iOS the webview is
     // suspended with the app; after a resume the socket can sit OPEN with
     // nothing live behind it, so no close ever fires, nothing reconnects, and
     // the records stay whatever the last reply carried (seen 2026-09-19: an

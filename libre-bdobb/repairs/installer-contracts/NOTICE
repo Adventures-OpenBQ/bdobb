@@ -1,0 +1,7 @@
+Offline installer source fixtures
+
+The five OpenBB provider model fixtures are unchanged OpenBB contributor sources, licensed Apache-2.0 (included). Their exact input/output hashes identify the installed sources qualified by the Yahoo yield, split/IPO calendar and Nasdaq IPO repairs. https://github.com/openbq-org/OpenBB
+
+comps.py and lookup.py are unchanged Libre Terminal sources by its contributors, licensed AGPL-3.0; see the repository LICENSE. https://github.com/samlazs/libre-terminal
+
+No fixture is imported or used as a live provider. The manifest freezes independently retained preimages and postimages; these tests prove patch application/refusal, not provider model semantics. Local test harness copyright 2026 Adventures in OpenBQ, AGPL-3.0-only.

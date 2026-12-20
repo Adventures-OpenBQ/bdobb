@@ -229,14 +229,41 @@ class Layouts:
         table = {}
         if item.get("cols"):
             table["columnOrder"] = item["cols"]
-        if item.get("sort"):
+        sort = item.get("sort")
+        if sort is None and item["widgetId"] == "equity_fundamental_dividends_yfinance_obb":
+            sort = "ex_dividend_date:desc"
+        if sort:
             table["sorting"] = []
-            for key in item["sort"].split(","):
+            for key in sort.split(","):
                 field, order = key.rsplit(":", 1)
                 table["sorting"].append({"id": field, "desc": order == "desc"})
         if table:
             native["table"] = table
         state = {"params": params, "extensions": {"bdobb": native}}
+        single_company_card = (
+            dashboard_id == "d:eq-company" and tab_id == "price-peers"
+            and (item["uid"], item["widgetId"]) in {
+                ("price-peers-2", "equity_fundamental_metrics_yfinance_obb"),
+                ("price-peers-3", "equity_price_quote_yfinance_obb"),
+            }
+            and "," not in params.get("symbol", "")
+        )
+        market_status = (
+            dashboard_id == "d:eq-screen" and tab_id == "lookup-reference"
+            and item["uid"] == "lookup-reference-4"
+            and item["widgetId"] == "nasdaq_markets_status_nasdaq_obb"
+        )
+        single_etf_risk = (
+            dashboard_id == "d:etfs" and tab_id == "etf-profile"
+            and item["uid"] == "etf-profile-5"
+            and item["widgetId"] == "yfinance_funds_risk_yfinance_obb"
+            and "," not in params.get("symbol", "")
+        )
+        if not item.get("view") and (single_company_card or market_status or single_etf_risk or item["widgetId"] in {
+            "yfinance_company_calendar_yfinance_obb", "equity_estimates_consensus_yfinance_obb",
+        }):
+            native["view"] = "transposed"
+            state["transpose"] = True
         if item.get("view") == "chart":
             chart = item.get("chart")
             state["chartView"] = {"enabled": True, "chartType": chart.get("type", "line") if isinstance(chart, dict) else "line"}
@@ -273,6 +300,37 @@ def data_widgets(widgets, manual_widgets):
             if column.get("field") == "amount" and column.get("cellDataType") == "number":
                 # Match the Libre card's four-place per-share amounts after stock splits.
                 column.setdefault("decimalPlaces", 4)
+    earnings = widgets.get("equity_calendar_earnings_yfinance_obb", {})
+    if earnings.get("endpoint") == "/api/v1/equity/calendar/earnings":
+        # Yahoo maps Reported EPS into the shared eps_previous field.
+        for column in earnings.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if column.get("field") == "eps_previous" and column.get("headerName") == "EPS Previous":
+                column.update(headerName="Reported EPS",
+                              headerTooltip="Earnings per share reported for this earnings event.")
+    calendar = widgets.get("equity_calendar_dividend_nasdaq_obb", {})
+    if calendar.get("endpoint") == "/api/v1/equity/calendar/dividend":
+        # Nasdaq reports sub-cent amounts as small as 0.0000001.
+        for column in calendar.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if (column.get("field") in ("amount", "annualized_amount")
+                    and column.get("cellDataType") == "number" and column.get("formatterFn") is None):
+                column.setdefault("decimalPlaces", 10)
+    for kind in ("institutional", "mutual_fund"):
+        holdings = widgets.get(f"yfinance_ownership_{kind}_yfinance_obb", {})
+        if holdings.get("endpoint") != f"/api/v1/yfinance/ownership/{kind}":
+            continue
+        for column in holdings.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if (column.get("field") in ("shares", "value") and column.get("cellDataType") == "number"
+                    and column.get("formatterFn") is None):
+                column["formatterFn"] = "none"
+    book = widgets.get("deribit_market_book_summary_deribit_obb", {})
+    if book.get("endpoint") == "/api/v1/deribit/market/book_summary":
+        # Option premiums can be much smaller than a hundredth of a coin.
+        prices = ("last_price", "bid", "ask", "mid", "mark_price", "high", "low",
+                  "estimated_delivery_price", "underlying_price")
+        for column in book.get("data", {}).get("table", {}).get("columnsDefs", []):
+            if (column.get("field") in prices and column.get("cellDataType") == "number"
+                    and column.get("formatterFn") is None):
+                column["formatterFn"] = "none"
     treasury = widgets.get("fixedincome_government_treasury_prices_us_treasury_obb", {})
     if treasury.get("endpoint") == "/api/v1/fixedincome/government/treasury_prices":
         # The route returns a provider union, not one shared fixed column schema.

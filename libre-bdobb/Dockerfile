@@ -37,12 +37,13 @@ RUN --mount=type=secret,id=extra_ca,required=false,uid=10001 \
     --mount=type=bind,source=filter_user_agent_records.py,target=/tmp/filter_user_agent_records.py,readonly \
     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; \
     python scripts/launcher.py install \
+    && PYTHONDONTWRITEBYTECODE=1 .venv-v5/bin/python -c 'from markdown_it import MarkdownIt; assert "<table>" in MarkdownIt("commonmark", {"html": False}).enable("table").render("| Code | Label |\n| --- | --- |\n| A | Example |")' \
     && .venv-v5/bin/python /tmp/remove_tornado_test_key.py \
     && .venv-v5/bin/python /tmp/filter_user_agent_records.py \
     && mkdir -p local ~libre/.openbb_platform
 
 # Fiscal mapping imports the pinned, unmodified issuer model from the guard process.
-COPY --chown=10001:10001 guard/health.py guard/etf_holdings.py guard/eodhd_quote.py guard/fiscal_reports.py guard/ecb_reference_rates.py guard/cboe_table_metadata.py guard/ny_fed_routes.py /opt/guard/
+COPY --chown=10001:10001 guard/health.py guard/upcoming.py guard/oecd_dimensions.py guard/etf_holdings.py guard/eodhd_quote.py guard/fiscal_reports.py guard/ecb_reference_rates.py guard/cboe_table_metadata.py guard/ny_fed_routes.py /opt/guard/
 COPY --chown=10001:10001 guard/watchlist.py /opt/guard/watchlist.py
 COPY --chown=10001:10001 guard/catalog.py /opt/guard/catalog.py
 COPY --chown=10001:10001 guard/earnings.html /opt/guard/earnings.html
@@ -60,6 +61,11 @@ RUN --mount=type=bind,source=repairs,target=/build/repairs,readonly \
     sha256sum -c /build/repairs/imf/original.sha256; \
     cp -R /build/repairs/imf/overlay/. .; \
     sha256sum -c /build/repairs/imf/overlay.sha256; \
+    "$py" /build/repairs/yahoo-yield/install.py; \
+    "$py" /build/repairs/yahoo-splits/install.py; \
+    "$py" /build/repairs/yahoo-ipo/install.py; \
+    "$py" /build/repairs/nasdaq-ipo/install.py; \
+    "$py" /build/repairs/yahoo-yield/apply_views.py; \
     "$py" /build/repairs/richmond/install.py; \
     "$py" /build/repairs/ny-mct/install.py; \
     "$py" /build/repairs/sec-filing-scale/install.py; \

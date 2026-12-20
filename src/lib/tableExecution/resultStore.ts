@@ -46,7 +46,7 @@ export function createWorkerOwnedResultStore(view: CalculatedView, revision: Rev
   return createOwnedResultStore(view, structuredClone(revision));
 }
 /** Private candidate ownership only; ordinary callers retain the clone boundary. */
-function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultStore {
+export function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultStore {
   const ownWarnings = view.analytical?.warnings ?? [];
   const modelWarnings = [...(view.modelWarnings ?? []), ...ownWarnings.map(w => ({
     code: w.code, message: w.message.slice(0, 1000), ...(w.categoryId ? { categoryId: w.categoryId } : {}),
@@ -66,11 +66,12 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
   // Index each visited sibling list once per immutable result. Keep lookup scoped to its parent.
   const groupIndexes = new WeakMap<LogicalGroup[], Map<string, LogicalGroup>>();
   const projection = (rows: DatasetRow[], fields: string[]) => rows.map(r => ({ ...r, ...(r.cellFormats ? {cellFormats:Object.fromEntries(Object.entries(r.cellFormats).filter(([id])=>fields.includes(id)&&Object.hasOwn(r.values,id)))} : {}), ...(r.cellErrors ? {cellErrors:Object.fromEntries(Object.entries(r.cellErrors).filter(([id])=>fields.includes(id)))} : {}), values: Object.fromEntries(fields.filter(f => Object.hasOwn(r.values, f)).map(f => [f, r.values[f]])) }));
-  const sourceValues=(view.analytical?.pool.universe.rows??view.selectionIdentityRows).map(row=>row.values);
+  let sourceValues: DatasetRow['values'][] | undefined;
   const statement = (view.definition.analytical as {kind?:string})?.kind === 'statement';
   const roles = lineRoles(view.definition.analytical);
   const inputColumns=(statement ? view.inputColumns : view.analytical?.compiled.columns??view.inputColumns).map(column=>{
     if(column.dtype)return column;
+    sourceValues ??= (view.analytical?.pool.universe.rows ?? view.selectionIdentityRows).map(row => row.values);
     const kind=filterKindFor({field:column.id,header:column.label,renderFn:[],colorRules:[],hiddenByDefault:false},sourceValues);
     return kind==='none'?column:{...column,dtype:kind==='date'?'dateString' as const:kind};
   });
@@ -117,8 +118,21 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
           const id = line.rows[0].groupPath?.at(-1)?.value;
           return typeof id === 'string' && roles.has(id) ? [i] : [];
         })) : undefined;
+      // A sibling page contains selectable group headers by construction.
+      // With no selection, no descendants can be checked. Avoid rebuilding
+      // the whole hierarchy's Map and Set on every viewport read.
+      const knownSelectable = children.length > 0 ||
+        (source === view.selectionEligibleRows && !view.groups.length && !view.selectionHierarchy.size);
+      const selection = headingsOnly ? undefined :
+        view.selection.kind === 'none' && knownSelectable
+          ? {
+              selection: view.selection, selectedCount: 0, eligibleCount: view.selectionEligibleRows.length,
+              checked: false, indeterminate: false,
+              rows: rows.map(({ id: rowId }) => ({ rowId, selectable: true, checked: false, indeterminate: false })),
+            }
+          : selectionSummary(view, { kind: 'summary' }, rows.map(row => row.id));
       return structuredClone({ ...envelope, kind: 'rows', ...(summaryOffsets ? {summaryOffsets} : {}),
-        ...(!headingsOnly && {selection:selectionSummary(view,{kind:'summary'},rows.map(row => row.id))}),
+        ...(selection && {selection}),
         groupPath: request.groupPath, offset: request.offset,
         rows: headingsOnly ? rows.map(({id,groupPath})=>({id,groupPath,values:{}})) : projection(rows, view.columns.map(c => c.id)),
         siblingCount,
@@ -142,12 +156,12 @@ function createOwnedResultStore(view:CalculatedView,revision:Revision):ResultSto
       if (!transferId || !Number.isSafeInteger(batchSize) || batchSize < 1)
         throw new ExecutionProtocolError('INVALID_REQUEST', 'Transfer ID and positive safe batch size required');
       const fields = view.columns.map(c => c.id);
-      const rows = projection(ignoreSelection ? eligiblePresentedRows(view) : view.presentedRows, fields);
+      const rows = ignoreSelection ? eligiblePresentedRows(view) : view.presentedRows;
       const priceProvenance = priceOmissionEvidence({ ...view, columns: view.inputColumns }, view.selectionIdentityRows, rows, fields);
       const financial = financialProjectionProvenance(priceProvenance, rows, view.columns);
       const provenance = projectChartSources(chartPresentationProvenance(financial, !ignoreSelection && view.selection.kind !== 'none'), view.columns, rows);
       return (function* () { for (let offset = 0, sequence = 0; offset < Math.max(1, rows.length); offset += batchSize, sequence++)
-        yield structuredClone({ ...envelope, kind: 'subset' as const, transferId, sequence, ...(sequence === 0 ? { columns: view.columns, provenance: { ...provenance, presentation: { scope: 'presented' as const, rowCount: rows.length, revision } }, freshness: view.freshness } : {}), rows: rows.slice(offset, offset + batchSize), final: offset + batchSize >= rows.length }); })();
+        yield structuredClone({ ...envelope, kind: 'subset' as const, transferId, sequence, ...(sequence === 0 ? { columns: view.columns, provenance: { ...provenance, presentation: { scope: 'presented' as const, rowCount: rows.length, revision } }, freshness: view.freshness } : {}), rows: projection(rows.slice(offset, offset + batchSize), fields), final: offset + batchSize >= rows.length }); })();
     },
   };
 }

@@ -61,7 +61,9 @@ function npmPackages() {
 }
 
 function cratesFor(manifest) {
-  return shippedCrates(join(ROOT, manifest, "Cargo.toml"), ["--offline"])
+  // Include the macOS opt-in closure as well as the default desktop crates.
+  const args = manifest === "src-tauri" ? ["--offline", "--features", "native-polars"] : ["--offline"];
+  return shippedCrates(join(ROOT, manifest, "Cargo.toml"), args)
     .map((p) => ({
       name: p.name,
       version: p.version,
