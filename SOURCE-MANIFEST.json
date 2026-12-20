@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "9617fa6cb7e4ab5240e57167a2fdfebd64ce0ee8",
-  "sourceId": "18181a85a9e7d1563fc152a7c4fee9f13bd2fa6f67540fa734325d9749f60bdd",
+  "baseCommit": "abb189d1d697291ee8e9882d16fdd2c30126f7f1",
+  "sourceId": "93e5df6fc936c5cd1a48f2fabf21ad4b7d0b5569ddb6b76892d6d80c7fb7b781",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23617,8 +23617,8 @@
       "path": "e2e/live-price-views.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 18614,
-      "sha256": "373d753abc1bae4c5f865ae650eb097da60e847bf882abacc1c246f864b76ade"
+      "size": 19512,
+      "sha256": "d2e60723b81ff499d13aa224ff388137f98c9d4d46b2e924266ea261cea7f29c"
     },
     {
       "path": "e2e/live-return-summary.spec.ts",
@@ -26684,7 +26684,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "814fceaf9cb25b5c43456f213309693ad75ad085bea17e0d41585b36046dbf14"
+      "sha256": "837efa4856f066a0c36e499c7d42eae03032595fec1170a84639184c5a77ebca"
     },
     {
       "path": "source_bundle.py",
