@@ -93,6 +93,8 @@ body {
   font-size: var(--font-size-base);
 }
 
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* ===========================================================================
    Shared component recipes.
 
@@ -1825,82 +1827,20 @@ td[data-flash="down"] { animation: cell-flash-down 0.7s ease-out; }
 @keyframes cell-flash-up { from { background: color-mix(in srgb, var(--clock-green, #22c55e) 40%, transparent); } to { background: transparent; } }
 @keyframes cell-flash-down { from { background: color-mix(in srgb, var(--error, #ef4444) 40%, transparent); } to { background: transparent; } }
 
-/* Apps only, and for the same reason Settings has its own box in
-   src/styles/dialogs.css (.bd-dialog): the shared
-   .modal base sizes a form, while this is a card grid whose height is
-   whatever the backends happen to serve -- so it gets a fixed box with an
-   internally scrolling body rather than one that grows and shrinks as the
-   search narrows. */
-.modal-apps {
-  width: 60vw;
-  height: 60vh;
-  max-height: none;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-/* .modal-header gives its h2 `flex: 1`, which is right when the header is
-   just a title and a Close button; here the search box is the element that
-   should take the slack.
-
-   Both classes, not just `.apps-header`: the header carries
-   `class="modal-header apps-header"`, and `.modal-header h2` is declared
-   BELOW this block at the same (0,1,1) specificity, so on source order alone
-   it would win and this override would never apply. Matching the element by
-   both of its classes puts it at (0,2,1) and settles it wherever it sits. */
-.apps-header.modal-header h2 { flex: 0 0 auto; }
-.apps-header input[type="search"] {
-  flex: 1;
-  padding: 6px 8px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text);
-}
-
-/* min-height: 0 for the reason .bd-body (src/styles/dialogs.css) relies on
-   too: a flex item's default min-height: auto refuses to shrink below its
-   content, so without it the modal grows instead of this scrolling. */
-.apps-body { flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 8px; }
-
-.apps-group-name {
-  margin: 12px 0 8px;
-  font-size: var(--font-size-12);
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.apps-group:first-child .apps-group-name { margin-top: 0; }
-
-/* One line, under the heading of a connection whose apps.json could not be
-   read. Muted and un-styled beyond that on purpose: it is an explanation for
-   an empty group, not an error the user is asked to act on here. */
-.apps-issue {
-  margin: 0 0 8px;
-  font-size: var(--font-size-12);
-  color: var(--text-muted);
-}
-
-/* One line under the header, when an Open failed. Unlike .apps-issue above
-   it is an error the user is being told about, so it takes --error rather
-   than the muted colour. The modal's own 16px padding is the inset; only
-   the gap to the list below is set here, matching .apps-body's margin-top. */
-.apps-error {
-  margin: 8px 0 0;
-  font-size: var(--font-size-12);
-  color: var(--error);
-}
+/* Apps dialog: a card grid inside DialogShell's own scrolling body. */
+.bd-dialog--apps .library-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.bd-dialog--apps .app-card-image { background: var(--bd-nav); border-radius: 6px; }
+/* .bd-body h3 { margin: 0 } outranks .bd-group-label; mockup: 0 0 12px, groups 24px apart */
+.bd-dialog--apps .bd-group-label { margin: 0 0 var(--bd-s3); }
+.bd-dialog--apps .apps-group + .apps-group { margin-top: var(--bd-s6); }
 
 /* The card itself takes .library-card's recipe verbatim; only the three
    things a widget card has no equivalent of are added here. It is a <div>
    wrapping its own Open button rather than being one, so `.library-card`'s
    `cursor: pointer` is turned back off.
 
-   Both classes, for the same reason the header's h2 above takes both:
-   `.library-card` is declared BELOW this block at the same (0,1,0)
-   specificity and would otherwise win on source order. */
+   Both classes: `.library-card` is declared BELOW this block at the same
+   (0,1,0) specificity and would otherwise win on source order. */
 .library-card.app-card { cursor: default; }
 .app-card-image {
   display: flex;
@@ -1918,17 +1858,7 @@ td[data-flash="down"] { animation: cell-flash-down 0.7s ease-out; }
 
 .app-card-footer { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .app-card-tabs { color: var(--text-muted); font-size: var(--font-size-12); }
-/* Takes the shared outlined-button recipe up top; only the four things it
-   varies are here -- it sits at the card's right edge, is roomier than a
-   toolbar button, keeps the 4px radius the card and its image band use, and
-   reads in body text because it is the card's one action. */
-.app-card-footer button {
-  margin-left: auto;
-  padding: 4px 10px;
-  border-radius: 4px;
-  color: var(--text);
-  font-size: var(--font-size-12);
-}
+.app-card-footer button { margin-left: auto; }
 
 
 /* PR #88 compact title strip. Only row zero mounts here; later rows live in

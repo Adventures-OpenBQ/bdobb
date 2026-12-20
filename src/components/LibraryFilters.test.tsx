@@ -9,6 +9,7 @@ import { BUILTIN_BACKEND_ID } from "../lib/builtins";
 import { widget as baseWidget } from "../test/fixtures";
 import {
   EMPTY_FILTER,
+  FilterSelect,
   LibraryFilters,
   backendLabel,
   filterOptions,
@@ -253,5 +254,30 @@ describe("backend filter", () => {
     const onChange = draw();
     await userEvent.selectOptions(screen.getByLabelText("Backend"), "b2");
     expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTER, backendId: "b2" });
+  });
+});
+
+describe("FilterSelect", () => {
+  it("keeps its accessible name when the label is visually hidden, and styles the select", () => {
+    render(
+      <FilterSelect
+        label="Backend"
+        hideLabel
+        selectClassName="bd-input"
+        allLabel="All backends"
+        value={null}
+        options={["x"]}
+        onSelect={vi.fn()}
+      />,
+    );
+    const select = screen.getByRole("combobox", { name: "Backend" });
+    expect(select).toHaveClass("bd-input");
+    expect(screen.getByText("Backend")).toHaveClass("sr-only");
+  });
+
+  it("shows the label as plain text by default", () => {
+    render(<FilterSelect label="Backend" allLabel="All" value={null} options={[]} onSelect={vi.fn()} />);
+    expect(screen.getByText("Backend")).not.toHaveClass("sr-only");
+    expect(screen.getByRole("combobox", { name: "Backend" })).not.toHaveAttribute("class");
   });
 });

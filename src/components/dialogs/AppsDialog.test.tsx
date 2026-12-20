@@ -520,15 +520,19 @@ describe("AppsDialog", () => {
   });
 
   describe("Escape and focus", () => {
-    it("closes on the close button and on Escape", async () => {
+    it("closes on the header and footer close buttons and on Escape", async () => {
       const onClose = vi.fn();
       render_({ onClose });
 
-      await userEvent.click(screen.getByRole("button", { name: "Close" }));
-      expect(onClose).toHaveBeenCalledTimes(1);
+      // Header ✕ first, footer Close second: DialogShell gives both the name.
+      const closes = screen.getAllByRole("button", { name: "Close" });
+      expect(closes).toHaveLength(2);
+      await userEvent.click(closes[0]);
+      await userEvent.click(closes[1]);
+      expect(onClose).toHaveBeenCalledTimes(2);
 
       await userEvent.keyboard("{Escape}");
-      expect(onClose).toHaveBeenCalledTimes(2);
+      expect(onClose).toHaveBeenCalledTimes(3);
     });
 
     it("over another dialog, closes itself on Escape and leaves the one beneath open", async () => {
@@ -596,7 +600,7 @@ describe("AppsDialog", () => {
         const { unmount } = render_();
         // jsdom's showModal() stand-in does not move focus, so do it here --
         // otherwise focus never leaves the trigger and this proves nothing.
-        screen.getByRole("button", { name: "Close" }).focus();
+        screen.getAllByRole("button", { name: "Close" })[0].focus();
         expect(trigger).not.toHaveFocus();
 
         unmount();
