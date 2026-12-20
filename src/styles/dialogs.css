@@ -6,7 +6,7 @@
  * In production --font-size-base and the palette come from styles.css.
  */
 :root {
-  --bd-action: #22c99b; --bd-on-action: #10261f;
+  --bd-action: var(--accent); --bd-on-action: #10261f;
   --bd-focus: #51dbb4; --bd-control-border: #626e7e;
   --bd-warning: #e6be78; --bd-warning-bg: #302b23;
   --bd-hover: #252d39; --bd-nav: #171c24; --bd-field: #151a22;
@@ -22,7 +22,7 @@
   --bd-radius: 12px; --bd-control-radius: 6px;
 }
 :root[data-theme="light"] {
-  --bd-action: #08785c; --bd-on-action: #fff;
+  --bd-action: var(--accent); --bd-on-action: #fff;
   --bd-focus: #08785c; --bd-control-border: #8c96a3;
   --bd-warning: #785014; --bd-warning-bg: #fbf4e8;
   --bd-hover: #f0f3f6; --bd-nav: #f7f8fa; --bd-field: #fff;
@@ -42,7 +42,7 @@
   border: 1px solid var(--border); border-radius: var(--bd-radius);
   box-shadow: var(--bd-shadow); overflow: hidden; isolation: isolate;
 }
-:root[data-theme="light"] .bd-dialog { --text-muted: #5d6877; --accent: #08785c; --accent-soft: #e4f3ed; --error: #ad332a; }
+:root[data-theme="light"] .bd-dialog { --text-muted: #5d6877; --accent-soft: #e4f3ed; --error: #ad332a; }
 .bd-dialog-backdrop { padding: 0; border: 0; background: transparent; max-width: none; max-height: none; color: var(--text); }
 .bd-dialog-backdrop::backdrop { background: var(--bd-scrim); }
 .bd-dialog--editor { width: min(600px, calc(100vw - 32px)); height: auto; max-height: calc(100dvh - 32px); }
