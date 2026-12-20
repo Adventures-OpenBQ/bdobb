@@ -3,7 +3,7 @@
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v9.0.0",
   "baseCommit": "882f3a7affbeabab4a186aa96adf60987b2ca874",
-  "sourceId": "71bf7a3d5f81685c21d416be815cdcefb2f1e716f3c5f899c9a38c1f7564a264",
+  "sourceId": "6294e8846f937be09e62b53ef32932397e9e7d64b84ca441c0211ff98c5f1284",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -22147,8 +22147,8 @@
       "path": "e2e/fixtures/chart-recipes.ts",
       "type": "file",
       "mode": 420,
-      "size": 7151,
-      "sha256": "704adc977c3f1e6f1e6ec2a97f16c9fd525d8384a1b1a016018bfc51a54cefe3"
+      "size": 8612,
+      "sha256": "607a66607a598cd1c13fc58a65b99da40fbd7f270b5c5e61c31fdc7925638277"
     },
     {
       "path": "e2e/fixtures/dual-axis-overlay.ts",
@@ -22644,8 +22644,8 @@
       "path": "e2e/live-return-summary.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 21594,
-      "sha256": "31ddb26794c098bb22ebcb3630070db622f241af6675b53789d209d8fdbb4b77"
+      "size": 23032,
+      "sha256": "c43a991ef18510f55e58d2d7a8eadfdf278f7e8a0a26494dbc414d06c7de00dc"
     },
     {
       "path": "e2e/locked-top-tabs.spec.ts",
@@ -24626,7 +24626,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "23df4d5c4cbd87b7d315962537e105930239d971333e3ff587d2a7874036728d"
+      "sha256": "a1761c86b22bb5bac20009a19eca513412ddb48aafae473fbef7fcbdec49dcb0"
     },
     {
       "path": "source_bundle.py",

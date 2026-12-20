@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { openRail, read } from './fixtures';
-import { card, openParameters, plot } from './fixtures/chart-recipes';
+import { card, openParameters, plot, recordRecipeReplies } from './fixtures/chart-recipes';
 import {
   alternateLiveOrigin, chooseReturnSource, dropFile, liveBackendId, liveOrigin, livePath, livePayload, liveRecipe, liveSourceId,
   liveTable, liveWorkspace, prepareLiveReturns, returnChart, test,
@@ -103,6 +103,7 @@ test('ordinary historical rows stay visible while both return views remain ineli
 });
 
 test('retains one stale chart on matching failure and retires a held result after bounds replacement', async ({ page }, info) => {
+  const replies = await recordRecipeReplies(page);
   let fail = false;
   let hold = false;
   const original = holdResponse(), replacement = holdResponse();
@@ -137,7 +138,19 @@ test('retains one stale chart on matching failure and retires a held result afte
   original.resolve();
   await expect.poll(() => completed.includes(retired)).toBe(true);
   await expect(widget.getByText(scope, { exact: true })).toHaveCount(0);
+  // A replacement starts a real recipe worker; exercise cold startup beyond five seconds.
+  await page.route(/\/recipe\.worker\.ts(?:\?|$)/, async route => {
+    await new Promise(resolve => setTimeout(resolve, 6000));
+    await route.continue();
+  });
+  const priorReplies = (await replies()).length;
   replacement.resolve();
+  // The new source may paint before its replacement recipe worker finishes.
+  // Observe the real successful reply, then keep the exact visible-label assertion.
+  await expect(source.getByRole('row').nth(1).getByRole('cell', { name: '2026-10-13', exact: true })).toBeVisible();
+  await expect.poll(async () => (await replies()).slice(priorReplies).some(event =>
+    event.options.kind === 'return-summary' && 'result' in event.reply && event.reply.result.ok),
+  { timeout: 20_000, message: 'Replacement return-summary worker completes after the new source' }).toBe(true);
   await expect(listings(graph)).toHaveText([/MCD\.US.*N = 27/, /AAPL\.US.*N = 27/]);
   await expect(widget.getByRole('alert')).toHaveCount(0);
 });
@@ -310,7 +323,15 @@ for (const pinned of [false, true]) {
     expect(acquisitions.every(url => url.searchParams.get('start_date') === fixedQuery.start_date)).toBe(true);
 
     const pane = page.getByRole('complementary', { name: 'Rita AI pane' });
-    await pane.hover();
+    // The pane can still be 380px wide during its delayed collapse. Its
+    // center moves out from under the pointer as it closes; the right edge
+    // stays inside both the expanded pane and its 28px collapsed tab.
+    const hoverRita = async () => {
+      const bounds = (await pane.boundingBox())!;
+      await page.mouse.move(bounds.x + bounds.width - 4, bounds.y + bounds.height / 2);
+      await expect(pane.getByRole('button', { name: 'Lock', exact: true })).toBeVisible();
+    };
+    await hoverRita();
     await pane.getByRole('button', { name: 'Lock' }).click();
     let turn = 0;
     async function ask(start: string, firstPrices: { symbol?: string; adjusted_close: number }[], input?: Record<string, string>) {
@@ -347,7 +368,7 @@ for (const pinned of [false, true]) {
     await tab(page, 'Returns');
     await expect(listings(graph)).toHaveText([/MCD\.US.*N = 27/, /AAPL\.US.*N = 27/]);
     await expect(widget.getByText(scope, { exact: true })).toBeVisible();
-    await pane.hover();
+    await hoverRita();
     await pane.getByRole('button', { name: 'Lock', exact: true }).click();
     await expect(pane.getByRole('button', { name: 'Lock', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await ask('2026-10-13', [{ symbol: 'AAPL.US', adjusted_close: 108 }, { symbol: 'MCD.US', adjusted_close: 105 }]);
