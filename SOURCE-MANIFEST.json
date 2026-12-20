@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "abb189d1d697291ee8e9882d16fdd2c30126f7f1",
-  "sourceId": "93e5df6fc936c5cd1a48f2fabf21ad4b7d0b5569ddb6b76892d6d80c7fb7b781",
+  "baseCommit": "d5d0806c85bdeaa9659177596ecafb3acd1d6dcc",
+  "sourceId": "4ff7bdc6af74661535ba1d57da00146730fcb8ed198c340568de804610742a41",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26445,8 +26445,8 @@
       "path": "security/README.md",
       "type": "file",
       "mode": 420,
-      "size": 13435,
-      "sha256": "4fc5992a5232f9f22267707b23520620f9c72f08cd9eb4129d7dd0c8e182255d"
+      "size": 13755,
+      "sha256": "39dcc2da192b1eea4672b3cd6aa2d3a702ab80357fb958137a6e5870dacc341d"
     },
     {
       "path": "security/dockerignore",
@@ -26459,8 +26459,8 @@
       "path": "security/gate.py",
       "type": "file",
       "mode": 420,
-      "size": 47766,
-      "sha256": "9b098e0339464a8d2eb98c6c79f98e2e8b8c59d97a225f1a3458fdb1af051c4a"
+      "size": 49780,
+      "sha256": "5b7726ea45080ff1505f046250c419280f9807a0d894b1e3f02d454ccbbe87df"
     },
     {
       "path": "security/gitleaks.toml",
@@ -26530,7 +26530,7 @@
       "type": "file",
       "mode": 420,
       "size": 852,
-      "sha256": "a064eb58ddab7b0768397a7fed566049c7e98b7c5749b1ec58823b680a70a2f1"
+      "sha256": "216cb63e127d857bdf5966e8f0942f59e00f7e830b55bad3e7e7896e28570b1c"
     },
     {
       "path": "security/sync.py",
@@ -26543,8 +26543,8 @@
       "path": "security/test_gate.py",
       "type": "file",
       "mode": 420,
-      "size": 58155,
-      "sha256": "0df754ab5f29ebd8324172bce6a8212a0f703dee5129db4c31cfa253e8b73752"
+      "size": 59351,
+      "sha256": "3939b3115adfeab09f1e7b966c3281999390b47cdccf727571f5dcd053f0d874"
     },
     {
       "path": "server/agent-relay/Dockerfile",
@@ -26684,7 +26684,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "837efa4856f066a0c36e499c7d42eae03032595fec1170a84639184c5a77ebca"
+      "sha256": "f4ecad3bd1097dba6cb73e01e0deb299a6cc59765de30e1d520c6e4c1e7b2729"
     },
     {
       "path": "source_bundle.py",
