@@ -23,6 +23,12 @@ python3 security/gate.py publish --artifact release/source.zip -- gh release upl
 
 Run from the repo root or use `--repo /path` before the subcommand. `--report /path/report.json` writes only rule/path/line/blob metadata; matched values never go into the report or terminal. History scans every unique reachable blob, with the blob ID recorded so even removed binary-named files can be inspected with `git show <blob-id>`. A blocked scan exits 1; scanner/extractor/configuration errors exit 2. Both block publication.
 
+IPA files use the ZIP member scan. On a Mac with Xcode, the gate uses
+`xcrun pngcrush` to decode static Apple-optimized PNG icons into a temporary
+directory for OCR. It also scans the original image bytes. Missing tools,
+unsupported animation or failed conversion block publication. The signed input
+is never modified.
+
 ## Policy
 
 Gitleaks' built-in credential rules plus explicit `tskey-` auth (including the legacy format), API, OAuth client and future-variant credentials, Tailscale persisted `privkey:` node/machine keys, and private-key headers. Decoding is enabled to depth 3. Inline `gitleaks:allow` and `scrub-allow` comments and `.gitleaksignore` do not bypass this gate. Files are flattened to text inputs so Gitleaks default path exclusions do not exempt lockfiles/vendor files/binary filenames from tree, history or artifact scans. Binary bytes are also inspected for printable strings; this does not promise detection of encrypted, split or obfuscated secrets.
