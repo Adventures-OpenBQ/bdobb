@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v10.0.0",
-  "baseCommit": "f887f6b71e54c3da9d0a26e422214b21ca103eab",
-  "sourceId": "cb509bd66611b4b73d4c2fb68b003dcbe83c4874c2838a8bdc958bb1df137e07",
+  "baseCommit": "4bd27411c96d00790f3f629a699811e6765735b0",
+  "sourceId": "ea8652ee7530612daf8dcec96e54269af55d05fef21fa3fb2cee29ac74ccfe9b",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23484,8 +23484,8 @@
       "path": "e2e/live-return-summary.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 19863,
-      "sha256": "3e844e9ba3691e359cde6bcfd87e65ef039b8e9274cc753ff83b2f5f2773e32b"
+      "size": 20811,
+      "sha256": "d2e56e7802adb4c62c936498fc319f3edc58fd53df97fcd5c07e0d98b290e3b3"
     },
     {
       "path": "e2e/locked-top-tabs.spec.ts",
@@ -24227,7 +24227,7 @@
       "type": "file",
       "mode": 420,
       "size": 6884,
-      "sha256": "a1c0bfb1d486436648c1365673d3004450878e068f97f3174c035f547048210c"
+      "sha256": "7487c16235f6d8b88079aeae693c805dee89cb01d3ff510c5f041ecd4a587d99"
     },
     {
       "path": "patches/@tanstack__table-core@8.21.3.patch",
@@ -25690,7 +25690,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "5fbd854e2aae9ed5365d6949b68cbefec0cad84a5e660e64c9d2f27ad65b4de3"
+      "sha256": "3bb97d414b2b5160ff3b363c0e30ad75e8b90f491c90c348824313671df81d7f"
     },
     {
       "path": "source_bundle.py",
@@ -40530,7 +40530,7 @@
       "type": "file",
       "mode": 420,
       "size": 268,
-      "sha256": "0bba690d6460c71d991c47f067ac4d1ac9a6b688f20ef16c50827e59537df6dc"
+      "sha256": "5c80a51a4b5f269161f8c1b1c29579d1640f0c8f4ea9db008506ed8971b9a61c"
     },
     {
       "path": "web/refdemo-pin.test.mjs",
