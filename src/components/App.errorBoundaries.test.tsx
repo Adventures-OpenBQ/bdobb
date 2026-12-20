@@ -346,7 +346,8 @@ describe.each(DIALOGS)("$label", ({ row, label, dialog, other }) => {
     // value for the boundary's whole lifetime, and deleting all five of them
     // leaves this suite green. It is kept for the day one is hoisted out of
     // its conditional.
-    await userEvent.click(within(opened).getByRole("button", { name: "Close" }));
+    // Apps carries a header Close and a footer Close (both DialogShell); either closes it.
+    await userEvent.click(within(opened).getAllByRole("button", { name: "Close" })[0]);
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: dialog })).not.toBeInTheDocument();
     });
