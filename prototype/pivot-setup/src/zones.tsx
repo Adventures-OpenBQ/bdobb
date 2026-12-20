@@ -1,0 +1,90 @@
+// Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
+// SPDX-License-Identifier: AGPL-3.0-only
+// PROTOTYPE - throwaway. See prototype/pivot-setup/README.md.
+// Drop zones shared by the Layout tab (A) and the Field list (B): each pill carries its own
+// aggregation or grain chip, so nothing needs a second tab to finish.
+import { useState, type DragEvent } from "react";
+import { AGG_LABEL, FIELDS, GRAIN_LABEL, GRAINS, addSmart, aggsFor, field, moveGroup, obviousZone, type Agg, type Grain, type Model, type Zone } from "./model";
+import { Icon, MemberChecklist, useMenu, useProto, type MenuItem } from "./shared";
+
+export const ZONE_LABEL: Record<Zone, string> = { rows: "Rows", columns: "Columns", values: "Values", filters: "Filters" };
+type Drag = { kind: "field" | "group" | "value" | "filter"; id: string };
+const MIME = "application/x-proto-pivot";
+export const dragField = (e: DragEvent, id: string) => { e.dataTransfer.setData(MIME, JSON.stringify({ kind: "field", id })); e.dataTransfer.effectAllowed = "move"; };
+const read = (e: DragEvent): Drag | null => { try { return JSON.parse(e.dataTransfer.getData(MIME)); } catch { return null; } };
+
+/** One move rule for every source and target, which also handles reordering within a zone. */
+export function place(m: Model, d: Drag, zone: Zone, at?: number): Model {
+  if (d.kind === "field") return addSmart(m, d.id, zone, at);
+  if (d.kind === "group") return moveGroup(m, d.id, zone, at);
+  if (d.kind === "value") {
+    const v = m.values.find(x => x.id === d.id)!; const rest = { ...m, values: m.values.filter(x => x.id !== d.id) };
+    if (zone !== "values") return addSmart(rest, v.field, zone, at);
+    const l = [...rest.values]; l.splice(at ?? l.length, 0, v); return { ...rest, values: l };
+  }
+  const f = m.filters.find(x => x.id === d.id)!; const rest = { ...m, filters: m.filters.filter(x => x.id !== d.id) };
+  return zone === "filters" ? { ...rest, filters: [...rest.filters, f] } : addSmart(rest, f.field, zone, at);
+}
+export const inLayout = (m: Model, id: string) => m.rows.some(g => g.field === id) || m.columns.some(g => g.field === id) || m.values.some(v => v.field === id) || m.filters.some(f => f.field === id);
+export const removeField = (m: Model, id: string): Model => ({ ...m, rows: m.rows.filter(g => g.field !== id), columns: m.columns.filter(g => g.field !== id), values: m.values.filter(v => v.field !== id), filters: m.filters.filter(f => f.field !== id) });
+export const addObvious = (m: Model, id: string) => addSmart(m, id, obviousZone(id));
+
+export function Zones({ layout = "grid", order = ["rows", "columns", "values", "filters"] }: { layout?: "grid" | "stack"; order?: Zone[] }) {
+  const p = useProto(); const { model: m } = p; const menu = useMenu(); const [over, setOver] = useState<Zone | null>(null);
+  const [pop, setPop] = useState<string | null>(null);
+  const drop = (e: DragEvent, zone: Zone, at?: number) => { e.preventDefault(); e.stopPropagation(); setOver(null); const d = read(e); if (d) p.set(place(m, d, zone, at), `Drop in ${ZONE_LABEL[zone]}`); };
+  const moveItems = (d: Drag, here: Zone, idx: number, len: number): MenuItem[] => [
+    ...(["rows", "columns", "values", "filters"] as Zone[]).filter(z => z !== here).map(z => ({ label: `Move to ${ZONE_LABEL[z]}`, onSelect: () => p.set(place(m, d, z), `Move to ${ZONE_LABEL[z]}`) })),
+    { label: "Move earlier", disabled: idx === 0, separatorBefore: true, onSelect: () => p.set(place(m, d, here, idx - 1), "Move earlier") },
+    { label: "Move later", disabled: idx >= len - 1, onSelect: () => p.set(place(m, d, here, idx + 1), "Move later") },
+  ];
+  const pill = (d: Drag, here: Zone, idx: number, len: number, name: string, chip: React.ReactNode, remove: () => void) =>
+    <li key={d.id} className="proto-pill" draggable onDragStart={e => { e.dataTransfer.setData(MIME, JSON.stringify(d)); e.dataTransfer.effectAllowed = "move"; }}
+      onDragOver={e => e.preventDefault()} onDrop={e => drop(e, here, idx)}>
+      <span className="proto-grip"><Icon name="grip" /></span>
+      <button type="button" className="proto-pill-name" title="Move" onClick={e => menu.open(e, moveItems(d, here, idx, len), "Open move menu")}>{name}</button>
+      {chip}
+      <button type="button" className="proto-pill-x" aria-label={`Remove ${name}`} onClick={remove}><Icon name="x" /></button>
+    </li>;
+  const zone = (z: Zone) => {
+    let body: React.ReactNode[] = [];
+    if (z === "rows" || z === "columns") body = m[z].map((g, i) => pill({ kind: "group", id: g.id }, z, i, m[z].length, g.field,
+      field(g.field).kind === "date" ? <select className="proto-chip" aria-label={`${g.field} grain`} value={g.grain} onChange={e => p.set({ ...m, [z]: m[z].map(x => x.id === g.id ? { ...x, grain: e.target.value as Grain, auto: false } : x) }, "Change grain")}>
+        {GRAINS.map(gr => <option key={gr} value={gr}>{GRAIN_LABEL[gr]}</option>)}</select> : null,
+      () => p.set({ ...m, [z]: m[z].filter(x => x.id !== g.id) }, "Remove")));
+    if (z === "values") body = m.values.map((v, i) => pill({ kind: "value", id: v.id }, z, i, m.values.length, v.field,
+      <span className="proto-chip-wrap"><select className="proto-chip" data-warn={v.agg ? undefined : ""} aria-label={`${v.field} aggregation`} value={v.agg ?? ""} onChange={e => p.set({ ...m, values: m.values.map(x => x.id === v.id ? { ...x, agg: e.target.value as Agg, auto: false } : x) }, "Change aggregation")}>
+        {!v.agg ? <option value="">Choose</option> : null}{aggsFor(v.field).map(a => <option key={a} value={a}>{AGG_LABEL[a]}</option>)}</select>
+        {v.auto && v.agg ? <span className="proto-suggested" title="Picked from the field's suggestion. Change it any time.">suggested</span> : null}</span>,
+      () => p.set({ ...m, values: m.values.filter(x => x.id !== v.id) }, "Remove")));
+    if (z === "filters") body = m.filters.map((f, i) => pill({ kind: "filter", id: f.id }, z, i, m.filters.length, f.field,
+      <span className="proto-pop-anchor"><button type="button" className="proto-chip" aria-expanded={pop === f.id} onClick={() => { setPop(pop === f.id ? null : f.id); p.act("Open filter members"); }}>{f.keep ? `${f.keep.length} selected` : "All"}<Icon name="chev" /></button>
+        {pop === f.id ? <div className="proto-popover" role="dialog" aria-label={`${f.field} members`}><MemberChecklist fieldId={f.field} grain={f.grain} keep={f.keep} live onApply={keep => p.set({ ...m, filters: m.filters.map(x => x.id === f.id ? { ...x, keep } : x) }, "Pick members")} />
+          <button type="button" className="pivot-drawer-done" onClick={() => setPop(null)}>Close</button></div> : null}</span>,
+      () => p.set({ ...m, filters: m.filters.filter(x => x.id !== f.id) }, "Remove")));
+    const hint = { rows: "Drop text fields here", columns: "Drop dates or text here", values: "Drop numbers here", filters: "Drop any field to filter it" }[z];
+    return <section key={z} className="proto-zone" data-zone={z} data-over={over === z ? "" : undefined}
+      onDragOver={e => { e.preventDefault(); setOver(z); }} onDragLeave={() => setOver(null)} onDrop={e => drop(e, z)}>
+      <h4>{ZONE_LABEL[z]}{z === "rows" || z === "columns" ? <span className="proto-muted">{m[z].length > 1 ? " · outer first" : ""}</span> : null}</h4>
+      <ul>{body}</ul>{!body.length ? <p className="proto-zone-empty">{hint}</p> : null}
+    </section>;
+  };
+  return <div className="proto-zones" data-layout={layout}>{order.map(zone)}{menu.node}</div>;
+}
+
+/** Fields grouped by type with search; double-click or + sends a field to its obvious zone. */
+export function FieldPicker({ checkboxes }: { checkboxes?: boolean }) {
+  const p = useProto(); const { model: m } = p; const [q, setQ] = useState(""); const menu = useMenu();
+  const groups: { label: string; kind: string }[] = [{ label: "Dates", kind: "date" }, { label: "Text", kind: "text" }, { label: "Numbers", kind: "number" }];
+  return <div className="proto-fields">
+    <label className="proto-search"><Icon name="search" /><input type="search" placeholder="Search fields" aria-label="Search fields" value={q} onChange={e => setQ(e.target.value)} /></label>
+    {groups.map(gr => { const fs = FIELDS.filter(f => f.kind === gr.kind && f.label.toLowerCase().includes(q.toLowerCase())); if (!fs.length) return null;
+      return <div key={gr.kind} className="proto-field-group"><h5>{gr.label}</h5><ul>{fs.map(f => { const on = inLayout(m, f.id);
+        return <li key={f.id} className="proto-field" data-on={on ? "" : undefined} draggable onDragStart={e => dragField(e, f.id)} onDoubleClick={() => !checkboxes && p.set(addObvious(m, f.id), `Add ${f.id}`)}>
+          {checkboxes ? <label><input type="checkbox" checked={on} onChange={e => p.set(e.target.checked ? addObvious(m, f.id) : removeField(m, f.id), `${e.target.checked ? "Check" : "Uncheck"} ${f.id}`)} />{f.label}</label> : <span className="proto-field-name">{f.label}</span>}
+          {!checkboxes ? <button type="button" className="proto-icon-btn" aria-label={`Add ${f.label} to ${ZONE_LABEL[obviousZone(f.id)]}`} title={`Add to ${ZONE_LABEL[obviousZone(f.id)]}`} onClick={() => p.set(addObvious(m, f.id), `Add ${f.id}`)}><Icon name="plus" /></button> : null}
+          <button type="button" className="proto-icon-btn" aria-label={`More for ${f.label}`} title="Add to a specific area" onClick={e => menu.open(e, (["rows", "columns", "values", "filters"] as Zone[]).map(z => ({ label: `Add to ${ZONE_LABEL[z]}`, onSelect: () => p.set(addSmart(m, f.id, z), `Add ${f.id} to ${ZONE_LABEL[z]}`) })), "Open field menu")}>⋯</button>
+        </li>; })}</ul></div>; })}
+    {menu.node}
+  </div>;
+}
