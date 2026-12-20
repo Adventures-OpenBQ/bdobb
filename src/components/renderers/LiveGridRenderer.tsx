@@ -234,7 +234,7 @@ function ScopedLiveGridRenderer({
   const withMeta = metaRead.length > 0;
   const [meta, setMeta] = useState<Map<string, Meta>>(() => new Map());
 
-  const decorated = useMemo(() => new WeakMap<Row, Row>(), [meta, metaRead]);
+  const decorated = useMemo(() => ({ meta, fields: metaRead, rows: new WeakMap<Row, Row>() }), [meta, metaRead]);
   const rows = useMemo<Row[]>(() => {
     const merged = view.rows;
     if (!withMeta) return merged;
@@ -242,17 +242,17 @@ function ScopedLiveGridRenderer({
     // first render instead of popping in when symbol_meta answers; the real
     // values land over them.
     return merged.map((row) => {
-      const cached = decorated.get(row);
+      const cached = decorated.rows.get(row);
       if (cached) return cached;
-      const found: Partial<Record<string, unknown>> = meta.get(String(row[idColumn])) ?? {};
+      const found: Partial<Record<string, unknown>> = decorated.meta.get(String(row[idColumn])) ?? {};
       const out: Row = {};
-      for (const key of metaRead) out[key] = null;
+      for (const key of decorated.fields) out[key] = null;
       Object.assign(out, row);
-      for (const key of metaRead) if (Object.hasOwn(found, key)) out[key] = found[key];
-      decorated.set(row, out);
+      for (const key of decorated.fields) if (Object.hasOwn(found, key)) out[key] = found[key];
+      decorated.rows.set(row, out);
       return out;
     });
-  }, [view.rows, idColumn, withMeta, metaRead, meta, decorated]);
+  }, [view.rows, idColumn, withMeta, decorated]);
 
   // The symbol SET, not the rows: a tick replaces row objects several times a
   // second, and an effect keyed on `rows` would refetch symbol_meta as often.

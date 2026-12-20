@@ -591,7 +591,7 @@ export function createTableExecutionStore(deps: ExecutionDependencies) {
       return true;
     };
     if (!settledTree()) return false;
-    const source = sourceFor(d, node.card);
+    const source = sourceFor(node, d);
     if (!source?.nativeCsv?.revalidate) return false;
     const csv = source.nativeCsv;
     node.probe?.abort();
