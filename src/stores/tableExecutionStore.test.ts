@@ -7,6 +7,8 @@ import { useWidgetRegistryStore } from './widgetRegistryStore';
 import { WORKER_MAX_CELLS } from '../lib/tableExecution/eligibility';
 import { createTableProvider } from '../lib/tableExecution/rust/providerFactory';
 import { providerHandler } from '../test/tableProviderBoundary';
+import { grant, requireAccess } from '../lib/linkedSql/trust';
+import { valuationDefinition } from '../lib/linkedSql/fixtures';
 import { input } from '../lib/tableExecution/fixtures';
 import type { ExecutionRequest } from '../lib/tableExecution/types';
 import type { DashboardCard, Dashboard } from '../lib/types';
@@ -46,6 +48,81 @@ function setup(cards: DashboardCard[]) {
   store.syncDashboard(dashboard(cards));
   return { store, registered, acquisitions: () => acquisitions };
 }
+it('keeps both live revisions on native refresh and never overwrites a concurrent filter edit', async () => {
+  const disposed = vi.fn();
+  const commit = vi.fn();
+  const prepare = vi.fn(async () => ({ unchanged: true, dispose: disposed, commit }));
+  const store = createTableExecutionStore({
+    executor: id => {
+      const executor = createWorkerExecutor(id, () => new WorkerBoundary() as unknown as Worker);
+      executor.registerCsv = (_, rev, signal) => executor.registerInput(structuredClone(input), rev, signal);
+      executor.prepareCsv = prepare;
+      return executor;
+    },
+    source: () => ({
+      nativeCsv: { metadata: input, size: input.rows.length, revalidate: true, load: async () => input.rows.length },
+      acquire: async () => { throw Error('unexpected fallback'); },
+    }),
+  });
+  const release = store.acquireDashboard(dashboard([card('root'), card('child', 'root')]));
+  await store.settled('d');
+  const parent = store.readView('d', 'root');
+  const child = store.readView('d', 'child');
+  store.refresh('d', 'child');
+  await store.settled('d');
+  store.refreshDashboard('d');
+  await store.settled('d');
+  expect(store.readView('d', 'root')).toBe(parent);
+  expect(store.readView('d', 'child')).toBe(child);
+  expect(disposed).toHaveBeenCalledTimes(2);
+  expect(commit).not.toHaveBeenCalled();
+  store.refresh('d', 'root');
+  const edited = { table: { columnFilters: [{ id: 'region', value: 'A' }] }, search: '' };
+  store.updateDefinition('d', 'root', edited, { kind: 'none' });
+  await store.settled('d');
+  expect(store.readView('d', 'root').definition).toEqual(edited);
+  expect(commit).not.toHaveBeenCalled();
+  expect(store.readView('d', 'child').active).not.toEqual(child.active);
+  expect(store.readView('d', 'child').status).toBe('ready');
+  release();
+});
+it.each([false, true])('removes stale source and linked executors on native revalidation failure (probe=%s)', async probe => {
+  let denied = false;
+  const store = createTableExecutionStore({
+    executor: id => {
+      const executor = createWorkerExecutor(id, () => new WorkerBoundary() as unknown as Worker);
+      if (probe) executor.prepareCsv = async () => { throw Error('denied'); };
+      executor.registerCsv = async (_, rev, signal) => {
+        if (denied) throw Error('denied');
+        await executor.registerInput(structuredClone(input), rev, signal);
+      };
+      return executor;
+    },
+    source: () => ({
+      nativeCsv: { metadata: input, size: input.rows.length, revalidate: true, load: async () => input.rows.length },
+      acquire: async () => { throw Error('unexpected fallback'); },
+    }),
+  });
+  store.syncDashboard(dashboard([card('root'), card('child', 'root'), card('leaf', 'child'), card('other')]));
+  store.ensureTable('d', 'leaf');
+  store.ensureTable('d', 'other');
+  await store.settled('d');
+  expect(store.readView('d', 'leaf').status).toBe('ready');
+  const authority = { dashboardId: 'd', cardId: 'reviewed', definition: valuationDefinition,
+    dependencies: ['root'], upstreamIdentities: ['test-source'], canReadAll: true, viewer: false };
+  grant(authority);
+  expect(requireAccess(authority)).toBeGreaterThan(0);
+  denied = true;
+  store.refresh('d', 'root');
+  await store.settled('d');
+  for (const id of ['root', 'child', 'leaf']) {
+    expect(store.readView('d', id)).toMatchObject({ status: 'blocked', stale: false, active: undefined, ready: undefined });
+    expect(store.readExecutor('d', id)).toBeUndefined();
+  }
+  expect(store.readView('d', 'other').status).toBe('ready');
+  expect(() => requireAccess(authority)).toThrow('review required');
+  store.disposeDashboard('d');
+});
 it('sourceRunsOnceForTwoChildren', async () => {
   const { store, acquisitions } = setup([card('root'), card('a', 'root'), card('b', 'root')]);
   store.ensureTable('d', 'a');

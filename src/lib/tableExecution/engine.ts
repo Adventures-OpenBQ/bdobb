@@ -11,10 +11,11 @@ import { calculateTable, compactCellError } from '../tableModel/calculate';
 import { validateTableModel as validateDefinition } from './validation';
 import { createTable, getCoreRowModel, getFilteredRowModel, getSortedRowModel, type ColumnDef } from '@tanstack/react-table';
 import { detectPeriodicity } from "../periodicity";
-import { accessorFor, filterFnFor, filterKindFor } from '../tableFiltering';
+import { accessorFor, filterFnFor, filterKindFor, matchesNumberRange, type NumberFilter } from '../tableFiltering';
 import { activeLists, EMPTY_PIVOT } from '../pivotConfig';
 import { resolveMeasures } from '../tableModel/measureMigration';
-import { pivotTable, KEY_SEP, LABEL_FIELD } from '../pivotTable';
+import { pivotPlan, type PivotColumns } from './pivotFrame';
+import { type PreparedGroups, pivotTable, KEY_SEP, LABEL_FIELD } from '../pivotTable';
 import { groupIdentity } from '../widgetData/identity';
 import { pivotValueKey, pivotFoldWarnings } from '../pivotKeys';
 import type { TableColumn } from '../tableColumns';
@@ -34,17 +35,25 @@ function member(key: string, field: string, bucket: DatasetGroupMember['bucket']
   return { field, value: decoded, memberKey: key, bucket };
 }
 /** Calculate once from the complete acquired input, never from delivery blocks. */
-export function calculateView(input: WidgetDataset, definition: TableDefinition, selection: SelectionSpec, reconcileMissing = true, previousSelectionNamespace?: string, provenAbsentIds: string[] = [], runtimeParams?: RuntimeParams, sortReuseBytes?:number): CalculatedView {
+export function calculateView(input: WidgetDataset, definition: TableDefinition, selection: SelectionSpec, reconcileMissing = true, previousSelectionNamespace?: string, provenAbsentIds: string[] = [], runtimeParams?: RuntimeParams, sortReuseBytes?:number, prepared?:PreparedGroups): CalculatedView {
+  return calculateOwnedView(structuredClone(input), definition, selection, reconcileMissing, previousSelectionNamespace, provenAbsentIds, runtimeParams, sortReuseBytes, prepared);
+}
+
+/** Worker-private input is already a detached snapshot. Treat all source rows as immutable. */
+export function calculateOwnedView(input: WidgetDataset, definition: TableDefinition, selection: SelectionSpec, reconcileMissing = true, previousSelectionNamespace?: string, provenAbsentIds: string[] = [], runtimeParams?: RuntimeParams, sortReuseBytes?:number, prepared?:PreparedGroups, indexed?:PivotColumns): CalculatedView {
   const runtime=validateRuntimeParams(runtimeParams,definition);
   let capture=sortReuseBytes;
   if(capture!==undefined){
     if(!sortReuseDefinition(definition)||!Number.isSafeInteger(capture)||capture<=0||capture>4294967295||input.rows.length*128>capture)capture=undefined;
     else {const ids=new Set<string>();for(const row of input.rows){if(ids.has(row.id)){capture=undefined;break;}ids.add(row.id);}}
   }
-  return calculate(input, definition, selection, reconcileMissing, previousSelectionNamespace, provenAbsentIds, runtime,capture);
+  return calculate(input, definition, selection, reconcileMissing, previousSelectionNamespace, provenAbsentIds, runtime,capture,prepared,indexed);
 }
-function calculate(input: WidgetDataset, definition: TableDefinition, selection: SelectionSpec, reconcile: boolean, previousSelectionNamespace?: string, provenAbsentIds: string[] = [], runtimeParams?: RuntimeParams, sortReuseBytes?:number): CalculatedView {
-  input = structuredClone(input);
+function calculate(input: WidgetDataset, definition: TableDefinition, selection: SelectionSpec, reconcile: boolean, previousSelectionNamespace?: string, provenAbsentIds: string[] = [], runtimeParams?: RuntimeParams, sortReuseBytes?:number, prepared?:PreparedGroups, indexed?:PivotColumns): CalculatedView {
+  if (indexed && (input.rows.length || definition.analytical !== undefined || definition.search ||
+      (selection.kind !== 'none' && (!indexed.groupsOnly || definition.table.pivot?.grouping.length !== 1)) || !pivotPlan(definition, input))) {
+    throw new ExecutionProtocolError('INVALID_REQUEST', 'Expected a native grouped pivot');
+  }
   definition = structuredClone(definition);
   selection = structuredClone(selection);
   if (definition.analytical !== undefined) {
@@ -85,46 +94,63 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
   const columns: TableColumn[] = input.columns.map(c => ({ field: c.id, header: c.label, cellDataType: c.dtype, format: c.format, renderFn: [], colorRules: [], hiddenByDefault: false }));
   const values = input.rows.map(r => r.values);
   const kinds = new Map(columns.map(c => [c.field, filterKindFor(c, values)]));
-  const defs: ColumnDef<DatasetRow>[] = columns.map(c => ({
-    id: c.field,
-    accessorFn: r => accessorFor(c)(r.values),
-    filterFn: filterFnFor(kinds.get(c.field) ?? 'none') as ColumnDef<DatasetRow>['filterFn'],
-    sortingFn: (a, b, id) => {
-      const x = a.getValue(id), y = b.getValue(id);
-      const xm = x == null, ym = y == null;
-      const desc = state.sorting?.find(s => s.id === id)?.desc ?? false;
-      if (xm || ym) return xm === ym ? 0 : xm !== desc ? 1 : -1;
-      return kinds.get(id) === 'number' && typeof x === 'number' && typeof y === 'number'
-        ? x - y : collator.compare(String(x), String(y));
-    },
-    sortUndefined: false,
-  }));
-  const table = createTable<DatasetRow>({
-    data: input.rows,
-    columns: defs,
-    state: {
-      columnFilters: (state.columnFilters ?? []).filter(f => known.has(f.id)),
-      sorting: (state.sorting ?? []).filter(s => known.has(s.id)),
-    },
-    onStateChange: () => {},
-    renderFallbackValue: undefined,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-  });
+  // The core row model creates a full TanStack Row for every input, even
+  // when no ordering or non-numeric filter needs it.
+  const filters = state.columnFilters ?? [];
   const search = definition.search.toLowerCase();
-  const filtered = table.getFilteredRowModel().rows.map(r => r.original).filter(r => !search || columns.some(c => String(accessorFor(c)(r.values) ?? '').toLowerCase().includes(search)));
+  const accessors = search ? columns.map(accessorFor) : [];
+  const matchesSearch = (r: DatasetRow) => accessors.some(read => String(read(r.values) ?? '').toLowerCase().includes(search));
+  const ordered = state.sorting?.some(sort => known.has(sort.id));
+  let filtered: DatasetRow[];
+  let sortedRows: (() => DatasetRow[]) | undefined;
+  if (!ordered && filters.length <= 1 && (!filters.length || kinds.get(filters[0].id) === 'number')) {
+    const range = filters[0];
+    const read = range && accessorFor(columns.find(c => c.field === range.id)!);
+    filtered = !range && !search ? input.rows : input.rows.filter(row =>
+      (!range || matchesNumberRange(read(row.values), range.value as NumberFilter)) && (!search || matchesSearch(row)));
+  } else {
+    const defs: ColumnDef<DatasetRow>[] = columns.map(c => ({
+      id: c.field,
+      accessorFn: r => accessorFor(c)(r.values),
+      filterFn: filterFnFor(kinds.get(c.field) ?? 'none') as ColumnDef<DatasetRow>['filterFn'],
+      sortingFn: (a, b, id) => {
+        const x = a.getValue(id), y = b.getValue(id);
+        const xm = x == null, ym = y == null;
+        const desc = state.sorting?.find(s => s.id === id)?.desc ?? false;
+        if (xm || ym) return xm === ym ? 0 : xm !== desc ? 1 : -1;
+        return kinds.get(id) === 'number' && typeof x === 'number' && typeof y === 'number'
+          ? x - y : collator.compare(String(x), String(y));
+      },
+      sortUndefined: false,
+    }));
+    const table = createTable<DatasetRow>({
+      data: input.rows,
+      columns: defs,
+      state: {
+        columnFilters: (state.columnFilters ?? []).filter(f => known.has(f.id)),
+        sorting: (state.sorting ?? []).filter(s => known.has(s.id)),
+      },
+      onStateChange: () => {},
+      renderFallbackValue: undefined,
+      getCoreRowModel: getCoreRowModel(),
+      getFilteredRowModel: getFilteredRowModel(),
+      getSortedRowModel: getSortedRowModel(),
+    });
+    filtered = table.getFilteredRowModel().rows.map(r => r.original);
+    if (search) filtered = filtered.filter(matchesSearch);
+    if (ordered) sortedRows = () => table.getSortedRowModel().rows.map(r => r.original);
+  }
   const hidden = new Set(state.hidden ?? []);
   const order = [...(state.columnOrder ?? []), ...input.columns.map(c => c.id)].filter((f, i, a) => known.has(f) && !hidden.has(f) && a.indexOf(f) === i);
-  const base = { rows: filtered.map(r => r.values), columns, kinds, order, config: { ...config, expanded: true as const }, sorting: state.sorting ?? [] };
+  const base = { rows: filtered === input.rows ? values : filtered.map(r => r.values), columns, kinds, order, config: { ...config, expanded: true as const }, sorting: state.sorting ?? [] };
   const signature = JSON.stringify(lists.grouping.map(f => [f, config.buckets?.[f] ?? 'native']));
   const partitions = new Map<string, string[]>();
   const result = pivotTable({
-    ...base,
-    onPartition(path, indices) {
-      partitions.set(groupIdentity(path, signature), indices.map(index => filtered[index].id));
+    ...base, prepared,
+    onPartition: indexed?.groupsOnly ? undefined : (path, indices) => {
+      partitions.set(groupIdentity(path, signature), indices.map(index => indexed ? indexed.ids[index] : filtered[index].id));
     },
-  });
+  }, indexed);
   if (result && !result.ok)
     throw new ExecutionProtocolError('INVALID_REQUEST', result.reason);
   const selectionNamespace = result?.ok ? lists.grouping.length ? signature : JSON.stringify([lists, config.buckets ?? {}]) : undefined;
@@ -150,18 +176,24 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
           : source?.splitPath,
       });
     });
-    const byPath = new Map<string, LogicalGroup>();
-    const originals = new Map(filtered.map(r => [r.values, r]));
+    // Group/total cells belong to this calculation. Only count columns
+    // require a second values object for exact numeric conversion.
+    const counts = outputColumns.filter(c => c.aggregation === 'count' || c.aggregation === 'uniqueCount');
+    const groupValues = (values: Record<string, unknown>) =>
+      counts.length ? countValues(values, counts) : values as DatasetRow['values'];
+    const byPath = lists.grouping.length > 1 ? new Map<string, LogicalGroup>() : undefined;
     const stack: LogicalGroup[] = [];
     result.rows.forEach((values, i) => {
       const meta = result.meta[i];
       if (meta.kind === 'group') {
-        const keys = meta.path.split(KEY_SEP);
-        const path = keys.map((_, j) => groupIdentity(keys.slice(0, j + 1).join(KEY_SEP), signature));
-        const row: DatasetRow = { id: path[path.length - 1], values: countValues(values, outputColumns), groupPath: keys.map((key, j) => member(key, lists.grouping[j], config.buckets?.[lists.grouping[j]])) };
+        const keys = byPath ? meta.path.split(KEY_SEP) : [meta.path];
+        const path = byPath
+          ? keys.map((_, j) => groupIdentity(keys.slice(0, j + 1).join(KEY_SEP), signature))
+          : [groupIdentity(meta.path, signature)];
+        const row: DatasetRow = { id: path[path.length - 1], values: groupValues(values), groupPath: keys.map((key, j) => member(key, lists.grouping[j], config.buckets?.[lists.grouping[j]])) };
         const node: LogicalGroup = { id: row.id, path, rows: [row], children: [] };
-        byPath.set(meta.path, node);
-        const parent = keys.length > 1 ? byPath.get(keys.slice(0, -1).join(KEY_SEP)) : undefined;
+        byPath?.set(meta.path, node);
+        const parent = keys.length > 1 ? byPath?.get(keys.slice(0, -1).join(KEY_SEP)) : undefined;
         if (parent)
           parent.children.push(node);
         else
@@ -171,14 +203,16 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
         logicalRows.push(row);
       }
       else if (meta.kind === 'leaf') {
-        const original = meta.sourceIndex === undefined ? originals.get(values)! : filtered[meta.sourceIndex];
+        // onPartition requests the same source index for legacy and explicit measures.
+        if (meta.sourceIndex === undefined) throw new ExecutionProtocolError('INVALID_REQUEST', 'Missing pivot leaf index');
+        const original = filtered[meta.sourceIndex];
         const row = values === original.values ? original : { ...original, values };
         logicalRows.push(row);
         stack[stack.length - 1]?.rows.push(row);
       }
       else {
         // Split-only pivots have one logical aggregate, distinct from a pinned total.
-        const row = { id: groupIdentity('', selectionNamespace!), values: countValues(values, outputColumns) };
+        const row = { id: groupIdentity('', selectionNamespace!), values: groupValues(values) };
         partitions.set(row.id, filtered.map(record => record.id));
         logicalRows.push(row);
         eligible.push(row);
@@ -191,16 +225,18 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
     groups.forEach(deepest);
   }
   else {
-    const survivors = new Set(filtered);
-    logicalRows = table.getSortedRowModel().rows.map(r => r.original).filter(r => survivors.has(r));
+    logicalRows = sortedRows ? sortedRows() : filtered;
+    if (sortedRows && search) logicalRows = logicalRows.filter(matchesSearch);
     eligible = logicalRows;
   }
-  if (filtered.length === 0) {
+  const size = indexed?.ids.length ?? filtered.length;
+  if (size === 0) {
     logicalRows = [];
     eligible = [];
   }
-  const total = pivotTable({ ...base, aggregateOnly: true, config: { ...config, enabled: true, grouping: [] }, sorting: [] });
-  const facets = Object.fromEntries(input.columns.map(c => {
+  const total = indexed ? undefined : pivotTable({ ...base, aggregateOnly: true, config: { ...config, enabled: true, grouping: [] }, sorting: [] });
+  // Native totals are weighted at the source. Facet requests hydrate raw rows.
+  const facets = indexed ? {} : Object.fromEntries(input.columns.map(c => {
     const counts = new Map<string, number>();
     for (const row of filtered) {
       const key = String(Object.hasOwn(row.values, c.id) ? row.values[c.id] : '');
@@ -215,7 +251,7 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
       ? column : { ...column, dtype: kind };
   };
   const view: CalculatedView = {
-    detailMembership: { inputIds: input.rows.map(r => r.id), matches: new Set(filtered.map(r => r.id)), partitions },
+    detailMembership: indexed?.groupsOnly ? undefined : { inputIds: indexed?.ids ?? input.rows.map(r => r.id), matches: new Set(indexed?.ids ?? filtered.map(r => r.id)), partitions },
     modelWarnings: input.modelWarnings, modelWarningCount: input.modelWarningCount,
     inputColumns: input.columns.map(column => withKind(column)), inputPeriodicity: Object.fromEntries(input.columns.filter(c => kinds.get(c.id) === 'date').map(c => [c.id, detectPeriodicity(input.rows.map(r => r.values[c.id]))])), columns: outputColumns.map(column => withKind(column, result?.ok ? column.sourceBindingId ?? column.id : column.id)),
     logicalRows, groups, selectionEligibleRows: eligible, selection, selectionNamespace, selectionHierarchy: new Map(), selectionIdentityRows: [],
@@ -232,7 +268,9 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
   };
   // Reconciliation uses the unfiltered source hierarchy, never delivery blocks or
   // filtered survivors. The private second calculation cannot recursively reconcile.
-  const universe = (definition.search || state.columnFilters?.length)
+  // Without a pivot or sort the full identity order is exactly the input order.
+  const flatIdentity = !config.enabled && !ordered;
+  const universe = !flatIdentity && (definition.search || state.columnFilters?.length)
     ? calculate(input, { ...definition, search: '', table: { ...state, columnFilters: [] } }, { kind: 'none' }, false) : view;
   // Chart bindings retain observed split identities even when local filters hide them.
   // The presented table schema and values still contain only current survivors.
@@ -240,12 +278,16 @@ function calculate(input: WidgetDataset, definition: TableDefinition, selection:
   const identities: DatasetRow[] = [];
   const visit = (group: LogicalGroup): string[] => {
     identities.push(group.rows[0]);
-    const descendants = group.children.flatMap(child => [child.id, ...visit(child)]);
+    const descendants: string[] = [];
+    for (const child of group.children) {
+      descendants.push(child.id);
+      for (const id of visit(child)) descendants.push(id);
+    }
     view.selectionHierarchy.set(group.id, descendants);
     return descendants;
   };
   universe.groups.forEach(visit);
-  view.selectionIdentityRows = universe.groups.length ? identities : universe.selectionEligibleRows;
+  view.selectionIdentityRows = flatIdentity ? input.rows : universe.groups.length ? identities : universe.selectionEligibleRows;
   return reconcileView(view,selection,reconcile,previousSelectionNamespace,provenAbsentIds);
 }
 

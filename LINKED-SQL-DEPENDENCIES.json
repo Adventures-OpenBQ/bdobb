@@ -2,9 +2,73 @@
   "lockfile": "pnpm-lock.yaml",
   "baseCommit": "f5bc85995dbefaeeaeafa1f22f6c5c2c822e2f6b",
   "baseLockSha256": "63f7ca07e2b81c52b6e65a495841f8ee51a280482106eede4f57cb798bca7180",
-  "lockSha256": "8c067f29eb1dd839b3717d38e1e48cba4af1510fdb8178503495105f9264561f",
-  "scope": "Exact nineteen npm distribution additions for V8 linked SQL. Retained shared packs are historical; this inventory does not claim the complete current lock closure.",
+  "lockSha256": "e2974c9cba6195709dbf31ee01a8d1d62a3918d4104b4a2ebfccbc989f41a718",
+  "scope": "Exact thirty-three npm distribution additions for V8 linked SQL. Retained shared packs are historical; this inventory does not claim the complete current lock closure.",
   "packages": [
+    {
+      "name": "@codemirror/autocomplete",
+      "version": "6.20.4",
+      "url": "https://registry.npmjs.org/@codemirror/autocomplete/-/autocomplete-6.20.4.tgz",
+      "integrity": "sha512-yF8RhOf2SXlg00+qtupzLhrglcas61boqaONiNcbPIebHCpJocpqTBA6dyrtUrQO47hqyTdeob/3XnYilT7TaQ==",
+      "sha256": "40b9657b137284426bcd829cdee7dc78a748337de997a12b10b5c725f67aa0d0",
+      "sizeBytes": 65656
+    },
+    {
+      "name": "@codemirror/commands",
+      "version": "6.11.2",
+      "url": "https://registry.npmjs.org/@codemirror/commands/-/commands-6.11.2.tgz",
+      "integrity": "sha512-NbH6Q9lmcXvf9s5/mMJIwL2Hjl2NEdsN/dDlezGnaFOQgNZ59dT7ndKUf21/PIjJacD/Ti2Ifi4TsBkO6WHvsg==",
+      "sha256": "0855ce82cd6ee087588705c11bded0d63ee205d23c9cd85167d4c3d1c953cc49",
+      "sizeBytes": 50520
+    },
+    {
+      "name": "@codemirror/lang-sql",
+      "version": "6.10.0",
+      "url": "https://registry.npmjs.org/@codemirror/lang-sql/-/lang-sql-6.10.0.tgz",
+      "integrity": "sha512-6ayPkEd/yRw0XKBx5uAiToSgGECo/GY2NoJIHXIIQh1EVwLuKoU8BP/qK0qH5NLXAbtJRLuT73hx7P9X34iO4w==",
+      "sha256": "d9f73b2312710b214c1410dbc5d0e5cf5c41dc7c9be762e07821a559ced2480e",
+      "sizeBytes": 40587
+    },
+    {
+      "name": "@codemirror/language",
+      "version": "6.13.1",
+      "url": "https://registry.npmjs.org/@codemirror/language/-/language-6.13.1.tgz",
+      "integrity": "sha512-zfvU2r3TyylQLMj/te+5CnQ0rSqZi8B1oTCBbQkagcLW4Xc6imab6qN+pEJhsuNOLaJqiRyBXp9UhWA1DhVvDw==",
+      "sha256": "e711ec28da046f6c163e777c5466d8ac805ee9ef5f51c511e8729c6789be7f83",
+      "sizeBytes": 77933
+    },
+    {
+      "name": "@codemirror/lint",
+      "version": "6.9.8",
+      "url": "https://registry.npmjs.org/@codemirror/lint/-/lint-6.9.8.tgz",
+      "integrity": "sha512-qNvtcE73xUto/D1RvtgSRI4A1Hg8ekxlvtZpjHpdpisLBnhyu82EUEJMEgaxkjuQCA8vqnrylENWKOsEDCOHcw==",
+      "sha256": "637290fb6a6633a1a08f44c721afb75e0387d86c9b7c42d723a00a974811aae8",
+      "sizeBytes": 25141
+    },
+    {
+      "name": "@codemirror/state",
+      "version": "6.7.6",
+      "url": "https://registry.npmjs.org/@codemirror/state/-/state-6.7.6.tgz",
+      "integrity": "sha512-kAz+AncRtKuIknedxT1bq4XwXv4UowhbkHU1myPrtVb/jZtImWuV5BXzv5vK6i3kYACsdiZiQKFQQ5Mq7elW8w==",
+      "sha256": "91d75acc955ceeaf86af9396c11cda7694fe6222aac8427fa033d89eff5ac839",
+      "sizeBytes": 108828
+    },
+    {
+      "name": "@codemirror/streamparser",
+      "version": "6.0.0",
+      "url": "https://registry.npmjs.org/@codemirror/streamparser/-/streamparser-6.0.0.tgz",
+      "integrity": "sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w==",
+      "sha256": "b4888c5ab40350e7a1747d765948a8fa45cfd127c479dd4cdef8097046efe14a",
+      "sizeBytes": 4559
+    },
+    {
+      "name": "@codemirror/view",
+      "version": "6.44.3",
+      "url": "https://registry.npmjs.org/@codemirror/view/-/view-6.44.3.tgz",
+      "integrity": "sha512-mPhbIjcKO7ZM87ewSWnpQzatJgteDP9MQ8SFUtn0rluXiCPPot18Cu1PNlcrg+Ckt0+1uO2L0/2HqTC0eboi+g==",
+      "sha256": "28156da2414e4b52cf3979aa6a08ca37185776db60b42e4b1b10c6a3f98637ab",
+      "sizeBytes": 320542
+    },
     {
       "name": "@duckdb/duckdb-wasm",
       "version": "1.32.0",
@@ -12,6 +76,38 @@
       "integrity": "sha512-IewXTNYEjsZCPE9weUWgtjGxUlMRo7qhX0GF6tq/KjK8bnY+RAl4cyUdYUfcdzbyb4b9ZxPC+FOsCcxgaKFWMg==",
       "sha256": "13c29d80888b795cb493b281685d3d3e1738db2fad50d419e2884c6585789722",
       "sizeBytes": 30891924
+    },
+    {
+      "name": "@lezer/common",
+      "version": "1.5.7",
+      "url": "https://registry.npmjs.org/@lezer/common/-/common-1.5.7.tgz",
+      "integrity": "sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==",
+      "sha256": "86538f2eddc95599553ee04b6d61eb757a144d35f97a981c945e71ba02befe2f",
+      "sizeBytes": 59201
+    },
+    {
+      "name": "@lezer/highlight",
+      "version": "1.2.5",
+      "url": "https://registry.npmjs.org/@lezer/highlight/-/highlight-1.2.5.tgz",
+      "integrity": "sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==",
+      "sha256": "e349eec1ff4382439c1e6286ae937e0203a8349c5192e2e133863391775ac7ff",
+      "sizeBytes": 17085
+    },
+    {
+      "name": "@lezer/lr",
+      "version": "1.4.14",
+      "url": "https://registry.npmjs.org/@lezer/lr/-/lr-1.4.14.tgz",
+      "integrity": "sha512-f1RBJ41YrcpBXZZyQ29T47mF0QiMlkyPzmAfjejqBIl4pbtsF2lXMVcxI6KR4JjDvT4Jn3Jl2KlQECP74L8r3Q==",
+      "sha256": "9be3b175622c32d1c253317cfd37eface2e3d4e8f221e93b9c2d01a7c9fcd8cd",
+      "sizeBytes": 42847
+    },
+    {
+      "name": "@marijn/find-cluster-break",
+      "version": "1.0.4",
+      "url": "https://registry.npmjs.org/@marijn/find-cluster-break/-/find-cluster-break-1.0.4.tgz",
+      "integrity": "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==",
+      "sha256": "5d12b770b64d46632c84fcd18e1d4c09f195ed0f5dbc71f94a41f0af333eaeae",
+      "sizeBytes": 4960
     },
     {
       "name": "@types/command-line-args",
@@ -86,6 +182,14 @@
       "sizeBytes": 27458
     },
     {
+      "name": "crelt",
+      "version": "1.0.7",
+      "url": "https://registry.npmjs.org/crelt/-/crelt-1.0.7.tgz",
+      "integrity": "sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==",
+      "sha256": "3542299c0278fdc26aceb2b13d31bffbcb89d7367706bbc457130e3fd103c03e",
+      "sizeBytes": 2385
+    },
+    {
       "name": "find-replace",
       "version": "3.0.0",
       "url": "https://registry.npmjs.org/find-replace/-/find-replace-3.0.0.tgz",
@@ -116,6 +220,14 @@
       "integrity": "sha512-TwuEnCnxbc3rAvhf/LbG7tJUDzhqXyFnv3dtzLOPgCG/hODL7WFnsbwktkD7yUV0RrreP/l1PALq/YSg6VvjlA==",
       "sha256": "5062d835a19e11cf61e255b6476f232e874238dc87dbe68cd2cc2dd88be0674d",
       "sizeBytes": 6993
+    },
+    {
+      "name": "style-mod",
+      "version": "4.1.5",
+      "url": "https://registry.npmjs.org/style-mod/-/style-mod-4.1.5.tgz",
+      "integrity": "sha512-WQ2llCZa9sZSkJA+aOwpg5DkfbAXFKGh//t3MRTBeruFiSBC+GXUmbBzrw3bXyboCWAbtCW9InDfBsXrRD/rAg==",
+      "sha256": "c4a44844213a141da55c51a2f81d701acdb9944465328b4a2a6b9626c6d9fc39",
+      "sizeBytes": 6143
     },
     {
       "name": "table-layout",

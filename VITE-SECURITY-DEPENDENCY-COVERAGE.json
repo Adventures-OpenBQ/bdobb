@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "package": "vite",
+  "version": "6.4.6",
+  "previousVersion": "6.4.5",
+  "scope": "Current development/build-tool patch only. Does not reassert complete current shared dependency-pack closure. Existing historical pack inventories retain their original checkpoint scope. Vite is not a production dependency or native runtime server.",
+  "advisory": "https://github.com/advisories/GHSA-p4f5-76q4-ffq7",
+  "source": {
+    "url": "https://registry.npmjs.org/vite/-/vite-6.4.6.tgz",
+    "sha256": "f807fd45406304489388c00583e84a0458b2eb65c59f35bca8fa55995fd9e9d0",
+    "integrity": "sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==",
+    "bytes": 635263,
+    "license": "MIT",
+    "license_path": "package/LICENSE.md",
+    "license_sha256": "008938a3441801ca3960f8e3ccb4c0738e7996442a53063141d57d3769a7344d"
+  },
+  "oldPnpmLockSha256": "698835eff94c3d401c999c5b5ea9e660865f1734f24c97c461b538b620305411",
+  "currentPnpmLockSha256": "e2974c9cba6195709dbf31ee01a8d1d62a3918d4104b4a2ebfccbc989f41a718",
+  "packageJsonSha256": "15d31be5937bd909c802923f440db7376181272015f0a91477fb5aeb13aeffb2",
+  "dependencyContractUnchanged": [
+    "dependencies",
+    "optionalDependencies",
+    "peerDependencies",
+    "peerDependenciesMeta",
+    "engines"
+  ],
+  "historicalInventory": {
+    "path": "DEPENDENCY-COVERAGE.json",
+    "priorSha256": "7fd126063221ac63f353d306ebdbc456a4d554c52da3e8f648c4bcad232cfc5d",
+    "sha256": "b84f5b5ff5008c2899a8ddfb401758b11d5ae0e1263ba049fb58d59496071d91",
+    "scope": "Original pack/Cargo/package inventories retained. Primary now annotates historical flag scope, correct current root lock hash and build-tool/source metadata pointers; no new whole-current closure claim."
+  }
+}
