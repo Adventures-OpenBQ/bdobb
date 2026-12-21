@@ -66,7 +66,7 @@ Connections live in `backends.json` in the app's data directory, credentials inc
 
 ## Open a backend-served app
 
-After connecting, choose **Apps** in the left rail. Search the catalog and choose **Open** beside the app. Duplicate names use **Keep both**, **Replace**, **Skip**, or **Cancel import**. The imported dashboard is saved locally; it is not a live subscription to the backend's app definition. An Apps error does not disable otherwise working widgets.
+After connecting, choose **Apps** in the left rail. Search the catalog and choose **Open** beside the app. Duplicate names use **Keep both**, **Skip**, **Replace**, or **Cancel import**. The imported dashboard is saved locally; it is not a live subscription to the backend's app definition. An Apps error does not disable otherwise working widgets.
 
 ---
 

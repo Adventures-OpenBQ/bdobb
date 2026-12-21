@@ -4,7 +4,7 @@ This local candidate builds on the qualified v3 reference desktop. It adds analy
 
 ## Start with the reference desktop
 
-Connect an OpenBB-compatible backend in **Connections**, Test it, then Add. Open a supplied dashboard from **Apps** or add individual widgets from **Widget Library**. Apps and imported files ask **Keep both**, **Replace**, **Skip** or **Cancel import** when a dashboard name already exists. Escape cancels only the top conflict dialog. See the [v3 reference desktop manual](../v3/README.md) for ordinary groups, Run, numeric refresh, documents and onboarding.
+Connect an OpenBB-compatible backend in **Connections**, Test it, then Add. Open a supplied dashboard from **Apps** or add individual widgets from **Widget Library**. Apps and imported files ask **Keep both**, **Skip**, **Replace** or **Cancel import** when a dashboard name already exists. Escape cancels only the top conflict dialog. See the [v3 reference desktop manual](../v3/README.md) for ordinary groups, Run, numeric refresh, documents and onboarding.
 
 ## Build an analytical table
 
