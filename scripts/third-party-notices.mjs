@@ -38,6 +38,8 @@ function licenseTexts(dir) {
     .filter(Boolean);
 }
 
+const PLATFORM_BINARY = /-(darwin|linux|win32|android|freebsd)-(arm64|x64|ia32|arm)(-(gnu|musl|msvc|gnueabihf))?$/;
+
 function npmPackages() {
   const json = JSON.parse(
     execFileSync("pnpm", ["licenses", "list", "--prod", "--json"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }),
@@ -45,6 +47,8 @@ function npmPackages() {
   const out = [];
   for (const group of Object.values(json)) {
     for (const p of group) {
+      // Optional platform binaries are not emitted into the browser/native app bundle.
+      if (PLATFORM_BINARY.test(p.name)) continue;
       p.versions.forEach((version, i) =>
         out.push({ name: p.name, version, license: ({"@plotly/mapbox-gl@1.13.4": "BSD-3-Clause", "mapbox-gl@1.13.3": "BSD-3-Clause", "stack-trace@0.0.9": "MIT"})[`${p.name}@${version}`] ?? p.license, texts: licenseTexts(p.paths[i] ?? p.paths[0]) }),
       );
