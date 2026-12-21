@@ -32,3 +32,21 @@ it('sums measured pinned widths after the gutter exactly once and retains ordina
 it('does not offer ineffective pin actions for the forced report label',()=>{
  render(<TableRenderer data={[{[LABEL_FIELD]:'ACME',revenue:90}]} execution={view()}/>);fireEvent.contextMenu(screen.getByRole('columnheader',{name:'Company › Year'}));expect(screen.queryByRole('menuitem',{name:'Pin right'})).toBeNull();expect(screen.queryByRole('menuitem',{name:'Unpin'})).toBeNull();
 });
+
+it('keeps the selection gutter stable when a transformed card rounds its measured width down', () => {
+  const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const col = this.closest('table')?.querySelector('col');
+    const width = this.hasAttribute('data-selection-gutter') && col ? parseFloat(col.style.width) - 0.125 : 80;
+    return { width, height: 28, left: 0, right: width, top: 0, bottom: 28, x: 0, y: 0, toJSON: () => ({}) };
+  });
+  try {
+    const { container } = render(<TableRenderer data={[{ revenue: 90 }]} execution={view(['revenue'])} state={{ pinned: { revenue: 'left' }, widths: { revenue: 180 } }} />);
+    expect(container.querySelector('table.sized col')).toHaveStyle({ width: '32px' });
+    expect(container.querySelector('table.sized')).toHaveStyle({ width: '212px' });
+    for (const section of ['thead', 'tbody', 'tfoot']) {
+      expect(container.querySelector(`${section} [data-field="revenue"]`)).toHaveStyle({ left: '31.875px' });
+    }
+  } finally {
+    measure.mockRestore();
+  }
+});
