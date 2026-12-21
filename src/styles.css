@@ -84,6 +84,8 @@ button, input, select, textarea { font: inherit; }
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
+/* Disabled keeps the tint but not the accent text, so it does not read as clickable. */
+:where(button):disabled:where([aria-selected="true"], [aria-pressed="true"]) { color: var(--text-muted); }
 
 body {
   margin: 0;

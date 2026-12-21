@@ -52,6 +52,27 @@ test("a class-less aria-selected / aria-pressed button takes the accent", async 
   expect(s.colors).toEqual([s.accentRgb, s.accentRgb]);
 });
 
+test("a disabled class-less aria-selected / aria-pressed button shows muted text", async ({ page }) => {
+  const s = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--text-muted)";
+    document.body.append(probe);
+    const muted = getComputedStyle(probe).color;
+    probe.remove();
+    const colors = ["aria-selected", "aria-pressed"].map((attr) => {
+      const b = document.createElement("button");
+      b.setAttribute(attr, "true");
+      b.disabled = true;
+      document.body.append(b);
+      const c = getComputedStyle(b).color;
+      b.remove();
+      return c;
+    });
+    return { muted, colors };
+  });
+  expect(s.colors).toEqual([s.muted, s.muted]);
+});
+
 test("the hover token resolves in both themes", async ({ page }) => {
   const dark = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--picker-hover").trim());
   expect(dark).toBe("#2a3340");
