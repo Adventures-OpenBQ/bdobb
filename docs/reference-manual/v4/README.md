@@ -4,7 +4,7 @@ v4 builds on the [v3 reference desktop](../v3/README.md). It adds analytical Piv
 
 ## Start with the reference desktop
 
-Connect an OpenBB-compatible backend in **Connections**, Test it, then Add. Open a supplied dashboard from **Apps** or add widgets from the **Widget Library**. When a dashboard name already exists, Apps and imports ask **Keep both** (the default), **Replace**, **Skip** or **Cancel import** before anything is written. The [v3 manual](../v3/README.md) covers groups, Run, refresh, documents and onboarding.
+Connect an OpenBB-compatible backend in **Connections**, Test it, then Add. Open a supplied dashboard from **Apps** or add widgets from the **Widget Library**. When a dashboard name already exists, Apps and imports ask **Keep both** (the default), **Skip**, **Replace** or **Cancel import** before anything is written. The [v3 manual](../v3/README.md) covers groups, Run, refresh, documents and onboarding.
 
 ## Build an analytical table
 
