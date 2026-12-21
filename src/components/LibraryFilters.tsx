@@ -141,17 +141,22 @@ export function FilterSelect({
   value,
   options,
   onSelect,
+  hideLabel,
+  selectClassName,
 }: {
   label: string;
   allLabel: string;
   value: string | null;
   options: Option[];
   onSelect: (value: string | null) => void;
+  /** Visually hidden, still the accessible name. */
+  hideLabel?: boolean;
+  selectClassName?: string;
 }) {
   return (
     <label className="library-filter">
-      {label}
-      <select value={value ?? ""} onChange={(e) => onSelect(e.target.value || null)}>
+      {hideLabel ? <span className="sr-only">{label}</span> : label}
+      <select className={selectClassName} value={value ?? ""} onChange={(e) => onSelect(e.target.value || null)}>
         <option value="">{allLabel}</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
