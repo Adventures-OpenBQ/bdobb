@@ -22,7 +22,7 @@ Four things leave the app as files, and three of them come back in. Each has its
 
 Parameter groups are exported in Workspace's own shape. BDOBB writes two fields of its own into the file, and only when needed: a group's `groupType` when it differs from the parameter name, and a card's `groupBindings` when one of its controls is in a group under a different name (a `ticker` in a `symbol` group). Workspace ignores both, and a file that never used them round-trips byte for byte.
 
-**Import** has two ways in — **Import apps.json…** on the rail's section menu, or a drop of the file on the dashboard — and every app in the file becomes a new dashboard. A dashboard whose name is exactly one of yours asks first — **Replace**, **Keep both** (the default, as `Macro (2)`), **Skip**, or **Cancel import** — before anything is written. Parameter groups come with it; unresolved widgets wait for a backend that serves them. The full account, including the 10 MB and 500-dashboard ceilings, is in [[importing-dashboards|Importing Dashboards]].
+**Import** has two ways in — **Import apps.json…** on the rail's section menu, or a drop of the file on the dashboard — and every app in the file becomes a new dashboard. A dashboard whose name is exactly one of yours asks first — **Keep both** (the default, as `Macro (2)`), **Skip**, **Replace**, or **Cancel import** — before anything is written. Parameter groups come with it; unresolved widgets wait for a backend that serves them. The full account, including the 10 MB and 500-dashboard ceilings, is in [[importing-dashboards|Importing Dashboards]].
 
 ## Settings and folders, as `bdobb-settings.json`
 
