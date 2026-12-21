@@ -21,13 +21,13 @@ When a dashboard in the file has **exactly** the name of one of yours
 (capitals count), you are asked about it before anything is written, one
 dialog per dashboard, with *Conflict 2 of 3* when there are several:
 
+- **Keep both** (the default) adds it under the first unused name, such as
+  `Macro (2)`. The button shows the name it will get.
+- **Skip** leaves it out.
 - **Replace** swaps in the file's tabs, cards and groups. Yours keeps its
   name and its place in the rail, and anything you added since is gone.
   When two of your dashboards share the name, Replace is unavailable until
   you rename one.
-- **Keep both** (the default) adds it under the first unused name, such as
-  `Macro (2)`. The button shows the name it will get.
-- **Skip** leaves it out.
 - **Cancel import**, or Escape, stops the whole import. Nothing is written,
   and the notice reads *Import cancelled; nothing changed.*
 
