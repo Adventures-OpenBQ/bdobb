@@ -47,6 +47,25 @@ class Run:
             os.killpg(p.pid,sig);until=time.monotonic()+seconds
             while self.group(p.pid)and time.monotonic()<until:time.sleep(.1)
         if self.group(p.pid):raise RuntimeError('Owned group teardown incomplete')
+    def ui_processes(self):
+        marker=('BDOBB_LINUX_QA_OWNER='+self.run+'-'+self.attempt+'-'+self.arch).encode();rows=[]
+        for path in Path('/proc').iterdir():
+            if not path.name.isdigit()or int(path.name)==os.getpid():continue
+            try:
+                if path.stat().st_uid!=os.getuid()or marker not in(path/'environ').read_bytes().split(b'\0'):continue
+                comm=(path/'comm').read_text().strip()
+                if comm in['bdobb','node','Xvfb','dbus-daemon','dbus-run-session','bwrap','xdg-dbus-proxy']or comm.startswith(('WebKit','at-spi')):rows.append(int(path.name))
+            except(OSError,ProcessLookupError):continue
+        return rows
+    def stop_owned_ui(self):
+        self.own()
+        for sig in[signal.SIGTERM,signal.SIGKILL]:
+            for pid in self.ui_processes():
+                try:os.kill(pid,sig)
+                except ProcessLookupError:pass
+            until=time.monotonic()+5
+            while self.ui_processes()and time.monotonic()<until:time.sleep(.1)
+        if self.ui_processes():raise RuntimeError('Owned UI descendants remain')
     def preflight(self):
         allowed=['release/v'+str(x)for x in range(4,11)]+['main']
         if self.ref not in allowed or platform.system()!='Linux'or platform.machine()!=('x86_64'if self.arch=='x64'else'aarch64'):raise RuntimeError('Native enrolled Linux target required')
@@ -88,9 +107,16 @@ class Run:
             with(self.root/'native-startup.log').open('wb')as log:
                 process=subprocess.Popen(['dbus-run-session','--','xvfb-run','-a',str(installed[0])],cwd=self.root,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);smoke['pid']=process.pid;time.sleep(30)
                 if process.poll()is not None:raise RuntimeError('Installed native app exited during startup')
-                smoke['status']='NATIVE_INSTALLED_STARTUP_PASS'
+                main=[]
+                for candidate in self.ui_processes():
+                    try:
+                        if Path('/proc/'+str(candidate)+'/exe').resolve()==installed[0].resolve():main.append(candidate)
+                    except OSError:continue
+                if len(main)!=1:raise RuntimeError('Actual installed app process is not alive')
+                smoke['actual_app_pid']=main[0];smoke['status']='NATIVE_INSTALLED_STARTUP_PASS'
         finally:
             if process:self.stop_group(process)
+            self.stop_owned_ui();smoke['owned_ui_descendants_closed']=True
             smoke['owned_group_closed']=not process or not self.group(process.pid);save(self.evidence/'NATIVE-SMOKE.json',smoke)
         delivery=self.root/'delivery';delivery.mkdir();shutil.copyfile(binary,delivery/'bdobb-native');shutil.copyfile(installed[0],delivery/'bdobb-installed-deb');[shutil.copyfile(f,delivery/f.name)for f in packages];shutil.copyfile(self.root/'build.log',delivery/'build.log');shutil.copyfile(self.root/'native-startup.log',delivery/'native-startup.log')
         proof={**pre,'status':'NATIVE_LINUX_PACKAGES_BUILT_STARTUP_PASS_PRIVACY_PENDING','native_exe_sha256':digest(binary),'packages':[{'name':f.name,'sha256':digest(f),'bytes':f.stat().st_size}for f in packages],'delivery_files':{f.name:{'sha256':digest(f),'bytes':f.stat().st_size}for f in delivery.iterdir()},'rust_host':host,'startup_receipt_sha256':digest(self.evidence/'NATIVE-SMOKE.json'),'mcp_bridge_feature':False,'defaults':'All release backend/auth/Rita/MCP VITE defaults cleared; native Polars macOS-only config not enabled.'};save(delivery/'BUILD-IDENTITY.json',proof);save(self.evidence/'BUILD-IDENTITY.json',proof)
@@ -123,6 +149,7 @@ class Run:
             except(OSError,ProcessLookupError):continue
         if active:result['held'].append({'reason':'Owned compiler/app still active; preserve caches/profile','processes':active})
         else:
+            assert self.git('rev-parse','HEAD')==self.sha and shutil.rmtree.avoids_symlink_attacks
             targets=[self.root/'cargo',self.source/'crates/pivot-wasm/target']
             for target in targets:
                 if not target.exists():continue
