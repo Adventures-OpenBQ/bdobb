@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   nsis:
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 90
     env:
       REQUEST_SOURCE_SHA: ${{ inputs.source_sha }}
@@ -87,6 +87,7 @@ jobs:
           name: bdobb-windows-diagnostics-${{ inputs.source_sha }}
           path: |
             ${{ runner.temp }}/bdobb-release-evidence/PREFLIGHT.json
+            ${{ runner.temp }}/bdobb-release-evidence/DISK-PREFLIGHT.json
             ${{ runner.temp }}/bdobb-release-evidence/BUILD-IDENTITY.json
             ${{ runner.temp }}/bdobb-release-evidence/NATIVE-SMOKE.json
             ${{ runner.temp }}/bdobb-release-evidence/ENCRYPTION.json

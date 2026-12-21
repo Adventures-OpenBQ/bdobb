@@ -22,6 +22,7 @@ if($Phase -eq 'preflight'){
  $remote=(& git -C $source ls-remote origin ('refs/heads/'+$env:REQUEST_SOURCE_REF)).Trim(); if($LASTEXITCODE -ne 0 -or ($remote -split '\s+')[0] -ne $actual){throw 'Release branch drifted'}
  if([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'X64'){throw 'Native x64 Windows required'}
  $free=(Get-PSDrive C).Free; $workspaceDrive=(Get-Item $env:GITHUB_WORKSPACE).PSDrive.Name; $workspaceFree=(Get-PSDrive $workspaceDrive).Free
+ Save-Json (Join-Path $evidence 'DISK-PREFLIGHT.json') @{source=$actual;c_free_bytes=$free;workspace_drive=$workspaceDrive;workspace_free_bytes=$workspaceFree;c_required_bytes=40GB;workspace_required_bytes=5GB;runner_image=$env:ImageOS}
  if($free -lt 40GB -or $workspaceFree -lt 5GB){throw 'Cold build reserve: C needs 40 GiB, workspace needs 5 GiB'}
  if(Test-Path -LiteralPath $root){throw 'Preserve existing owned root'}
  [IO.Directory]::CreateDirectory($root)|Out-Null
