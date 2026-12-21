@@ -10,6 +10,7 @@ import type { BackendConfig } from "../../lib/types";
 import { useBackendsStore } from "../../stores/backendsStore";
 import { useWidgetRegistryStore } from "../../stores/widgetRegistryStore";
 import { backendLabel, FilterSelect } from "../LibraryFilters";
+import { DialogShell } from "./DialogShell";
 import { RailIcon } from "../RailIcon";
 
 /**
@@ -25,7 +26,8 @@ function text(value: unknown): string {
 /** "3 tabs", "1 tab", and "0 tabs" for anything that is not a tabs record. */
 function tabCount(app: App): number {
   const tabs: unknown = app.tabs;
-  if (typeof tabs !== "object" || tabs === null || Array.isArray(tabs)) return 0;
+  if (typeof tabs !== "object" || tabs === null || Array.isArray(tabs))
+    return 0;
   return Object.keys(tabs).length;
 }
 
@@ -101,8 +103,15 @@ function AppCard({
       </span>
       <span className="library-card-description">{text(app.description)}</span>
       <span className="app-card-footer">
-        <span className="app-card-tabs">{tabs === 1 ? "1 tab" : `${tabs} tabs`}</span>
-        <button type="button" aria-label={`Open ${name}`} onClick={onOpen}>
+        <span className="app-card-tabs">
+          {tabs === 1 ? "1 tab" : `${tabs} tabs`}
+        </span>
+        <button
+          type="button"
+          className="bd-button"
+          aria-label={`Open ${name}`}
+          onClick={onOpen}
+        >
           Open
         </button>
       </span>
@@ -138,7 +147,9 @@ export function AppsDialog({
     return backends
       .filter((b) => served.has(b.id))
       .map((b) => b.id)
-      .sort((a, b) => backendLabel(a, backends).localeCompare(backendLabel(b, backends)));
+      .sort((a, b) =>
+        backendLabel(a, backends).localeCompare(backendLabel(b, backends)),
+      );
   }, [apps, backends]);
 
   // Backend order outside, apps.json order inside: both are the order the
@@ -159,34 +170,38 @@ export function AppsDialog({
       (Object.hasOwn(issues, backendId) ? issues[backendId] : []).some(
         (issue) => issue.id === APPS_ISSUE_ID,
       );
-    return backends
-      .filter((backend) => backendId === null || backend.id === backendId)
-      .map((backend) => ({
-        backend,
-        // Numbered BEFORE the search is applied, so an app's index is its
-        // position in the backend's apps.json and nothing else. That index
-        // is the card's key below, and a key that shifted as the search
-        // narrowed would hand one app another's card -- and another app's
-        // per-card state with it.
-        apps: apps
-          .filter((a) => a.backendId === backend.id)
-          .map((a, index) => ({ app: a.app, index }))
-          .filter(({ app }) => matches(app)),
-        // Only while nothing is being searched for. A backend whose
-        // apps.json was refused has no apps to match, so carrying its group
-        // through a search would make "No apps match." unreachable and put
-        // a heading over nothing but the line below.
-        failed: needle === "" && failed(backend.id),
-      }))
-      // A backend that serves nothing still gets a group when it has
-      // something to say about WHY -- that line is the only trace a refused
-      // apps.json leaves in this dialog.
-      .filter((group) => group.apps.length > 0 || group.failed);
+    return (
+      backends
+        .filter((backend) => backendId === null || backend.id === backendId)
+        .map((backend) => ({
+          backend,
+          // Numbered BEFORE the search is applied, so an app's index is its
+          // position in the backend's apps.json and nothing else. That index
+          // is the card's key below, and a key that shifted as the search
+          // narrowed would hand one app another's card -- and another app's
+          // per-card state with it.
+          apps: apps
+            .filter((a) => a.backendId === backend.id)
+            .map((a, index) => ({ app: a.app, index }))
+            .filter(({ app }) => matches(app)),
+          // Only while nothing is being searched for. A backend whose
+          // apps.json was refused has no apps to match, so carrying its group
+          // through a search would make "No apps match." unreachable and put
+          // a heading over nothing but the line below.
+          failed: needle === "" && failed(backend.id),
+        }))
+        // A backend that serves nothing still gets a group when it has
+        // something to say about WHY -- that line is the only trace a refused
+        // apps.json leaves in this dialog.
+        .filter((group) => group.apps.length > 0 || group.failed)
+    );
   }, [backends, issues, apps, query, backendId]);
 
   /** Before the search is applied — which is what tells the three empty
    * states apart: nothing connected, nothing served, nothing matched. */
-  const servedAny = apps.some((a) => backends.some((b) => b.id === a.backendId));
+  const servedAny = apps.some((a) =>
+    backends.some((b) => b.id === a.backendId),
+  );
 
   // On the shared modal stack, like every other dialog: Escape closes
   // whichever dialog is on top, so Apps opened over Settings closes itself
@@ -194,16 +209,18 @@ export function AppsDialog({
   const dialogRef = useModalDialog(onClose);
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="modal-backdrop"
-      aria-label="Apps"
-    >
-      <div className="modal modal-apps">
-        <header className="modal-header apps-header">
-          <h2>Apps</h2>
+    <DialogShell
+      dialogRef={dialogRef}
+      ariaLabel="Apps"
+      title="Apps"
+      subtitle="Dashboards published by your backends"
+      modifier="bd-dialog--apps"
+      onClose={onClose}
+      headerActions={
+        <>
           <input
             type="search"
+            className="bd-input bd-search"
             aria-label="Search apps"
             placeholder="Search apps"
             value={query}
@@ -211,69 +228,82 @@ export function AppsDialog({
           />
           <FilterSelect
             label="Backend"
+            hideLabel
+            selectClassName="bd-input"
             allLabel="All backends"
             value={backendId}
             options={backendIds}
             labelOf={(id) => backendLabel(id, backends)}
             onSelect={setBackendId}
           />
-          <button type="button" aria-label="Close" onClick={onClose}>
-            ✕
-          </button>
-        </header>
-
-        {/* Directly under the header, above the list: an Open that failed
+        </>
+      }
+      note="Open adds a copy to My Dashboards."
+      footerActions={
+        <button type="button" className="bd-button" onClick={onClose}>
+          Close
+        </button>
+      }
+    >
+      {/* Directly under the header, above the list: an Open that failed
             leaves the dialog up, and this is the only thing on screen that
             can say why. role="alert" because it appears in response to the
             click that just happened, on a surface the reader is already on. */}
-        {error !== undefined && error !== "" ? (
-          <p className="apps-error" role="alert">
-            {error}
-          </p>
-        ) : null}
+      {error !== undefined && error !== "" ? (
+        <p className="bd-notice bd-notice--error apps-error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
-        <div className="apps-body">
-          {/* `groups.length > 0` is checked before the two "nothing here"
+      {/* `groups.length > 0` is checked before the two "nothing here"
               lines rather than after: a group can now hold an issue line
               instead of apps, and "None of your connections serves an app."
               printed above one would contradict it. */}
-          {backends.length === 0 ? (
-            <p className="empty-state">Add a connection to see its apps.</p>
-          ) : groups.length > 0 ? null : !servedAny ? (
-            <p className="empty-state">None of your connections serves an app.</p>
-          ) : (
-            <p className="empty-state">No apps match.</p>
-          )}
+      {backends.length === 0 ? (
+        <p className="bd-muted empty-state">
+          Add a connection to see its apps.
+        </p>
+      ) : groups.length > 0 ? null : !servedAny ? (
+        <p className="bd-muted empty-state">
+          None of your connections serves an app.
+        </p>
+      ) : (
+        <p className="bd-muted empty-state">No apps match.</p>
+      )}
 
-          {groups.map(({ backend, apps: served, failed }) => (
-            <section className="apps-group" data-testid="apps-group" key={backend.id}>
-              <h3 className="apps-group-name">{backend.name}</h3>
-              {/* Discovery's own reason is deliberately not shown: it is a
+      {groups.map(({ backend, apps: served, failed }) => (
+        <section
+          className="apps-group"
+          data-testid="apps-group"
+          key={backend.id}
+        >
+          <h3 className="bd-group-label apps-group-name">{backend.name}</h3>
+          {/* Discovery's own reason is deliberately not shown: it is a
                   sentence about a backend's document (and the backend's
                   name), written for the log and for Connections. Here there
                   is one thing worth saying, and it is the same every time. */}
-              {failed ? (
-                <p className="apps-issue">This connection&apos;s apps.json could not be read.</p>
-              ) : null}
-              <div className="library-grid">
-                {served.map(({ app, index }) => (
-                  <AppCard
-                    // apps.json gives an app no id, so position within its
-                    // backend's own list is the only stable identity there
-                    // is -- `index` is that position, counted before the
-                    // search narrowed the list.
-                    key={`${backend.id}:${index}`}
-                    app={app}
-                    backend={backend}
-                    dark={dark}
-                    onOpen={() => onOpen(app, backend.id)}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </div>
-    </dialog>
+          {failed ? (
+            <p className="bd-notice bd-notice--warning apps-issue">
+              This connection&apos;s apps.json could not be read.
+            </p>
+          ) : null}
+          <div className="library-grid">
+            {served.map(({ app, index }) => (
+              <AppCard
+                // apps.json gives an app no id, so position within its
+                // backend's own list is the only stable identity there
+                // is -- `index` is that position, counted before the
+                // search narrowed the list.
+                key={`${backend.id}:${index}`}
+                app={app}
+                backend={backend}
+                dark={dark}
+                onOpen={() => onOpen(app, backend.id)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </DialogShell>
   );
 }
