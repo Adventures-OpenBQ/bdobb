@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { useModalDialog } from "../../hooks/useModalDialog";
 import type { ImportConflict, ImportDecision } from "../../lib/appsJson";
+import { DialogShell } from "./DialogShell";
 import { ask } from "./WorkspaceDialogs";
 
 type Choice = ImportDecision | "cancel";
@@ -13,9 +14,9 @@ function counts({ tabs, cards }: { tabs: number; cards: number }): string {
 }
 
 /**
- * One conflicting dashboard, one answer. Built on the shared .modal-backdrop
- * shell and useModalDialog, which refuses the native close request, handles
- * Escape and hands focus back to the opener on unmount.
+ * One conflicting dashboard, one answer. Built on DialogShell and
+ * useModalDialog, which refuses the native close request, handles Escape and
+ * hands focus back to the opener on unmount.
  */
 export function ImportConflictDialog({
   conflict,
@@ -43,44 +44,46 @@ export function ImportConflictDialog({
   }, []);
 
   return (
-    <dialog ref={dialogRef} className="modal-backdrop" aria-label={title}>
-      <div className="modal modal-import-conflict">
-        <header className="modal-header">
-          <h2>{title}</h2>
-        </header>
-        {total > 1 ? (
-          <p className="import-conflict-count">{`Conflict ${index + 1} of ${total}`}</p>
-        ) : null}
-        <p>{`Yours: ${counts(conflict.yours)}`}</p>
-        <p>{`In the file: ${counts(conflict.incoming)}`}</p>
-        <div className="import-conflict-actions">
-          <button
-            type="button"
-            className="import-conflict-replace"
-            disabled={owners > 1}
-            onClick={() => onDecide("replace")}
-          >
-            Replace
-            <span className="import-conflict-caption">
-              {owners > 1
-                ? `You have ${owners === 2 ? "two" : owners} dashboards named "${name}"; rename one to replace it.`
-                : "Replaces yours, including anything added since"}
-            </span>
-          </button>
-          <button type="button" ref={keepRef} onClick={() => onDecide("keep")}>
-            Keep both
-            <span className="import-conflict-caption">{`Adds it as "${keepBothName}"`}</span>
-          </button>
-          <button type="button" onClick={() => onDecide("skip")}>
-            Skip
-            <span className="import-conflict-caption">This dashboard is not imported</span>
-          </button>
-          <button type="button" onClick={() => onDecide("cancel")}>
-            Cancel import
-          </button>
-        </div>
+    <DialogShell
+      dialogRef={dialogRef}
+      ariaLabel={title}
+      eyebrow={total > 1 ? `Conflict ${index + 1} of ${total}` : undefined}
+      title={title}
+      subtitle={`Yours: ${counts(conflict.yours)} · In the file: ${counts(conflict.incoming)}`}
+      modifier="bd-dialog--editor"
+      plain
+      onClose={() => onDecide("cancel")}
+      note={<span aria-hidden="true" />}
+      footerActions={
+        <button type="button" className="bd-button bd-button--ghost" onClick={() => onDecide("cancel")}>
+          Cancel import
+        </button>
+      }
+    >
+      <div className="bd-choice-list">
+        <button type="button" ref={keepRef} className="bd-choice" onClick={() => onDecide("keep")}>
+          <span className="bd-row-title">Keep both</span>
+          <span className="bd-muted">{`Adds it as "${keepBothName}"`}</span>
+        </button>
+        <button type="button" className="bd-choice" onClick={() => onDecide("skip")}>
+          <span className="bd-row-title">Skip</span>
+          <span className="bd-muted">This dashboard is not imported</span>
+        </button>
+        <button
+          type="button"
+          className="bd-choice bd-choice--danger import-conflict-replace"
+          disabled={owners > 1}
+          onClick={() => onDecide("replace")}
+        >
+          <span className="bd-row-title">Replace</span>
+          <span className="bd-muted">
+            {owners > 1
+              ? `You have ${owners === 2 ? "two" : owners} dashboards named "${name}"; rename one to replace it.`
+              : "Replaces yours, including anything added since"}
+          </span>
+        </button>
       </div>
-    </dialog>
+    </DialogShell>
   );
 }
 

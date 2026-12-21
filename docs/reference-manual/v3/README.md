@@ -8,7 +8,7 @@ The reference backend must already be running. In **Connections**, choose **Conn
 
 Choose **Apps** in the left rail, find **Onboarding App for Devs**, and choose **Open**. Its fourteen tabs and 69 cards become a local dashboard in the qualified curated reference. Other backend revisions may have different counts. Apps are ready-made dashboards supplied by a backend; opening one does not subscribe it to future backend changes. A connection can have working widgets even when it serves no apps.
 
-If the name already exists, **Keep both** creates a numbered copy, **Replace** replaces the existing contents, **Skip** leaves it out, and **Cancel import** stops the import without writes. Replace is unavailable when more than one existing dashboard has that name.
+If the name already exists, **Keep both** creates a numbered copy, **Skip** leaves it out, **Replace** replaces the existing contents, and **Cancel import** stops the import without writes. Replace is unavailable when more than one existing dashboard has that name.
 
 A later analytical app may appear in a backend catalog. v3 refuses an unsupported analytical format before writing dashboards; use an ordinary v3-compatible app instead.
 
