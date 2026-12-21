@@ -10,6 +10,7 @@ import { buildPresenceIndex } from "../lib/libraryPresence";
 import { card, widget as baseWidget } from "../test/fixtures";
 import {
   EMPTY_FILTER,
+  FilterSelect,
   LibraryFilters,
   backendLabel,
   dashboardOptions,
@@ -428,5 +429,30 @@ describe("backend filter", () => {
   it("counts toward Reset, so choosing a backend alone enables it", () => {
     draw(MIXED, TWO, { ...EMPTY_FILTER, backendId: "b1" });
     expect(screen.getByRole("button", { name: "Reset filters" })).toBeEnabled();
+  });
+});
+
+describe("FilterSelect", () => {
+  it("keeps its accessible name when the label is visually hidden, and styles the select", () => {
+    render(
+      <FilterSelect
+        label="Backend"
+        hideLabel
+        selectClassName="bd-input"
+        allLabel="All backends"
+        value={null}
+        options={[{ value: "x", label: "x" }]}
+        onSelect={vi.fn()}
+      />,
+    );
+    const select = screen.getByRole("combobox", { name: "Backend" });
+    expect(select).toHaveClass("bd-input");
+    expect(screen.getByText("Backend")).toHaveClass("sr-only");
+  });
+
+  it("shows the label as plain text by default", () => {
+    render(<FilterSelect label="Backend" allLabel="All" value={null} options={[]} onSelect={vi.fn()} />);
+    expect(screen.getByText("Backend")).not.toHaveClass("sr-only");
+    expect(screen.getByRole("combobox", { name: "Backend" })).not.toHaveAttribute("class");
   });
 });
