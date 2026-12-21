@@ -5,25 +5,25 @@
 // "Show Sum of Sales by Region › State across Category › Sub-Category for all orders."
 import { useState } from "react";
 import { AGG_LABEL, FIELDS, GRAIN_LABEL, GRAINS, STARTERS, addSmart, aggsFor, field, presetOf, plainPivot, statementStyle, uid, type Agg, type Grain, type Model } from "../model";
-import { CardTable, Icon, MemberChecklist, PresentationControls, useProto } from "../shared";
+import { CardMenu, CardTable, Icon, MemberChecklist, PresentationControls, useProto } from "../shared";
 
 export function Sentence() {
   const p = useProto(); const { model: m, card, style } = p; const stmt = card === "statement";
-  const [more, setMore] = useState<null | "filters" | "style" | "advanced">(null);
-  const toggle = (k: "filters" | "style" | "advanced") => { setMore(more === k ? null : k); p.act(`Open ${k}`); };
+  const [more, setMore] = useState<null | "filters" | "style">(null);
+  const toggle = (k: "filters" | "style") => { setMore(more === k ? null : k); p.act(`Open ${k}`); };
   const preset = presetOf(style);
   const styleSwitch = <span className="proto-seg" role="group" aria-label="Style">{([["plain", "Plain Pivot", plainPivot], ["statement", "Statement", statementStyle]] as const).map(([k, l, s]) =>
     <button key={k} type="button" aria-pressed={preset === k} onClick={() => p.setStyle(s, `Style: ${l}`)}>{l}</button>)}{preset === "custom" ? <span className="proto-muted"> Custom</span> : null}</span>;
   return <div className="proto-card-body">
+    <div className="proto-toolbar"><CardMenu /></div>
     <div className="proto-c">
       {stmt ? <p className="proto-sentence">Showing <span className="proto-token" data-static>Superstore P&amp;L template</span> by fiscal year · Style {styleSwitch}</p> : <SentenceLine />}
       {!stmt ? <div className="proto-starters"><span className="proto-muted">Try</span>{STARTERS.map(s => <button key={s.label} type="button" onClick={() => { p.set(s.model(), `Starter: ${s.label}`); if (s.style) p.setStyle(s.style, "Starter style"); }}>{s.label}</button>)}
         <span className="pivot-drawer-foot-spacer" />Style {styleSwitch}</div> : null}
       <p className="proto-c-more">More: {!stmt ? <><button type="button" className="proto-link" aria-expanded={more === "filters"} onClick={() => toggle("filters")}>Filters</button> · </> : null}
-        <button type="button" className="proto-link" aria-expanded={more === "style"} onClick={() => toggle("style")}>Style options</button> · <button type="button" className="proto-link" aria-expanded={more === "advanced"} onClick={() => toggle("advanced")}>Advanced</button></p>
+        <button type="button" className="proto-link" aria-expanded={more === "style"} onClick={() => toggle("style")}>Style options</button></p>
       {more === "style" ? <div className="proto-c-panel"><PresentationControls />{!stmt ? <label className="proto-row"><input type="checkbox" checked={m.grandTotal} onChange={e => p.set({ ...m, grandTotal: e.target.checked }, "Grand total")} />Show grand total</label> : null}</div> : null}
       {more === "filters" ? <div className="proto-c-panel"><FilterEditor /></div> : null}
-      {more === "advanced" ? <div className="proto-c-panel"><p className="pivot-panel-note">{stmt ? "Statement template and Model" : "Categories, Formulas, Result filters, Model and Statement template"}: same panels as main, not wired up in this prototype.</p></div> : null}
     </div>
     <CardTable />
   </div>;

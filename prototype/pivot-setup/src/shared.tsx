@@ -28,6 +28,7 @@ export function CardTable() {
   const toggle = (k: string) => { const n = new Set(closed); if (!n.delete(k)) n.add(k); setClosed(n); act(`${n.has(k) ? "Fold" : "Open"} section`); };
   const shown = rows.filter(r => visible(r, closed, style));
   return <div className="proto-table-wrap">
+    {!st ? <PagePickers /> : null}
     {!st && result?.kind === "tree" && result.pending ? <p className="proto-table-note proto-warn">{result.pending} data column{result.pending > 1 ? "s need" : " needs"} an aggregation. Its cells stay blank.</p> : null}
     {st ? <p className="proto-table-note">View → Statement · Superstore P&amp;L template (illustrative template, computed figures).</p> : null}
     <table className="proto-table proto-pivot" data-lines={style.lines}>
@@ -45,6 +46,23 @@ export function CardTable() {
         </tr>;
       })}</tbody>
     </table></div>;
+}
+
+/** Pages, folded into Filters: a filter shown as a page picker selects one member at a time above the table. */
+function PagePickers() {
+  const { model: m, set } = useProto(); const pages = m.filters.filter(f => f.page); if (!pages.length) return null;
+  return <div className="proto-pages">{pages.map(f => { const all = members(f.field, f.grain);
+    return <label key={f.id}>{f.field} <select value={f.keep?.[0] ?? ""} onChange={e => set({ ...m, filters: m.filters.map(x => x.id === f.id ? { ...x, keep: [e.target.value] } : x) }, "Change page")}>
+      {all.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</select></label>; })}</div>;
+}
+
+/** Saved, Model and Statement template leave the pivot drawer: they act on the whole card, so they live in its menu. */
+export function CardMenu() {
+  const { card } = useProto(); const menu = useMenu();
+  const items: MenuItem[] = card === "statement"
+    ? [{ label: "Edit statement template… (main's editor, not wired up)", disabled: true }, { label: "Model details and repair… (not wired up)", disabled: true }]
+    : [{ label: "Save layout as… (not wired up)", disabled: true }, { label: "Model details and repair… (not wired up)", disabled: true }, { label: "Turn into a statement… (not wired up)", disabled: true }];
+  return <><button type="button" className="card-action" aria-label="Card menu" title="Card menu: save, model, statement template" onClick={e => menu.open(e, items, "Open card menu")}>⋯</button>{menu.node}</>;
 }
 
 export function groupedNow(p: Proto) { return p.card === "statement" || p.model.rows.length > 0; }

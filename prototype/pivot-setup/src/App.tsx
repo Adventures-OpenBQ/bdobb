@@ -11,10 +11,10 @@ import { FieldList } from "./variants/FieldList";
 import { Sentence } from "./variants/Sentence";
 
 const VARIANTS = [
-  { key: "current", name: "Today (main)", blurb: "Nine-tab drawer as it ships on main. Aggregation, grain and filters each live in their own tab.", C: Today },
-  { key: "A", name: "A · Layout tab", blurb: "Four tabs. One Layout tab with Rows, Columns, Values and Filters; aggregation and grain are chips on the pill.", C: LayoutTab },
-  { key: "B", name: "B · Field list", blurb: "Excel-style sidebar beside the table. Tick a field and it lands where it obviously belongs.", C: FieldList },
-  { key: "C", name: "C · Sentence", blurb: "The pivot reads as one editable sentence. No dragging.", C: Sentence },
+  { key: "current", name: "Today (main)", blurb: "Nine panels, as it ships on main. Aggregation, grain, filters, pages and formulas each have their own tab.", C: Today },
+  { key: "A", name: "A · One panel", blurb: "One panel instead of nine: fields, layout and style side by side. Aggregation, grain, filters, pages, result filters and formulas live on the pills and zones; save and template go to the card menu.", C: LayoutTab },
+  { key: "B", name: "B · Field list", blurb: "One sidebar, like Excel. Tick a field and it lands where it obviously belongs; style sits at the bottom.", C: FieldList },
+  { key: "C", name: "C · Sentence", blurb: "No panel for the basics: the pivot reads as one editable sentence. Filters and style open below it when needed.", C: Sentence },
 ] as const;
 type Key = (typeof VARIANTS)[number]["key"];
 const fromUrl = (): Key => { const v = new URLSearchParams(location.search).get("variant"); return (VARIANTS.find(x => x.key === v)?.key ?? "current") as Key; };

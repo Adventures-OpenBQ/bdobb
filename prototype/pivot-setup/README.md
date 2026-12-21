@@ -18,9 +18,23 @@ Switch variants with `?variant=current|A|B|C`, the floating switcher, or the lef
 | Key | Variant | Idea |
 | --- | --- | --- |
 | `current` | Today (main) | The nine-tab drawer as it ships: Arrange, then Measures for aggregation, Categories for date grain, Category filters for members. |
-| `A` | Layout tab | Four tabs (Layout, Filters, Style, Advanced). Rows, Columns, Values and Filters in one place; aggregation and grain are chips on each pill. |
-| `B` | Field list | Excel-style sidebar beside the table. Tick a field and it lands where it obviously belongs. |
-| `C` | Sentence | "Show Sum of Sales by Region › State across Category › Sub-Category for all orders", edited in place. |
+| `A` | One panel | One panel instead of nine: fields, layout and style side by side. Every old panel moves into a control you already touch (table below). |
+| `B` | Field list | One sidebar beside the table, like Excel. Tick a field and it lands where it obviously belongs; style sits at the bottom. |
+| `C` | Sentence | "Show Sum of Sales by Region › State across Category › Sub-Category for all orders", edited in place. Filters and style open below it only when needed. |
+
+### Where the nine panels went (A)
+
+| Panel on main | New home |
+| --- | --- |
+| Arrange | The panel itself: Rows, Columns, Values, Filters |
+| Measures | Aggregation chip on each value |
+| Categories | Grain chip on each date (Fiscal year and Custom buckets shown, not wired) |
+| Category filters | Filters zone |
+| Pages | "Show as a page picker" switch on a filter; the picker sits above the table |
+| Result filters | "Keep groups where…" on a value's menu; listed in the Filters zone |
+| Formulas | "+ Calculated value" in Values (not wired) |
+| Saved, Model, Statement template | The card's ⋯ menu (not wired) |
+| Presentation | Style column |
 
 ## Review task
 

@@ -12,7 +12,9 @@ export type Field = { id: string; label: string; kind: Kind; suggested?: Agg };
 export type Group = { id: string; field: string; grain?: Grain; auto?: boolean };
 export type Value = { id: string; field: string; agg: Agg | null; auto?: boolean };
 export type Filter = { id: string; field: string; grain?: Grain; keep: string[] | null; page?: boolean };
-export type Model = { enabled: boolean; rows: Group[]; columns: Group[]; values: Value[]; filters: Filter[]; grandTotal: boolean };
+/** A result filter: keep row groups at one level whose overall value passes a test (main's Result filters tab). */
+export type GroupFilter = { id: string; level: number; value: string; op: ">" | "<"; n: number };
+export type Model = { enabled: boolean; rows: Group[]; columns: Group[]; values: Value[]; filters: Filter[]; groupFilters: GroupFilter[]; grandTotal: boolean };
 
 /** Suggestions stand in for provider hints; Superstore ships none of its own. */
 export const FIELDS: Field[] = [
@@ -127,6 +129,8 @@ export function compute(m: Model): Result {
       const node = touch(rk.slice(0, d).map(r => r.key), rk.slice(0, d).map(r => r.label));
       let a = node.cells.get(cKey); if (!a) { a = vals.map(acc); node.cells.set(cKey, a); }
       nums.forEach((x, j) => push(a![j], x, keepAll));
+      let all = node.cells.get("*"); if (!all) { all = vals.map(acc); node.cells.set("*", all); }
+      nums.forEach((x, j) => push(all![j], x, keepAll));
     }
   }
   const colKeys = [...cols.keys()].sort();
@@ -145,7 +149,14 @@ export function compute(m: Model): Result {
   if (vals.length > 1 || m.columns.length === 0 || vals.length === 1) levels.push(colKeys.flatMap(() => vals.map(v => ({ label: valueLabel(v), span: 1 }))));
   const cellsOf = (n: { cells: Map<string, Acc[]> }): Cell[] => colKeys.flatMap(ck => vals.map((v, j) => (v.agg === null ? "blank" : read(n.cells.get(ck)?.[j], v.agg))));
   // Depth-first: a group heading carries its own aggregate cells (no separate total row is invented).
-  const sorted = [...nodes.values()].filter(n => n.path.length > 0).sort((a, b) => {
+  // Result filters: drop a group (and everything under it) when its overall value fails the test.
+  const tests = (m.groupFilters ?? []).map(g => ({ ...g, j: vals.findIndex(v => v.id === g.value) })).filter(g => g.j >= 0 && vals[g.j].agg && g.level < m.rows.length);
+  const fails = (n: { path: string[] }) => tests.some(t => {
+    if (n.path.length <= t.level) return false;
+    const anc = nodes.get(JSON.stringify(n.path.slice(0, t.level + 1))); const x = anc ? read(anc.cells.get("*")?.[t.j], vals[t.j].agg!) : null;
+    return typeof x !== "number" || (t.op === ">" ? !(x > t.n) : !(x < t.n));
+  });
+  const sorted = [...nodes.values()].filter(n => n.path.length > 0 && !fails(n)).sort((a, b) => {
     const n = Math.min(a.path.length, b.path.length);
     for (let i = 0; i < n; i++) { const c = a.path[i].localeCompare(b.path[i]); if (c) return c; }
     return a.path.length - b.path.length;
@@ -183,7 +194,7 @@ export function statementRows(): { header: Header; rows: TreeRow[] } {
 export const STATEMENT_SECTIONS = ["Sales", "Profit", "Units", "Profit margin %"];
 
 // ---- task and smart defaults ------------------------------------------------------
-export const EMPTY: Model = { enabled: true, rows: [], columns: [], values: [], filters: [], grandTotal: false };
+export const EMPTY: Model = { enabled: true, rows: [], columns: [], values: [], filters: [], groupFilters: [], grandTotal: false };
 let n = 0; export const uid = () => `n${++n}`;
 /** Perspective's own Superstore "Sales Report" layout (texodus gist, layout.json). */
 export const TASK = "Perspective's Sales Report: Region › State by Category › Sub-Category, Sum of Sales and Sum of Profit";
