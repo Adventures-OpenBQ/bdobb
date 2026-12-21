@@ -217,4 +217,3 @@
 .proto-calc-edit p { margin: 0; font-size: var(--font-size-11); }
 @container (max-width: 1080px) { .proto-a-layout[data-style] { grid-template-columns: 220px minmax(0, 1fr); } .proto-a-layout[data-style] .proto-a-style { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); padding: 10px 0 0; } }
 @media (max-width: 720px) { .proto-a-layout[data-style], .proto-a-layout[data-card="statement"][data-style] { grid-template-columns: 1fr; } .proto-a-style { border-left: 0; padding-left: 0; } }
-.proto-page { padding-bottom: 72px; }
