@@ -34,7 +34,7 @@ populate your widget library.*
 
 A connection can also serve ready-made dashboards at `apps.json`. Its card shows the available app count or an Apps error independently of its widget status. A working widget connection can still have no apps.
 
-Choose **Apps** in the left rail to search the available catalog, then **Open** an app. It becomes a local dashboard. If its name is already in use, choose **Keep both**, **Replace**, **Skip**, or **Cancel import** before anything is written. Opening an app does not subscribe your dashboard to future edits on the backend.
+Choose **Apps** in the left rail to search the available catalog, then **Open** an app. It becomes a local dashboard. If its name is already in use, choose **Keep both**, **Skip**, **Replace**, or **Cancel import** before anything is written. Opening an app does not subscribe your dashboard to future edits on the backend.
 
 ## Adding and editing
 

@@ -20,9 +20,9 @@ Every app in the file becomes a new dashboard, unless its name is already one of
 
 When a dashboard in the file has **exactly** the name of one of yours (capitals count), you are asked about it before anything is written: one dialog per conflicting dashboard, in file order, with *Conflict 2 of 3* when there are several. Each dialog shows both sides — *Yours: 3 tabs, 12 cards* and *In the file: 2 tabs, 9 cards* — and four buttons:
 
-- **Replace** swaps in the file's tabs, cards and groups. Yours keeps its name and its place in the rail, and anything you added to it since is gone. When two of your dashboards share the name, Replace is unavailable, and says so, until you rename one.
 - **Keep both** — the default, focused when the dialog opens — adds the file's dashboard under the first unused name, such as `Macro (2)`. The button shows the name it will get.
 - **Skip** leaves that dashboard out.
+- **Replace** swaps in the file's tabs, cards and groups. Yours keeps its name and its place in the rail, and anything you added to it since is gone. When two of your dashboards share the name, Replace is unavailable, and says so, until you rename one.
 - **Cancel import**, or Escape, stops the whole import. Nothing is written, and the notice reads *Import cancelled; nothing changed.*
 
 The answers are collected first and written once, at the end. The notice then counts what happened: *Imported 3 dashboards (1 replaced, 1 skipped), 21 cards (0 unresolved)*; the counts in parentheses appear only when they are not zero. A Replace that fails to write leaves your dashboard as it was and adds *Could not replace "Macro": …* to the notice; the other dashboards still import. A file with no conflicts imports without a dialog.
