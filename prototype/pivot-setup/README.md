@@ -18,23 +18,23 @@ Switch variants with `?variant=current|A|B|C`, the floating switcher, or the lef
 | Key | Variant | Idea |
 | --- | --- | --- |
 | `current` | Today (main) | The nine-tab drawer as it ships: Arrange, then Measures for aggregation, Categories for date grain, Category filters for members. |
-| `A` | One panel | One panel instead of nine: fields, layout and style side by side. Every old panel moves into a control you already touch (table below). |
+| `A` | Four boxes | Only Rows, Columns, Values and Filters, each with its own + Add (a menu that stays open so you can tick several fields). One Style preset beside them, details under More. No field list, no tabs, no footer. |
 | `B` | Field list | One sidebar beside the table, like Excel. Tick a field and it lands where it obviously belongs; style sits at the bottom. |
 | `C` | Sentence | "Show Sum of Sales by Region › State across Category › Sub-Category for all orders", edited in place. Filters and style open below it only when needed. |
 
-### Where the nine panels went (A)
+### Where the nine panels went (A · Four boxes)
 
 | Panel on main | New home |
 | --- | --- |
-| Arrange | The panel itself: Rows, Columns, Values, Filters |
+| Arrange | The four boxes; fields come from each box's + Add |
 | Measures | Aggregation chip on each value |
 | Categories | Grain chip on each date (Fiscal year and Custom buckets shown, not wired) |
 | Category filters | Filters zone |
-| Pages | "Show as a page picker" switch on a filter; the picker sits above the table |
-| Result filters | "Keep groups where…" on a value's menu; listed in the Filters zone |
-| Formulas | "+ Calculated value" in Values (not wired) |
-| Saved, Model, Statement template | The card's ⋯ menu (not wired) |
-| Presentation | Style column |
+| Pages | "Pick one at a time" on a filter's chip; the picker sits above the table |
+| Result filters | Filters + Add → "Filter groups by a result" |
+| Formulas | Values + Add → "Calculated value…" (not wired) |
+| Saved, Model, Statement template | The card's ⋯ menu, with Clear layout (not wired, except Clear) |
+| Presentation | Style preset beside the boxes; the switches sit under More |
 
 ## Review task
 

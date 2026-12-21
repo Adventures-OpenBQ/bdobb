@@ -12,7 +12,7 @@ import { Sentence } from "./variants/Sentence";
 
 const VARIANTS = [
   { key: "current", name: "Today (main)", blurb: "Nine panels, as it ships on main. Aggregation, grain, filters, pages and formulas each have their own tab.", C: Today },
-  { key: "A", name: "A · One panel", blurb: "One panel instead of nine: fields, layout and style side by side. Aggregation, grain, filters, pages, result filters and formulas live on the pills and zones; save and template go to the card menu.", C: LayoutTab },
+  { key: "A", name: "A · Four boxes", blurb: "Just Rows, Columns, Values and Filters, each with its own + Add. Aggregation and grain are chips on the field; everything else waits in a menu.", C: LayoutTab },
   { key: "B", name: "B · Field list", blurb: "One sidebar, like Excel. Tick a field and it lands where it obviously belongs; style sits at the bottom.", C: FieldList },
   { key: "C", name: "C · Sentence", blurb: "No panel for the basics: the pivot reads as one editable sentence. Filters and style open below it when needed.", C: Sentence },
 ] as const;

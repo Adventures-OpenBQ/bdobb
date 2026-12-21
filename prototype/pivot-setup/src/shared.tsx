@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // PROTOTYPE - throwaway. See prototype/pivot-setup/README.md.
 // Pieces every variant shares: state context, the result table, Presentation controls, menus.
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { compute, fmt, members, presetOf, plainPivot, statementRows, statementStyle, visible, type Model, type Style, type TreeRow, type Header } from "./model";
 
 export type CardKind = "pivot" | "statement";
@@ -57,11 +57,12 @@ function PagePickers() {
 }
 
 /** Saved, Model and Statement template leave the pivot drawer: they act on the whole card, so they live in its menu. */
-export function CardMenu() {
+export function CardMenu({ extra = [] }: { extra?: MenuItem[] }) {
   const { card } = useProto(); const menu = useMenu();
-  const items: MenuItem[] = card === "statement"
+  const base: MenuItem[] = card === "statement"
     ? [{ label: "Edit statement template… (main's editor, not wired up)", disabled: true }, { label: "Model details and repair… (not wired up)", disabled: true }]
     : [{ label: "Save layout as… (not wired up)", disabled: true }, { label: "Model details and repair… (not wired up)", disabled: true }, { label: "Turn into a statement… (not wired up)", disabled: true }];
+  const items = extra.length ? [...extra, { ...base[0], separatorBefore: true }, ...base.slice(1)] : base;
   return <><button type="button" className="card-action" aria-label="Card menu" title="Card menu: save, model, statement template" onClick={e => menu.open(e, items, "Open card menu")}>⋯</button>{menu.node}</>;
 }
 
@@ -72,14 +73,14 @@ export function foldAll(p: Proto, close: boolean) {
 }
 
 /** Same controls, wording and preset rule as src/components/renderers/pivot-drawer/PresentationPanel.tsx. */
-export function PresentationControls({ compact }: { compact?: boolean }) {
+export function PresentationControls({ compact, noPreset }: { compact?: boolean; noPreset?: boolean }) {
   const p = useProto(); const { style } = p; const grouped = groupedNow(p);
   const preset = presetOf(style);
   const toggle = (key: Exclude<keyof Style, "lines">, label: string) => <label className="proto-switch"><input type="checkbox" role="switch" checked={style[key]}
     disabled={!grouped && key !== "bold"} onChange={e => p.setStyle({ ...style, [key]: e.target.checked }, label)} />{label}</label>;
   return <div className="pivot-presentation proto-presentation" data-compact={compact ? "" : undefined}>
-    <label>Preset <select value={preset} onChange={e => p.setStyle(e.target.value === "plain" ? plainPivot : statementStyle, `Preset: ${e.target.value}`)}>
-      <option value="plain">Plain Pivot</option><option value="statement">Statement</option>{preset === "custom" && <option disabled value="custom">Custom</option>}</select></label>
+    {!noPreset && <label>Preset <select value={preset} onChange={e => p.setStyle(e.target.value === "plain" ? plainPivot : statementStyle, `Preset: ${e.target.value}`)}>
+      <option value="plain">Plain Pivot</option><option value="statement">Statement</option>{preset === "custom" && <option disabled value="custom">Custom</option>}</select></label>}
     {!grouped && <p className="proto-muted">Add a row group to enable indentation and section controls.</p>}
     <div className="proto-row">{toggle("collapsible", "Collapsible sections")}
       <button type="button" disabled={!grouped || !style.collapsible} onClick={() => foldAll(p, false)}>Expand all</button>
@@ -92,7 +93,7 @@ export function PresentationControls({ compact }: { compact?: boolean }) {
 }
 
 // ---- menus -------------------------------------------------------------------
-export type MenuItem = { label: string; onSelect?: () => void; checked?: boolean; disabled?: boolean; submenu?: MenuItem[]; separatorBefore?: boolean };
+export type MenuItem = { label: string; onSelect?: () => void; checked?: boolean; disabled?: boolean; submenu?: MenuItem[]; separatorBefore?: boolean; stay?: boolean };
 export function Menu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null); const [sub, setSub] = useState<number | null>(null); const { act } = useProto();
   const [pos, setPos] = useState({ x, y });
@@ -108,18 +109,19 @@ export function Menu({ x, y, items, onClose }: { x: number; y: number; items: Me
     {items.map((it, i) => <div key={i} className="proto-menu-item">
       {it.separatorBefore ? <div role="separator" /> : null}
       <button type="button" role={it.checked !== undefined ? "menuitemradio" : "menuitem"} aria-checked={it.checked} disabled={it.disabled} aria-haspopup={it.submenu ? "menu" : undefined} aria-expanded={it.submenu ? sub === i : undefined}
-        onClick={() => { if (it.submenu) { setSub(sub === i ? null : i); act(`Open ${it.label} submenu`); return; } it.onSelect?.(); onClose(); }}>
+        onClick={() => { if (it.submenu) { setSub(sub === i ? null : i); act(`Open ${it.label} submenu`); return; } it.onSelect?.(); if (!it.stay) onClose(); }}>
         <span className="proto-check">{it.checked ? "✓" : ""}</span>{it.label}{it.submenu ? <span className="proto-sub-arrow">›</span> : null}</button>
-      {it.submenu && sub === i ? <div className="proto-submenu">{it.submenu.map((s, j) => <button key={j} type="button" role="menuitemradio" aria-checked={!!s.checked} disabled={s.disabled} onClick={() => { s.onSelect?.(); onClose(); }}><span className="proto-check">{s.checked ? "✓" : ""}</span>{s.label}</button>)}</div> : null}
+      {it.submenu && sub === i ? <div className="proto-submenu">{it.submenu.map((s, j) => <button key={j} type="button" role="menuitemradio" aria-checked={!!s.checked} disabled={s.disabled} onClick={() => { s.onSelect?.(); if (!s.stay) onClose(); }}><span className="proto-check">{s.checked ? "✓" : ""}</span>{s.label}</button>)}</div> : null}
     </div>)}
   </div>;
 }
 export function useMenu() {
-  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
-  const { act } = useProto();
-  const open = (e: { currentTarget: HTMLElement }, items: MenuItem[], label = "Open menu") => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.bottom + 2, items }); act(label); };
-  const node: ReactNode = menu ? <Menu {...menu} onClose={() => setMenu(null)} /> : null;
-  return { open, node };
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] | (() => MenuItem[]) } | null>(null);
+  const { act } = useProto(); const close = useCallback(() => setMenu(null), []);
+  /** Pass a function to keep a menu live while it stays open (items marked `stay`). */
+  const open = (e: { currentTarget: HTMLElement }, items: MenuItem[] | (() => MenuItem[]), label = "Open menu") => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.bottom + 2, items }); act(label); };
+  // A getter, so a live menu reads items at the point the caller renders it (after its state is current).
+  return { open, get node(): ReactNode { return menu ? <Menu x={menu.x} y={menu.y} items={typeof menu.items === "function" ? menu.items() : menu.items} onClose={close} /> : null; } };
 }
 
 /** Member checklist, applied on its own button like FacetFilterPopover's "Apply checklist". */
