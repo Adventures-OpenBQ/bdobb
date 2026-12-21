@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v8.0.0",
-  "baseCommit": "9da87c85c1016e7b0664bdf91b1bc546d7c1454d",
-  "sourceId": "af6b607cd2a92aada9bc89058bbdd5ce4778c348ce463b748b0600107f8ce870",
+  "baseCommit": "78f7d2f1252f475f0156fe174393f8706ce69aea",
+  "sourceId": "d92d59c0ee0b2ec7f2b72ee94a6ddc2cca383ca9520740bcf3d098559d39d6ad",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -5005,7 +5005,7 @@
       "type": "file",
       "mode": 420,
       "size": 8147,
-      "sha256": "c38aa94f1166f529dcb518f91ea88cccd096ce227f3d5fc13aa89c98c1c786fd"
+      "sha256": "c24f2c572f88c3388594c4e8fbb7a60a7a30fd67f7b0343cdca0b142a4664918"
     },
     {
       "path": "docs/reference-manual/v3/images/grouping-tesla.png",
@@ -5019,7 +5019,7 @@
       "type": "file",
       "mode": 420,
       "size": 8881,
-      "sha256": "f9bb27c51ac380a45f3cb540dbf7bec0a1163fb04a45b4b5a4b806b9797d3025"
+      "sha256": "52009ccc09d6da453b5e6d46393eb0d9fac94044ceeeff6c1e772e8d528df262"
     },
     {
       "path": "docs/reference-manual/v4/images/calendar-view-dark.png",
@@ -20205,6 +20205,13 @@
       "sha256": "ba95f4ae3eb71e973d9f5bd1720954118d7d9369a827075b9c63073c96ea1604"
     },
     {
+      "path": "e2e/accent.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 1817,
+      "sha256": "39f19abc19e4b7586cb7add831bf67531aa1b409e13bbe382357fda530176ccd"
+    },
+    {
       "path": "e2e/agent-options.spec.ts",
       "type": "file",
       "mode": 420,
@@ -20222,8 +20229,8 @@
       "path": "e2e/apps.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 10068,
-      "sha256": "c80ecf500d00d96337a0f8a747cb6af2674db7f0563766508ea17cab1762c4cb"
+      "size": 10930,
+      "sha256": "2b31cd460c470624792308f0b4f9a28a931e8682992d5814e52693d5e4ade59f"
     },
     {
       "path": "e2e/browser-startup-log.spec.ts",
@@ -20231,6 +20238,13 @@
       "mode": 420,
       "size": 700,
       "sha256": "4690b8c31f81a1b5abf59ec2a7267d06c2b58c63dfce2c2f2a92c65e54f83f45"
+    },
+    {
+      "path": "e2e/button-base.spec.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 3361,
+      "sha256": "3e62f178021dde7561760c04c0d09d7b97d447782b1dd7618229c314df89ffd1"
     },
     {
       "path": "e2e/card.spec.ts",
@@ -20412,7 +20426,7 @@
       "type": "file",
       "mode": 420,
       "size": 70415,
-      "sha256": "668af241f4047389c50c0d817d6bc9030f755dc814783b04a8853b2066c6c746"
+      "sha256": "5028ffc4aca4734158dd635d840702649e95c16829fa43d00ffa03cf5502b84d"
     },
     {
       "path": "e2e/fixtures/pivot-css-reference/index.html",
@@ -20544,8 +20558,8 @@
       "path": "e2e/header-scroll.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 10981,
-      "sha256": "05227db3d90bb62b796105bb50e60c4927e8387a2feaf964383b99725a2dbe5c"
+      "size": 11132,
+      "sha256": "51fbbbfc662859358b36703b1325d5b290efd3e0189a539203197673088f4a39"
     },
     {
       "path": "e2e/help.spec.ts",
@@ -22547,7 +22561,7 @@
       "type": "file",
       "mode": 420,
       "size": 463,
-      "sha256": "d53ffd07ca05c3a9fbae1ddb652b394cb88193c49868df6302d7f29798abae48"
+      "sha256": "661b4d1420e7cb2785d65ede96a4cb99f6a9aa86ef87e9981d38c0dce17d45a9"
     },
     {
       "path": "source_bundle.py",
@@ -22742,8 +22756,8 @@
       "path": "src/components/App.errorBoundaries.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 19252,
-      "sha256": "01422051c23cfbaea4eef93004721199d3306acee588c296af2aa4f9b0b53ab3"
+      "size": 19350,
+      "sha256": "24f9a57651de7bb01674b3e384d6401f5ff4a18c1f9bea32307bae99096b494f"
     },
     {
       "path": "src/components/CardRemovalUndo.test.tsx",
@@ -22931,15 +22945,15 @@
       "path": "src/components/LibraryFilters.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 15834,
-      "sha256": "a2b66b01be3ce2c6b94a608a8d9d6a0fac741b8bade4bc25001f9165c64c90b7"
+      "size": 16754,
+      "sha256": "8dc2d7946132e7b3f544e6fc831ec715183646e2437507ee707836f0f484dfb2"
     },
     {
       "path": "src/components/LibraryFilters.tsx",
       "type": "file",
       "mode": 420,
-      "size": 9863,
-      "sha256": "766d5617c07ce92d76551ea853a9894da66f8283662a6dfaa9abe3d4817bdb7b"
+      "size": 10082,
+      "sha256": "19129638db861cbdc6c95bc5c7b857e2fa9159deeff9391602e7f3461914d89c"
     },
     {
       "path": "src/components/LinkedGroupInspector.test.tsx",
@@ -23029,15 +23043,15 @@
       "path": "src/components/PivotGroupDialog.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 13164,
-      "sha256": "950bc1b2c4173c289f8ffe1c13246ed1d36f4d34a5bd934a1e7c6a82deaba891"
+      "size": 14681,
+      "sha256": "44a7042af21bc12456db343715f281dc9b5b6c576e4bb698e9da67fab8f70826"
     },
     {
       "path": "src/components/PivotGroupDialog.tsx",
       "type": "file",
       "mode": 420,
-      "size": 9299,
-      "sha256": "af664bc2c0f4435f665d1ef3088ab6e237e97a0275dafb849f12ed83ee025874"
+      "size": 10304,
+      "sha256": "38c37adbbc2f9f0323662318d7e05b127e057d0009bd285b450d9318235c1e36"
     },
     {
       "path": "src/components/PivotGroupLink.tsx",
@@ -23442,15 +23456,15 @@
       "path": "src/components/dialogs/AppsDialog.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 23747,
-      "sha256": "c786f66f1c236d0bbc21c0cb2fa0615b5fb5a1aa19282ddce228a070f912c21e"
+      "size": 23966,
+      "sha256": "9f75efcccd10bcdedb8faa866386c74f092b9acc7effe4757c84c63c53eb03a4"
     },
     {
       "path": "src/components/dialogs/AppsDialog.tsx",
       "type": "file",
       "mode": 420,
-      "size": 11566,
-      "sha256": "f7585f0cc0bdc3ec526d10b4ad65532a2a369bb50b2edd288f40b223f13dd56e"
+      "size": 11998,
+      "sha256": "9875e280d32802e8d1ec2f7d8600f34d2251cc8c25a32021fb24b098cb176a08"
     },
     {
       "path": "src/components/dialogs/BackendEditForm.test.tsx",
@@ -23526,15 +23540,15 @@
       "path": "src/components/dialogs/ImportConflictDialog.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 6320,
-      "sha256": "5ea06f2fefa20d1e75ab8fcf7039a5e25df8638c5c9dc0a8bcae9574caa75cd6"
+      "size": 7071,
+      "sha256": "b03d49ff52c22ba9e66c247ea45d94bd8444e5644f787dd4599ee6f31f857599"
     },
     {
       "path": "src/components/dialogs/ImportConflictDialog.tsx",
       "type": "file",
       "mode": 420,
-      "size": 4216,
-      "sha256": "257773193a621c262eb0fef2bfa5204d4135254d6093f2f50198e9872b990e75"
+      "size": 4321,
+      "sha256": "9af9bc119ea25e17ced1b0c2daa3c9ff9cd872db666428f07605463a5b9c26df"
     },
     {
       "path": "src/components/dialogs/KeysPanel.test.tsx",
@@ -23554,15 +23568,15 @@
       "path": "src/components/dialogs/NewsFeedsDialog.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 4523,
-      "sha256": "7be9a7e0a871532971e0b09b31d0ca1a5724fb70bdf702ac4a6c7a36db73a2d8"
+      "size": 5341,
+      "sha256": "6495d138be54d12f4a587090402c3d9a71b68e56ec97c09d380acf164d153aea"
     },
     {
       "path": "src/components/dialogs/NewsFeedsDialog.tsx",
       "type": "file",
       "mode": 420,
-      "size": 6253,
-      "sha256": "db2fef105e1066887e2bc1f165525feaec56066ef49cbbb9d44a5900b2f5ed49"
+      "size": 7044,
+      "sha256": "3b0454d23dcae8f4cbceba120c840f49017226176cb8126395fafb60f4692484"
     },
     {
       "path": "src/components/dialogs/RangeRow.tsx",
@@ -25214,7 +25228,7 @@
       "type": "file",
       "mode": 420,
       "size": 8154,
-      "sha256": "b32340f19337648cde7840d04882ed752f7f58d7b41f92064da3c3003ae5ffb2"
+      "sha256": "e4c4d097c560b2bdd6f739248638761c53fa1fd8c09c6078ec785f2eacca1227"
     },
     {
       "path": "src/help/guide/dashboard-tabs.md",
@@ -25270,14 +25284,14 @@
       "type": "file",
       "mode": 420,
       "size": 12496,
-      "sha256": "3e0d6a3f3b5463d10529d17f4959d925a994335972878321363846258ec11f66"
+      "sha256": "d992b93338be98c6f778d98610726c020c02db1828234a5a7a45f6a784a03c7b"
     },
     {
       "path": "src/help/guide/importing-dashboards.md",
       "type": "file",
       "mode": 420,
       "size": 7406,
-      "sha256": "fdddd45ed9be7a74494b4e4102384e87194dca629a627175f469f1f4ed1bb764"
+      "sha256": "e542cb473e665b2058f2f1c480c85b4dfd7f27deccbeadd0ec20aa41dbbfc3cb"
     },
     {
       "path": "src/help/guide/installing-and-running.md",
@@ -26159,7 +26173,7 @@
       "type": "file",
       "mode": 420,
       "size": 12202,
-      "sha256": "664f99651b6d46583a050cfe414d972c9b3eee5b0775ad9daf464e1005d86252"
+      "sha256": "b46f8704edcc60f0bd34abc3daf7b549ca0420f7fb3b05dceb7cab5d06d385da"
     },
     {
       "path": "src/help/topics/ipad.md",
@@ -27292,8 +27306,8 @@
       "path": "src/lib/appIcons.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 5778,
-      "sha256": "3550111a18993469ba8793524709b3038dd3b9732dddfc2312f176de98baa1c0"
+      "size": 5912,
+      "sha256": "7ec3b4eac841c30d49679439ba0e3391cbe5c743c0815daab0a4fd222b295867"
     },
     {
       "path": "src/lib/appsExtensionsV3.test.ts",
@@ -31758,22 +31772,22 @@
       "path": "src/styles/dialogs.css",
       "type": "file",
       "mode": 420,
-      "size": 31023,
-      "sha256": "cebc5087b4e506cd43574a0af866fdb1f722441a358cfa7a1048f5bdadd0308a"
+      "size": 32785,
+      "sha256": "cd0b3d3bba5c75a31c0daab585fe4f043412abe904b92c2a116e9edbec991fe8"
     },
     {
       "path": "src/styles/pivot-drawer.css",
       "type": "file",
       "mode": 420,
-      "size": 52429,
-      "sha256": "dd27d414096b599cf7422e251f35c638743dda1d72a8b0d8adcbae199562de77"
+      "size": 51820,
+      "sha256": "41619f8884d22f78b5bb79b92dc318f447360cdcb069a35210c3df350010d589"
     },
     {
       "path": "src/styles.css",
       "type": "file",
       "mode": 420,
-      "size": 172731,
-      "sha256": "6ca6ea14eb88b44f729d4bb3367de442c99bfd62e668eedbae271bbe40088a20"
+      "size": 169619,
+      "sha256": "77f3c064a9b64bf1a359955c8dad0e690cf883625a98996d7dfcd1c2bc05a427"
     },
     {
       "path": "src/test/fakeSocket.ts",
