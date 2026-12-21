@@ -9,11 +9,13 @@ import { Today } from "./variants/Today";
 import { LayoutTab } from "./variants/LayoutTab";
 import { FieldList } from "./variants/FieldList";
 import { Sentence } from "./variants/Sentence";
+import { AgGrid } from "./variants/AgGrid";
 
 const VARIANTS = [
   { key: "current", name: "Today (main)", blurb: "Nine panels, as it ships on main. Aggregation, grain, filters, pages and formulas each have their own tab.", C: Today },
   { key: "A", name: "A · Four boxes", blurb: "Just Rows, Columns, Values and Filters, each with its own + Add. Aggregation and grain are chips on the field; everything else waits in a menu.", C: LayoutTab },
   { key: "B", name: "B · Field list", blurb: "One sidebar, like Excel. Tick a field and it lands where it obviously belongs; style sits at the bottom.", C: FieldList },
+  { key: "AG", name: "AG Grid", blurb: "AG Grid Enterprise's Side Bar, rebuilt for comparison: Pivot Mode switch, column list, then Row Groups, Values and Column Labels. Filters are a second tool panel.", C: AgGrid },
   { key: "C", name: "C · Sentence", blurb: "No panel for the basics: the pivot reads as one editable sentence. Filters and style open below it when needed.", C: Sentence },
 ] as const;
 type Key = (typeof VARIANTS)[number]["key"];

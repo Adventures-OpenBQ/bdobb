@@ -235,3 +235,23 @@
 .proto-drawer.proto-a { overflow: visible; }
 .proto-groupfilter .proto-gf-n { width: 72px; }
 .proto-card-head { padding-right: 120px; }
+
+/* AG Grid rebuild */
+.proto-ag-panel { flex: 0 0 260px; border-left: 1px solid var(--border); background: var(--bg-panel); padding: 8px; display: grid; gap: 8px; align-content: start; max-height: 640px; overflow: auto; }
+.proto-ag-tabs { flex: 0 0 auto; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--bg-panel); }
+.proto-ag-tab { writing-mode: vertical-rl; padding: 10px 6px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text-muted); cursor: pointer; font-size: var(--font-size-12); }
+.proto-ag-tab[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.proto-ag-mode { font-weight: 600; }
+.proto-ag-cols { list-style: none; margin: 0; padding: 0 0 6px; border-bottom: 1px solid var(--border); max-height: 230px; overflow: auto; }
+.proto-ag-cols li { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+.proto-ag-cols label { display: inline-flex; gap: 6px; align-items: center; }
+.proto-ag-drop { border-top: 1px solid var(--border); padding-top: 6px; }
+.proto-ag-drop[data-over] { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.proto-ag-drop h5 { margin: 0 0 4px; font-size: var(--font-size-12); font-weight: 600; }
+.proto-ag-drop ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.proto-ag-pill { display: flex; align-items: center; gap: 2px; padding: 1px 2px 1px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+.proto-ag-pill > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proto-ag-empty { margin: 0; padding: 8px; border: 1px dashed var(--border); border-radius: 4px; color: var(--text-muted); font-size: var(--font-size-12); text-align: center; }
+.proto-ag-filters { display: grid; gap: 4px; }
+.proto-ag-filters summary { cursor: pointer; padding: 4px 0; }
+@media (max-width: 720px) { .proto-ag-panel { flex: none; border-left: 0; border-top: 1px solid var(--border); max-height: none; } .proto-ag-tabs { flex-direction: row; border-left: 0; } .proto-ag-tab { writing-mode: horizontal-tb; } }
