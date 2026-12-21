@@ -36,9 +36,22 @@ describe("NewsFeedsDialog", () => {
     expect(screen.getByRole("textbox", { name: "Highlight keywords" })).toHaveValue("fed");
   });
 
+  it("renders rows in a bd-table with bd-input cells, labelled actions and a + Add feed button", () => {
+    render(<NewsFeedsDialog state={STATE} onDone={onDone} onClose={onClose} />);
+    const table = screen.getByRole("table");
+    expect(table).toHaveClass("bd-table");
+    expect(src(1)).toHaveClass("bd-input");
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Move feed 1 up" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move feed 2 down" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove feed 1" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "+ Add feed" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toHaveClass("bd-button--primary");
+  });
+
   it("adds, edits, moves and removes rows, and Done writes the trimmed list", async () => {
     render(<NewsFeedsDialog state={STATE} onDone={onDone} onClose={onClose} />);
-    await userEvent.click(screen.getByRole("button", { name: "Add feed" }));
+    await userEvent.click(screen.getByRole("button", { name: "+ Add feed" }));
     expect(src(3)).toHaveFocus();
     await userEvent.type(src(3), "  https://c.example/feed ");
     await userEvent.type(tab(3), " Substack ");
@@ -59,7 +72,7 @@ describe("NewsFeedsDialog", () => {
 
   it("drops blank rows, omits empty highlights, and hands back null for an empty list", async () => {
     render(<NewsFeedsDialog state={undefined} onDone={onDone} onClose={onClose} />);
-    await userEvent.click(screen.getByRole("button", { name: "Add feed" }));
+    await userEvent.click(screen.getByRole("button", { name: "+ Add feed" }));
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onDone).toHaveBeenCalledWith(null);
   });

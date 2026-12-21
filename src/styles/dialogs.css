@@ -2,12 +2,11 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /*
  * BDOBB Dialog System v1
- * Proposed shared component stylesheet, not a drop-in override.
- * Apply the bd-* classes using the integration specification.
+ * Shared bd-* component stylesheet for dialogs; it ships.
  * In production --font-size-base and the palette come from styles.css.
  */
 :root {
-  --bd-action: #22c99b; --bd-on-action: #10261f;
+  --bd-action: var(--accent); --bd-on-action: #10261f;
   --bd-focus: #51dbb4; --bd-control-border: #626e7e;
   --bd-warning: #e6be78; --bd-warning-bg: #302b23;
   --bd-hover: #252d39; --bd-nav: #171c24; --bd-field: #151a22;
@@ -23,7 +22,7 @@
   --bd-radius: 12px; --bd-control-radius: 6px;
 }
 :root[data-theme="light"] {
-  --bd-action: #08785c; --bd-on-action: #fff;
+  --bd-action: var(--accent); --bd-on-action: #fff;
   --bd-focus: #08785c; --bd-control-border: #8c96a3;
   --bd-warning: #785014; --bd-warning-bg: #fbf4e8;
   --bd-hover: #f0f3f6; --bd-nav: #f7f8fa; --bd-field: #fff;
@@ -43,7 +42,7 @@
   border: 1px solid var(--border); border-radius: var(--bd-radius);
   box-shadow: var(--bd-shadow); overflow: hidden; isolation: isolate;
 }
-:root[data-theme="light"] .bd-dialog { --text-muted: #5d6877; --accent: #08785c; --accent-soft: #e4f3ed; --error: #ad332a; }
+:root[data-theme="light"] .bd-dialog { --text-muted: #5d6877; --accent-soft: #e4f3ed; --error: #ad332a; }
 .bd-dialog-backdrop { padding: 0; border: 0; background: transparent; max-width: none; max-height: none; color: var(--text); }
 .bd-dialog-backdrop::backdrop { background: var(--bd-scrim); }
 .bd-dialog--editor { width: min(600px, calc(100vw - 32px)); height: auto; max-height: calc(100dvh - 32px); }
@@ -580,3 +579,36 @@
 
 /* The column's click target inside .bd-temporal-column: no button chrome, focus ring kept. */
 .bd-temporal-column > button { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* 2. Choice rows: a stacked answer list (import conflict, link direction). */
+.bd-choice-list { display: grid; gap: var(--bd-s2); margin: var(--bd-s4) 0 0; }
+.bd-choice {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  padding: var(--bd-s3) var(--bd-s4); min-height: 56px;
+  background: var(--bg-panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.bd-choice:hover:not(:disabled) { background: var(--bd-hover); }
+.bd-choice .bd-row-title { font-size: var(--bd-md); }
+.bd-choice .bd-muted { display: block; margin-top: 2px; }
+.bd-choice--danger .bd-row-title { color: var(--error); }
+.bd-choice[aria-checked="true"], .bd-choice:has(input:checked) {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft);
+}
+.bd-choice input[type="radio"] { accent-color: var(--accent); margin: 0 var(--bd-s2) 0 0; }
+
+/* 3. Width modifiers for editor dialogs that hold a table. */
+.bd-dialog--feeds { width: min(820px, calc(100vw - 32px)); }
+.bd-dialog--apps { width: min(1040px, calc(100vw - 48px)); }
+.bd-feeds .bd-table td { padding: var(--bd-s2) var(--bd-s3); }
+.bd-feeds .bd-table .bd-input { min-height: 36px; }
+.bd-feeds .bd-table-actions .bd-button--icon { width: 36px; min-height: 36px; font-size: var(--bd-md); }
+.bd-feeds > p { margin: var(--bd-s3) 0 0; }
+.bd-feeds > .bd-field { margin-top: var(--bd-s5); }
+.bd-feeds .bd-input[aria-invalid="true"] { border-color: var(--error); }
+.news-feed-error { display: block; color: var(--error); }
+.bd-header .bd-input.bd-search { width: 320px; }
+
+/* 4. Footer: the note takes the slack, the actions never wrap under it.
+   Today a long note plus three buttons pushes the primary to a second line. */
+.bd-footer > p { flex: 1 1 0; min-width: 0; }
+.bd-footer > .bd-actions { flex: none; flex-wrap: nowrap; }

@@ -74,7 +74,7 @@
     --border: #d7dce3;
     --text: #1a1f28;
     --text-muted: #6b7280;
-    --accent: #16a67f;
+    --accent: #08785c;
     --error: #c0392b;
     /* --warning, darker so it reads on white; see the dark block. */
     --warning: #a15c1f;
@@ -91,7 +91,7 @@
   --border: #d7dce3;
   --text: #1a1f28;
   --text-muted: #6b7280;
-  --accent: #16a67f;
+  --accent: #08785c;
   --error: #c0392b;
   /* --warning, darker so it reads on white; see the dark block. */
   --warning: #a15c1f;
@@ -140,6 +140,24 @@ button { -webkit-appearance: none; appearance: none; color: inherit; }
    reset's specificity: any component that colours its own buttons still wins,
    exactly as it did over the browser default before the reset. */
 button:where(:disabled) { color: var(--text-muted); }
+
+/* Class-less buttons get this neutral base (transparent, hairline border,
+   accent when selected/pressed) instead of the browser's grey ButtonFace.
+   `:where` keeps specificity at zero, so every component rule still wins. */
+:where(button) {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+:where(button):where(:hover:not(:disabled)) { background: var(--picker-hover); }
+:where(button)[aria-selected="true"], :where(button)[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+/* Disabled keeps the tint but not the accent text, so it does not read as clickable. */
+:where(button):disabled:where([aria-selected="true"], [aria-pressed="true"]) { color: var(--text-muted); }
 
 body {
   margin: 0;
@@ -655,81 +673,20 @@ body {
   flex-direction: column;
 }
 
-/* Apps only, and for the same reason .modal-settings exists: the shared
-   .modal base sizes a form, while this is a card grid whose height is
-   whatever the backends happen to serve -- so it gets a fixed box with an
-   internally scrolling body rather than one that grows and shrinks as the
-   search narrows. */
-.modal-apps {
-  width: 60vw;
-  height: 60vh;
-  max-height: none;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-/* .modal-header gives its h2 `flex: 1`, which is right when the header is
-   just a title and a Close button; here the search box is the element that
-   should take the slack.
-
-   Both classes, not just `.apps-header`: the header carries
-   `class="modal-header apps-header"`, and `.modal-header h2` is declared
-   BELOW this block at the same (0,1,1) specificity, so on source order alone
-   it would win and this override would never apply. Matching the element by
-   both of its classes puts it at (0,2,1) and settles it wherever it sits. */
-.apps-header.modal-header h2 { flex: 0 0 auto; }
-.apps-header input[type="search"] {
-  flex: 1;
-  padding: 6px 8px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text);
-}
-
-/* min-height: 0 for the reason .bd-body (src/styles/dialogs.css) relies on
-   too: a flex item's default min-height: auto refuses to shrink below its
-   content, so without it the modal grows instead of this scrolling. */
-.apps-body { flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 8px; }
-
-.apps-group-name {
-  margin: 12px 0 8px;
-  font-size: var(--font-size-12);
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.apps-group:first-child .apps-group-name { margin-top: 0; }
-
-/* One line, under the heading of a connection whose apps.json could not be
-   read. Muted and un-styled beyond that on purpose: it is an explanation for
-   an empty group, not an error the user is asked to act on here. */
-.apps-issue {
-  margin: 0 0 8px;
-  font-size: var(--font-size-12);
-  color: var(--text-muted);
-}
-
-/* One line under the header, when an Open failed. Unlike .apps-issue above
-   it is an error the user is being told about, so it takes --error rather
-   than the muted colour. The modal's own 16px padding is the inset; only
-   the gap to the list below is set here, matching .apps-body's margin-top. */
-.apps-error {
-  margin: 8px 0 0;
-  font-size: var(--font-size-12);
-  color: var(--error);
-}
+/* Apps dialog: a card grid inside DialogShell's own scrolling body. */
+.bd-dialog--apps .library-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.bd-dialog--apps .app-card-image { background: var(--bd-nav); border-radius: 6px; }
+/* .bd-body h3 { margin: 0 } outranks .bd-group-label; mockup: 0 0 12px, groups 24px apart */
+.bd-dialog--apps .bd-group-label { margin: 0 0 var(--bd-s3); }
+.bd-dialog--apps .apps-group + .apps-group { margin-top: var(--bd-s6); }
 
 /* The card itself takes .library-card's recipe verbatim; only the three
    things a widget card has no equivalent of are added here. It is a <div>
    wrapping its own Open button rather than being one, so `.library-card`'s
    `cursor: pointer` is turned back off.
 
-   Both classes, for the same reason the header's h2 above takes both:
-   `.library-card` is declared BELOW this block at the same (0,1,0)
-   specificity and would otherwise win on source order. */
+   Both classes: `.library-card` is declared BELOW this block at the same
+   (0,1,0) specificity and would otherwise win on source order. */
 .library-card.app-card { cursor: default; }
 .app-card-image {
   display: flex;
@@ -747,17 +704,7 @@ body {
 
 .app-card-footer { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .app-card-tabs { color: var(--text-muted); font-size: var(--font-size-12); }
-/* Takes the shared outlined-button recipe up top; only the four things it
-   varies are here -- it sits at the card's right edge, is roomier than a
-   toolbar button, keeps the 4px radius the card and its image band use, and
-   reads in body text because it is the card's one action. */
-.app-card-footer button {
-  margin-left: auto;
-  padding: 4px 10px;
-  border-radius: 4px;
-  color: var(--text);
-  font-size: var(--font-size-12);
-}
+.app-card-footer button { margin-left: auto; }
 
 /* Help only. The shared .modal base is width: min(680px, 92vw) with
    max-height: 82vh, which is right for a form and wrong for a two-pane
@@ -818,15 +765,6 @@ body {
 
 .modal-header { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .modal-header h2 { flex: 1; margin: 0; font-size: var(--font-size-16); }
-
-/* The import conflict prompt: one dashboard per dialog, and four stacked,
-   touch-sized answers. Replace is the one that destroys something. */
-.modal-import-conflict { width: min(480px, 92vw); }
-.import-conflict-count { margin: 4px 0 0; color: var(--text-muted); font-size: var(--font-size-12); }
-.import-conflict-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.import-conflict-actions button { min-height: 44px; text-align: left; }
-.import-conflict-caption { display: block; color: var(--text-muted); font-size: var(--font-size-12); }
-.import-conflict-replace:not(:disabled) { color: var(--error); border-color: var(--error); }
 
 .empty-state { color: var(--text-muted); }
 
@@ -1046,11 +984,11 @@ body {
 }
 
 /* Same base token as .library-card's own background -- var(--bg-panel) would
-   not visibly lighten anything since the card doesn't start from that token.
-   The plain --border fill (the muted-pill token)
-   is the fallback for browsers without color-mix() support; the color-mix
-   line below it overrides that fallback wherever it is supported. */
-.library-card-present { background: var(--border); background: color-mix(in srgb, var(--bg-card) 85%, var(--text)); }
+   not visibly lighten anything since the card doesn't start from that token. */
+.library-card-present {
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
 
 .library-card-title { font-weight: 600; }
 .library-card-description {
@@ -2899,15 +2837,6 @@ img.news-icon { background: #fff; border-radius: 3px; padding: 1px; box-sizing: 
 .news-configure { font: inherit; }
 
 /* The News feed manager: a three-column edit table over the shared .modal. */
-.modal-news-feeds { width: min(820px, 92vw); }
-.news-feeds-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-.news-feeds-table th { text-align: left; font-size: var(--font-size-11); color: var(--text-muted); padding: 4px; }
-.news-feeds-table td { padding: 2px 4px; vertical-align: top; }
-.news-feeds-table input { width: 100%; box-sizing: border-box; }
-.news-feeds-table input[aria-invalid="true"] { border-color: var(--error); }
-.news-feeds-table .actions { white-space: nowrap; width: 1%; }
-.news-feed-error { display: block; font-size: var(--font-size-11); color: var(--error); }
-.news-keywords { display: grid; gap: 4px; margin: 12px 0; font-size: var(--font-size-12); color: var(--text-muted); }
 .modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* The News card as a rail: no header. The article keeps its column for the
