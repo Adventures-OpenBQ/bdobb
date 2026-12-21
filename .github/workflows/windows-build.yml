@@ -1,89 +1,96 @@
 name: Windows build
-
-# A native Windows build of the desktop app: the NSIS installer from
-# `tauri build`, then the built exe launched for 30 s as a smoke test. This
-# proves the app builds and starts on real Windows. Manual only: windows-latest
-# runs bill per minute, so nothing here starts on a push.
 on:
   workflow_dispatch:
     inputs:
-      mcp_test:
-        description: Build an isolated debug-only MCP test application
-        type: boolean
-        default: false
-
+      source_ref:
+        description: Public release branch to qualify
+        type: choice
+        options: [release/v3, release/v4, release/v5, release/v6, release/v7, release/v8, release/v9, release/v10, main]
+        required: true
+        default: release/v10
+      source_sha:
+        description: Exact reviewed public source commit
+        type: string
+        required: true
 permissions:
   contents: read
-
 jobs:
   nsis:
-    if: ${{ !inputs.mcp_test }}
     runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      REQUEST_SOURCE_SHA: ${{ inputs.source_sha }}
+      REQUEST_SOURCE_REF: ${{ inputs.source_ref }}
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      NODE_OPTIONS: --max-old-space-size=4096
+      VITE_OPENBB_API_URL: ''
+      VITE_RITA_URL: ''
+      VITE_MCP_SERVERS: ''
+      VITE_SHARE_FOLDERS: ''
+      VITE_DEFAULT_BACKEND_URL: ''
+      VITE_DEFAULT_BACKEND_AUTH: ''
+      VITE_DEFAULT_RITA_URL: ''
+      VITE_DEFAULT_MCP_URL: ''
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: ops
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: source
+      - name: Bind exact source and cold-build disk/ownership preflight
+        shell: pwsh
+        run: ./ops/.github/qa/windows-current-release/build.ps1 -Phase preflight
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          cache-dependency-path: source/pnpm-lock.yaml
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           targets: wasm32-unknown-unknown
-      - name: Install pinned Wasm glue generator
-        run: cargo +1.98.1 install wasm-bindgen-cli --version 0.2.128 --locked --root .pivot-tools
-      # vite build (tauri's beforeBuildCommand) bundles the generated pivot Wasm.
-      - run: pnpm pivot:build
-      - run: pnpm tauri build --bundles nsis
-      - name: Launch the exe; alive after 30 s is the pass condition
+      - name: Frozen public dependencies
+        working-directory: source
+        run: pnpm install --frozen-lockfile
+      - name: Production Windows x64 installer and bounded native startup
+        id: build
         shell: pwsh
-        run: |
-          $p = Start-Process src-tauri/target/release/bdobb.exe -PassThru
-          Start-Sleep 30
-          if ($p.HasExited) { throw "bdobb.exe exited early with code $($p.ExitCode)" }
-          Stop-Process $p
-          "LAUNCH OK"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bdobb-windows-nsis
-          path: src-tauri/target/release/bundle/nsis/*.exe
-          retention-days: 7
-
-  debug-installer:
-    if: ${{ inputs.mcp_test }}
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: dtolnay/rust-toolchain@1.98.1
-        with:
-          targets: wasm32-unknown-unknown
-      - name: Install pinned Wasm glue generator
-        run: cargo +1.98.1 install wasm-bindgen-cli --version 0.2.128 --locked --root .pivot-tools
-      - name: Prepare isolated application identity
-        id: identity
+        run: ./ops/.github/qa/windows-current-release/build.ps1 -Phase build
+      - name: Encrypt exact original installer and native executable
+        id: package
         shell: pwsh
-        run: |
-          $config = Get-Content src-tauri/tauri.mcp.conf.json -Raw | ConvertFrom-Json
-          $major = (Get-Content package.json -Raw | ConvertFrom-Json).version.Split('.')[0]
-          $config | Add-Member productName "BDOBB v$major MCP"
-          $config | Add-Member identifier "com.artcashin.bdobb.regwalk.v$major.windows.mcp"
-          $config | ConvertTo-Json -Depth 20 | Set-Content "$env:RUNNER_TEMP/windows-mcp.json"
-          "major=$major" >> $env:GITHUB_OUTPUT
-      - run: pnpm pivot:build
-      - name: Verify Windows native player ownership and restoration
-        run: node scripts/test-runner.mjs -- cargo test --manifest-path src-tauri/Cargo.toml picture_in_picture -- --test-threads=1
-      - name: Build debug-only MCP installer
+        run: ./ops/.github/qa/windows-current-release/build.ps1 -Phase package
+      - name: Close out exact owned build caches and retained artifact hashes
+        if: always()
         shell: pwsh
-        run: pnpm tauri build --debug --features mcp-bridge --bundles nsis --config "$env:RUNNER_TEMP/windows-mcp.json"
-      - name: Upload isolated installer
+        run: ./ops/.github/qa/windows-current-release/build.ps1 -Phase cleanup
+      - name: Retain only authenticated ciphertext and digests
+        if: always() && steps.package.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: bdobb-v${{ steps.identity.outputs.major }}-windows-mcp
-          path: src-tauri/target/debug/bundle/nsis/*.exe
+          name: bdobb-windows-encrypted-${{ inputs.source_sha }}
+          path: |
+            ${{ runner.temp }}/bdobb-release-evidence/delivery.cms
+            ${{ runner.temp }}/bdobb-release-evidence/delivery.cms.sha256
+            ${{ runner.temp }}/bdobb-release-evidence/delivery.plaintext.sha256
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain bounded source/startup/storage diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdobb-windows-diagnostics-${{ inputs.source_sha }}
+          path: |
+            ${{ runner.temp }}/bdobb-release-evidence/PREFLIGHT.json
+            ${{ runner.temp }}/bdobb-release-evidence/BUILD-IDENTITY.json
+            ${{ runner.temp }}/bdobb-release-evidence/NATIVE-SMOKE.json
+            ${{ runner.temp }}/bdobb-release-evidence/ENCRYPTION.json
+            ${{ runner.temp }}/bdobb-release-evidence/STORAGE-CLOSEOUT.json
+            ${{ runner.temp }}/bdobb-release-evidence/OWNED-PROFILE-HASHES.json
+          if-no-files-found: warn
           retention-days: 7
