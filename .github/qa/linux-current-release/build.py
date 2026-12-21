@@ -6,7 +6,10 @@ from pathlib import Path
 import argparse,hashlib,json,os,platform,re,shutil,signal,struct,subprocess,time,zipfile
 
 def digest(path):
-    with Path(path).open('rb')as f:return hashlib.file_digest(f,'sha256').hexdigest()
+    h=hashlib.sha256()
+    with Path(path).open('rb')as f:
+        for chunk in iter(lambda:f.read(1024*1024),b''):h.update(chunk)
+    return h.hexdigest()
 def save(path,data):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(data,indent=2)+'\n')
 def elf_arch(path):
