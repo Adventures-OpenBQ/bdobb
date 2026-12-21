@@ -57,11 +57,11 @@ jobs:
       - name: Frozen public dependencies
         working-directory: source
         run: pnpm install --frozen-lockfile
-      - name: Production Windows x64 installer and bounded native startup
+      - name: Production Windows x64 NSIS/MSI installers and bounded native startup
         id: build
         shell: pwsh
         run: ./ops/.github/qa/windows-current-release/build.ps1 -Phase build
-      - name: Encrypt exact original installer and native executable
+      - name: Encrypt exact original NSIS/MSI installers and native executable
         id: package
         shell: pwsh
         run: ./ops/.github/qa/windows-current-release/build.ps1 -Phase package

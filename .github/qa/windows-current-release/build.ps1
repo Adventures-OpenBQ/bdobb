@@ -93,7 +93,7 @@ if($Phase -eq 'build'){
    $env:PIVOT_WASM_BINDGEN=Join-Path $root 'tools\bin\wasm-bindgen.exe'
    Run 'pnpm.cmd' @('pivot:build');Run 'pnpm.cmd' @('pivot:verify')
   }
-  Run 'pnpm.cmd' @('tauri','build','--bundles','nsis')
+  Run 'pnpm.cmd' @('tauri','build','--bundles','nsis,msi')
   $exe=Join-Path $env:CARGO_TARGET_DIR 'release\bdobb.exe';$data=[IO.File]::ReadAllBytes($exe);$pe=[BitConverter]::ToInt32($data,60)
   if($data[0] -ne 77 -or $data[1] -ne 90 -or [BitConverter]::ToUInt32($data,$pe) -ne 17744 -or [BitConverter]::ToUInt16($data,$pe+4) -ne 34404){throw 'Wrong PE/native x64 binary'}
   $qaProfile=$pre.profile; if(Test-Path -LiteralPath $qaProfile){throw 'Unexpected existing normal profile'}
@@ -106,17 +106,19 @@ if($Phase -eq 'build'){
   }
   $installer=@(Get-ChildItem (Join-Path $env:CARGO_TARGET_DIR 'release\bundle\nsis') -Filter '*_x64-setup.exe' -File)
   if($installer.Count -ne 1 -or !$installer[0].Name.Contains('_'+$pre.version+'_')){throw 'Installer/version identity mismatch'}
+  $msi=@(Get-ChildItem (Join-Path $env:CARGO_TARGET_DIR 'release\bundle\msi') -Filter '*_x64_en-US.msi' -File)
+  if($msi.Count -ne 1 -or !$msi[0].Name.Contains('_'+$pre.version+'_')){throw 'MSI/version identity mismatch'}
   $delivery=Join-Path $root 'delivery';[IO.Directory]::CreateDirectory($delivery)|Out-Null
-  Copy-Item -LiteralPath $exe -Destination (Join-Path $delivery 'bdobb-native.exe');Copy-Item -LiteralPath $installer[0].FullName -Destination (Join-Path $delivery $installer[0].Name)
-  $proof=@{status='NATIVE_WINDOWS_X64_NORMAL_BUILD_AND_STARTUP_PASS_PRIVACY_PENDING';source=$pre.source;source_ref=$pre.source_ref;source_tree=$pre.source_tree;workflow_commit=$pre.workflow_commit;version=$pre.version;exe_sha256=(Hash $exe);installer=@{name=$installer[0].Name;sha256=(Hash $installer[0].FullName);bytes=$installer[0].Length};normal_mcp_feature=$false;no_provider_credentials=$true;node=(& node --version);rustc=(& rustc --version);cargo=(& cargo --version)}
+  Copy-Item -LiteralPath $exe -Destination (Join-Path $delivery 'bdobb-native.exe');Copy-Item -LiteralPath $installer[0].FullName -Destination (Join-Path $delivery $installer[0].Name);Copy-Item -LiteralPath $msi[0].FullName -Destination (Join-Path $delivery $msi[0].Name)
+  $proof=@{status='NATIVE_WINDOWS_X64_NORMAL_BUILD_AND_STARTUP_PASS_PRIVACY_PENDING';source=$pre.source;source_ref=$pre.source_ref;source_tree=$pre.source_tree;workflow_commit=$pre.workflow_commit;version=$pre.version;exe_sha256=(Hash $exe);installer=@{name=$installer[0].Name;sha256=(Hash $installer[0].FullName);bytes=$installer[0].Length};msi=@{name=$msi[0].Name;sha256=(Hash $msi[0].FullName);bytes=$msi[0].Length};normal_mcp_feature=$false;no_provider_credentials=$true;node=(& node --version);rustc=(& rustc --version);cargo=(& cargo --version)}
   Save-Json (Join-Path $delivery 'BUILD-IDENTITY.json') $proof;Save-Json (Join-Path $evidence 'BUILD-IDENTITY.json') $proof
  } finally {Pop-Location}
  exit 0
 }
 if($Phase -eq 'package'){
  $delivery=Join-Path $root 'delivery';$proof=Get-Content (Join-Path $delivery 'BUILD-IDENTITY.json') -Raw|ConvertFrom-Json
- if((Hash (Join-Path $delivery 'bdobb-native.exe')) -ne $proof.exe_sha256 -or (Hash (Join-Path $delivery $proof.installer.name)) -ne $proof.installer.sha256){throw 'Retained build bytes changed'}
- $raw=Join-Path $root 'delivery.zip';Compress-Archive -LiteralPath @((Join-Path $delivery 'bdobb-native.exe'),(Join-Path $delivery $proof.installer.name),(Join-Path $delivery 'BUILD-IDENTITY.json')) -DestinationPath $raw
+ if((Hash (Join-Path $delivery 'bdobb-native.exe')) -ne $proof.exe_sha256 -or (Hash (Join-Path $delivery $proof.installer.name)) -ne $proof.installer.sha256 -or (Hash (Join-Path $delivery $proof.msi.name)) -ne $proof.msi.sha256){throw 'Retained build bytes changed'}
+ $raw=Join-Path $root 'delivery.zip';Compress-Archive -LiteralPath @((Join-Path $delivery 'bdobb-native.exe'),(Join-Path $delivery $proof.installer.name),(Join-Path $delivery $proof.msi.name),(Join-Path $delivery 'BUILD-IDENTITY.json')) -DestinationPath $raw
  $certificate=Join-Path $ops '.github\qa\windows-current-release\recipient.pem';$openssl='C:\Program Files\Git\usr\bin\openssl.exe';if(!(Test-Path -LiteralPath $openssl)){throw 'Established OpenSSL executable missing'}
  Run $openssl @('cms','-encrypt','-aes-256-gcm','-binary','-outform','DER','-in',$raw,'-out',(Join-Path $evidence 'delivery.cms'),$certificate)
  [IO.File]::WriteAllText((Join-Path $evidence 'delivery.plaintext.sha256'),((Hash $raw)+"  delivery.zip`n"),$utf8)
