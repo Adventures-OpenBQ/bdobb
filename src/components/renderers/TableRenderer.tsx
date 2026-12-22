@@ -970,6 +970,9 @@ function VirtualTable({
     prevValues.current = next;
     if (changed.length === 0) return;
     setFlash((current) => {
+      // Keep extending the expiry below, but avoid a second render for
+      // every tick while the same cells are already flashing this colour.
+      if (changed.every(([key, dir]) => current.get(key) === dir)) return current;
       const m = new Map(current);
       for (const [key, dir] of changed) m.set(key, dir);
       return m;
@@ -1298,7 +1301,7 @@ function VirtualTable({
     getScrollElement: () => scrollRef.current,
     estimateSize: () => sampleHeight.current ?? 28,
     // Bound the number of sticky body cells WebKit composites off screen.
-    overscan: linkedPivot ? 8 : 20,
+    overscan: linkedPivot || rowIdColumn ? 8 : 20,
     measureElement: (el) => el.getBoundingClientRect().height,
     useFlushSync: false,
   });

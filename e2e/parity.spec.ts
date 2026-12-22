@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test } from "@playwright/test";
-import { dashboardSeed, defaultSeed, memfs, seedApp } from "./fixtures";
+import { dashboardSeed, defaultSeed, memfs, MOCK_URL, seedApp } from "./fixtures";
 
 test("⌘K opens the widget library", async ({ page }) => {
   await seedApp(page);
@@ -53,7 +53,7 @@ test("↻ refetches every card on the active tab and nothing on any other tab", 
 
   let quoteRequests = 0;
   const requestedSymbols: string[] = [];
-  await page.route("**/quote*", async (route) => {
+  await page.route(url => url.origin === MOCK_URL && url.pathname === "/quote", async (route) => {
     quoteRequests += 1;
     requestedSymbols.push(new URL(route.request().url()).searchParams.get("symbol") ?? "");
     await route.continue();

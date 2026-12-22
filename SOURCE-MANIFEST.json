@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "bd38dac86fdff34c83654b5da235701d364947cd",
-  "sourceId": "69fe97fcd560f3909d41c8511ce9bcb45f6514e17b3da6996bf61762da616936",
+  "baseCommit": "86e3c1c3b6f20551f22d009491d95e0631e4bfa9",
+  "sourceId": "5f99d2a5f5416abcce512d382a68e3503c778b5de2f9f17ed9eccec56121c533",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -23729,8 +23729,8 @@
       "path": "e2e/parity.spec.ts",
       "type": "file",
       "mode": 420,
-      "size": 4751,
-      "sha256": "70563bf357d7688d0cf088cd01b39acf57845d7a2f1cedb609cbd1fc38984fcd"
+      "size": 4809,
+      "sha256": "5dfa84e97724b504328ba2a5e08f0ff2e5ce01d800aee4b9af43a21e4ff4723f"
     },
     {
       "path": "e2e/periods.spec.ts",
@@ -26698,7 +26698,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "415e9648018ca5d81e15d52965dbc97014715cf2d597bda1c101e3b0fb21e30c"
+      "sha256": "7765b51dbc17581390336b3a5478529df9e48239d2256d80aeaf0f078b7c0f2a"
     },
     {
       "path": "source_bundle.py",
@@ -28524,15 +28524,15 @@
       "path": "src/components/renderers/LiveGridRenderer.test.tsx",
       "type": "file",
       "mode": 420,
-      "size": 34275,
-      "sha256": "8c7bc3f353de2b66106f13455d0976a188cf941be28f9690541ff283ee0c84d9"
+      "size": 34822,
+      "sha256": "6b61e8680d2aea0aa1134c2f138b9d1071dbbbbbba7a83b713763feb6d6688d2"
     },
     {
       "path": "src/components/renderers/LiveGridRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 15484,
-      "sha256": "9d9a69bb4e39a959c95bbf1d4fec9a179d593fdbff7a85cf53ee9f0442d56f4e"
+      "size": 16837,
+      "sha256": "8bbe3c5120f164ffa2da7207d097f537089d0d4595c9a03d2556d3314739f8fe"
     },
     {
       "path": "src/components/renderers/LocalTableRenderer.execution.test.tsx",
@@ -29028,8 +29028,8 @@
       "path": "src/components/renderers/TableRenderer.tsx",
       "type": "file",
       "mode": 420,
-      "size": 104156,
-      "sha256": "108da0b47293bad390fef2950294045b3f905546e6ed9f71019e6a9dc3f129b1"
+      "size": 104401,
+      "sha256": "fccfd3fad5e18554faaf7b725e261bbf1153fb52902f3bc4c652afa9984899b7"
     },
     {
       "path": "src/components/renderers/TemporalExplorerRenderer.test.tsx",
@@ -31352,8 +31352,8 @@
       "path": "src/hooks/useReconnectingSocket.ts",
       "type": "file",
       "mode": 420,
-      "size": 8886,
-      "sha256": "9b92b77a072ce70a457bf8f9e434e98d96b01577a8a27b1c61a9ed03d0eef21e"
+      "size": 9049,
+      "sha256": "d3261c20157256b4920013cce51a6335e592d3eb377a7a6ba71f1160d4c19c24"
     },
     {
       "path": "src/hooks/useResolvedTheme.test.ts",
@@ -34471,6 +34471,20 @@
       "sha256": "d64106b21a42469e7fa21d77078c36e79cd1622a80f9fceeb48ba857d5db085b"
     },
     {
+      "path": "src/lib/quotePacer.test.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 2619,
+      "sha256": "cdbb50b395cfebf7aac29de2540918e4cb66311d668b37092f594d64e77ea258"
+    },
+    {
+      "path": "src/lib/quotePacer.ts",
+      "type": "file",
+      "mode": 420,
+      "size": 3691,
+      "sha256": "7b4e4090754e8f17259a00a04468b00a2f037ed168eb20f7005f7accab7859f1"
+    },
+    {
       "path": "src/lib/relativeTime.test.ts",
       "type": "file",
       "mode": 420,
@@ -37036,8 +37050,8 @@
       "path": "src/lib/types.ts",
       "type": "file",
       "mode": 420,
-      "size": 39946,
-      "sha256": "1555eb7eac3c4bd328fa68b02636918367e62c9a2bbf662cc8537a144868e612"
+      "size": 39975,
+      "sha256": "cf8ea31468d3457958749e74fd2c110f62c855b3e8672b1e73692e4294deb702"
     },
     {
       "path": "src/lib/udf.test.ts",
@@ -38009,8 +38023,8 @@
       "path": "src/lib/widgetsJson.ts",
       "type": "file",
       "mode": 420,
-      "size": 33268,
-      "sha256": "9a45a6f30fdc66b0f1a92a5dc683e530431f2ff4c49a2ff6182f84831dbd900f"
+      "size": 33360,
+      "sha256": "c8633755eaef77ac211ae49da95a0a20a6da084da45b06fce766a0bac93fabe6"
     },
     {
       "path": "src/lib/windowTheme.test.ts",

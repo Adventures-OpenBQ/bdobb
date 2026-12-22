@@ -641,6 +641,7 @@ export function normalizeWidgets(
       endpoint: str(w.endpoint, ""),
       method: w.method === "POST" ? "POST" : undefined,
       wsEndpoint: typeof w.wsEndpoint === "string" && w.wsEndpoint !== "" ? w.wsEndpoint : undefined,
+      displayPacingV1: asRecord(w.extra_metadata)?.display_pacing_v1 === true || undefined,
       chartStreamV1: asRecord(w.extra_metadata)?.chart_stream_v1 === true || undefined,
       closedSessionHistory: asRecord(w.extra_metadata)?.closed_session_history === true || undefined,
       wsRowIdColumn: data && typeof data.wsRowIdColumn === "string" ? data.wsRowIdColumn : undefined,
