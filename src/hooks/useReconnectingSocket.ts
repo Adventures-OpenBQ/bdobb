@@ -77,7 +77,7 @@ export type ReconnectingSocketOptions = {
    * The socket opened and its subscription went out: the per-open hook. Work
    * for this one connection (a REST seed) hangs off `conn`.
    */
-  onOpen?: (conn: SocketConnection) => void;
+  onOpen?: (conn: SocketConnection, send: (message: unknown) => void) => void;
   /** The connection ended and a retry is scheduled. */
   onDrop?: (conn: SocketConnection) => void;
 };
@@ -187,7 +187,9 @@ export function useReconnectingSocket(
         openedAt = Date.now();
         setStatus("live");
         sock.send(JSON.stringify(subscribeRef.current));
-        optionsRef.current.onOpen?.(conn);
+        optionsRef.current.onOpen?.(conn, (message) => {
+          if (!conn.stale() && sock.readyState === WebSocket.OPEN) sock.send(JSON.stringify(message));
+        });
       };
       sock.onmessage = (event: MessageEvent) => {
         if (conn.stale()) return;

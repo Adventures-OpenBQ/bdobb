@@ -631,3 +631,13 @@ it("merges partial frames without losing graphics or overwriting newer ticks wit
   expect(container.querySelector(".cell-range-marker")).toHaveAttribute("style", expect.stringContaining("0.25"));
   expect(container.querySelector('td[data-field="trend"] svg path')).toBeInTheDocument();
 });
+
+it("opts in only on a capable grid and grants display credits without resubscribing", async () => {
+  render(<LiveGridRenderer widget={{ ...widget, displayPacingV1: true }} backend={backend} params={{ symbol: "TSLA" }} />);
+  await screen.findByText("10");
+  act(() => socket().open());
+  expect(socket().sent).toEqual([JSON.stringify({ params: { symbol: "TSLA", paced: true } })]);
+  act(() => socket().emit([{ symbol: "TSLA", price: 44 }]));
+  await screen.findByText("44");
+  expect(JSON.parse(socket().sent[1])).toEqual({ quoteHz: 60 });
+});

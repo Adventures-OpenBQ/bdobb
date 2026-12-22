@@ -1,6 +1,7 @@
 // Copyright 2026 SecretoftheUniverse.com LLC. Licensed under the GNU Affero General Public License, version 3 only.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { buildWidgetWsUrl, fetchWidgetData, fetchWidgetPath, stripQuery, ticketedWsUrl, wantsSocketTicket } from "../../lib/dataClient";
 import { paramsKey } from "../../lib/params";
@@ -8,7 +9,8 @@ import { useBackendScope } from "../../hooks/useBackendScope";
 import { useReconnectingSocket, type SocketStatus } from "../../hooks/useReconnectingSocket";
 import { isRecord } from "../../lib/isRecord";
 import { logOnce } from "../../lib/logger";
-import { rangeBarOf, tableRows, type Row } from "../../lib/tableColumns";
+import { rangeBarOf, tableColumns, tableRows, type Row } from "../../lib/tableColumns";
+import { QuotePacer } from "../../lib/quotePacer";
 import { LiveGrid, type LiveView } from "../../lib/liveGrid";
 import { ErrorState } from "./ErrorState";
 import { TableRenderer } from "./TableRenderer";
@@ -104,7 +106,7 @@ export function LiveGridRenderer(props: Parameters<typeof ScopedLiveGridRenderer
   const scope = useBackendScope(props.backend);
   // A different feed or row identity cannot inherit the previous feed's rows.
   // Auth scope is opaque: credentials never enter this React key.
-  const source = JSON.stringify([scope, props.widget.id, props.widget.endpoint, props.widget.wsEndpoint, props.widget.wsRowIdColumn ?? "symbol"]);
+  const source = JSON.stringify([scope, props.widget.id, props.widget.endpoint, props.widget.wsEndpoint, props.widget.wsRowIdColumn ?? "symbol", props.widget.displayPacingV1]);
   return <ScopedLiveGridRenderer key={source} {...props} />;
 }
 
@@ -254,6 +256,14 @@ function ScopedLiveGridRenderer({
     });
   }, [view.rows, idColumn, withMeta, decorated]);
 
+  // LiveGrid replaces columns whenever a row gains a field. Metadata
+  // decorations add fixed keys, so a price change can reuse the schema.
+  const liveColumns = useMemo(() => {
+    if (!withMeta) return view.columns;
+    const fields = [...metaRead, ...view.columns.map(column => column.field)];
+    return tableColumns([Object.fromEntries(fields.map(field => [field, null]))], widget.table);
+  }, [withMeta, metaRead, view.columns, widget.table]);
+
   // The symbol SET, not the rows: a tick replaces row objects several times a
   // second, and an effect keyed on `rows` would refetch symbol_meta as often.
   // Sorted and comma-joined so the dependency is membership, not order.
@@ -280,10 +290,17 @@ function ScopedLiveGridRenderer({
   }, [metaSymbols, backend, widget.id]);
 
   const url = useMemo(() => buildWidgetWsUrl(backend, widget), [backend, widget]);
-  const subscribe = useMemo(() => ({ params: { symbol } }), [symbol]);
+  const paced = widget.displayPacingV1 === true;
+  const subscribe = useMemo(() => ({ params: paced ? { symbol, paced: true } : { symbol } }), [symbol, paced]);
+  const pacer = useRef<QuotePacer | null>(null);
+  const stopPacing = useCallback(() => {
+    pacer.current?.dispose();
+    pacer.current = null;
+  }, []);
+  useEffect(() => stopPacing, [stopPacing]);
 
-  const onMessage = useCallback(
-    (message: unknown) => {
+  const apply = useCallback(
+    (message: unknown, immediate = false) => {
       const batch = frameRows(message).filter(
         (row) =>
           Object.hasOwn(row, idColumn) &&
@@ -292,13 +309,29 @@ function ScopedLiveGridRenderer({
           !(idColumn === "symbol" && removed.current.has(String(row[idColumn]).toUpperCase())),
       );
       if (batch.length === 0) return;
-      if (grid.enqueue(batch)) frame.current ||= requestAnimationFrame(flush);
+      if (grid.enqueue(batch)) {
+        if (immediate) flushSync(flush);
+        else frame.current ||= requestAnimationFrame(flush);
+      }
       reportLive();
     },
     [idColumn, reportLive, flush, grid],
   );
 
-  const status = useReconnectingSocket(url, subscribe, onMessage, {
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+  const status = useReconnectingSocket(url, subscribe, (message) => {
+    if (pacer.current && Array.isArray(message)) pacer.current.receive(message);
+    else apply(message);
+  }, {
+    onOpen: (conn, send) => {
+      stopPacing();
+      if (paced) pacer.current = new QuotePacer(
+        (quoteHz) => send({ quoteHz }),
+        (rows) => applyRef.current(rows, true),
+        conn.fail,
+      );
+    },
     // A fresh gateway ticket for every (re)connect when the backend's
     // credential is a header (V10-P1); otherwise the plain URL, opened at once.
     resolveUrl: wantsSocketTicket(backend) ? (plain) => ticketedWsUrl(backend, plain) : undefined,
@@ -308,6 +341,7 @@ function ScopedLiveGridRenderer({
     // query-placed credential rides this URL (donor 65f9b782). `url` is the
     // plain one, so a socket ticket never reaches the log either.
     onDrop: () => {
+      stopPacing();
       if (url !== null) void logOnce(`widget-socket:${widget.id}`, `websocket dropped: ${stripQuery(url)}`);
     },
   });
@@ -321,7 +355,7 @@ function ScopedLiveGridRenderer({
 
   return (
     <div className="live-grid" data-status={status}>
-      <TableRenderer key={tableKey} data={rows} liveColumns={withMeta ? undefined : view.columns} spec={widget.table} rowIdColumn={idColumn} {...table} />
+      <TableRenderer key={tableKey} data={rows} liveColumns={liveColumns} spec={widget.table} rowIdColumn={idColumn} {...table} />
     </div>
   );
 }
