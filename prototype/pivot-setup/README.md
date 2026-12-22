@@ -5,6 +5,8 @@
 
 This folder is a throwaway prototype. Nothing in `src/` of the app imports it; delete the folder once a direction is chosen.
 
+The written proposals and comparison are in [PROPOSALS.md](PROPOSALS.md), built into the site as `proposals.html`.
+
 ## Run
 
 ```sh
@@ -45,9 +47,9 @@ Measured in headless Chromium on the current build. Each click, tick, menu pick 
 | --- | --- | --- |
 | Today (main) | 12 | Drag six fields, then set Sum on each value in Measures |
 | A · Four boxes | 9 (1 with the starter) | + Add on each box, ticking several fields per menu |
-| B · Field list | 8 | Tick four fields, then More → Add to Columns twice |
+| B · Field list | 8 (6 by dragging) | Tick four fields, then More → Add to Columns twice, or drag both to Columns |
 | AG Grid | 9 (7 by dragging) | Pivot Mode on, tick Region, State, Sales, Profit, then right-click → Add to labels for Category and Sub-Category; dragging both to Column Labels instead takes 7 |
-| C · Sentence | 6 | One pick per slot in the sentence |
+| C · Sentence | 12 clicks (6 picks) | One dropdown pick per slot; opening the dropdown and choosing is two clicks, which the on-screen counter records as one |
 
 ### What the AG Grid rebuild copies, and what it leaves out
 

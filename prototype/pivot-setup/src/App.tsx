@@ -54,7 +54,8 @@ export function App() {
     <div className="proto-page">
       <header className="proto-bar">
         <div><span className="proto-tag">Prototype · throwaway</span><h1>How can setting up a pivot be easier and faster?</h1>
-          <p className="proto-muted">{v.blurb}</p></div>
+          <p className="proto-muted">{v.blurb}</p>
+          <p className="proto-doc-link"><a href="./proposals.html">Read the proposals and comparison</a></p></div>
         <div className="proto-seg" role="group" aria-label="Card">{([["pivot", "Superstore pivot"], ["statement", "Superstore P&L (statement template)"]] as const).map(([k, l]) =>
           <button key={k} type="button" aria-pressed={card === k} onClick={() => setCard(k)}>{l}</button>)}</div>
       </header>

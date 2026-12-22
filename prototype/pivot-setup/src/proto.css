@@ -12,6 +12,8 @@
 .proto-bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
 .proto-bar h1 { margin: 2px 0 4px; font-size: var(--font-size-16); font-weight: 600; }
 .proto-bar p { margin: 0; max-width: 70ch; }
+.proto-bar .proto-doc-link { margin-top: 4px; }
+.proto-doc-link a { color: color-mix(in srgb, var(--accent) 55%, var(--text)); text-underline-offset: 2px; }
 .proto-page button, .proto-page select, .proto-page input:not([type=checkbox]) { font: inherit; color: var(--text); background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 3px 8px; }
 .proto-page button:not(:disabled) { cursor: pointer; }
 .proto-page button:not(:disabled):hover { border-color: var(--text-muted); }
