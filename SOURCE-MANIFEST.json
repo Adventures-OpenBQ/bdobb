@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "35bcc443df4fc6e4136b8e5691307a86814ec772",
-  "sourceId": "67bc4b61bbc123a5ef8218afaa586e204831995f4da578ac3edbff9d469c9745",
+  "baseCommit": "07cc9266e1ded3eb897e0424a5199352f1606e7f",
+  "sourceId": "866f4781b11a6d26b9c1c19877206555fe17946f670d7a69e358255f012be0e1",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26698,7 +26698,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "c2541c0645727efa5baced894e9e2b7424f477eff3a211307d29f3e15dd60efb"
+      "sha256": "7a2d6024110a054243254c984882dd86be00f93b5255424124dddecebc044303"
     },
     {
       "path": "source_bundle.py",
@@ -33788,15 +33788,15 @@
       "path": "src/lib/mountLiveChart.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 9091,
-      "sha256": "0fd64b5a149091aee4e284dc7e3a5b48a02d2772aa2117db8f545c0c3c4b2dbb"
+      "size": 10571,
+      "sha256": "28a4aaf24346d78b07da9752cca2cbb3a353a0630b0ffc59a465836905a3f36c"
     },
     {
       "path": "src/lib/mountLiveChart.ts",
       "type": "file",
       "mode": 420,
-      "size": 7011,
-      "sha256": "64f5971cc1e4aec388ea6cbc1528185e61976b1f534ab32df0ddbe7c94127d9c"
+      "size": 7504,
+      "sha256": "23c5c9139478a0dbe5b68539a05419ad6eadf83cbda24f4337b3e2e27ea160a7"
     },
     {
       "path": "src/lib/naming.test.ts",
@@ -34208,8 +34208,8 @@
       "path": "src/lib/plugins/dataStream.ts",
       "type": "file",
       "mode": 420,
-      "size": 7073,
-      "sha256": "acc21157d28e76423f2461663ea66ae4be01c290463d6faf39d38d4eefabdfbf"
+      "size": 7399,
+      "sha256": "0e97d3cab7e3c43d0c29f2a5e461aa15336aaa3bcc92268f63965afbb08edf48"
     },
     {
       "path": "src/lib/plugins/definition.test.ts",
