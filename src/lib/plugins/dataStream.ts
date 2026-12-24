@@ -60,6 +60,29 @@ export function retryDelay(attempt: number): number {
   return Math.min(1000 * 2 ** attempt, STREAM_RETRY_MAX_MS);
 }
 
+/** Calls `tell` at each refresh of this page's display from keep() until STREAM_REFRESH_TAIL_MS after the last keep(). */
+export function refreshTeller(tell: () => void): { keep: () => void; stop: () => void } {
+  let frame: number | undefined;
+  let until = 0;
+  const run = () => {
+    frame = undefined;
+    tell();
+    if (performance.now() < until) frame = requestAnimationFrame(run);
+  };
+  return {
+    keep() {
+      if (typeof requestAnimationFrame !== "function") return;
+      until = performance.now() + STREAM_REFRESH_TAIL_MS;
+      frame ??= requestAnimationFrame(run);
+    },
+    stop() {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      until = 0;
+    },
+  };
+}
+
 /** `url` is asked once per connect; a rejection is retried like a drop. */
 export function openStream(url: () => Promise<string>, handlers: StreamHandlers): Stream {
   const open: SocketFactory = handlers.socket ?? ((target) => new WebSocket(target) as unknown as SocketLike);
@@ -71,8 +94,6 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
   let buffer: unknown[] = [];
   let frame: number | undefined;
   let fallback: ReturnType<typeof setTimeout> | undefined;
-  let telling: number | undefined;
-  let tellUntil = 0;
 
   function unschedule() {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -102,18 +123,10 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
   }
 
   /** A refresh while a plugin may still be drawing: its batch first, then the word that the display refreshed. */
-  function tell() {
-    telling = undefined;
+  const refreshes = refreshTeller(() => {
     if (fallback !== undefined) flush();
     handlers.onRefresh?.();
-    if (performance.now() < tellUntil) telling = requestAnimationFrame(tell);
-  }
-
-  function keepTelling() {
-    if (!handlers.onRefresh || typeof requestAnimationFrame !== "function") return;
-    tellUntil = performance.now() + STREAM_REFRESH_TAIL_MS;
-    telling ??= requestAnimationFrame(tell);
-  }
+  });
 
   function release(current: SocketLike) {
     current.onopen = null;
@@ -166,7 +179,7 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
           // Nothing handed over since the last refresh: this one goes now. Otherwise it waits for the refresh.
           if (fallback === undefined || buffer.length >= MAX_STREAM_BATCH) send();
           schedule();
-          keepTelling();
+          if (handlers.onRefresh) refreshes.keep();
         };
         current.onclose = end;
         current.onerror = end;
@@ -183,8 +196,7 @@ export function openStream(url: () => Promise<string>, handlers: StreamHandlers)
     close() {
       stopped = true;
       unschedule();
-      if (telling !== undefined) cancelAnimationFrame(telling);
-      telling = undefined;
+      refreshes.stop();
       clearTimeout(retryTimer);
       if (socket) release(socket);
       socket = null;
