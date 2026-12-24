@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "86e3c1c3b6f20551f22d009491d95e0631e4bfa9",
-  "sourceId": "5f99d2a5f5416abcce512d382a68e3503c778b5de2f9f17ed9eccec56121c533",
+  "baseCommit": "741dbe30c597434420d7d730df20b87a3b05fea4",
+  "sourceId": "a7673a387767f6d093612ec76f08b723cba4dacad8faad8e1a688de206dff0e4",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26698,7 +26698,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "7765b51dbc17581390336b3a5478529df9e48239d2256d80aeaf0f078b7c0f2a"
+      "sha256": "080daf4313a13ed0e89175968b13f7dfdf6e94fa2c359167d6d49dea17e6dabc"
     },
     {
       "path": "source_bundle.py",
@@ -33340,15 +33340,15 @@
       "path": "src/lib/klineChart.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 14071,
-      "sha256": "10f65f7d0798fa93e2cd11078acdd01d924f45e63b640ead87ac73a937f9d745"
+      "size": 16359,
+      "sha256": "0f4433d3d1266cafd7243da7134559d6c5ab27823b991063f3ed8c0e8530e744"
     },
     {
       "path": "src/lib/klineChart.ts",
       "type": "file",
       "mode": 420,
-      "size": 10625,
-      "sha256": "13b7f3e25d09bdbdebc3339cd167c54bfb37e03e41e9d2f7183844a7f40def80"
+      "size": 11535,
+      "sha256": "552f23e0842c23109a8a2fd4fa2d671e88089b96a4af7fa97150e750d7b0e133"
     },
     {
       "path": "src/lib/layoutsFile.test.ts",
