@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "07cc9266e1ded3eb897e0424a5199352f1606e7f",
-  "sourceId": "866f4781b11a6d26b9c1c19877206555fe17946f670d7a69e358255f012be0e1",
+  "baseCommit": "19874e3552a5ea847ff65c3344994d7c0a77b065",
+  "sourceId": "d60a90402c28a745af526ee1f0f0576f581dbaa18cd68254baaf7d30aed40404",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26698,7 +26698,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "7a2d6024110a054243254c984882dd86be00f93b5255424124dddecebc044303"
+      "sha256": "524e040127f47286b687361c86b6ab55d1bbbf2b21a5c0b0470d2538a00ba43c"
     },
     {
       "path": "source_bundle.py",
@@ -33347,15 +33347,15 @@
       "path": "src/lib/klineChart.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 14071,
-      "sha256": "10f65f7d0798fa93e2cd11078acdd01d924f45e63b640ead87ac73a937f9d745"
+      "size": 16359,
+      "sha256": "0f4433d3d1266cafd7243da7134559d6c5ab27823b991063f3ed8c0e8530e744"
     },
     {
       "path": "src/lib/klineChart.ts",
       "type": "file",
       "mode": 420,
-      "size": 10625,
-      "sha256": "13b7f3e25d09bdbdebc3339cd167c54bfb37e03e41e9d2f7183844a7f40def80"
+      "size": 11535,
+      "sha256": "552f23e0842c23109a8a2fd4fa2d671e88089b96a4af7fa97150e750d7b0e133"
     },
     {
       "path": "src/lib/layoutsFile.test.ts",
@@ -33788,15 +33788,15 @@
       "path": "src/lib/mountLiveChart.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 10571,
-      "sha256": "28a4aaf24346d78b07da9752cca2cbb3a353a0630b0ffc59a465836905a3f36c"
+      "size": 9091,
+      "sha256": "0fd64b5a149091aee4e284dc7e3a5b48a02d2772aa2117db8f545c0c3c4b2dbb"
     },
     {
       "path": "src/lib/mountLiveChart.ts",
       "type": "file",
       "mode": 420,
-      "size": 7504,
-      "sha256": "23c5c9139478a0dbe5b68539a05419ad6eadf83cbda24f4337b3e2e27ea160a7"
+      "size": 7011,
+      "sha256": "64f5971cc1e4aec388ea6cbc1528185e61976b1f534ab32df0ddbe7c94127d9c"
     },
     {
       "path": "src/lib/naming.test.ts",
@@ -34208,8 +34208,8 @@
       "path": "src/lib/plugins/dataStream.ts",
       "type": "file",
       "mode": 420,
-      "size": 7399,
-      "sha256": "0e97d3cab7e3c43d0c29f2a5e461aa15336aaa3bcc92268f63965afbb08edf48"
+      "size": 7073,
+      "sha256": "acc21157d28e76423f2461663ea66ae4be01c290463d6faf39d38d4eefabdfbf"
     },
     {
       "path": "src/lib/plugins/definition.test.ts",
