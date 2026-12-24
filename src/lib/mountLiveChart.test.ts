@@ -4,6 +4,7 @@ import {beforeEach,expect,it,vi} from "vitest";
 import {mountLiveChart, PAINT_WAIT_MS} from "./mountLiveChart";
 import {startPluginHost, type PluginHostOptions} from "./plugins/host";
 import {loadBundle} from "./plugins/packages";
+import {STREAM_REFRESH_TAIL_MS} from "./plugins/dataStream";
 import type {ResolvedPluginWidget} from "./plugins/manifest";
 
 vi.mock("@tauri-apps/api/core",()=>({isTauri:()=>true}));
@@ -25,11 +26,14 @@ function setup(addIn: ResolvedPluginWidget = kline) {
   const container = document.createElement("div");
   document.body.append(container);
   const controller = new AbortController();
-  const host = {pushTraits:vi.fn(),dispose:vi.fn(),setScheme:vi.fn(),callExport:vi.fn(),sendEvent:vi.fn()};
+  // The refresh events are counted apart, so sendEvent holds the bars alone; `order` keeps both.
+  const order: string[] = [];
+  const events = vi.fn();
+  const host = {pushTraits:vi.fn(),dispose:vi.fn(),setScheme:vi.fn(),callExport:vi.fn(),sendEvent:(event: unknown)=>{ const {name}=event as {name: string}; order.push(name); if (name!=="refresh") events(event); }};
   let lifecycle: PluginHostOptions;
   vi.mocked(startPluginHost).mockImplementation((_window,config)=>{ lifecycle=config; return host; });
   const mounting = mountLiveChart(container, options, "MSFT", controller.signal, vi.fn(), addIn);
-  return {container,controller,host,mounting,config:()=>lifecycle};
+  return {container,controller,host:{...host,sendEvent:events},order,mounting,config:()=>lifecycle};
 }
 
 it("draws with the installed add-in's verified bundle, on FINOS traits, in an isolated frame",async()=>{
@@ -78,6 +82,29 @@ it("sends a replaced series as the data trait; the first tail bars since a refre
   chart.dispose();
   expect(m.container.childElementCount).toBe(0);
   expect(m.host.dispose).toHaveBeenCalledTimes(1);
+  m.container.remove();
+});
+
+it("tells the add-in each display refresh while bars come, after that refresh's bars, and stops when they do",async()=>{
+  vi.mocked(loadBundle).mockResolvedValue({entry:entry(),styles:[]});
+  const m=setup();
+  await vi.waitFor(()=>expect(m.config()).toBeDefined());
+  m.config().onLoaded([]);
+  const chart=await m.mounting;
+  chart.setBars([bar]);
+  await new Promise(resolve=>setTimeout(resolve,40));
+  expect(m.order).toEqual([]); // no bars streamed: nothing told
+  chart.updateBar({...bar,volume:104}); chart.updateBar({...bar,volume:107});
+  await vi.waitFor(()=>expect(m.order.length).toBeGreaterThan(3));
+  expect(m.order.slice(0,4)).toEqual(["stream","stream","refresh","refresh"]);
+  await new Promise(resolve=>setTimeout(resolve,STREAM_REFRESH_TAIL_MS+50));
+  const told=m.order.length;
+  await new Promise(resolve=>setTimeout(resolve,50));
+  expect(m.order).toHaveLength(told);
+  chart.updateBar({...bar,volume:110});
+  chart.dispose();
+  await new Promise(resolve=>setTimeout(resolve,50));
+  expect(m.order).toHaveLength(told+1); // the bar, and no refresh after the chart is gone
   m.container.remove();
 });
 
