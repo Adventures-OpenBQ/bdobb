@@ -317,6 +317,18 @@ function flashRowKey(row: Row, index: number, rowIdColumn: string | undefined): 
   return id === undefined || id === null ? `#${index}` : String(id);
 }
 
+/**
+ * A streamed table's row: drawn again only when one of `inputs` changed, so a tick redraws the rows it touched and not
+ * every row on screen. `inputs` must hold everything `draw` reads that can change; without it the row always draws.
+ */
+const LiveRow = memo(
+  function LiveRow({ draw }: { inputs: unknown[] | undefined; draw: () => React.ReactElement }) {
+    return draw();
+  },
+  ({ inputs: was }, { inputs: now }) =>
+    was !== undefined && now !== undefined && was.length === now.length && was.every((value, i) => Object.is(value, now[i])),
+);
+
 export function TableRenderer({
   data,
   columns,
@@ -1866,9 +1878,14 @@ function VirtualTable({
               </tr>;
             }
             const rowKey = flashRowKey(original, row.index, rowIdColumn);
-            return (
+            // Only a plain streamed table: an engine's or a pivot's row also reads state held outside the row.
+            const inputs = liveColumns && !execution && !pivotResult && !board
+              ? [original, row.index, item.index, columns, columnOrder, columnVisibility, columnPinning, columnSizing, offsets,
+                maxDecimalPlaces, defaultCurrency, displayRowFormats, presentation, filterRow, onCellClick, onSendToAgent,
+                ...columns.map((column) => column.cellChange?.enabled ? flash.get(`${rowKey}|${column.field}`) : undefined)]
+              : undefined;
+            const draw = () => (
               <PivotRow meta={{ role, depth }} styleConfig={presentation}
-                key={row.id}
                 data-index={item.index}
                 data-row-id={row.id}
                 ref={virtualizer.measureElement}
@@ -1960,6 +1977,7 @@ function VirtualTable({
                 {!sectionGroup && actionsCell("td")}
               </PivotRow>
             );
+            return <LiveRow key={row.id} inputs={inputs} draw={draw} />;
           })}
           {spacerBottom > 0 ? (
             <tr className="table-spacer">
