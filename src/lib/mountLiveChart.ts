@@ -9,6 +9,7 @@ import { nextPaint } from "./liveChartPaint";
 import type { UdfBar } from "./udf";
 import { FRAME_SANDBOX, pluginFrameSrc } from "./plugins/frame";
 import { startPluginHost } from "./plugins/host";
+import { refreshTeller } from "./plugins/dataStream";
 import type { ResolvedPluginWidget } from "./plugins/manifest";
 import { loadBundle } from "./plugins/packages";
 import { CommandError } from "./plugins/protocol";
@@ -89,20 +90,28 @@ export async function mountLiveChart(el: HTMLElement, options: CandleChartOption
       host.sendEvent({kind:"workspace-event", name:"stream", messages:[{op:"update", bars:pending}]});
       pending = [];
     }
+    const refresh = () => { unschedule(); send(); };
+    // WebKit gives the add-in's cross-origin frame well under half of a fast display's animation frames, so while bars
+    // come this window says when its display refreshed (after that refresh's bars) and the add-in draws on it.
+    const refreshes = refreshTeller(() => {
+      if (fallback !== undefined) refresh();
+      host.sendEvent({kind:"workspace-event", name:"refresh"});
+    });
     function queueBars(next: UdfBar[]) {
       for (const bar of next) {
         remember(bar);
         if (pending.at(-1)?.time === bar.time) pending[pending.length-1] = bar;
         else pending.push(bar);
       }
+      refreshes.keep();
       if (fallback !== undefined) return;
       send();
-      const refresh = () => { unschedule(); send(); };
       animation = requestAnimationFrame(refresh);
       fallback = setTimeout(refresh, PAINT_WAIT_MS);
     }
     const dispose = () => {
       cancelPaint();
+      refreshes.stop();
       clearTimeout(deadline);
       signal.removeEventListener("abort", abort);
       host?.dispose();

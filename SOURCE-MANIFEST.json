@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "repository": "Adventures-OpenBQ/bdobb",
   "release": "v11.0.0",
-  "baseCommit": "8a0020b5e9a0f982a57cdd5dc1316268cb56ec0b",
-  "sourceId": "db34ddc2ee927e11139d67839755906f5acaba967f62998b9331817f8200e810",
+  "baseCommit": "268afc46c3539147424a2b1806c83e2802dbf2b2",
+  "sourceId": "40e565488f772e94206f33d945f5a982761bce2ee9216b227463fcee43f89802",
   "identityExcludes": [
     "SOURCE-MANIFEST.json",
     "source-offer.json"
@@ -26698,7 +26698,7 @@
       "type": "file",
       "mode": 420,
       "size": 467,
-      "sha256": "4b9044cd14cff4b8a6ac45dfea7cbb55923a981e88088ebdb900733d80a311a4"
+      "sha256": "32748acc00892e6bff694e38c159731c845ea1ad0fe47dd1c201ed397377bfc3"
     },
     {
       "path": "source_bundle.py",
@@ -33347,15 +33347,15 @@
       "path": "src/lib/klineChart.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 14071,
-      "sha256": "10f65f7d0798fa93e2cd11078acdd01d924f45e63b640ead87ac73a937f9d745"
+      "size": 16359,
+      "sha256": "0f4433d3d1266cafd7243da7134559d6c5ab27823b991063f3ed8c0e8530e744"
     },
     {
       "path": "src/lib/klineChart.ts",
       "type": "file",
       "mode": 420,
-      "size": 10625,
-      "sha256": "13b7f3e25d09bdbdebc3339cd167c54bfb37e03e41e9d2f7183844a7f40def80"
+      "size": 11535,
+      "sha256": "552f23e0842c23109a8a2fd4fa2d671e88089b96a4af7fa97150e750d7b0e133"
     },
     {
       "path": "src/lib/layoutsFile.test.ts",
@@ -33788,15 +33788,15 @@
       "path": "src/lib/mountLiveChart.test.ts",
       "type": "file",
       "mode": 420,
-      "size": 9091,
-      "sha256": "0fd64b5a149091aee4e284dc7e3a5b48a02d2772aa2117db8f545c0c3c4b2dbb"
+      "size": 10571,
+      "sha256": "28a4aaf24346d78b07da9752cca2cbb3a353a0630b0ffc59a465836905a3f36c"
     },
     {
       "path": "src/lib/mountLiveChart.ts",
       "type": "file",
       "mode": 420,
-      "size": 7011,
-      "sha256": "64f5971cc1e4aec388ea6cbc1528185e61976b1f534ab32df0ddbe7c94127d9c"
+      "size": 7504,
+      "sha256": "23c5c9139478a0dbe5b68539a05419ad6eadf83cbda24f4337b3e2e27ea160a7"
     },
     {
       "path": "src/lib/naming.test.ts",
@@ -34208,8 +34208,8 @@
       "path": "src/lib/plugins/dataStream.ts",
       "type": "file",
       "mode": 420,
-      "size": 7073,
-      "sha256": "acc21157d28e76423f2461663ea66ae4be01c290463d6faf39d38d4eefabdfbf"
+      "size": 7399,
+      "sha256": "0e97d3cab7e3c43d0c29f2a5e461aa15336aaa3bcc92268f63965afbb08edf48"
     },
     {
       "path": "src/lib/plugins/definition.test.ts",
@@ -38744,8 +38744,8 @@
       "path": "src/styles/pivot-drawer.css",
       "type": "file",
       "mode": 420,
-      "size": 52811,
-      "sha256": "2d6b5cd324b3922fdb15be1d49721c1c099c6d32dcaa49e529189f72e96a88bd"
+      "size": 52813,
+      "sha256": "f74fc055dd9ca04e13dc3c7c81916d04c84483e9a12f427be07682310e491cff"
     },
     {
       "path": "src/styles.css",

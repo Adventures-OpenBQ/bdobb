@@ -3,6 +3,7 @@
 import type { DeepPartial, IndicatorTemplate, KLineData, Period, Styles } from "klinecharts";
 import { CARD_BG, GRID, TEXT } from "./chartShapes";
 import type { CandleChartHandle, CandleChartOptions } from "./candleChart";
+import { nextPaint } from "./liveChartPaint";
 import type { CandleColors } from "./types";
 import type { UdfBar } from "./udf";
 
@@ -17,7 +18,8 @@ import type { UdfBar } from "./udf";
  * draws the Live Chart with. This module is that add-in's chart
  * (charting-plugins kline-charts/src/chart.ts at 2f27716, add-in 0.3.1), so
  * both editions draw the Live Chart alike. Keep the two in step; `closeOnly`
- * is this module's own, for the `advanced_charting` card.
+ * is this module's own, for the `advanced_charting` card, and so is setBars'
+ * tail-only draw, which the native app does before the add-in (mountLiveChart.ts).
  *
  * The library is loaded with a dynamic import() inside the mount, so it is its
  * own chunk and arrives the first time one of these cards renders.
@@ -170,6 +172,8 @@ export async function mountKlineCandleChart(el: HTMLElement, { theme, colors, sh
   if (showVolume) chart.createIndicator({ name: VOLUME_INDICATOR, paneId: VOLUME_PANE, extendData: volumeColors });
 
   let bars: KLineData[] = [];
+  /** The bars on the chart as the card gave them, to tell a changed tail from a new series. */
+  let drawn: UdfBar[] = [];
   let push: ((bar: KLineData) => void) | undefined;
   let fitted = false;
   chart.setSymbol({ ticker: symbol, pricePrecision: 2, volumePrecision: 0 });
@@ -182,6 +186,15 @@ export async function mountKlineCandleChart(el: HTMLElement, { theme, colors, sh
 
   return {
     setBars(next) {
+      // A live card hands over its whole series on every message; a reload redoes every bar, so only the tail is drawn
+      // where nothing before it changed.
+      const paint = nextPaint(drawn, next);
+      if (!paint) return;
+      drawn = next.slice();
+      if (paint.kind === "update" && fitted && push) {
+        for (let i = next.length - paint.bars.length; i < next.length; i++) push(toKline(next[i], closeOnly ? next[i - 1]?.close : undefined));
+        return;
+      }
       bars = closeOnly ? next.map((b, i) => toKline(b, next[i - 1]?.close)) : next.map((b) => toKline(b));
       chart.resetData();
       if (!fitted && bars.length > 0) {
@@ -195,6 +208,9 @@ export async function mountKlineCandleChart(el: HTMLElement, { theme, colors, sh
     },
     updateBar(b) {
       push?.(toKline(b));
+      const last = drawn.at(-1);
+      if (last?.time === b.time) drawn[drawn.length - 1] = b;
+      else if (!last || b.time > last.time) drawn.push(b);
     },
     latestPlottedBar() {
       const b = chart.getDataList().at(-1);

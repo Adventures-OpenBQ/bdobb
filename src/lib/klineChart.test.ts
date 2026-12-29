@@ -166,11 +166,56 @@ describe("mountKlineCandleChart", () => {
     expect(h.latestPlottedBar?.()).toEqual({ time: 180, open: 3.5, high: 3.6, low: 3.4, close: 3.5, volume: 5 });
   });
 
+  it("draws only the changed tail when a new series keeps the earlier bars", async () => {
+    const h = await mountKlineCandleChart(document.createElement("div"), { theme: "dark", colors: {}, showVolume: true, barSeconds: 60 });
+    h.setBars(bars);
+    chart.resetData.mockClear();
+    const ticked = { ...bars[1], close: 3.5, volume: 250 };
+    const added = { time: 180, open: 3.5, high: 3.6, low: 3.4, close: 3.5, volume: 5 };
+    h.setBars([bars[0], ticked]);
+    h.setBars([bars[0], ticked, added]);
+    h.setBars([bars[0], ticked, added]);
+    expect(chart.resetData).not.toHaveBeenCalled();
+    expect(fake.list).toEqual([bars[0], ticked, added].map(ms));
+  });
+
+  it("reloads a series that corrects an earlier bar, drops one, or lost a bar drawn by updateBar", async () => {
+    const h = await mountKlineCandleChart(document.createElement("div"), { theme: "dark", colors: {}, showVolume: true, barSeconds: 60 });
+    h.setBars(bars);
+    for (const next of [[{ ...bars[0], close: 1.5 }, bars[1]], [bars[1]]]) {
+      chart.resetData.mockClear();
+      h.setBars(next);
+      expect(chart.resetData).toHaveBeenCalledTimes(1);
+      expect(fake.list).toEqual(next.map(ms));
+    }
+    h.updateBar({ ...bars[1], time: 180 });
+    h.setBars([bars[1]]);
+    expect(fake.list).toEqual([ms(bars[1])]);
+    // A tick on the newest bar that the next series does not have: the series wins.
+    h.updateBar({ ...bars[1], close: 9 });
+    h.setBars([bars[1]]);
+    expect(fake.list).toEqual([ms(bars[1])]);
+  });
+
+  it("opens an added close-only bar at the close before it", async () => {
+    const h = await mountKlineCandleChart(document.createElement("div"), { theme: "dark", colors: {}, showVolume: true, closeOnly: true });
+    const closes = [{ time: 86400, close: 5, volume: 7 }, { time: 172800, close: 4, volume: 9 }, { time: 259200, close: 6, volume: 1 }];
+    h.setBars(closes.slice(0, 2));
+    chart.resetData.mockClear();
+    h.setBars(closes);
+    expect(chart.resetData).not.toHaveBeenCalled();
+    expect(fake.list.map((b) => b.open)).toEqual([5, 5, 4]);
+  });
+
   it("draws an update that arrives before the first series", async () => {
     const h = await mountKlineCandleChart(document.createElement("div"), { theme: "dark", colors: {}, showVolume: true, barSeconds: 60 });
     expect(h.latestPlottedBar?.()).toBeUndefined();
     h.updateBar(bars[0]);
     expect(h.latestPlottedBar?.()).toEqual(bars[0]);
+    // The first series is still fitted, though it begins with the bar already drawn.
+    h.setBars(bars);
+    expect(chart.scrollToRealTime).toHaveBeenCalledTimes(1);
+    expect(fake.list).toEqual(bars.map(ms));
   });
 
   it("re-themes in place", async () => {
