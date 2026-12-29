@@ -349,8 +349,8 @@
   overflow-x: auto;
   align-items: center;
   gap: 5px;
-  min-height: 22px;
-  padding: 1px 8px;
+  min-height: 19px;
+  padding: 0 8px;
   border-top: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text);
